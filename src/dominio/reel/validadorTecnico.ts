@@ -13,7 +13,8 @@ export const Medidas = z.strictObject({
   lufs: z.number(),
   dbtp: z.number(),
   bloquesNegros: z.array(z.strictObject({ inicioS: z.number(), finS: z.number(), declarado: z.boolean() })),
-  rotulos: z.array(z.strictObject({ id: z.string(), caja: Caja, zonaSegura: Caja })),
+  /** `caja` null: el rótulo no aparece en ninguna muestra de su intervalo. */
+  rotulos: z.array(z.strictObject({ id: z.string(), caja: Caja.nullable(), zonaSegura: Caja })),
   saltosDeTexto: z.array(z.strictObject({
     rotuloId: z.string(), tiempoS: z.number(), desplazamientoPx: z.number(), motivoDeclarado: z.boolean(),
   })),
@@ -32,7 +33,7 @@ export const Contrato = z.strictObject({
 export type Contrato = z.infer<typeof Contrato>;
 
 export const ReglaTecnica = z.enum([
-  'dimensiones', 'fps', 'duracion', 'codec', 'lufs', 'dbtp', 'bloque-negro', 'rotulo-fuera-de-zona', 'salto-de-texto',
+  'dimensiones', 'fps', 'duracion', 'codec', 'lufs', 'dbtp', 'bloque-negro', 'rotulo-fuera-de-zona', 'rotulo-ausente', 'salto-de-texto',
 ]);
 export type ReglaTecnica = z.infer<typeof ReglaTecnica>;
 
@@ -78,7 +79,9 @@ export function validarMaster(medidas: Medidas, contrato: Contrato): { valido: b
     }
   }
   for (const r of medidas.rotulos) {
-    if (!dentro(r.caja, r.zonaSegura)) {
+    if (r.caja === null) {
+      fallos.push({ regla: 'rotulo-ausente', detalle: `rótulo ${r.id} sin tinta visible en todo su intervalo`, rotuloId: r.id });
+    } else if (!dentro(r.caja, r.zonaSegura)) {
       fallos.push({ regla: 'rotulo-fuera-de-zona', detalle: `rótulo ${r.id} fuera de su zona segura`, rotuloId: r.id });
     }
   }

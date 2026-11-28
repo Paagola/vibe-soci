@@ -49,6 +49,12 @@ test('falla por rótulo fuera de su zona segura', () => {
   assert.equal(f[0]!.regla, 'rotulo-fuera-de-zona');
   assert.equal(f[0]!.rotuloId, 'r9');
 });
+test('falla por rótulo ausente (caja null)', () => {
+  const f = validarMaster({ ...base(), rotulos: [{ id: 'r8', caja: null, zonaSegura: zona }] }, contrato).fallos;
+  assert.equal(f.length, 1);
+  assert.equal(f[0]!.regla, 'rotulo-ausente');
+  assert.equal(f[0]!.rotuloId, 'r8');
+});
 test('falla por salto de texto sin motivo declarado', () => {
   const f = validarMaster({ ...base(), saltosDeTexto: [{ rotuloId: 'r1', tiempoS: 4, desplazamientoPx: 12, motivoDeclarado: false }, { rotuloId: 'r1', tiempoS: 6, desplazamientoPx: 12, motivoDeclarado: true }] }, contrato).fallos;
   assert.equal(f.length, 1);

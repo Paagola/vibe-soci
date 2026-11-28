@@ -19,6 +19,11 @@ function clip(destino: string, filtros: string): void {
   ]);
 }
 
+/** Rectángulo que avanza `px` píxeles cada `cadaS` segundos (drawbox no admite `t` en x/w: se encadenan ventanas con enable). */
+const rectanguloEnMarcha = (pasos: number, cadaS: number, px: number): string =>
+  Array.from({ length: pasos }, (_, k) =>
+    `drawbox=x=${100 + k * px}:y=800:w=300:h=60:color=white:t=fill:enable='between(t,${(k * cadaS).toFixed(3)},${((k + 1) * cadaS - 0.001).toFixed(3)})'`).join(',');
+
 const rotulo = (extra: Partial<RotuloAMedir> = {}): RotuloAMedir => RotuloAMedir.parse({
   id: 'r1', texto: 'Hola', frameIn: 0, frameOut: 50, region: { x: 0, y: 700, ancho: 1000, alto: 300 }, color: '#FFFFFF', ...extra,
 });
@@ -69,7 +74,7 @@ describe('medirMaster sintético', () => {
       assert.equal(medidas.videoCodec, 'h264');
       assert.deepEqual(medidas.saltosDeTexto, []);
       assert.deepEqual(medidas.bloquesNegros, []);
-      const caja = medidas.rotulos[0]!.caja;
+      const caja = medidas.rotulos[0]!.caja!;
       assert.ok(Math.abs(caja.x - 100) <= 2 && Math.abs(caja.y - 800) <= 2 && Math.abs(caja.w - 300) <= 3 && Math.abs(caja.h - 60) <= 3, JSON.stringify(caja));
       assert.deepEqual(medidas.rotulos[0]!.zonaSegura, zonaSeguraPara(1080, 1920));
       assert.equal(detalleRotulos[0]!.coincide, true);
@@ -94,14 +99,65 @@ describe('medirMaster sintético', () => {
     });
   });
 
-  test('revelado al paso: ancho creciente con base fija no es salto', async () => {
+  const caja = (x: string, extra = '') => `drawbox=x=${x}:y=800:w=300:h=60:color=white:t=fill${extra}`;
+  const medirClip = async (dir: string, nombre: string, filtros: string, extra: Partial<RotuloAMedir> = {}) => {
+    const ruta = join(dir, `${nombre}.mp4`);
+    clip(ruta, filtros);
+    return (await medirMaster({ rutaMaster: ruta, rotulos: [rotulo(extra)], lector: new LectorSimulado(), carpetaTrabajo: dir })).medidas;
+  };
+
+  test('salto de 30 px con una oclusión temporal encima: se detecta', async () => {
     await conCarpeta(async (dir) => {
+      const m = await medirClip(dir, 'oclusion',
+        `${caja('100', ":enable='lt(t,1)'")},${caja('130', ":enable='gte(t,1)'")},drawbox=x=300:y=780:w=300:h=100:color=gray:t=fill:enable='between(t,0.8,1.4)'`);
+      assert.equal(m.saltosDeTexto.length, 1, JSON.stringify(m.saltosDeTexto));
+      assert.ok(Math.abs(m.saltosDeTexto[0]!.desplazamientoPx - 30) <= 3);
+    });
+  });
+
+  test('salto en el último 20 % del intervalo: se detecta', async () => {
+    await conCarpeta(async (dir) => {
+      const m = await medirClip(dir, 'final', `${caja('100', ":enable='lt(t,1.7)'")},${caja('130', ":enable='gte(t,1.7)'")}`);
+      assert.equal(m.saltosDeTexto.length, 1, JSON.stringify(m.saltosDeTexto));
+      assert.ok(m.saltosDeTexto[0]!.tiempoS >= 1.6);
+    });
+  });
+
+  test('salto de 150 px en x: se detecta con su magnitud', async () => {
+    await conCarpeta(async (dir) => {
+      const m = await medirClip(dir, 'grande', `${caja('100', ":enable='lt(t,1)'")},${caja('250', ":enable='gte(t,1)'")}`);
+      assert.equal(m.saltosDeTexto.length, 1, JSON.stringify(m.saltosDeTexto));
+      assert.ok(Math.abs(m.saltosDeTexto[0]!.desplazamientoPx - 150) <= 3);
+    });
+  });
+
+  test('deriva de 1 px por fotograma y deriva lenta (acumulada): se detectan', async () => {
+    await conCarpeta(async (dir) => {
+      const rapida = await medirClip(dir, 'deriva1', rectanguloEnMarcha(50, 0.04, 1));
+      assert.ok(rapida.saltosDeTexto.length >= 1, 'deriva rápida');
+      const lenta = await medirClip(dir, 'deriva2', rectanguloEnMarcha(16, 0.125, 1));
+      assert.ok(lenta.saltosDeTexto.length >= 1, 'deriva lenta acumulada');
+      assert.ok(lenta.saltosDeTexto.every(x => x.desplazamientoPx > 3));
+    });
+  });
+
+  test('rótulo sin tinta en todo su intervalo: caja null y rotulo-ausente', async () => {
+    await conCarpeta(async (dir) => {
+      const m = await medirClip(dir, 'vacio', 'drawbox=x=0:y=0:w=10:h=10:color=white:t=fill');
+      assert.equal(m.rotulos[0]!.caja, null);
+      assert.deepEqual(validarMaster(m, contrato).fallos.filter(f => f.regla === 'rotulo-ausente').map(f => f.rotuloId), ['r1']);
+    });
+  });
+
+  test('revelado al paso: ancho creciente con borde izquierdo y base fijos no es salto', async () => {
+    await conCarpeta(async (dir) => {
+      const ancho = (k: number) => `drawbox=x=100:y=800:w=${30 * (k + 1)}:h=60:color=white:t=fill:enable='between(t,${(k * 0.18).toFixed(3)},${((k + 1) * 0.18 - 0.001).toFixed(3)})'`;
+      const filtros = Array.from({ length: 10 }, (_, k) => ancho(k)).join(',');
       const ruta = join(dir, 'paso.mp4');
-      clip(ruta, "drawbox=x=100:y=800:w='min(300,t*400)':h=60:color=white:t=fill");
-      const normal = await medirMaster({ rutaMaster: ruta, rotulos: [rotulo()], lector: new LectorSimulado(), carpetaTrabajo: dir });
-      assert.ok(normal.medidas.saltosDeTexto.length === 0, 'borde izquierdo fijo: tampoco salta');
-      const alPaso = await medirMaster({ rutaMaster: ruta, rotulos: [rotulo({ alPasoDe: true })], lector: new LectorSimulado(), carpetaTrabajo: dir });
-      assert.deepEqual(alPaso.medidas.saltosDeTexto, []);
+      clip(ruta, `${filtros},${caja('100', ":enable='gte(t,1.8)'")}`);
+      const { medidas } = await medirMaster({ rutaMaster: ruta, rotulos: [rotulo({ alPasoDe: true })], lector: new LectorSimulado(), carpetaTrabajo: dir });
+      assert.deepEqual(medidas.saltosDeTexto, []);
+      assert.ok(medidas.rotulos[0]!.caja!.w >= 290, 'el rótulo llega a verse completo');
     });
   });
 
@@ -145,7 +201,7 @@ describe('medirMaster sobre cocteles-v3 real', () => {
       assert.deepEqual([...new Set(informe.fallos.map(f => f.regla))], ['rotulo-fuera-de-zona']);
       assert.ok(informe.fallos.every(f => f.rotuloId!.startsWith('espresso-martini.')), JSON.stringify(informe.fallos));
       assert.equal(informe.fallos.length, 3);
-      const esp = medidas.rotulos.find(x => x.id === 'espresso-martini.detalle')!.caja;
+      const esp = medidas.rotulos.find(x => x.id === 'espresso-martini.detalle')!.caja!;
       assert.ok(esp.y + esp.h >= 1691 && esp.y + esp.h > 1540, JSON.stringify(esp));
     } finally { await rm(dir, { recursive: true, force: true }); }
   });

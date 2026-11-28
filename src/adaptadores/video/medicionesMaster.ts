@@ -15,14 +15,15 @@ import { ampliarParaOcr, verificadorFFmpeg } from './verificacionMaster.js';
 const MUESTREO_CADA_FRAMES = 3;
 const UMBRAL_SALTO_PX = 2;
 const TOLERANCIA_COLOR = 30;
-/** Un píxel es tinta del rótulo si está del color en al menos esta fracción de las muestras estables (el fondo se mueve). */
-const PERSISTENCIA_MINIMA = 0.25;
-const MARGEN_SOLAPE = 0.02;
+/** Muestras seguidas con el color para que un píxel cuente como tinta en la caja. */
+const RACHA_MINIMA = 3;
+const MARGEN_SOLAPE = 0.005;
+const MARGEN_PERFIL = 0.002;
 /** Un desplazamiento solo se confirma si la tinta desplazada casi coincide: unas astillas sueltas tras una oclusión no son movimiento. */
 const SOLAPE_MINIMO_CONFIRMACION = 0.8;
 const MIN_PIXELES_COMPARABLES = 150;
-const MAX_DESPLAZAMIENTO_X = 100;
-const MAX_DESPLAZAMIENTO_Y = 40;
+/** Umbral de deriva acumulada respecto a la referencia (px): una deriva lenta nunca supera el umbral entre muestras. */
+const UMBRAL_DERIVA_PX = 3;
 const MIN_PIXELES_TINTA = 8;
 
 export const RotuloAMedir = z.strictObject({
@@ -33,7 +34,10 @@ export const RotuloAMedir = z.strictObject({
   /** Zona de búsqueda en píxeles del máster. */
   region: z.strictObject({ x: z.int().nonnegative(), y: z.int().nonnegative(), ancho: z.int().positive(), alto: z.int().positive() }),
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
-  /** Motivo si la tipografía declara movimiento: el desplazamiento medido no cuenta como salto sin motivo. */
+  /**
+   * Motivo si el rótulo declara movimiento: el desplazamiento medido no cuenta como salto sin motivo. `TypographySpec` no tiene
+   * campo de movimiento, así que es un parámetro explícito del llamante y `rotulosDesdePaquete` no lo rellena.
+   */
   desplazamientoDeclarado: z.string().min(1).optional(),
   /** Revelado progresivo al paso del sujeto: el ancho creciente no es movimiento. */
   alPasoDe: z.boolean().default(false),
@@ -110,16 +114,16 @@ function cajaDeMascara(m: Uint8Array, persistente: Uint8Array, ancho: number): C
   return n < MIN_PIXELES_TINTA ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
 }
 
-/** Perfiles de columnas y filas de la tinta persistente de un fotograma. */
-function perfilesDeTinta(m: Uint8Array, persistente: Uint8Array, ancho: number, alto: number) {
+/** Perfiles de columnas y filas, masa y centroide de la tinta (máscara de color completa) de un fotograma. */
+function perfilesDeTinta(m: Uint8Array, ancho: number, alto: number) {
   const cols = new Float64Array(ancho); const filas = new Float64Array(alto);
-  let n = 0;
+  let n = 0, sx = 0, sy = 0;
   for (let i = 0; i < m.length; i++) {
-    if (!m[i] || !persistente[i]) continue;
-    const x = i % ancho;
-    cols[x]! += 1; filas[(i - x) / ancho]! += 1; n++;
+    if (!m[i]) continue;
+    const x = i % ancho; const y = (i - x) / ancho;
+    cols[x]! += 1; filas[y]! += 1; n++; sx += x; sy += y;
   }
-  return { cols, filas, n };
+  return { cols, filas, n, cx: n ? sx / n : 0, cy: n ? sy / n : 0 };
 }
 
 /**
@@ -138,27 +142,44 @@ function desplazamiento(a: Float64Array, b: Float64Array, maximo: number): numbe
   for (let d = 1; d <= maximo; d++) {
     for (const signo of [1, -1]) {
       const puntos = puntuacion(signo * d);
-      if (puntos > mejorPuntos + 0.01) { mejor = signo * d; mejorPuntos = puntos; }
+      if (puntos > mejorPuntos + MARGEN_PERFIL) { mejor = signo * d; mejorPuntos = puntos; }
     }
   }
   return mejor;
 }
 
-/** Fracción de la tinta persistente de `a` que cae sobre tinta persistente de `b` desplazada (dx, dy), sobre la menor masa. */
-function solape2D(a: Uint8Array, b: Uint8Array, persistente: Uint8Array, ancho: number, dx: number, dy: number): number {
+/** Fracción de la tinta de `a` que cae sobre tinta de `b` desplazada (dx, dy), sobre la menor masa. */
+function solape2D(a: Uint8Array, b: Uint8Array, ancho: number, dx: number, dy: number): number {
   const alto = a.length / ancho;
   let na = 0, nb = 0, comun = 0;
   for (let i = 0; i < a.length; i++) {
-    if (b[i] && persistente[i]) nb++;
-    if (!a[i] || !persistente[i]) continue;
+    if (b[i]) nb++;
+    if (!a[i]) continue;
     na++;
     const x = (i % ancho) + dx; const y = Math.floor(i / ancho) + dy;
     if (x < 0 || x >= ancho || y < 0 || y >= alto) continue;
     const j = y * ancho + x;
-    if (b[j] && persistente[j]) comun++;
+    if (b[j]) comun++;
   }
   const masa = Math.min(na, nb);
   return masa === 0 ? 0 : comun / masa;
+}
+
+type Perfiles = ReturnType<typeof perfilesDeTinta>;
+
+/**
+ * Desplazamiento (px) de la tinta `b` respecto a `a`; 0 si no hay movimiento confirmado. Los perfiles proponen un candidato (con
+ * alcance de toda la región, así que un salto grande no se pierde) y el solape 2D lo confirma.
+ */
+function desplazamientoEntre(a: Perfiles, ma: Uint8Array, b: Perfiles, mb: Uint8Array, ancho: number, alto: number): number {
+  const dx = desplazamiento(a.cols, b.cols, ancho - 1);
+  const dy = desplazamiento(a.filas, b.filas, alto - 1);
+  const sinMover = solape2D(ma, mb, ancho, 0, 0);
+  if ((dx !== 0 || dy !== 0)) {
+    const candidato = solape2D(ma, mb, ancho, dx, dy);
+    if (candidato >= SOLAPE_MINIMO_CONFIRMACION && candidato > sinMover + MARGEN_SOLAPE) return Math.max(Math.abs(dx), Math.abs(dy));
+  }
+  return 0;
 }
 
 const union = (cajas: Caja[]): Caja => {
@@ -185,37 +206,42 @@ async function medirRotulo(
   const rgbs = await verificadorFFmpeg.muestrear(entrada.rutaMaster, frames, r.region);
   const npx = r.region.ancho * r.region.alto;
   const mascaras = rgbs.map(rgb => mascaraDeColor(rgb, npx, r.color));
-  // Tinta persistente: píxeles del color en la mayoría de las muestras estables (sin fundidos); el fondo en movimiento no lo es.
+  // Tinta persistente (solo para la caja): píxeles del color durante varias muestras estables seguidas; un destello del fondo no lo es,
+  // y un rótulo que se revela o cambia al final del intervalo sí cuenta.
   const estable = (f: number) => f >= r.frameIn + r.fundidoEntradaFrames && f < r.frameOut - r.fundidoSalidaFrames;
   const estab = frames.flatMap((f, i) => (estable(f) ? [mascaras[i]!] : []));
-  const cuenta = new Uint16Array(npx);
-  for (const m of estab) for (let i = 0; i < npx; i++) cuenta[i]! += m[i]!;
   const persistente = new Uint8Array(npx);
-  const minimo = Math.max(1, Math.ceil(estab.length * PERSISTENCIA_MINIMA));
-  for (let i = 0; i < npx; i++) persistente[i] = cuenta[i]! >= minimo ? 1 : 0;
+  const racha = new Uint16Array(npx);
+  const rachaMinima = Math.min(RACHA_MINIMA, Math.max(1, estab.length));
+  for (const m of estab) {
+    for (let i = 0; i < npx; i++) {
+      racha[i] = m[i] ? racha[i]! + 1 : 0;
+      if (racha[i]! >= rachaMinima) persistente[i] = 1;
+    }
+  }
   const cajas = mascaras.map(m => cajaDeMascara(m, persistente, r.region.ancho));
   const muestras = frames.map((frame, i) => ({ frame, caja: cajas[i] ? { ...cajas[i]!, x: cajas[i]!.x + r.region.x, y: cajas[i]!.y + r.region.y } : null }));
   const conTinta = muestras.filter((m): m is { frame: number; caja: Caja } => m.caja !== null);
   const estables = conTinta.filter(m => estable(m.frame));
 
-  // Estabilidad: desplazamiento entre muestras estables consecutivas, estimado por correlación de los perfiles de tinta.
-  // Una oclusión (el sujeto pasa por delante) o un revelado al paso solo quitan o añaden tinta: no desplazan nada.
-  const perfiles = mascaras.map(m => perfilesDeTinta(m, persistente, r.region.ancho, r.region.alto));
+  // Estabilidad con la máscara de color completa (la persistencia solo limpia la caja): un salto en el último tramo del intervalo
+  // también se compara. Una oclusión (el sujeto pasa por delante) o un revelado al paso solo quitan o añaden tinta, no desplazan.
+  const perfiles = mascaras.map(m => perfilesDeTinta(m, r.region.ancho, r.region.alto));
   const idx = frames.flatMap((f, i) => (estable(f) && perfiles[i]!.n >= MIN_PIXELES_COMPARABLES ? [i] : []));
   const saltos: Medidas['saltosDeTexto'] = [];
+  const declarado = r.desplazamientoDeclarado !== undefined;
+  const medir = (i: number, j: number) => desplazamientoEntre(perfiles[i]!, mascaras[i]!, perfiles[j]!, mascaras[j]!, r.region.ancho, r.region.alto);
+  let referencia = idx[0];
   for (let k = 1; k < idx.length; k++) {
-    const a = perfiles[idx[k - 1]!]!; const b = perfiles[idx[k]!]!;
-    const dx = desplazamiento(a.cols, b.cols, MAX_DESPLAZAMIENTO_X);
-    const dy = desplazamiento(a.filas, b.filas, MAX_DESPLAZAMIENTO_Y);
-    // Los perfiles proponen un candidato; el solape 2D de la tinta lo confirma (una oclusión parcial no lo confirma).
-    const confirmado = (dx !== 0 || dy !== 0) && (() => {
-      const [ma, mb] = [mascaras[idx[k - 1]!]!, mascaras[idx[k]!]!];
-      const candidato = solape2D(ma, mb, persistente, r.region.ancho, dx, dy);
-      return candidato >= SOLAPE_MINIMO_CONFIRMACION && candidato > solape2D(ma, mb, persistente, r.region.ancho, 0, 0) + MARGEN_SOLAPE;
-    })();
-    const desplazamientoPx = confirmado ? Math.max(Math.abs(dx), Math.abs(dy)) : 0;
-    if (desplazamientoPx > UMBRAL_SALTO_PX) {
-      saltos.push({ rotuloId: r.id, tiempoS: frames[idx[k]!]! / fps, desplazamientoPx, motivoDeclarado: r.desplazamientoDeclarado !== undefined });
+    const i = idx[k]!;
+    const entreMuestras = medir(idx[k - 1]!, i);
+    const acumulado = referencia === undefined ? 0 : medir(referencia, i);
+    if (entreMuestras > UMBRAL_SALTO_PX) {
+      saltos.push({ rotuloId: r.id, tiempoS: frames[i]! / fps, desplazamientoPx: entreMuestras, motivoDeclarado: declarado });
+      referencia = i;
+    } else if (acumulado > UMBRAL_DERIVA_PX) {
+      saltos.push({ rotuloId: r.id, tiempoS: frames[i]! / fps, desplazamientoPx: acumulado, motivoDeclarado: declarado });
+      referencia = i;
     }
   }
 
@@ -245,7 +271,7 @@ export async function medirMaster(entrada: EntradaMedirMaster): Promise<{ medida
     const m = await medirRotulo(r, entrada, sonda.fps);
     detalleRotulos.push(m.detalle);
     saltosDeTexto.push(...m.saltos);
-    if (m.caja) rotulos.push({ id: r.id, caja: m.caja, zonaSegura });
+    rotulos.push({ id: r.id, caja: m.caja, zonaSegura });
   }
   return {
     medidas: {
