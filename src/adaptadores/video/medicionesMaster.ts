@@ -93,7 +93,7 @@ function canales(color: string): [number, number, number] {
 }
 
 /** Máscara de píxeles del color del rótulo (1/0) en un fotograma de la región. */
-function mascaraDeColor(rgb: Uint8Array, npx: number, color: string): Uint8Array {
+export function mascaraDeColor(rgb: Uint8Array, npx: number, color: string): Uint8Array {
   const [r, g, b] = canales(color);
   const m = new Uint8Array(npx);
   for (let i = 0; i < npx; i++) {

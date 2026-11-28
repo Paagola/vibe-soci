@@ -1,0 +1,3539 @@
+{
+  "v2": {
+    "referencia": {
+      "ruta": "diseno/reel/piloto-cocteles/referencia/pin-511017888998079557.mp4"
+    },
+    "master": {
+      "ruta": "diseno/reel/piloto-cocteles/cocteles-v2.mp4",
+      "fps": 25
+    },
+    "esperados": [
+      {
+        "tramo": "arrastre",
+        "banda": "clover-club"
+      },
+      {
+        "tramo": "arrastre",
+        "banda": "old-fashioned"
+      },
+      {
+        "tramo": "arrastre",
+        "banda": "espresso-martini"
+      },
+      {
+        "tramo": "elaboracion",
+        "banda": "clover-club"
+      },
+      {
+        "tramo": "elaboracion",
+        "banda": "old-fashioned"
+      },
+      {
+        "tramo": "elaboracion",
+        "banda": "espresso-martini"
+      },
+      {
+        "tramo": "servicio",
+        "banda": "clover-club"
+      },
+      {
+        "tramo": "servicio",
+        "banda": "old-fashioned"
+      },
+      {
+        "tramo": "servicio",
+        "banda": "espresso-martini"
+      }
+    ],
+    "tramos": [
+      {
+        "tramo": "arrastre",
+        "banda": "clover-club",
+        "tramoMaster": "apertura",
+        "bandaReferencia": "superior",
+        "tiempo": {
+          "referencia": {
+            "tIn": 0,
+            "tOut": 5.03
+          },
+          "master": {
+            "tIn": 0,
+            "tOut": 5.04
+          }
+        },
+        "fotogramas": [
+          13,
+          63,
+          113
+        ],
+        "referencia": {
+          "movimiento": {
+            "direccion": "izquierda",
+            "desplazamientoRel": -0.347,
+            "saleDeCuadro": true,
+            "energiaMedia": 0.0268
+          },
+          "videoReal": {
+            "residuoLocal": 10.33,
+            "esVideoReal": true
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 0.5,
+                "media": 81.3,
+                "p10": 13,
+                "p90": 162
+              },
+              {
+                "t": 2.5,
+                "media": 79.8,
+                "p10": 13,
+                "p90": 162
+              },
+              {
+                "t": 4.5,
+                "media": 76.4,
+                "p10": 12,
+                "p90": 159
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#432212",
+                "peso": 0.245
+              },
+              {
+                "hex": "#C09785",
+                "peso": 0.215
+              },
+              {
+                "hex": "#190802",
+                "peso": 0.202
+              },
+              {
+                "hex": "#B56130",
+                "peso": 0.189
+              },
+              {
+                "hex": "#6E3A25",
+                "peso": 0.15
+              }
+            ],
+            "fraccionNegra": 0
+          }
+        },
+        "master": {
+          "movimiento": {
+            "direccion": "izquierda",
+            "desplazamientoRel": -0.374,
+            "saleDeCuadro": true,
+            "energiaMedia": 0.0318
+          },
+          "videoReal": {
+            "residuoLocal": 11.37,
+            "esVideoReal": true
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 0.52,
+                "media": 64.7,
+                "p10": 2,
+                "p90": 167
+              },
+              {
+                "t": 2.52,
+                "media": 67.6,
+                "p10": 2,
+                "p90": 193
+              },
+              {
+                "t": 4.52,
+                "media": 61.1,
+                "p10": 2,
+                "p90": 193
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#070100",
+                "peso": 0.302
+              },
+              {
+                "hex": "#1F0F05",
+                "peso": 0.227
+              },
+              {
+                "hex": "#633724",
+                "peso": 0.187
+              },
+              {
+                "hex": "#DBB994",
+                "peso": 0.167
+              },
+              {
+                "hex": "#A57857",
+                "peso": 0.116
+              }
+            ],
+            "fraccionNegra": 0
+          }
+        },
+        "puntuacionMovimiento": 9.8,
+        "luz": {
+          "distanciaLuminancia": 0.064,
+          "distanciaPaleta": 0.061,
+          "supera": false
+        }
+      },
+      {
+        "tramo": "arrastre",
+        "banda": "old-fashioned",
+        "tramoMaster": "apertura",
+        "bandaReferencia": "central",
+        "tiempo": {
+          "referencia": {
+            "tIn": 0,
+            "tOut": 5.03
+          },
+          "master": {
+            "tIn": 0,
+            "tOut": 5.04
+          }
+        },
+        "fotogramas": [
+          13,
+          63,
+          113
+        ],
+        "referencia": {
+          "movimiento": {
+            "direccion": "derecha",
+            "desplazamientoRel": 0.284,
+            "saleDeCuadro": true,
+            "energiaMedia": 0.0375
+          },
+          "videoReal": {
+            "residuoLocal": 10.76,
+            "esVideoReal": true
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 0.5,
+                "media": 90.7,
+                "p10": 18,
+                "p90": 175
+              },
+              {
+                "t": 2.5,
+                "media": 91.2,
+                "p10": 18,
+                "p90": 173
+              },
+              {
+                "t": 4.5,
+                "media": 76.4,
+                "p10": 14,
+                "p90": 161
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#592916",
+                "peso": 0.282
+              },
+              {
+                "hex": "#240D03",
+                "peso": 0.247
+              },
+              {
+                "hex": "#BF9480",
+                "peso": 0.221
+              },
+              {
+                "hex": "#AC5B2D",
+                "peso": 0.19
+              },
+              {
+                "hex": "#EFB4A3",
+                "peso": 0.06
+              }
+            ],
+            "fraccionNegra": 0
+          }
+        },
+        "master": {
+          "movimiento": {
+            "direccion": "derecha",
+            "desplazamientoRel": 0.409,
+            "saleDeCuadro": true,
+            "energiaMedia": 0.0387
+          },
+          "videoReal": {
+            "residuoLocal": 12,
+            "esVideoReal": true
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 0.52,
+                "media": 50.7,
+                "p10": 1,
+                "p90": 137
+              },
+              {
+                "t": 2.52,
+                "media": 50.8,
+                "p10": 1,
+                "p90": 142
+              },
+              {
+                "t": 4.52,
+                "media": 48.7,
+                "p10": 1,
+                "p90": 142
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#050300",
+                "peso": 0.393
+              },
+              {
+                "hex": "#2F1E0E",
+                "peso": 0.241
+              },
+              {
+                "hex": "#5E402A",
+                "peso": 0.171
+              },
+              {
+                "hex": "#987255",
+                "peso": 0.111
+              },
+              {
+                "hex": "#C7A889",
+                "peso": 0.083
+              }
+            ],
+            "fraccionNegra": 0
+          }
+        },
+        "puntuacionMovimiento": 9.1,
+        "luz": {
+          "distanciaLuminancia": 0.106,
+          "distanciaPaleta": 0.069,
+          "supera": true
+        }
+      },
+      {
+        "tramo": "arrastre",
+        "banda": "espresso-martini",
+        "tramoMaster": "apertura",
+        "bandaReferencia": "inferior",
+        "tiempo": {
+          "referencia": {
+            "tIn": 0,
+            "tOut": 5.03
+          },
+          "master": {
+            "tIn": 0,
+            "tOut": 5.04
+          }
+        },
+        "fotogramas": [
+          13,
+          63,
+          113
+        ],
+        "referencia": {
+          "movimiento": {
+            "direccion": "izquierda",
+            "desplazamientoRel": -0.381,
+            "saleDeCuadro": true,
+            "energiaMedia": 0.0342
+          },
+          "videoReal": {
+            "residuoLocal": 11.71,
+            "esVideoReal": true
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 0.5,
+                "media": 78.1,
+                "p10": 13,
+                "p90": 161
+              },
+              {
+                "t": 2.5,
+                "media": 80.2,
+                "p10": 13,
+                "p90": 162
+              },
+              {
+                "t": 4.5,
+                "media": 73.2,
+                "p10": 10,
+                "p90": 159
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#462213",
+                "peso": 0.263
+              },
+              {
+                "hex": "#1A0802",
+                "peso": 0.227
+              },
+              {
+                "hex": "#C19985",
+                "peso": 0.205
+              },
+              {
+                "hex": "#B76A30",
+                "peso": 0.16
+              },
+              {
+                "hex": "#733B26",
+                "peso": 0.144
+              }
+            ],
+            "fraccionNegra": 0
+          }
+        },
+        "master": {
+          "movimiento": {
+            "direccion": "izquierda",
+            "desplazamientoRel": -0.402,
+            "saleDeCuadro": true,
+            "energiaMedia": 0.0258
+          },
+          "videoReal": {
+            "residuoLocal": 10.1,
+            "esVideoReal": true
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 0.52,
+                "media": 72.2,
+                "p10": 9,
+                "p90": 168
+              },
+              {
+                "t": 2.52,
+                "media": 70,
+                "p10": 8,
+                "p90": 169
+              },
+              {
+                "t": 4.52,
+                "media": 66.9,
+                "p10": 8,
+                "p90": 168
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#0D0904",
+                "peso": 0.271
+              },
+              {
+                "hex": "#2C160D",
+                "peso": 0.243
+              },
+              {
+                "hex": "#CE9F69",
+                "peso": 0.214
+              },
+              {
+                "hex": "#9E6436",
+                "peso": 0.146
+              },
+              {
+                "hex": "#683622",
+                "peso": 0.126
+              }
+            ],
+            "fraccionNegra": 0
+          }
+        },
+        "puntuacionMovimiento": 9.8,
+        "luz": {
+          "distanciaLuminancia": 0.025,
+          "distanciaPaleta": 0.047,
+          "supera": false
+        }
+      },
+      {
+        "tramo": "elaboracion",
+        "banda": "clover-club",
+        "tramoMaster": "detalle",
+        "bandaReferencia": "superior",
+        "tiempo": {
+          "referencia": {
+            "tIn": 5.03,
+            "tOut": 6.57
+          },
+          "master": {
+            "tIn": 5.04,
+            "tOut": 6.56
+          }
+        },
+        "fotogramas": [
+          130,
+          145,
+          159
+        ],
+        "referencia": {
+          "movimiento": {
+            "direccion": "ninguna",
+            "desplazamientoRel": -0.147,
+            "saleDeCuadro": false,
+            "energiaMedia": 0.0489
+          },
+          "videoReal": {
+            "residuoLocal": 9.33,
+            "esVideoReal": true
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 5.2,
+                "media": 60.6,
+                "p10": 0,
+                "p90": 157
+              },
+              {
+                "t": 5.8,
+                "media": 59.7,
+                "p10": 0,
+                "p90": 154
+              },
+              {
+                "t": 6.4,
+                "media": 60.7,
+                "p10": 0,
+                "p90": 153
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#301D17",
+                "peso": 0.313
+              },
+              {
+                "hex": "#000000",
+                "peso": 0.254
+              },
+              {
+                "hex": "#BA9D99",
+                "peso": 0.177
+              },
+              {
+                "hex": "#622722",
+                "peso": 0.153
+              },
+              {
+                "hex": "#906B65",
+                "peso": 0.104
+              }
+            ],
+            "fraccionNegra": 0
+          }
+        },
+        "master": {
+          "movimiento": {
+            "direccion": "derecha",
+            "desplazamientoRel": 0.237,
+            "saleDeCuadro": false,
+            "energiaMedia": 0.1215
+          },
+          "videoReal": {
+            "residuoLocal": 26.73,
+            "esVideoReal": true
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 5.2,
+                "media": 62.3,
+                "p10": 2,
+                "p90": 197
+              },
+              {
+                "t": 5.8,
+                "media": 61.9,
+                "p10": 4,
+                "p90": 194
+              },
+              {
+                "t": 6.36,
+                "media": 63.6,
+                "p10": 4,
+                "p90": 189
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#712D1E",
+                "peso": 0.313
+              },
+              {
+                "hex": "#0B0300",
+                "peso": 0.31
+              },
+              {
+                "hex": "#301B10",
+                "peso": 0.172
+              },
+              {
+                "hex": "#EBCDA9",
+                "peso": 0.133
+              },
+              {
+                "hex": "#AA6C52",
+                "peso": 0.071
+              }
+            ],
+            "fraccionNegra": 0
+          }
+        },
+        "puntuacionMovimiento": 3,
+        "luz": {
+          "distanciaLuminancia": 0.058,
+          "distanciaPaleta": 0.071,
+          "supera": true
+        }
+      },
+      {
+        "tramo": "elaboracion",
+        "banda": "old-fashioned",
+        "tramoMaster": "detalle",
+        "bandaReferencia": "central",
+        "tiempo": {
+          "referencia": {
+            "tIn": 5.03,
+            "tOut": 6.57
+          },
+          "master": {
+            "tIn": 5.04,
+            "tOut": 6.56
+          }
+        },
+        "fotogramas": [
+          130,
+          145,
+          159
+        ],
+        "referencia": {
+          "movimiento": {
+            "direccion": "ninguna",
+            "desplazamientoRel": 0.049,
+            "saleDeCuadro": false,
+            "energiaMedia": 0.0598
+          },
+          "videoReal": {
+            "residuoLocal": 9.16,
+            "esVideoReal": true
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 5.2,
+                "media": 30.4,
+                "p10": 0,
+                "p90": 76
+              },
+              {
+                "t": 5.8,
+                "media": 28.4,
+                "p10": 0,
+                "p90": 71
+              },
+              {
+                "t": 6.4,
+                "media": 26,
+                "p10": 0,
+                "p90": 67
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#000000",
+                "peso": 0.345
+              },
+              {
+                "hex": "#2A1E19",
+                "peso": 0.25
+              },
+              {
+                "hex": "#4B3B32",
+                "peso": 0.209
+              },
+              {
+                "hex": "#080302",
+                "peso": 0.146
+              },
+              {
+                "hex": "#87766C",
+                "peso": 0.05
+              }
+            ],
+            "fraccionNegra": 0
+          }
+        },
+        "master": {
+          "movimiento": {
+            "direccion": "derecha",
+            "desplazamientoRel": 0.242,
+            "saleDeCuadro": false,
+            "energiaMedia": 0.0865
+          },
+          "videoReal": {
+            "residuoLocal": 24.41,
+            "esVideoReal": true
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 5.2,
+                "media": 61.2,
+                "p10": 11,
+                "p90": 140
+              },
+              {
+                "t": 5.8,
+                "media": 61.5,
+                "p10": 11,
+                "p90": 141
+              },
+              {
+                "t": 6.36,
+                "media": 57.3,
+                "p10": 9,
+                "p90": 125
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#42200D",
+                "peso": 0.346
+              },
+              {
+                "hex": "#160A02",
+                "peso": 0.259
+              },
+              {
+                "hex": "#73442C",
+                "peso": 0.213
+              },
+              {
+                "hex": "#AE714D",
+                "peso": 0.116
+              },
+              {
+                "hex": "#D9AE83",
+                "peso": 0.067
+              }
+            ],
+            "fraccionNegra": 0
+          }
+        },
+        "puntuacionMovimiento": 3,
+        "luz": {
+          "distanciaLuminancia": 0.139,
+          "distanciaPaleta": 0.086,
+          "supera": true
+        }
+      },
+      {
+        "tramo": "elaboracion",
+        "banda": "espresso-martini",
+        "tramoMaster": "detalle",
+        "bandaReferencia": "inferior",
+        "tiempo": {
+          "referencia": {
+            "tIn": 5.03,
+            "tOut": 6.57
+          },
+          "master": {
+            "tIn": 5.04,
+            "tOut": 6.56
+          }
+        },
+        "fotogramas": [
+          130,
+          145,
+          159
+        ],
+        "referencia": {
+          "movimiento": {
+            "direccion": "ninguna",
+            "desplazamientoRel": -0.02,
+            "saleDeCuadro": false,
+            "energiaMedia": 0.0624
+          },
+          "videoReal": {
+            "residuoLocal": 4.64,
+            "esVideoReal": true
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 5.2,
+                "media": 141.3,
+                "p10": 105,
+                "p90": 171
+              },
+              {
+                "t": 5.8,
+                "media": 140.5,
+                "p10": 104,
+                "p90": 171
+              },
+              {
+                "t": 6.4,
+                "media": 141.3,
+                "p10": 107,
+                "p90": 172
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#A78C7D",
+                "peso": 0.412
+              },
+              {
+                "hex": "#BDA396",
+                "peso": 0.329
+              },
+              {
+                "hex": "#8F7261",
+                "peso": 0.172
+              },
+              {
+                "hex": "#270F09",
+                "peso": 0.048
+              },
+              {
+                "hex": "#5C4138",
+                "peso": 0.038
+              }
+            ],
+            "fraccionNegra": 0
+          }
+        },
+        "master": {
+          "movimiento": {
+            "direccion": "ninguna",
+            "desplazamientoRel": -0.007,
+            "saleDeCuadro": false,
+            "energiaMedia": 0.0087
+          },
+          "videoReal": {
+            "residuoLocal": 1.37,
+            "esVideoReal": false
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 5.2,
+                "media": 42.5,
+                "p10": 11,
+                "p90": 108
+              },
+              {
+                "t": 5.8,
+                "media": 42.9,
+                "p10": 11,
+                "p90": 110
+              },
+              {
+                "t": 6.36,
+                "media": 42.3,
+                "p10": 11,
+                "p90": 108
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#120B05",
+                "peso": 0.351
+              },
+              {
+                "hex": "#28150D",
+                "peso": 0.329
+              },
+              {
+                "hex": "#562E1C",
+                "peso": 0.147
+              },
+              {
+                "hex": "#8B5832",
+                "peso": 0.105
+              },
+              {
+                "hex": "#CE9E62",
+                "peso": 0.068
+              }
+            ],
+            "fraccionNegra": 0
+          }
+        },
+        "puntuacionMovimiento": 7.4,
+        "luz": {
+          "distanciaLuminancia": 0.334,
+          "distanciaPaleta": 0.062,
+          "supera": true
+        }
+      },
+      {
+        "tramo": "servicio",
+        "banda": "clover-club",
+        "tramoMaster": "cierre",
+        "bandaReferencia": "superior",
+        "tiempo": {
+          "referencia": {
+            "tIn": 6.57,
+            "tOut": 12.1
+          },
+          "master": {
+            "tIn": 6.56,
+            "tOut": 12
+          }
+        },
+        "fotogramas": [
+          178,
+          232,
+          286
+        ],
+        "referencia": {
+          "movimiento": {
+            "direccion": "ninguna",
+            "desplazamientoRel": -0.031,
+            "saleDeCuadro": false,
+            "energiaMedia": 0.01
+          },
+          "videoReal": {
+            "residuoLocal": 0.52,
+            "esVideoReal": false
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 6.9,
+                "media": 15.2,
+                "p10": 0,
+                "p90": 45
+              },
+              {
+                "t": 8.067,
+                "media": 15.3,
+                "p10": 0,
+                "p90": 44
+              },
+              {
+                "t": 9.233,
+                "media": 15.1,
+                "p10": 0,
+                "p90": 44
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#050000",
+                "peso": 0.3
+              },
+              {
+                "hex": "#0F0602",
+                "peso": 0.293
+              },
+              {
+                "hex": "#000000",
+                "peso": 0.223
+              },
+              {
+                "hex": "#551F1C",
+                "peso": 0.147
+              },
+              {
+                "hex": "#A8877B",
+                "peso": 0.037
+              }
+            ],
+            "fraccionNegra": 0.461
+          }
+        },
+        "master": {
+          "movimiento": {
+            "direccion": "izquierda",
+            "desplazamientoRel": -0.229,
+            "saleDeCuadro": false,
+            "energiaMedia": 0.0271
+          },
+          "videoReal": {
+            "residuoLocal": 15.03,
+            "esVideoReal": true
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 7.12,
+                "media": 64.9,
+                "p10": 2,
+                "p90": 189
+              },
+              {
+                "t": 9.28,
+                "media": 60.3,
+                "p10": 2,
+                "p90": 166
+              },
+              {
+                "t": 11.44,
+                "media": 61.8,
+                "p10": 2,
+                "p90": 167
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#0B0200",
+                "peso": 0.42
+              },
+              {
+                "hex": "#6E3C28",
+                "peso": 0.173
+              },
+              {
+                "hex": "#30190D",
+                "peso": 0.143
+              },
+              {
+                "hex": "#DAB892",
+                "peso": 0.137
+              },
+              {
+                "hex": "#AB7F5D",
+                "peso": 0.126
+              }
+            ],
+            "fraccionNegra": 0
+          }
+        },
+        "puntuacionMovimiento": 3,
+        "luz": {
+          "distanciaLuminancia": 0.234,
+          "distanciaPaleta": 0.063,
+          "supera": true
+        }
+      },
+      {
+        "tramo": "servicio",
+        "banda": "old-fashioned",
+        "tramoMaster": "cierre",
+        "bandaReferencia": "central",
+        "tiempo": {
+          "referencia": {
+            "tIn": 6.57,
+            "tOut": 12.1
+          },
+          "master": {
+            "tIn": 6.56,
+            "tOut": 12
+          }
+        },
+        "fotogramas": [
+          178,
+          232,
+          286
+        ],
+        "referencia": {
+          "movimiento": {
+            "direccion": "ninguna",
+            "desplazamientoRel": 0,
+            "saleDeCuadro": false,
+            "energiaMedia": 0.0068
+          },
+          "videoReal": {
+            "residuoLocal": 0.06,
+            "esVideoReal": false
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 6.9,
+                "media": 20.9,
+                "p10": 0,
+                "p90": 74
+              },
+              {
+                "t": 8.067,
+                "media": 21.3,
+                "p10": 0,
+                "p90": 77
+              },
+              {
+                "t": 9.233,
+                "media": 21.6,
+                "p10": 0,
+                "p90": 78
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#0B0606",
+                "peso": 0.383
+              },
+              {
+                "hex": "#000000",
+                "peso": 0.312
+              },
+              {
+                "hex": "#301917",
+                "peso": 0.186
+              },
+              {
+                "hex": "#B0663A",
+                "peso": 0.065
+              },
+              {
+                "hex": "#6B5353",
+                "peso": 0.053
+              }
+            ],
+            "fraccionNegra": 0.461
+          }
+        },
+        "master": {
+          "movimiento": {
+            "direccion": "derecha",
+            "desplazamientoRel": 0.367,
+            "saleDeCuadro": false,
+            "energiaMedia": 0.0225
+          },
+          "videoReal": {
+            "residuoLocal": 9.82,
+            "esVideoReal": true
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 7.12,
+                "media": 50.9,
+                "p10": 2,
+                "p90": 136
+              },
+              {
+                "t": 9.28,
+                "media": 44.1,
+                "p10": 3,
+                "p90": 126
+              },
+              {
+                "t": 11.44,
+                "media": 53.9,
+                "p10": 3,
+                "p90": 162
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#100A02",
+                "peso": 0.368
+              },
+              {
+                "hex": "#3D2715",
+                "peso": 0.259
+              },
+              {
+                "hex": "#775138",
+                "peso": 0.149
+              },
+              {
+                "hex": "#BC9979",
+                "peso": 0.132
+              },
+              {
+                "hex": "#000000",
+                "peso": 0.092
+              }
+            ],
+            "fraccionNegra": 0
+          }
+        },
+        "puntuacionMovimiento": 3,
+        "luz": {
+          "distanciaLuminancia": 0.126,
+          "distanciaPaleta": 0.04,
+          "supera": true
+        }
+      },
+      {
+        "tramo": "servicio",
+        "banda": "espresso-martini",
+        "tramoMaster": "cierre",
+        "bandaReferencia": "inferior",
+        "tiempo": {
+          "referencia": {
+            "tIn": 6.57,
+            "tOut": 12.1
+          },
+          "master": {
+            "tIn": 6.56,
+            "tOut": 12
+          }
+        },
+        "fotogramas": [
+          178,
+          232,
+          286
+        ],
+        "referencia": {
+          "movimiento": {
+            "direccion": "ninguna",
+            "desplazamientoRel": -0.066,
+            "saleDeCuadro": false,
+            "energiaMedia": 0.0095
+          },
+          "videoReal": {
+            "residuoLocal": 1.23,
+            "esVideoReal": false
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 6.9,
+                "media": 21.4,
+                "p10": 0,
+                "p90": 98
+              },
+              {
+                "t": 8.067,
+                "media": 22.1,
+                "p10": 0,
+                "p90": 105
+              },
+              {
+                "t": 9.233,
+                "media": 20.8,
+                "p10": 0,
+                "p90": 101
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#000000",
+                "peso": 0.573
+              },
+              {
+                "hex": "#140402",
+                "peso": 0.19
+              },
+              {
+                "hex": "#80767A",
+                "peso": 0.101
+              },
+              {
+                "hex": "#32201A",
+                "peso": 0.085
+              },
+              {
+                "hex": "#5B4D4B",
+                "peso": 0.051
+              }
+            ],
+            "fraccionNegra": 0.461
+          }
+        },
+        "master": {
+          "movimiento": {
+            "direccion": "ninguna",
+            "desplazamientoRel": 0,
+            "saleDeCuadro": false,
+            "energiaMedia": 0.0005
+          },
+          "videoReal": {
+            "residuoLocal": 0.15,
+            "esVideoReal": false
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 7.12,
+                "media": 67.3,
+                "p10": 8,
+                "p90": 168
+              },
+              {
+                "t": 9.28,
+                "media": 66.6,
+                "p10": 8,
+                "p90": 169
+              },
+              {
+                "t": 11.44,
+                "media": 65.6,
+                "p10": 7,
+                "p90": 170
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#170C06",
+                "peso": 0.51
+              },
+              {
+                "hex": "#D1A46E",
+                "peso": 0.184
+              },
+              {
+                "hex": "#462417",
+                "peso": 0.116
+              },
+              {
+                "hex": "#8B562F",
+                "peso": 0.098
+              },
+              {
+                "hex": "#B87F46",
+                "peso": 0.093
+              }
+            ],
+            "fraccionNegra": 0
+          }
+        },
+        "puntuacionMovimiento": 7.2,
+        "luz": {
+          "distanciaLuminancia": 0.157,
+          "distanciaPaleta": 0.101,
+          "supera": true
+        }
+      }
+    ],
+    "rotulos": [
+      {
+        "id": "clover-club",
+        "texto": "Clover Club",
+        "banda": "clover-club",
+        "tramos": [
+          "arrastre",
+          "elaboracion",
+          "servicio"
+        ],
+        "tipografia": {
+          "caja": {
+            "x": 145,
+            "y": 402,
+            "ancho": 199,
+            "alto": 29
+          },
+          "alturaVersalPx": 29,
+          "anchoEsperadoPx": 252.7,
+          "alturaVersalEsperadaPx": 31.5,
+          "errorAnchoPct": 21.25,
+          "conforme": false,
+          "origenEsperado": "modelo_fuente",
+          "fuenteEsperada": {
+            "familia": "Montserrat",
+            "peso": 400,
+            "cuerpoPx": 45
+          },
+          "fotogramas": [
+            84,
+            86,
+            88
+          ]
+        },
+        "capas": [
+          {
+            "tramo": "arrastre",
+            "banda": "clover-club",
+            "tiempo": "0.24-3.36",
+            "fotogramas": [
+              6,
+              8,
+              10,
+              12,
+              66,
+              68,
+              70,
+              72,
+              74,
+              76,
+              78,
+              80,
+              82,
+              84
+            ],
+            "fraccionVisibleMin": 0,
+            "rotuloDelante": false,
+            "referenciaDelante": false
+          },
+          {
+            "tramo": "elaboracion",
+            "banda": "clover-club",
+            "tiempo": "5.28-6.48",
+            "fotogramas": [
+              132,
+              134,
+              136,
+              138,
+              140,
+              142,
+              144,
+              146,
+              148,
+              152,
+              156,
+              158,
+              160,
+              162
+            ],
+            "fraccionVisibleMin": 0.983,
+            "rotuloDelante": true,
+            "referenciaDelante": null
+          },
+          {
+            "tramo": "servicio",
+            "banda": "clover-club",
+            "tiempo": "7.52-11.68",
+            "fotogramas": [
+              188,
+              190,
+              192,
+              194,
+              196,
+              218,
+              220,
+              224,
+              228,
+              232,
+              286,
+              288,
+              290,
+              292
+            ],
+            "fraccionVisibleMin": 0.971,
+            "rotuloDelante": true,
+            "referenciaDelante": null
+          }
+        ]
+      },
+      {
+        "id": "old-fashioned",
+        "texto": "Old Fashioned",
+        "banda": "old-fashioned",
+        "tramos": [
+          "arrastre",
+          "elaboracion",
+          "servicio"
+        ],
+        "tipografia": {
+          "caja": {
+            "x": 484,
+            "y": 1042,
+            "ancho": 245,
+            "alto": 29
+          },
+          "alturaVersalPx": 29,
+          "anchoEsperadoPx": 321,
+          "alturaVersalEsperadaPx": 31.5,
+          "errorAnchoPct": 23.68,
+          "conforme": false,
+          "origenEsperado": "medida_referencia",
+          "fuenteEsperada": {
+            "familia": "Montserrat",
+            "peso": 400,
+            "cuerpoPx": 45
+          },
+          "fotogramas": [
+            74,
+            76,
+            78
+          ]
+        },
+        "capas": [
+          {
+            "tramo": "arrastre",
+            "banda": "old-fashioned",
+            "tiempo": "0.56-2.88",
+            "fotogramas": [
+              14,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62,
+              64,
+              66,
+              68,
+              70,
+              72
+            ],
+            "fraccionVisibleMin": 0,
+            "rotuloDelante": false,
+            "referenciaDelante": false
+          },
+          {
+            "tramo": "elaboracion",
+            "banda": "old-fashioned",
+            "tiempo": "5.12-6.24",
+            "fotogramas": [
+              128,
+              130,
+              132,
+              134,
+              148,
+              150,
+              152,
+              154,
+              156
+            ],
+            "fraccionVisibleMin": 0.957,
+            "rotuloDelante": true,
+            "referenciaDelante": true
+          },
+          {
+            "tramo": "servicio",
+            "banda": "old-fashioned",
+            "tiempo": "10.16-10.24",
+            "fotogramas": [
+              254,
+              256
+            ],
+            "fraccionVisibleMin": null,
+            "rotuloDelante": null,
+            "referenciaDelante": null
+          }
+        ]
+      },
+      {
+        "id": "espresso-martini",
+        "texto": "Espresso Martini",
+        "banda": "espresso-martini",
+        "tramos": [
+          "arrastre",
+          "elaboracion",
+          "servicio"
+        ],
+        "tipografia": {
+          "caja": {
+            "x": 147,
+            "y": 1682,
+            "ancho": 284,
+            "alto": 36
+          },
+          "alturaVersalPx": 29,
+          "anchoEsperadoPx": 364.5,
+          "alturaVersalEsperadaPx": 31.5,
+          "errorAnchoPct": 22.09,
+          "conforme": false,
+          "origenEsperado": "medida_referencia",
+          "fuenteEsperada": {
+            "familia": "Montserrat",
+            "peso": 400,
+            "cuerpoPx": 45
+          },
+          "fotogramas": [
+            84,
+            86,
+            88
+          ]
+        },
+        "capas": [
+          {
+            "tramo": "arrastre",
+            "banda": "espresso-martini",
+            "tiempo": "0.24-3.36",
+            "fotogramas": [
+              6,
+              8,
+              10,
+              12,
+              62,
+              64,
+              66,
+              68,
+              70,
+              72,
+              74,
+              76,
+              78,
+              80,
+              82,
+              84
+            ],
+            "fraccionVisibleMin": 0,
+            "rotuloDelante": false,
+            "referenciaDelante": false
+          },
+          {
+            "tramo": "elaboracion",
+            "banda": "espresso-martini",
+            "tiempo": "5.04-6.56",
+            "fotogramas": [],
+            "fraccionVisibleMin": null,
+            "rotuloDelante": null,
+            "referenciaDelante": null
+          },
+          {
+            "tramo": "servicio",
+            "banda": "espresso-martini",
+            "tiempo": "6.56-12.00",
+            "fotogramas": [],
+            "fraccionVisibleMin": null,
+            "rotuloDelante": null,
+            "referenciaDelante": null
+          }
+        ]
+      }
+    ]
+  },
+  "v3": {
+    "referencia": {
+      "ruta": "diseno/reel/piloto-cocteles/referencia/pin-511017888998079557.mp4"
+    },
+    "master": {
+      "ruta": "diseno/reel/piloto-cocteles/cocteles-v3.mp4",
+      "fps": 25
+    },
+    "esperados": [
+      {
+        "tramo": "arrastre",
+        "banda": "clover-club"
+      },
+      {
+        "tramo": "arrastre",
+        "banda": "old-fashioned"
+      },
+      {
+        "tramo": "arrastre",
+        "banda": "espresso-martini"
+      },
+      {
+        "tramo": "elaboracion",
+        "banda": "clover-club"
+      },
+      {
+        "tramo": "elaboracion",
+        "banda": "old-fashioned"
+      },
+      {
+        "tramo": "elaboracion",
+        "banda": "espresso-martini"
+      },
+      {
+        "tramo": "servicio",
+        "banda": "clover-club"
+      },
+      {
+        "tramo": "servicio",
+        "banda": "old-fashioned"
+      },
+      {
+        "tramo": "servicio",
+        "banda": "espresso-martini"
+      }
+    ],
+    "tramos": [
+      {
+        "tramo": "arrastre",
+        "banda": "clover-club",
+        "tramoMaster": "apertura",
+        "bandaReferencia": "superior",
+        "segmentId": "clover-club.apertura",
+        "tiempo": {
+          "referencia": {
+            "tIn": 0,
+            "tOut": 5.03
+          },
+          "master": {
+            "tIn": 0,
+            "tOut": 4.6
+          }
+        },
+        "fotogramas": [
+          11,
+          57,
+          103
+        ],
+        "referencia": {
+          "movimiento": {
+            "direccion": "izquierda",
+            "desplazamientoRel": -0.347,
+            "saleDeCuadro": true,
+            "energiaMedia": 0.0268
+          },
+          "videoReal": {
+            "residuoLocal": 10.33,
+            "esVideoReal": true
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 0.5,
+                "media": 81.3,
+                "p10": 13,
+                "p90": 162
+              },
+              {
+                "t": 2.5,
+                "media": 79.8,
+                "p10": 13,
+                "p90": 162
+              },
+              {
+                "t": 4.5,
+                "media": 76.4,
+                "p10": 12,
+                "p90": 159
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#432212",
+                "peso": 0.245
+              },
+              {
+                "hex": "#C09785",
+                "peso": 0.215
+              },
+              {
+                "hex": "#190802",
+                "peso": 0.202
+              },
+              {
+                "hex": "#B56130",
+                "peso": 0.189
+              },
+              {
+                "hex": "#6E3A25",
+                "peso": 0.15
+              }
+            ],
+            "fraccionNegra": 0
+          }
+        },
+        "master": {
+          "movimiento": {
+            "direccion": "izquierda",
+            "desplazamientoRel": -0.335,
+            "saleDeCuadro": true,
+            "energiaMedia": 0.037
+          },
+          "videoReal": {
+            "residuoLocal": 10.46,
+            "esVideoReal": true
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 0.44,
+                "media": 64.8,
+                "p10": 2,
+                "p90": 169
+              },
+              {
+                "t": 2.28,
+                "media": 60.6,
+                "p10": 2,
+                "p90": 168
+              },
+              {
+                "t": 4.12,
+                "media": 60.8,
+                "p10": 2,
+                "p90": 181
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#090201",
+                "peso": 0.414
+              },
+              {
+                "hex": "#693B28",
+                "peso": 0.166
+              },
+              {
+                "hex": "#D5B28E",
+                "peso": 0.163
+              },
+              {
+                "hex": "#2C170D",
+                "peso": 0.145
+              },
+              {
+                "hex": "#A47657",
+                "peso": 0.112
+              }
+            ],
+            "fraccionNegra": 0
+          }
+        },
+        "puntuacionMovimiento": 9.9,
+        "luz": {
+          "distanciaLuminancia": 0.052,
+          "distanciaPaleta": 0.056,
+          "supera": false
+        }
+      },
+      {
+        "tramo": "arrastre",
+        "banda": "old-fashioned",
+        "tramoMaster": "apertura",
+        "bandaReferencia": "central",
+        "segmentId": "old-fashioned.apertura",
+        "tiempo": {
+          "referencia": {
+            "tIn": 0,
+            "tOut": 5.03
+          },
+          "master": {
+            "tIn": 0,
+            "tOut": 4.6
+          }
+        },
+        "fotogramas": [
+          11,
+          57,
+          103
+        ],
+        "referencia": {
+          "movimiento": {
+            "direccion": "derecha",
+            "desplazamientoRel": 0.284,
+            "saleDeCuadro": true,
+            "energiaMedia": 0.0375
+          },
+          "videoReal": {
+            "residuoLocal": 10.76,
+            "esVideoReal": true
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 0.5,
+                "media": 90.7,
+                "p10": 18,
+                "p90": 175
+              },
+              {
+                "t": 2.5,
+                "media": 91.2,
+                "p10": 18,
+                "p90": 173
+              },
+              {
+                "t": 4.5,
+                "media": 76.4,
+                "p10": 14,
+                "p90": 161
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#592916",
+                "peso": 0.282
+              },
+              {
+                "hex": "#240D03",
+                "peso": 0.247
+              },
+              {
+                "hex": "#BF9480",
+                "peso": 0.221
+              },
+              {
+                "hex": "#AC5B2D",
+                "peso": 0.19
+              },
+              {
+                "hex": "#EFB4A3",
+                "peso": 0.06
+              }
+            ],
+            "fraccionNegra": 0
+          }
+        },
+        "master": {
+          "movimiento": {
+            "direccion": "derecha",
+            "desplazamientoRel": 0.363,
+            "saleDeCuadro": true,
+            "energiaMedia": 0.0383
+          },
+          "videoReal": {
+            "residuoLocal": 14.4,
+            "esVideoReal": true
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 0.44,
+                "media": 49.6,
+                "p10": 1,
+                "p90": 139
+              },
+              {
+                "t": 2.28,
+                "media": 47.7,
+                "p10": 1,
+                "p90": 139
+              },
+              {
+                "t": 4.12,
+                "media": 47.9,
+                "p10": 0,
+                "p90": 164
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#040201",
+                "peso": 0.403
+              },
+              {
+                "hex": "#2F1E11",
+                "peso": 0.272
+              },
+              {
+                "hex": "#63412D",
+                "peso": 0.152
+              },
+              {
+                "hex": "#C7A88B",
+                "peso": 0.088
+              },
+              {
+                "hex": "#A1775B",
+                "peso": 0.085
+              }
+            ],
+            "fraccionNegra": 0
+          }
+        },
+        "puntuacionMovimiento": 9.3,
+        "luz": {
+          "distanciaLuminancia": 0.102,
+          "distanciaPaleta": 0.073,
+          "supera": true
+        }
+      },
+      {
+        "tramo": "arrastre",
+        "banda": "espresso-martini",
+        "tramoMaster": "apertura",
+        "bandaReferencia": "inferior",
+        "segmentId": "espresso-martini.apertura",
+        "tiempo": {
+          "referencia": {
+            "tIn": 0,
+            "tOut": 5.03
+          },
+          "master": {
+            "tIn": 0,
+            "tOut": 4.6
+          }
+        },
+        "fotogramas": [
+          11,
+          57,
+          103
+        ],
+        "referencia": {
+          "movimiento": {
+            "direccion": "izquierda",
+            "desplazamientoRel": -0.381,
+            "saleDeCuadro": true,
+            "energiaMedia": 0.0342
+          },
+          "videoReal": {
+            "residuoLocal": 11.71,
+            "esVideoReal": true
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 0.5,
+                "media": 78.1,
+                "p10": 13,
+                "p90": 161
+              },
+              {
+                "t": 2.5,
+                "media": 80.2,
+                "p10": 13,
+                "p90": 162
+              },
+              {
+                "t": 4.5,
+                "media": 73.2,
+                "p10": 10,
+                "p90": 159
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#462213",
+                "peso": 0.263
+              },
+              {
+                "hex": "#1A0802",
+                "peso": 0.227
+              },
+              {
+                "hex": "#C19985",
+                "peso": 0.205
+              },
+              {
+                "hex": "#B76A30",
+                "peso": 0.16
+              },
+              {
+                "hex": "#733B26",
+                "peso": 0.144
+              }
+            ],
+            "fraccionNegra": 0
+          }
+        },
+        "master": {
+          "movimiento": {
+            "direccion": "izquierda",
+            "desplazamientoRel": -0.387,
+            "saleDeCuadro": true,
+            "energiaMedia": 0.0314
+          },
+          "videoReal": {
+            "residuoLocal": 9.18,
+            "esVideoReal": true
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 0.44,
+                "media": 72.5,
+                "p10": 11,
+                "p90": 168
+              },
+              {
+                "t": 2.28,
+                "media": 72.5,
+                "p10": 9,
+                "p90": 167
+              },
+              {
+                "t": 4.12,
+                "media": 67.9,
+                "p10": 10,
+                "p90": 166
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#170D0A",
+                "peso": 0.449
+              },
+              {
+                "hex": "#D3A36E",
+                "peso": 0.169
+              },
+              {
+                "hex": "#B87A46",
+                "peso": 0.13
+              },
+              {
+                "hex": "#8E512C",
+                "peso": 0.128
+              },
+              {
+                "hex": "#462216",
+                "peso": 0.123
+              }
+            ],
+            "fraccionNegra": 0
+          }
+        },
+        "puntuacionMovimiento": 10,
+        "luz": {
+          "distanciaLuminancia": 0.019,
+          "distanciaPaleta": 0.035,
+          "supera": false
+        }
+      },
+      {
+        "tramo": "elaboracion",
+        "banda": "clover-club",
+        "tramoMaster": "detalle",
+        "bandaReferencia": "superior",
+        "segmentId": "clover-club.detalle",
+        "tiempo": {
+          "referencia": {
+            "tIn": 5.03,
+            "tOut": 6.57
+          },
+          "master": {
+            "tIn": 4.6,
+            "tOut": 6.8
+          }
+        },
+        "fotogramas": [
+          120,
+          142,
+          164
+        ],
+        "referencia": {
+          "movimiento": {
+            "direccion": "ninguna",
+            "desplazamientoRel": -0.147,
+            "saleDeCuadro": false,
+            "energiaMedia": 0.0489
+          },
+          "videoReal": {
+            "residuoLocal": 9.33,
+            "esVideoReal": true
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 5.2,
+                "media": 60.6,
+                "p10": 0,
+                "p90": 157
+              },
+              {
+                "t": 5.8,
+                "media": 59.7,
+                "p10": 0,
+                "p90": 154
+              },
+              {
+                "t": 6.4,
+                "media": 60.7,
+                "p10": 0,
+                "p90": 153
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#301D17",
+                "peso": 0.313
+              },
+              {
+                "hex": "#000000",
+                "peso": 0.254
+              },
+              {
+                "hex": "#BA9D99",
+                "peso": 0.177
+              },
+              {
+                "hex": "#622722",
+                "peso": 0.153
+              },
+              {
+                "hex": "#906B65",
+                "peso": 0.104
+              }
+            ],
+            "fraccionNegra": 0
+          }
+        },
+        "master": {
+          "movimiento": {
+            "direccion": "ninguna",
+            "desplazamientoRel": -0.103,
+            "saleDeCuadro": false,
+            "energiaMedia": 0.0425
+          },
+          "videoReal": {
+            "residuoLocal": 0.84,
+            "esVideoReal": false
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 4.8,
+                "media": 68.9,
+                "p10": 0,
+                "p90": 199
+              },
+              {
+                "t": 5.68,
+                "media": 80.2,
+                "p10": 0,
+                "p90": 207
+              },
+              {
+                "t": 6.56,
+                "media": 91.9,
+                "p10": 0,
+                "p90": 210
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#DBBC99",
+                "peso": 0.318
+              },
+              {
+                "hex": "#40140C",
+                "peso": 0.251
+              },
+              {
+                "hex": "#000000",
+                "peso": 0.213
+              },
+              {
+                "hex": "#1B0703",
+                "peso": 0.119
+              },
+              {
+                "hex": "#805742",
+                "peso": 0.099
+              }
+            ],
+            "fraccionNegra": 0
+          }
+        },
+        "puntuacionMovimiento": 9.6,
+        "luz": {
+          "distanciaLuminancia": 0.092,
+          "distanciaPaleta": 0.056,
+          "supera": true
+        }
+      },
+      {
+        "tramo": "elaboracion",
+        "banda": "old-fashioned",
+        "tramoMaster": "detalle",
+        "bandaReferencia": "central",
+        "segmentId": "old-fashioned.detalle",
+        "tiempo": {
+          "referencia": {
+            "tIn": 5.03,
+            "tOut": 6.57
+          },
+          "master": {
+            "tIn": 4.6,
+            "tOut": 6.8
+          }
+        },
+        "fotogramas": [
+          120,
+          142,
+          164
+        ],
+        "referencia": {
+          "movimiento": {
+            "direccion": "ninguna",
+            "desplazamientoRel": 0.049,
+            "saleDeCuadro": false,
+            "energiaMedia": 0.0598
+          },
+          "videoReal": {
+            "residuoLocal": 9.16,
+            "esVideoReal": true
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 5.2,
+                "media": 30.4,
+                "p10": 0,
+                "p90": 76
+              },
+              {
+                "t": 5.8,
+                "media": 28.4,
+                "p10": 0,
+                "p90": 71
+              },
+              {
+                "t": 6.4,
+                "media": 26,
+                "p10": 0,
+                "p90": 67
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#000000",
+                "peso": 0.345
+              },
+              {
+                "hex": "#2A1E19",
+                "peso": 0.25
+              },
+              {
+                "hex": "#4B3B32",
+                "peso": 0.209
+              },
+              {
+                "hex": "#080302",
+                "peso": 0.146
+              },
+              {
+                "hex": "#87766C",
+                "peso": 0.05
+              }
+            ],
+            "fraccionNegra": 0
+          }
+        },
+        "master": {
+          "movimiento": {
+            "direccion": "ninguna",
+            "desplazamientoRel": 0.074,
+            "saleDeCuadro": false,
+            "energiaMedia": 0.0537
+          },
+          "videoReal": {
+            "residuoLocal": 0.6,
+            "esVideoReal": false
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 4.8,
+                "media": 60.8,
+                "p10": 8,
+                "p90": 141
+              },
+              {
+                "t": 5.68,
+                "media": 64.3,
+                "p10": 10,
+                "p90": 146
+              },
+              {
+                "t": 6.56,
+                "media": 67.9,
+                "p10": 10,
+                "p90": 152
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#140602",
+                "peso": 0.28
+              },
+              {
+                "hex": "#361B0D",
+                "peso": 0.256
+              },
+              {
+                "hex": "#B86223",
+                "peso": 0.189
+              },
+              {
+                "hex": "#753E20",
+                "peso": 0.166
+              },
+              {
+                "hex": "#E5A45E",
+                "peso": 0.108
+              }
+            ],
+            "fraccionNegra": 0
+          }
+        },
+        "puntuacionMovimiento": 9.7,
+        "luz": {
+          "distanciaLuminancia": 0.157,
+          "distanciaPaleta": 0.081,
+          "supera": true
+        }
+      },
+      {
+        "tramo": "elaboracion",
+        "banda": "espresso-martini",
+        "tramoMaster": "detalle",
+        "bandaReferencia": "inferior",
+        "segmentId": "espresso-martini.detalle",
+        "tiempo": {
+          "referencia": {
+            "tIn": 5.03,
+            "tOut": 6.57
+          },
+          "master": {
+            "tIn": 4.6,
+            "tOut": 6.8
+          }
+        },
+        "fotogramas": [
+          120,
+          142,
+          164
+        ],
+        "referencia": {
+          "movimiento": {
+            "direccion": "ninguna",
+            "desplazamientoRel": -0.02,
+            "saleDeCuadro": false,
+            "energiaMedia": 0.0624
+          },
+          "videoReal": {
+            "residuoLocal": 4.64,
+            "esVideoReal": true
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 5.2,
+                "media": 141.3,
+                "p10": 105,
+                "p90": 171
+              },
+              {
+                "t": 5.8,
+                "media": 140.5,
+                "p10": 104,
+                "p90": 171
+              },
+              {
+                "t": 6.4,
+                "media": 141.3,
+                "p10": 107,
+                "p90": 172
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#A78C7D",
+                "peso": 0.412
+              },
+              {
+                "hex": "#BDA396",
+                "peso": 0.329
+              },
+              {
+                "hex": "#8F7261",
+                "peso": 0.172
+              },
+              {
+                "hex": "#270F09",
+                "peso": 0.048
+              },
+              {
+                "hex": "#5C4138",
+                "peso": 0.038
+              }
+            ],
+            "fraccionNegra": 0
+          }
+        },
+        "master": {
+          "movimiento": {
+            "direccion": "ninguna",
+            "desplazamientoRel": 0.026,
+            "saleDeCuadro": false,
+            "energiaMedia": 0.0393
+          },
+          "videoReal": {
+            "residuoLocal": 1.49,
+            "esVideoReal": false
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 4.8,
+                "media": 84.7,
+                "p10": 0,
+                "p90": 197
+              },
+              {
+                "t": 5.68,
+                "media": 97.1,
+                "p10": 0,
+                "p90": 205
+              },
+              {
+                "t": 6.56,
+                "media": 109.6,
+                "p10": 0,
+                "p90": 207
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#EAB262",
+                "peso": 0.403
+              },
+              {
+                "hex": "#000000",
+                "peso": 0.26
+              },
+              {
+                "hex": "#371504",
+                "peso": 0.146
+              },
+              {
+                "hex": "#B36B22",
+                "peso": 0.105
+              },
+              {
+                "hex": "#733712",
+                "peso": 0.086
+              }
+            ],
+            "fraccionNegra": 0
+          }
+        },
+        "puntuacionMovimiento": 8.9,
+        "luz": {
+          "distanciaLuminancia": 0.236,
+          "distanciaPaleta": 0.108,
+          "supera": true
+        }
+      },
+      {
+        "tramo": "servicio",
+        "banda": "clover-club",
+        "tramoMaster": "cierre",
+        "bandaReferencia": "superior",
+        "segmentId": "clover-club.cierre",
+        "tiempo": {
+          "referencia": {
+            "tIn": 6.57,
+            "tOut": 12.1
+          },
+          "master": {
+            "tIn": 6.8,
+            "tOut": 12
+          }
+        },
+        "fotogramas": [
+          183,
+          235,
+          286
+        ],
+        "referencia": {
+          "movimiento": {
+            "direccion": "ninguna",
+            "desplazamientoRel": -0.031,
+            "saleDeCuadro": false,
+            "energiaMedia": 0.01
+          },
+          "videoReal": {
+            "residuoLocal": 0.52,
+            "esVideoReal": false
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 6.9,
+                "media": 15.2,
+                "p10": 0,
+                "p90": 45
+              },
+              {
+                "t": 8.067,
+                "media": 15.3,
+                "p10": 0,
+                "p90": 44
+              },
+              {
+                "t": 9.233,
+                "media": 15.1,
+                "p10": 0,
+                "p90": 44
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#050000",
+                "peso": 0.3
+              },
+              {
+                "hex": "#0F0602",
+                "peso": 0.293
+              },
+              {
+                "hex": "#000000",
+                "peso": 0.223
+              },
+              {
+                "hex": "#551F1C",
+                "peso": 0.147
+              },
+              {
+                "hex": "#A8877B",
+                "peso": 0.037
+              }
+            ],
+            "fraccionNegra": 0.461
+          }
+        },
+        "master": {
+          "movimiento": {
+            "direccion": "izquierda",
+            "desplazamientoRel": -0.172,
+            "saleDeCuadro": false,
+            "energiaMedia": 0.0327
+          },
+          "videoReal": {
+            "residuoLocal": 10.57,
+            "esVideoReal": true
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 7.32,
+                "media": 60.2,
+                "p10": 1,
+                "p90": 187
+              },
+              {
+                "t": 9.4,
+                "media": 61,
+                "p10": 2,
+                "p90": 168
+              },
+              {
+                "t": 11.44,
+                "media": 65.2,
+                "p10": 2,
+                "p90": 171
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#0A0201",
+                "peso": 0.46
+              },
+              {
+                "hex": "#72432E",
+                "peso": 0.146
+              },
+              {
+                "hex": "#DAB793",
+                "peso": 0.146
+              },
+              {
+                "hex": "#3B1F13",
+                "peso": 0.136
+              },
+              {
+                "hex": "#AD8060",
+                "peso": 0.112
+              }
+            ],
+            "fraccionNegra": 0
+          }
+        },
+        "puntuacionMovimiento": 3,
+        "luz": {
+          "distanciaLuminancia": 0.235,
+          "distanciaPaleta": 0.059,
+          "supera": true
+        }
+      },
+      {
+        "tramo": "servicio",
+        "banda": "old-fashioned",
+        "tramoMaster": "cierre",
+        "bandaReferencia": "central",
+        "segmentId": "old-fashioned.cierre",
+        "tiempo": {
+          "referencia": {
+            "tIn": 6.57,
+            "tOut": 12.1
+          },
+          "master": {
+            "tIn": 6.8,
+            "tOut": 12
+          }
+        },
+        "fotogramas": [
+          183,
+          235,
+          286
+        ],
+        "referencia": {
+          "movimiento": {
+            "direccion": "ninguna",
+            "desplazamientoRel": 0,
+            "saleDeCuadro": false,
+            "energiaMedia": 0.0068
+          },
+          "videoReal": {
+            "residuoLocal": 0.06,
+            "esVideoReal": false
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 6.9,
+                "media": 20.9,
+                "p10": 0,
+                "p90": 74
+              },
+              {
+                "t": 8.067,
+                "media": 21.3,
+                "p10": 0,
+                "p90": 77
+              },
+              {
+                "t": 9.233,
+                "media": 21.6,
+                "p10": 0,
+                "p90": 78
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#0B0606",
+                "peso": 0.383
+              },
+              {
+                "hex": "#000000",
+                "peso": 0.312
+              },
+              {
+                "hex": "#301917",
+                "peso": 0.186
+              },
+              {
+                "hex": "#B0663A",
+                "peso": 0.065
+              },
+              {
+                "hex": "#6B5353",
+                "peso": 0.053
+              }
+            ],
+            "fraccionNegra": 0.461
+          }
+        },
+        "master": {
+          "movimiento": {
+            "direccion": "derecha",
+            "desplazamientoRel": 0.35,
+            "saleDeCuadro": true,
+            "energiaMedia": 0.034
+          },
+          "videoReal": {
+            "residuoLocal": 14.53,
+            "esVideoReal": true
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 7.32,
+                "media": 48.6,
+                "p10": 0,
+                "p90": 165
+              },
+              {
+                "t": 9.4,
+                "media": 47.7,
+                "p10": 1,
+                "p90": 143
+              },
+              {
+                "t": 11.44,
+                "media": 49.1,
+                "p10": 0,
+                "p90": 138
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#100803",
+                "peso": 0.354
+              },
+              {
+                "hex": "#3C2718",
+                "peso": 0.244
+              },
+              {
+                "hex": "#BD9B7E",
+                "peso": 0.14
+              },
+              {
+                "hex": "#000000",
+                "peso": 0.133
+              },
+              {
+                "hex": "#77513A",
+                "peso": 0.13
+              }
+            ],
+            "fraccionNegra": 0
+          }
+        },
+        "puntuacionMovimiento": 0,
+        "luz": {
+          "distanciaLuminancia": 0.131,
+          "distanciaPaleta": 0.037,
+          "supera": true
+        }
+      },
+      {
+        "tramo": "servicio",
+        "banda": "espresso-martini",
+        "tramoMaster": "cierre",
+        "bandaReferencia": "inferior",
+        "segmentId": "espresso-martini.cierre",
+        "tiempo": {
+          "referencia": {
+            "tIn": 6.57,
+            "tOut": 12.1
+          },
+          "master": {
+            "tIn": 6.8,
+            "tOut": 12
+          }
+        },
+        "fotogramas": [
+          183,
+          235,
+          286
+        ],
+        "referencia": {
+          "movimiento": {
+            "direccion": "ninguna",
+            "desplazamientoRel": -0.066,
+            "saleDeCuadro": false,
+            "energiaMedia": 0.0095
+          },
+          "videoReal": {
+            "residuoLocal": 1.23,
+            "esVideoReal": false
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 6.9,
+                "media": 21.4,
+                "p10": 0,
+                "p90": 98
+              },
+              {
+                "t": 8.067,
+                "media": 22.1,
+                "p10": 0,
+                "p90": 105
+              },
+              {
+                "t": 9.233,
+                "media": 20.8,
+                "p10": 0,
+                "p90": 101
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#000000",
+                "peso": 0.573
+              },
+              {
+                "hex": "#140402",
+                "peso": 0.19
+              },
+              {
+                "hex": "#80767A",
+                "peso": 0.101
+              },
+              {
+                "hex": "#32201A",
+                "peso": 0.085
+              },
+              {
+                "hex": "#5B4D4B",
+                "peso": 0.051
+              }
+            ],
+            "fraccionNegra": 0.461
+          }
+        },
+        "master": {
+          "movimiento": {
+            "direccion": "izquierda",
+            "desplazamientoRel": -0.331,
+            "saleDeCuadro": true,
+            "energiaMedia": 0.0247
+          },
+          "videoReal": {
+            "residuoLocal": 12.43,
+            "esVideoReal": true
+          },
+          "luz": {
+            "muestras": [
+              {
+                "t": 7.32,
+                "media": 69.3,
+                "p10": 10,
+                "p90": 168
+              },
+              {
+                "t": 9.4,
+                "media": 54.6,
+                "p10": 9,
+                "p90": 124
+              },
+              {
+                "t": 11.44,
+                "media": 55.8,
+                "p10": 9,
+                "p90": 123
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#100908",
+                "peso": 0.304
+              },
+              {
+                "hex": "#2E1810",
+                "peso": 0.258
+              },
+              {
+                "hex": "#643F27",
+                "peso": 0.152
+              },
+              {
+                "hex": "#CF9964",
+                "peso": 0.147
+              },
+              {
+                "hex": "#8F5C37",
+                "peso": 0.138
+              }
+            ],
+            "fraccionNegra": 0
+          }
+        },
+        "puntuacionMovimiento": 0,
+        "luz": {
+          "distanciaLuminancia": 0.111,
+          "distanciaPaleta": 0.084,
+          "supera": true
+        }
+      }
+    ],
+    "rotulos": [
+      {
+        "id": "clover-club.apertura",
+        "texto": "Clover Club",
+        "banda": "clover-club",
+        "tramos": [
+          "arrastre"
+        ],
+        "segmentId": "clover-club.apertura",
+        "tipografia": {
+          "caja": {
+            "x": 141,
+            "y": 400,
+            "ancho": 252,
+            "alto": 33
+          },
+          "alturaVersalPx": 33,
+          "anchoEsperadoPx": 252.7,
+          "alturaVersalEsperadaPx": 31.5,
+          "errorAnchoPct": 0.28,
+          "conforme": true,
+          "origenEsperado": "modelo_fuente",
+          "fuenteEsperada": {
+            "familia": "Montserrat",
+            "peso": 400,
+            "cuerpoPx": 45
+          },
+          "fotogramas": [
+            96,
+            98,
+            100
+          ]
+        },
+        "capas": [
+          {
+            "tramo": "arrastre",
+            "banda": "clover-club",
+            "segmentId": "clover-club.apertura",
+            "tiempo": "0.24-3.36",
+            "fotogramas": [
+              6,
+              8,
+              10,
+              12,
+              46,
+              48,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62,
+              64,
+              66,
+              68,
+              70,
+              72,
+              74,
+              76,
+              78,
+              80,
+              82,
+              84
+            ],
+            "fraccionVisibleMin": 0,
+            "rotuloDelante": false,
+            "referenciaDelante": false
+          }
+        ]
+      },
+      {
+        "id": "clover-club.detalle",
+        "texto": "Clover Club",
+        "banda": "clover-club",
+        "tramos": [
+          "elaboracion"
+        ],
+        "segmentId": "clover-club.detalle",
+        "tipografia": {
+          "caja": {
+            "x": 141,
+            "y": 400,
+            "ancho": 252,
+            "alto": 33
+          },
+          "alturaVersalPx": 33,
+          "anchoEsperadoPx": 252.7,
+          "alturaVersalEsperadaPx": 31.5,
+          "errorAnchoPct": 0.28,
+          "conforme": true,
+          "origenEsperado": "modelo_fuente",
+          "fuenteEsperada": {
+            "familia": "Montserrat",
+            "peso": 400,
+            "cuerpoPx": 45
+          },
+          "fotogramas": [
+            115,
+            117,
+            119
+          ]
+        },
+        "capas": [
+          {
+            "tramo": "elaboracion",
+            "banda": "clover-club",
+            "segmentId": "clover-club.detalle",
+            "tiempo": "4.68-4.68",
+            "fotogramas": [
+              117
+            ],
+            "fraccionVisibleMin": null,
+            "rotuloDelante": null,
+            "referenciaDelante": null
+          }
+        ]
+      },
+      {
+        "id": "clover-club.cierre",
+        "texto": "Clover Club",
+        "banda": "clover-club",
+        "tramos": [
+          "servicio"
+        ],
+        "segmentId": "clover-club.cierre",
+        "tipografia": {
+          "caja": {
+            "x": 141,
+            "y": 400,
+            "ancho": 252,
+            "alto": 33
+          },
+          "alturaVersalPx": 33,
+          "anchoEsperadoPx": 252.7,
+          "alturaVersalEsperadaPx": 31.5,
+          "errorAnchoPct": 0.28,
+          "conforme": true,
+          "origenEsperado": "modelo_fuente",
+          "fuenteEsperada": {
+            "familia": "Montserrat",
+            "peso": 400,
+            "cuerpoPx": 45
+          },
+          "fotogramas": [
+            170,
+            172,
+            174
+          ]
+        },
+        "capas": [
+          {
+            "tramo": "servicio",
+            "banda": "clover-club",
+            "segmentId": "clover-club.cierre",
+            "tiempo": "8.64-10.24",
+            "fotogramas": [
+              216,
+              218,
+              220,
+              222,
+              224,
+              226,
+              228,
+              230,
+              232,
+              234,
+              236,
+              238,
+              240,
+              242,
+              244,
+              246,
+              248,
+              250,
+              254,
+              256
+            ],
+            "fraccionVisibleMin": 0,
+            "rotuloDelante": false,
+            "referenciaDelante": null
+          }
+        ]
+      },
+      {
+        "id": "old-fashioned.apertura",
+        "texto": "Old Fashioned",
+        "banda": "old-fashioned",
+        "tramos": [
+          "arrastre"
+        ],
+        "segmentId": "old-fashioned.apertura",
+        "tipografia": {
+          "caja": {
+            "x": 473,
+            "y": 1065,
+            "ancho": 319,
+            "alto": 33
+          },
+          "alturaVersalPx": 33,
+          "anchoEsperadoPx": 321,
+          "alturaVersalEsperadaPx": 31.5,
+          "errorAnchoPct": 0.62,
+          "conforme": true,
+          "origenEsperado": "medida_referencia",
+          "fuenteEsperada": {
+            "familia": "Montserrat",
+            "peso": 400,
+            "cuerpoPx": 45
+          },
+          "fotogramas": [
+            78,
+            80,
+            82
+          ]
+        },
+        "capas": [
+          {
+            "tramo": "arrastre",
+            "banda": "old-fashioned",
+            "segmentId": "old-fashioned.apertura",
+            "tiempo": "0.64-2.88",
+            "fotogramas": [
+              16,
+              18,
+              20,
+              48,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62,
+              64,
+              66,
+              68,
+              70,
+              72
+            ],
+            "fraccionVisibleMin": 0,
+            "rotuloDelante": false,
+            "referenciaDelante": false
+          }
+        ]
+      },
+      {
+        "id": "old-fashioned.detalle",
+        "texto": "Old Fashioned",
+        "banda": "old-fashioned",
+        "tramos": [
+          "elaboracion"
+        ],
+        "segmentId": "old-fashioned.detalle",
+        "tipografia": {
+          "caja": {
+            "x": 473,
+            "y": 1065,
+            "ancho": 319,
+            "alto": 33
+          },
+          "alturaVersalPx": 33,
+          "anchoEsperadoPx": 321,
+          "alturaVersalEsperadaPx": 31.5,
+          "errorAnchoPct": 0.62,
+          "conforme": true,
+          "origenEsperado": "medida_referencia",
+          "fuenteEsperada": {
+            "familia": "Montserrat",
+            "peso": 400,
+            "cuerpoPx": 45
+          },
+          "fotogramas": [
+            115,
+            117,
+            119
+          ]
+        },
+        "capas": [
+          {
+            "tramo": "elaboracion",
+            "banda": "old-fashioned",
+            "segmentId": "old-fashioned.detalle",
+            "tiempo": "4.60-6.80",
+            "fotogramas": [],
+            "fraccionVisibleMin": null,
+            "rotuloDelante": null,
+            "referenciaDelante": true
+          }
+        ]
+      },
+      {
+        "id": "old-fashioned.cierre",
+        "texto": "Old Fashioned",
+        "banda": "old-fashioned",
+        "tramos": [
+          "servicio"
+        ],
+        "segmentId": "old-fashioned.cierre",
+        "tipografia": {
+          "caja": {
+            "x": 473,
+            "y": 1065,
+            "ancho": 319,
+            "alto": 33
+          },
+          "alturaVersalPx": 33,
+          "anchoEsperadoPx": 321,
+          "alturaVersalEsperadaPx": 31.5,
+          "errorAnchoPct": 0.62,
+          "conforme": true,
+          "origenEsperado": "medida_referencia",
+          "fuenteEsperada": {
+            "familia": "Montserrat",
+            "peso": 400,
+            "cuerpoPx": 45
+          },
+          "fotogramas": [
+            170,
+            172,
+            174
+          ]
+        },
+        "capas": [
+          {
+            "tramo": "servicio",
+            "banda": "old-fashioned",
+            "segmentId": "old-fashioned.cierre",
+            "tiempo": "9.12-11.36",
+            "fotogramas": [
+              228,
+              230,
+              232,
+              234,
+              236,
+              238,
+              240,
+              242,
+              244,
+              246,
+              248,
+              250,
+              254,
+              280,
+              282,
+              284
+            ],
+            "fraccionVisibleMin": 0,
+            "rotuloDelante": false,
+            "referenciaDelante": null
+          }
+        ]
+      },
+      {
+        "id": "espresso-martini.apertura",
+        "texto": "Espresso Martini",
+        "banda": "espresso-martini",
+        "tramos": [
+          "arrastre"
+        ],
+        "segmentId": "espresso-martini.apertura",
+        "tipografia": {
+          "caja": {
+            "x": 163,
+            "y": 1658,
+            "ancho": 362,
+            "alto": 41
+          },
+          "alturaVersalPx": 33,
+          "anchoEsperadoPx": 364.5,
+          "alturaVersalEsperadaPx": 31.5,
+          "errorAnchoPct": 0.69,
+          "conforme": true,
+          "origenEsperado": "medida_referencia",
+          "fuenteEsperada": {
+            "familia": "Montserrat",
+            "peso": 400,
+            "cuerpoPx": 45
+          },
+          "fotogramas": [
+            96,
+            98,
+            100
+          ]
+        },
+        "capas": [
+          {
+            "tramo": "arrastre",
+            "banda": "espresso-martini",
+            "segmentId": "espresso-martini.apertura",
+            "tiempo": "0.40-3.52",
+            "fotogramas": [
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62,
+              64,
+              66,
+              68,
+              70,
+              72,
+              74,
+              76,
+              78,
+              80,
+              82,
+              84,
+              86,
+              88
+            ],
+            "fraccionVisibleMin": 0,
+            "rotuloDelante": false,
+            "referenciaDelante": false
+          }
+        ]
+      },
+      {
+        "id": "espresso-martini.detalle",
+        "texto": "Espresso Martini",
+        "banda": "espresso-martini",
+        "tramos": [
+          "elaboracion"
+        ],
+        "segmentId": "espresso-martini.detalle",
+        "tipografia": {
+          "caja": {
+            "x": 162,
+            "y": 1658,
+            "ancho": 362,
+            "alto": 41
+          },
+          "alturaVersalPx": 32,
+          "anchoEsperadoPx": 364.5,
+          "alturaVersalEsperadaPx": 31.5,
+          "errorAnchoPct": 0.69,
+          "conforme": true,
+          "origenEsperado": "medida_referencia",
+          "fuenteEsperada": {
+            "familia": "Montserrat",
+            "peso": 400,
+            "cuerpoPx": 45
+          },
+          "fotogramas": [
+            115,
+            117,
+            119
+          ]
+        },
+        "capas": [
+          {
+            "tramo": "elaboracion",
+            "banda": "espresso-martini",
+            "segmentId": "espresso-martini.detalle",
+            "tiempo": "4.60-6.80",
+            "fotogramas": [],
+            "fraccionVisibleMin": null,
+            "rotuloDelante": null,
+            "referenciaDelante": null
+          }
+        ]
+      },
+      {
+        "id": "espresso-martini.cierre",
+        "texto": "Espresso Martini",
+        "banda": "espresso-martini",
+        "tramos": [
+          "servicio"
+        ],
+        "segmentId": "espresso-martini.cierre",
+        "tipografia": {
+          "caja": {
+            "x": 163,
+            "y": 1658,
+            "ancho": 362,
+            "alto": 41
+          },
+          "alturaVersalPx": 33,
+          "anchoEsperadoPx": 364.5,
+          "alturaVersalEsperadaPx": 31.5,
+          "errorAnchoPct": 0.69,
+          "conforme": true,
+          "origenEsperado": "medida_referencia",
+          "fuenteEsperada": {
+            "familia": "Montserrat",
+            "peso": 400,
+            "cuerpoPx": 45
+          },
+          "fotogramas": [
+            170,
+            172,
+            174
+          ]
+        },
+        "capas": [
+          {
+            "tramo": "servicio",
+            "banda": "espresso-martini",
+            "segmentId": "espresso-martini.cierre",
+            "tiempo": "8.56-11.36",
+            "fotogramas": [
+              214,
+              216,
+              218,
+              220,
+              222,
+              224,
+              226,
+              228,
+              230,
+              232,
+              234,
+              236,
+              238,
+              240,
+              242,
+              244,
+              246,
+              248,
+              250,
+              276,
+              280,
+              282,
+              284
+            ],
+            "fraccionVisibleMin": 0,
+            "rotuloDelante": false,
+            "referenciaDelante": null
+          }
+        ]
+      }
+    ]
+  },
+  "calibracionLuz": [
+    {
+      "banda": "superior",
+      "mismoPlano": {
+        "distanciaLuminancia": 0.01,
+        "distanciaPaleta": 0.013,
+        "supera": false
+      },
+      "arrastreElaboracion": {
+        "distanciaLuminancia": 0.049,
+        "distanciaPaleta": 0.069,
+        "supera": false
+      },
+      "elaboracionServicio": {
+        "distanciaLuminancia": 0.203,
+        "distanciaPaleta": 0.06,
+        "supera": true
+      },
+      "arrastreServicio": {
+        "distanciaLuminancia": 0.253,
+        "distanciaPaleta": 0.072,
+        "supera": true
+      }
+    },
+    {
+      "banda": "central",
+      "mismoPlano": {
+        "distanciaLuminancia": 0.033,
+        "distanciaPaleta": 0.011,
+        "supera": false
+      },
+      "arrastreElaboracion": {
+        "distanciaLuminancia": 0.226,
+        "distanciaPaleta": 0.102,
+        "supera": true
+      },
+      "elaboracionServicio": {
+        "distanciaLuminancia": 0.017,
+        "distanciaPaleta": 0.028,
+        "supera": false
+      },
+      "arrastreServicio": {
+        "distanciaLuminancia": 0.229,
+        "distanciaPaleta": 0.1,
+        "supera": true
+      }
+    },
+    {
+      "banda": "inferior",
+      "mismoPlano": {
+        "distanciaLuminancia": 0.014,
+        "distanciaPaleta": 0.007,
+        "supera": false
+      },
+      "arrastreElaboracion": {
+        "distanciaLuminancia": 0.219,
+        "distanciaPaleta": 0.056,
+        "supera": true
+      },
+      "elaboracionServicio": {
+        "distanciaLuminancia": 0.386,
+        "distanciaPaleta": 0.123,
+        "supera": true
+      },
+      "arrastreServicio": {
+        "distanciaLuminancia": 0.166,
+        "distanciaPaleta": 0.098,
+        "supera": true
+      }
+    }
+  ]
+}
