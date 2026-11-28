@@ -1,0 +1,307 @@
+/**
+ * Fase 6 · El Productor de la generación de un reel: fotogramas Nano Banana Pro (GeneradorFoto, API de Gemini)
+ * y vídeo Magi 2 (GeneradorVideo, API HTTP de Higgsfield). Avanza por paradas humanas tipadas con
+ * PeticionAlProductor (Fase 5) y aprobadas por huella:
+ *   (a) fotogramas generados (revision_creativa, incluye la cotización del control),
+ *   (b) control de 4 s del plano de mayor riesgo (revision_creativa),
+ *   (c) gasto de la tanda completa antes de lanzarla (gasto).
+ * Todo el estado vive en el expediente; cada avance se puede repetir sin duplicar cargos.
+ */
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import sharp from 'sharp';
+import { Texto } from '../../dominio/reel/contratos/comun.js';
+import { GeneracionDeReel, RegistroMagi, type ParadaGeneracion } from '../../dominio/reel/generacion.js';
+import type { AlmacenExpedientesReel, SesionDeExpedienteReel } from '../../puertos/AlmacenExpedientesReel.js';
+import type { ColaMagi } from '../../puertos/ColaMagi.js';
+import type { DetectorManos } from '../../puertos/DetectorManos.js';
+import type { GeneradorFoto } from '../../puertos/Foto.js';
+import { PeticionVideo, type GeneradorVideo, type TrabajoVideo } from '../../puertos/GeneradorVideo.js';
+import type { RevisorVisual } from '../../puertos/RevisorVisual.js';
+import { analizarBrutoMagi } from '../../adaptadores/video/analizarBrutoMagi.js';
+import { procesarEnvioMagi, type AnalizadorBruto, type ContextoEnvio } from './envioMagi.js';
+import { huella, identidadDeArchivo, prepararGeneracion, type EntradaGeneracionReel, type PlanoParaGenerar } from './prepararGeneracion.js';
+import { revisarImagenReel } from './revisionDeSalidaReel.js';
+
+export type { EntradaGeneracionReel } from './prepararGeneracion.js';
+
+export interface OpcionesProductorGeneracion {
+  almacen: AlmacenExpedientesReel;
+  foto: GeneradorFoto;
+  revisor: RevisorVisual;
+  video: GeneradorVideo;
+  colaMagi: ColaMagi;
+  carpetaDatos: string;
+  /** GEMINI_FACTURACION=si. Sin ella no se generan imágenes con datos reales de cliente. */
+  facturacionGemini: boolean;
+  analizarBruto?: AnalizadorBruto;
+  detectorManos?: DetectorManos;
+  ahora?: () => Date;
+}
+
+export type Conciliacion = { trabajo: TrabajoVideo } | { sinTrabajo: true } | { regenerarFotograma: true };
+
+type Preparada = Awaited<ReturnType<typeof prepararGeneracion>>;
+interface Contexto extends ContextoEnvio { prep: Preparada; privacidad: string }
+
+export class ProductorGeneracionReel {
+  constructor(private readonly o: OpcionesProductorGeneracion) {}
+
+  private ahora(): Date { return this.o.ahora?.() ?? new Date(); }
+
+  async avanzar(entrada: EntradaGeneracionReel): Promise<GeneracionDeReel> {
+    const prep = await prepararGeneracion(entrada);
+    return this.o.almacen.conExpediente(entrada.plan.reelId, async sesion => {
+      const c = await this.contexto(sesion, prep);
+      if (c.gen.estado === 'en_proceso' && !c.gen.solicitud) await this.seguir(c);
+      return c.gen;
+    });
+  }
+
+  /** Aprueba la parada vigente si la huella es la que se presentó; cualquier otra se rechaza. */
+  async aprobar(reelId: string, huellaAprobada: string, persona: string): Promise<GeneracionDeReel> {
+    return this.o.almacen.conExpediente(reelId, async sesion => {
+      const expediente = await sesion.leer();
+      const gen = expediente.generacion;
+      const solicitud = gen?.solicitud;
+      if (!gen || !solicitud || solicitud.parada === 'conciliacion' || solicitud.huella !== huellaAprobada) {
+        throw new Error('La huella no corresponde a la solicitud vigente de generación.');
+      }
+      gen.aprobaciones.push({ parada: solicitud.parada, huella: huellaAprobada, persona: Texto.parse(persona), fecha: this.ahora().toISOString() });
+      gen.solicitud = undefined;
+      await sesion.guardar({ ...expediente, generacion: GeneracionDeReel.parse(gen) });
+      sesion.registrar({ tipo: 'aprobacion_generacion', parada: solicitud.parada, huella: huellaAprobada, persona } as { tipo: string });
+      return gen;
+    });
+  }
+
+  /** Resuelve una respuesta perdida con lo que la persona comprobó en el proveedor. */
+  async conciliar(reelId: string, huellaVigente: string, resolucion: Conciliacion, persona: string): Promise<GeneracionDeReel> {
+    return this.o.almacen.conExpediente(reelId, async sesion => {
+      const expediente = await sesion.leer();
+      const gen = expediente.generacion;
+      const solicitud = gen?.solicitud;
+      if (!gen || solicitud?.parada !== 'conciliacion' || solicitud.huella !== huellaVigente || !solicitud.objeto) {
+        throw new Error('La huella no corresponde a la conciliación vigente.');
+      }
+      const objeto = solicitud.objeto;
+      if (objeto.tipo === 'foto') {
+        if (!('regenerarFotograma' in resolucion)) throw new Error('Un fotograma perdido solo se concilia autorizando regenerarlo.');
+        gen.fotoEnCurso = undefined;
+      } else {
+        const registro = gen.videos.find(v => v.clave === objeto.clave);
+        if (!registro || 'regenerarFotograma' in resolucion) throw new Error('La conciliación de vídeo indica un trabajo o su ausencia.');
+        if ('trabajo' in resolucion) Object.assign(registro, { trabajo: resolucion.trabajo, estado: 'remoto' });
+        else registro.estado = 'cotizado';
+      }
+      gen.solicitud = undefined;
+      await sesion.guardar({ ...expediente, generacion: GeneracionDeReel.parse(gen) });
+      sesion.registrar({ tipo: 'conciliacion_generacion', objeto, resolucion, persona } as { tipo: string });
+      return gen;
+    });
+  }
+
+  /** Solo la tanda verificada y completa llega al montaje. */
+  async brutosParaMontaje(reelId: string) {
+    const gen = (await this.o.almacen.leer(reelId)).generacion;
+    const tanda = gen?.videos.filter(v => v.clase === 'tanda') ?? [];
+    if (gen?.estado !== 'completo' || tanda.some(v => v.estado !== 'verificado' || !v.bruto)) {
+      throw new Error(`La generación de ${reelId} no está completa y verificada: queda bloqueada para montaje.`);
+    }
+    return tanda.map(v => ({ planoId: v.planoId, bruto: v.bruto!, revision: v.revision!, gasto: v.gasto }));
+  }
+
+  private async contexto(sesion: SesionDeExpedienteReel, prep: Preparada): Promise<Contexto> {
+    let expediente = await sesion.leer();
+    const { reelId } = expediente;
+    if (expediente.revisionHash !== prep.revisionHash) {
+      throw new Error('El plan de dirección no corresponde a la revisión vigente del expediente.');
+    }
+    const gen = expediente.generacion ?? GeneracionDeReel.parse({
+      revisionHash: expediente.revisionHash, huellaPlan: prep.huellaPlan, estado: 'en_proceso', fotogramas: [], videos: [], aprobaciones: [],
+    });
+    if (gen.huellaPlan !== prep.huellaPlan) {
+      throw new Error('El plan de dirección cambió desde que empezó la generación: sus aprobaciones y claves ya no valen.');
+    }
+    return {
+      reelId, gen, sesion, prep, privacidad: expediente.privacidad,
+      carpeta: resolve(this.o.carpetaDatos, 'reels', reelId, 'generacion'),
+      guardar: async () => {
+        expediente = { ...expediente, generacion: GeneracionDeReel.parse(gen) };
+        await sesion.guardar(expediente);
+      },
+      video: this.o.video, cola: this.o.colaMagi, revisor: this.o.revisor,
+      analizar: this.o.analizarBruto ?? analizarBrutoMagi, detectorManos: this.o.detectorManos,
+    };
+  }
+
+  private aprobada(c: Contexto, parada: ParadaGeneracion): boolean {
+    return c.gen.aprobaciones.some(a => a.parada === parada);
+  }
+
+  private async bloquear(c: Contexto, motivo: string): Promise<void> {
+    c.gen.estado = 'bloqueado';
+    c.gen.motivo = motivo;
+    await c.guardar();
+  }
+
+  private async seguir(c: Contexto): Promise<void> {
+    if (!this.aprobada(c, 'fotogramas')) return this.fotogramas(c);
+    if (c.prep.videos.length) {
+      if (!this.aprobada(c, 'control')) return this.control(c);
+      if (!this.aprobada(c, 'tanda')) return this.pedirTanda(c);
+      for (const registro of c.gen.videos.filter(v => v.clase === 'tanda')) {
+        if (await procesarEnvioMagi(c, registro, this.planoDelEnvio(c, registro.planoId)) === 'espera') return;
+        if (registro.estado !== 'verificado') {
+          return this.bloquear(c, `La tanda se detiene: ${registro.planoId} quedó ${registro.estado}. ${registro.motivo ?? ''}`.trim());
+        }
+      }
+    }
+    c.gen.estado = 'completo';
+    await c.guardar();
+  }
+
+  private async fotogramas(c: Contexto): Promise<void> {
+    if (c.privacidad === 'real_cliente' && !this.o.facturacionGemini) {
+      return this.bloquear(c, 'Datos reales de cliente: la generación de imagen exige GEMINI_FACTURACION=si.');
+    }
+    if (c.gen.fotoEnCurso) {
+      c.gen.solicitud = {
+        parada: 'conciliacion', huella: huella(['conciliacion-foto', c.gen.huellaPlan, c.gen.fotoEnCurso]),
+        objeto: { tipo: 'foto', planoId: c.gen.fotoEnCurso },
+        peticion: {
+          tipo: 'aclaracion', objetivo: `Conciliar el fotograma ${c.gen.fotoEnCurso}, enviado a Gemini sin respuesta guardada.`,
+          pregunta: 'Gemini no tiene clave de idempotencia y el envío pudo cobrar. ¿Autorizas regenerarlo (nuevo cargo)?',
+        },
+      };
+      return c.guardar();
+    }
+    for (const plano of c.prep.planos) {
+      if (c.gen.fotogramas.some(f => f.planoId === plano.planoId)) continue;
+      await this.generarFotograma(c, plano);
+    }
+    const descartes = c.gen.fotogramas.filter(f => f.revision.final === 'DESCARTA');
+    if (descartes.length) {
+      return this.bloquear(c, 'Fotogramas descartados por la comprobación de salida: '
+        + descartes.map(f => `${f.planoId} (${f.revision.motivos.join('; ')})`).join(' · '));
+    }
+    const riesgo = c.prep.mayorRiesgo;
+    const control = riesgo.magi ? await this.o.video.estimar(this.peticion(c, riesgo, 'control')) : 0;
+    const dudosos = c.gen.fotogramas.filter(f => f.revision.final === 'REVISAR').length;
+    c.gen.solicitud = {
+      parada: 'fotogramas',
+      huella: huella(['fotogramas', c.gen.huellaPlan, c.gen.fotogramas.map(f => [f.planoId, f.normalizado.sha256, f.revision.final]), control]),
+      peticion: {
+        tipo: 'revision_creativa', artefactoRef: `${c.reelId}/fotogramas`,
+        objetivo: `Aprueba ${c.gen.fotogramas.length} fotogramas (${dudosos} para revisar)`
+          + (riesgo.magi ? ` y lanzar el control Magi de 4 s de ${riesgo.planoId}, cotizado en ${control} USD.` : '.'),
+      },
+    };
+    await c.guardar();
+  }
+
+  private async generarFotograma(c: Contexto, plano: PlanoParaGenerar): Promise<void> {
+    const marcar = async () => { c.gen.fotoEnCurso = plano.planoId; await c.guardar(); };
+    // Si el adaptador reserva al enviar, el marcador se pone justo antes del envío; si no, antes de llamarlo.
+    if (!this.o.foto.reservaEnEnvio) await marcar();
+    const foto = await this.o.foto.generar({
+      id: `${c.reelId}/${plano.planoId}`, prompt: plano.promptFoto, aspectRatio: plano.aspecto, tamano: '2K',
+      referencias: plano.referencias.map(r => ({ ruta: r.ruta, etiqueta: r.etiqueta, papel: r.papel })),
+      reel: { reelId: c.reelId, planoId: plano.planoId },
+      ...(this.o.foto.reservaEnEnvio ? { antesDeEnviar: marcar } : {}),
+    });
+    const carpeta = join(c.carpeta, 'fotogramas', plano.planoId.replace(/[^a-zA-Z0-9_.-]/g, '_'));
+    await mkdir(carpeta, { recursive: true });
+    const formato = (await sharp(foto.bytes).metadata()).format;
+    const original = join(carpeta, `original.${formato === 'jpeg' ? 'jpg' : formato ?? 'png'}`);
+    await writeFile(original, foto.bytes);
+    const normalizado = join(carpeta, `normalizado-${plano.ancho}x${plano.alto}.png`);
+    await sharp(foto.bytes).resize(plano.ancho, plano.alto, { fit: 'cover', position: 'centre' }).png().toFile(normalizado);
+    const revision = await revisarImagenReel(this.o.revisor, { real: plano.real.ruta, generada: normalizado }, plano.elementos, {
+      exigirOtraToma: plano.exigirOtraToma, detectorManos: this.o.detectorManos, ahora: this.ahora(),
+    });
+    c.gen.fotogramas.push({
+      planoId: plano.planoId, original: await identidadDeArchivo(original),
+      normalizado: { ...(await identidadDeArchivo(normalizado)), ancho: plano.ancho, alto: plano.alto },
+      modelo: foto.modelo, costeUsd: foto.costeUsd, revision,
+    });
+    c.gen.fotoEnCurso = undefined;
+    await c.guardar();
+    c.sesion.registrar({ tipo: 'fotograma_generado', planoId: plano.planoId, costeUsd: foto.costeUsd } as { tipo: string });
+  }
+
+  private async control(c: Contexto): Promise<void> {
+    const riesgo = c.prep.mayorRiesgo;
+    let registro = c.gen.videos.find(v => v.clase === 'control');
+    if (!registro) {
+      registro = await this.cotizar(c, riesgo, 'control');
+      c.gen.videos.push(registro);
+      await c.guardar();
+    }
+    if (await procesarEnvioMagi(c, registro, this.planoDelEnvio(c, riesgo.planoId)) === 'espera') return;
+    if (registro.estado !== 'verificado') {
+      return this.bloquear(c, `El control de 4 s de ${riesgo.planoId} quedó ${registro.estado}: ${registro.motivo ?? 'sin detalle'}`);
+    }
+    c.gen.solicitud = {
+      parada: 'control',
+      huella: huella(['control', c.gen.huellaPlan, registro.clave, registro.bruto?.sha256, registro.revision]),
+      peticion: {
+        tipo: 'revision_creativa', artefactoRef: `${c.reelId}/control/${riesgo.planoId}`,
+        objetivo: `Revisa el control Magi de 4 s de ${riesgo.planoId} (${registro.revision?.direccion.motivo ?? ''}).`,
+      },
+    };
+    await c.guardar();
+  }
+
+  private async pedirTanda(c: Contexto): Promise<void> {
+    for (const plano of c.prep.videos) {
+      if (c.gen.videos.some(v => v.clase === 'tanda' && v.planoId === plano.planoId)) continue;
+      c.gen.videos.push(await this.cotizar(c, plano, 'tanda'));
+    }
+    const tanda = c.gen.videos.filter(v => v.clase === 'tanda');
+    const total = Number(tanda.reduce((suma, v) => suma + v.gasto.estimadoUsd, 0).toFixed(4));
+    c.gen.solicitud = {
+      parada: 'tanda',
+      huella: huella(['tanda', c.gen.huellaPlan, tanda.map(v => [v.clave, v.gasto.estimadoUsd])]),
+      peticion: {
+        tipo: 'gasto', estimadoUsd: total,
+        objetivo: `Lanza la tanda Magi de ${tanda.length} planos (${tanda.reduce((s, v) => s + v.parametros.duracion, 0)} s pedidos).`,
+      },
+    };
+    await c.guardar();
+  }
+
+  private peticion(c: Contexto, plano: PlanoParaGenerar, clase: RegistroMagi['clase']): PeticionVideo {
+    const magi = plano.magi!;
+    const fotogramas = magi.fotogramas.map(id => {
+      const aprobado = c.gen.fotogramas.find(f => f.planoId === id);
+      if (!aprobado) throw new Error(`Falta el fotograma aprobado ${id} para el vídeo de ${plano.planoId}.`);
+      return { ruta: aprobado.normalizado.ruta, sha256: aprobado.normalizado.sha256, etiqueta: id };
+    });
+    return PeticionVideo.parse({
+      modo: magi.modo, aspecto: plano.aspecto, resolucion: '1080p', audio: magi.audio, fotogramas,
+      duracion: clase === 'control' ? 4 : magi.duracion, prompt: clase === 'control' ? c.prep.promptControl : magi.prompt,
+    });
+  }
+
+  private async cotizar(c: Contexto, plano: PlanoParaGenerar, clase: RegistroMagi['clase']): Promise<RegistroMagi> {
+    const parametros = this.peticion(c, plano, clase);
+    const estimadoUsd = await this.o.video.estimar(parametros);
+    const clave = huella({
+      encargo: c.reelId, revision: c.gen.revisionHash, clase, planoId: plano.planoId, cuenta: this.o.video.cuentaId,
+      parametros: { ...parametros, fotogramas: parametros.fotogramas.map(f => [f.etiqueta, f.sha256]) },
+    });
+    c.sesion.registrar({ tipo: 'magi_estimado', clave, planoId: plano.planoId, clase, estimadoUsd } as { tipo: string });
+    return RegistroMagi.parse({
+      clave, planoId: plano.planoId, clase, cuentaId: this.o.video.cuentaId, modelo: `sand/magi-2/${parametros.modo}`,
+      parametros, estado: 'cotizado', gasto: { estimadoUsd },
+    });
+  }
+
+  private planoDelEnvio(c: Contexto, planoId: string) {
+    const plano = c.prep.planos.find(p => p.planoId === planoId)!;
+    const aprobado = c.gen.fotogramas.find(f => f.planoId === planoId);
+    if (!aprobado) throw new Error(`Falta el fotograma aprobado de ${planoId}.`);
+    return { contrato: plano.contrato, elementos: plano.elementos, elementoQueSale: plano.elementoQueSale, fotogramaAprobado: aprobado.normalizado.ruta };
+  }
+}

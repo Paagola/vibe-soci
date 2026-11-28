@@ -36,6 +36,14 @@ const RespuestaEstimacion = z.object({
   pricing_description: z.string().optional(),
 });
 
+/** Respuesta HTTP no satisfactoria, con su código: permite distinguir un rechazo definitivo de un resultado en duda. */
+export class RechazoHttpHiggsfield extends ErrorDeServicio {
+  constructor(readonly estado: number, mensaje: string, reintentable: boolean) {
+    super(SERVICIO, mensaje, reintentable);
+    this.name = 'RechazoHttpHiggsfield';
+  }
+}
+
 /** Lo que devuelve /estimate: importe en USD cuando el modelo tiene precio fijo; si cobra por tokens, solo la tarifa. */
 export interface Estimacion {
   usd?: number;
@@ -92,8 +100,14 @@ export class ClienteHiggsfield {
     };
   }
 
-  async enviar(modelo: string, cuerpo: Record<string, unknown>, claveIdempotencia: string): Promise<TrabajoEnviado> {
-    const envio = await this.pedirJson('POST', `${BASE}/${modelo}`, RespuestaEnvio, cuerpo, { 'Idempotency-Key': claveIdempotencia });
+  /**
+   * `reintentar: false` hace un único intento: para modelos cuya documentación no garantiza la Idempotency-Key
+   * (Magi 2), el Productor concilia por el ID guardado en lugar de reenviar.
+   */
+  async enviar(
+    modelo: string, cuerpo: Record<string, unknown>, claveIdempotencia: string, { reintentar = true }: { reintentar?: boolean } = {},
+  ): Promise<TrabajoEnviado> {
+    const envio = await this.pedirJson('POST', `${BASE}/${modelo}`, RespuestaEnvio, cuerpo, { 'Idempotency-Key': claveIdempotencia }, reintentar);
     return { requestId: envio.request_id, urlEstado: envio.status_url ?? `${BASE}/requests/${envio.request_id}/status` };
   }
 
@@ -131,7 +145,7 @@ export class ClienteHiggsfield {
   }
 
   async descargar(url: string): Promise<{ bytes: Buffer; tipo: string }> {
-    const respuesta = await this.conReintentos(() => this.fetch(url, { signal: AbortSignal.timeout(TIEMPO_MAXIMO_PETICION_MS) }));
+    const respuesta = await this.conReintentos([1000, 3000], () => this.fetch(url, { signal: AbortSignal.timeout(TIEMPO_MAXIMO_PETICION_MS) }));
     if (!respuesta.ok) throw new ErrorDeServicio(SERVICIO, `no se pudo descargar la imagen (HTTP ${respuesta.status})`, true);
     return { bytes: Buffer.from(await respuesta.arrayBuffer()), tipo: respuesta.headers.get('content-type') ?? '' };
   }
@@ -142,9 +156,10 @@ export class ClienteHiggsfield {
     esquema: z.ZodType<T>,
     cuerpo?: Record<string, unknown>,
     cabeceras: Record<string, string> = {},
+    reintentar = true,
   ): Promise<T> {
-    // Reintentar un POST es seguro: el envío lleva Idempotency-Key y pedir una URL de subida no cobra.
-    const respuesta = await this.conReintentos(() =>
+    // Reintentar un POST es seguro si el modelo respeta la Idempotency-Key; pedir una URL de subida no cobra.
+    const respuesta = await this.conReintentos(reintentar ? [1000, 3000] : [], () =>
       this.fetch(url, {
         method: metodo,
         headers: { Authorization: `Key ${this.credencial}`, 'Content-Type': 'application/json', ...cabeceras },
@@ -156,7 +171,7 @@ export class ClienteHiggsfield {
     if (!respuesta.ok) {
       const detalle = (await respuesta.text()).slice(0, 300);
       const reintentable = respuesta.status === 429 || respuesta.status >= 500;
-      throw new ErrorDeServicio(SERVICIO, `HTTP ${respuesta.status} en ${url}: ${detalle}`, reintentable);
+      throw new RechazoHttpHiggsfield(respuesta.status, `HTTP ${respuesta.status} en ${url}: ${detalle}`, reintentable);
     }
     const resultado = esquema.safeParse(await respuesta.json());
     if (!resultado.success) throw new ErrorDeServicio(SERVICIO, `respuesta inesperada de ${url}`, false);
@@ -164,8 +179,7 @@ export class ClienteHiggsfield {
   }
 
   /** Reintenta fallos de red, 429 y 5xx (3 intentos: 1 s y 3 s de pausa). */
-  private async conReintentos(peticion: () => Promise<Response>): Promise<Response> {
-    const pausas = [1000, 3000];
+  private async conReintentos(pausas: readonly number[], peticion: () => Promise<Response>): Promise<Response> {
     for (let intento = 0; ; intento++) {
       try {
         const respuesta = await peticion();

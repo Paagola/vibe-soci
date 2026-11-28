@@ -34,6 +34,8 @@ const objetivoPlan = [
 const objetivoPlanos = [
   'Completa los contratos de plano de la escaleta. Usa los activos exactos permitidos.',
   'Describe estados, contacto, trayectoria, salida y continuidad. Para los rótulos al paso incluye fondo, sujeto y máscara.',
+  'Para cada plano de vídeo completa magiEnIngles en inglés con el mismo sujeto, estados, gesto único, agarre, cámara, continuidad y exclusiones. Si no hay agarre, indícalo. Conserva los nombres de producto confirmados.',
+  'Cuando haya contacto, indica contactoFrame dentro del plano. Si el sujeto sale por completo, indica el borde del cuadro y antesDelFrame. Da una trayectoria medible con fondo y cámara estables.',
   'Propón TypographySpec solo para rótulos nuevos o adaptaciones. Justifica los cambios en desviacionesTipograficas. El código compila luz, tipografía medida y prompts.',
 ].join(' ');
 

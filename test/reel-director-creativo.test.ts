@@ -403,3 +403,22 @@ test('el ancla temporal distingue dos rótulos sucesivos en la misma banda', asy
   assert.deepEqual(superior.map(c => c.rotulosMedidos), [[0], [3], [3]]);
   assert.deepEqual(superior.map(c => c.rotulosAlPaso), [[0], [3], []]);
 });
+
+test('Fase 6: un contrato de vídeo con magiEnIngles sale de la dirección con el prompt Magi en inglés', async () => {
+  const borrador = crearBorrador();
+  for (const plano of borrador.planos.filter(p => p.tramoId === 'elaboracion')) {
+    Object.assign(plano.contrato, { magiEnIngles: {
+      sujeto: 'the same orange slice garnish', estadoInicial: 'The glass is ready on the bar',
+      gestoUnico: 'Lower the orange slice onto the rim', agarreMano: 'Tongs hold the orange slice by its edge',
+      estadoFinal: 'The garnish rests on the rim', camara: 'Locked side close-up',
+      continuidad: ['Keep the same bar lighting'], prohibiciones: ['No extra glasses'],
+    } });
+  }
+  const plan = await planificar(preparar({ borrador }));
+  const movimiento = plan.planos.find(p => p.tramoId === 'elaboracion')!.prompts.movimiento ?? '';
+  assert.match(movimiento, /^Preserve the identity, shape, and appearance of the same orange slice garnish/);
+  for (const regla of ['One continuous gesture only', 'Tongs hold the orange slice by its edge', 'never rotated', 'The garnish rests on the rim', 'no text']) {
+    assert.ok(movimiento.includes(regla), regla);
+  }
+  assert.doesNotMatch(movimiento, /Deposita/);
+});

@@ -24,18 +24,23 @@ export interface DirectorDeFoto {
   proponer(encargo: EncargoDeFoto, problemasPrevios: string[]): Promise<PropuestaFotoNueva>;
 }
 
+/** Papel de una referencia en un fotograma de reel: qué gobierna en la imagen nueva. */
+export type PapelReferencia = 'sujeto' | 'foto_real' | 'estilo' | 'continuidad' | 'fondo' | 'marca';
+
 export interface PeticionFoto {
   /** Id del activo que se va a crear (para el registro de gasto). */
   id: string;
   prompt: string;
-  /** En el orden de @image1, @image2…: rutas de imagen y su etiqueta. */
-  referencias: Array<{ ruta: string; etiqueta: string }>;
+  /** En el orden de @image1, @image2…: rutas de imagen, su etiqueta y, en reels, su papel (hasta 14). */
+  referencias: Array<{ ruta: string; etiqueta: string; papel?: PapelReferencia }>;
   aspectRatio: string;
   tamano: '1K' | '2K' | '4K';
   /** Estimación máxima que la persona aprobó para este intento. */
   estimadoMaximoUsd?: number;
   /** Reserva persistente de la orden. El adaptador la ejecuta antes de enviar la generación, tras las comprobaciones. */
   antesDeEnviar?: () => Promise<void>;
+  /** Reels: se apuntan en el registro de gasto. */
+  reel?: { reelId: string; planoId: string };
 }
 
 export interface FotoGenerada {

@@ -52,6 +52,14 @@ export const TARIFAS: Readonly<Record<string, Tarifa>> = {
 /** El razonamiento no se conoce antes de enviar: se reserva este máximo para que la estimación no se quede corta. */
 export const RESERVA_RAZONAMIENTO_TOKENS = 2000;
 
+/** Nano Banana Pro admite hasta 14 imágenes de referencia por petición (ai.google.dev, generación de imágenes). */
+export const MAX_REFERENCIAS_NANO = 14;
+
+/** Etiqueta en el prompt de la referencia n (desde 1), con su papel cuando lo hay: «@image2 (estilo): Copa del post». */
+export function etiquetaDeReferencia(indice: number, etiqueta: string, papel?: string): string {
+  return papel ? `@image${indice} (${papel}): ${etiqueta}` : etiqueta;
+}
+
 export interface ReferenciaImagen {
   /** Cómo se nombra en el prompt, p. ej. «@image1». */
   etiqueta: string;
@@ -123,6 +131,9 @@ export const GastoGemini = z.object({
   uso: Uso.optional(),
   estado: z.enum(['ENVIADO', 'COMPLETADO', 'SIN_IMAGEN', 'FALLIDO']),
   detalle: z.string().optional(),
+  /** Reels: el expediente y el plano a los que pertenece el fotograma. */
+  reelId: z.string().optional(),
+  planoId: z.string().optional(),
 });
 export type GastoGemini = z.infer<typeof GastoGemini>;
 
