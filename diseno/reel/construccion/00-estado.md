@@ -86,3 +86,48 @@ Las rutas de esta tabla son propuestas de ubicación. Cada puerto nuevo tendrá 
   ```
 
 - Los cuatro casos son `eje-ancho`, `caja`, `fijo` y `papel`. Se reprodujeron al ejecutar el archivo de prueba en una copia aislada de `HEAD` (`b1dbef8`) con las dependencias instaladas: 16 de 20 pasaron y fallaron los mismos cuatro. En macOS ARM64 con Sharp 0.35.5 difiere el hash del PNG en cada caso y coinciden los dos SVG. El test documenta que los PNG esperados se verificaron en Linux x64. [Comparación de hashes](../../../test/forma-letra.test.ts#L74).
+
+# Fase 7 · Montaje por capas, motion graphics y sonido
+
+Fecha: 28 de noviembre de 2026. Rama `feat/reel-fase7`.
+
+## Piezas y reutilización
+
+| Pieza | Ruta | Reutiliza |
+| --- | --- | --- |
+| Contrato del montaje | `src/dominio/reel/contratos/paqueteMontaje.ts: PaqueteDeMontaje`, `PistaDeAudio`, `MascaraDelSujeto` | `TimelineManifest`, `EffectRecipe`, `TypographySpec`, `UsoComercial` del catálogo de herramientas |
+| Plan puro | `src/dominio/reel/planDeMontaje.ts: planificarMontaje` | Valida bandas sin huecos, velocidad, transiciones y rótulos dentro del segmento |
+| Revelado | `src/dominio/reel/reveladoPorMascara.ts` | Generaliza `montaje-v3/capas.mjs` |
+| Lista blanca de efectos | `src/dominio/reel/catalogoDeEfectos.ts: CATALOGO_DE_EFECTOS`, `resolverEfecto`, `leerCatalogo` | `DirectionalWipe` sale de `recursos/reel/efectos-candidatos.json` |
+| Rótulos RGBA | `src/adaptadores/video/rotulosRGBA.ts: RenderizadorDeRotulos` | `MotorTexto.trazar`, `CatalogoTipografico`, Sharp; sin `drawtext` |
+| Montador | `src/puertos/MontadorDeVideo.ts`, `src/adaptadores/video/MontadorFFmpeg.ts` | `sondearVideo`, puerto `Segmentador` |
+| Sonido | `src/puertos/MezcladorDeAudio.ts`, `src/adaptadores/video/MezcladorFFmpeg.ts`, `src/dominio/reel/sonido.ts` | Medida `ffmpeg.loudnorm` existente para el máster |
+| Motion graphics | `src/puertos/CompositorMotionGraphics.ts`, `src/adaptadores/video/CompositorHyperFrames.ts`, `src/adaptadores/simulado/CompositorMotionGraphicsSimulado.ts` | Solo reciben `RepresentacionDeEfecto` congelada |
+| Editable | `src/puertos/EditorDeProyecto.ts`, `src/adaptadores/video/ProyectoTesseract.ts` | Formato observado en `piloto-cocteles/cocteles-v2.tsrct` |
+| Aplicación | `src/aplicacion/reel/montarReel.ts: montarReel`, `anotarMontaje`; `src/dominio/reel/registroMontaje.ts` | `LectorDeTexto`, `coincideLectura`, `medirTexto`; `ExpedienteDeReel.montajes` |
+| CLI | `npm run reel:montar -- <paquete.json> <salida> [--version N] [--lector apple\|simulado]` | `LectorAppleVision`, `SegmentadorVision` |
+
+Herramientas activadas en `recursos/reel/herramientas.json` y en `crearRegistroDeHerramientasReel`: `efectos.leerCatalogo`, `ffmpeg.mezclar` y `ffmpeg.detectarSilencios`.
+
+## Decisiones justificadas
+
+- **Contraste WCAG por fotograma** (`src/dominio/reel/legibilidad.ts`). El estudio de posts mide la tinta sobre fondo plano (`verificacion.ts`) y no tiene una medida sobre fondo de vídeo. Por eso el peor fotograma se elige por contraste y después se aplican el OCR (`LectorDeTexto` + `coincideLectura`) y `medirTexto`, que ya existen. `verificarTratamiento` no se aplica porque los rótulos del reel son planos: el plan rechaza un `TypographySpec` con `tratamiento`.
+- **Revelado antes de la entrada del sujeto.** `capas.mjs` revelaba el rótulo entero si no había sujeto en cuadro, y eso solo funciona si el sujeto está en el primer fotograma. Ahora no se revela nada hasta verlo y se revela todo cuando sale, según la regla 5 de `montaje-por-capas`. En el v3 la copa está en cuadro desde el inicio.
+- **Legibilidad con el texto detrás del sujeto.** Se mide solo en el tramo más largo en que el sujeto no pisa la tinta (`tramoSinOclusion`).
+- **Transición GL.** `CompositorHyperFrames.renderizarTransicion` falla de forma explícita porque el GLSL no está empaquetado y el montador aplica `xfade`. El comando `hyperframes render` y la salida con alfa quedan sin verificar hasta instalar HyperFrames y GSAP.
+- **Tesseract.** El `.tsrct` se genera sin compresión (`src/adaptadores/ficheros/zipAlmacenado.ts`) con capas `Video`, `Text` y `Audio`, y el sujeto en ProRes 4444 con alfa. Solo se invoca si `tsrct` responde. Sin él, el registro dice «sin editable». La reapertura con `tsrct` queda como `reaperturaVerificada: false`.
+- **Sin sobrescritura.** Cada versión escribe `corte-limpio`, `master`, `preview`, `audio`, `montaje-vN.json` y, si procede, `proyecto-vN.tsrct`. Si alguno ya existe, el montaje se rechaza.
+
+## Verificación de cierre
+
+- Reconstrucción del v3: `npm run reel:montar -- diseno/reel/piloto-cocteles/montaje-v3/paquete-montaje.json datos/reel/cocteles-v3`, en 49 s y con `cumple: true`.
+  - Máster de 1080 × 1920, 25 fps, 300 fotogramas, 12,00 s, H.264 + AAC.
+  - Audio a −15,0 LUFS y −4,08 dBTP, con normalización lineal en dos pasadas.
+  - OCR de Apple Vision correcto en 9 de 10 apariciones y desvío de tinta ≤ 1 px. La apertura del espresso nunca se revela entera, porque la copa no sale de cuadro en 4,6 s. Su texto se verifica en el detalle y en el cierre.
+  - Editable: «sin editable», porque `tsrct` no está en `PATH`.
+- Comparación con `cocteles-v3.mp4`:
+  - SSIM 0,975 y PSNR 36,7 dB.
+  - En los cortes de 4,6 y 6,8 s el SSIM está entre 0,96 y 0,98. Con ±1 fotograma de desfase cae a ≈0,5, lo que confirma que los cortes coinciden al fotograma.
+  - Los rótulos coinciden al píxel con los PNG del piloto: misma caja de alfa y diferencia media inferior a 0,5/255.
+- `npm run typecheck`: código 0.
+- `npm test`: 847 tests, 842 pasan, 1 omitido y fallan los 4 preexistentes de `test/forma-letra.test.ts` (`caja`, `eje-ancho`, `fijo`, `papel`).

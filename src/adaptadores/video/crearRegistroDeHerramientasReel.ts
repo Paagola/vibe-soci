@@ -1,6 +1,10 @@
 import { RegistroDeHerramientas, validarFirma } from '../../aplicacion/reel/registroDeHerramientas.js';
 import { emparejarFuente, EntradaEmparejarFuente, SalidaEmparejarFuente } from '../compositor/emparejarFuente.js';
+import { EntradaLeerCatalogo, leerCatalogo, SalidaLeerCatalogo } from '../../dominio/reel/catalogoDeEfectos.js';
 import { EntradaMedirTexto, medirTexto, SalidaMedirTexto } from '../imagen/medirTexto.js';
+import {
+  detectarSilenciosHerramienta, EntradaDetectarSilencios, EntradaMezclar, mezclarHerramienta, SalidaDetectarSilencios, SalidaMezclar,
+} from './herramientasMontaje.js';
 import {
   descargarReferencia, detectarCortes, extraerFotogramas, ffprobeAnalizar, hojaDeFotogramas, medirSonoridad,
   EntradaDescargarReferencia, EntradaDetectarCortes, EntradaExtraerFotogramas, EntradaFfprobeAnalizar,
@@ -18,5 +22,8 @@ export function crearRegistroDeHerramientasReel(): RegistroDeHerramientas {
     ['ffmpeg.loudnorm', validarFirma(EntradaMedirSonoridad, SalidaMedirSonoridad, medirSonoridad)],
     ['medirTexto', validarFirma(EntradaMedirTexto, SalidaMedirTexto, medirTexto)],
     ['emparejarFuente', validarFirma(EntradaEmparejarFuente, SalidaEmparejarFuente, emparejarFuente)],
+    ['efectos.leerCatalogo', validarFirma(EntradaLeerCatalogo, SalidaLeerCatalogo, leerCatalogo)],
+    ['ffmpeg.detectarSilencios', validarFirma(EntradaDetectarSilencios, SalidaDetectarSilencios, detectarSilenciosHerramienta)],
+    ['ffmpeg.mezclar', validarFirma(EntradaMezclar, SalidaMezclar, mezclarHerramienta)],
   ]));
 }
