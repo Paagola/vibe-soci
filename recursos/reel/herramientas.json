@@ -1,0 +1,2118 @@
+[
+  {
+    "id": "expediente.leer",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "productor",
+      "director"
+    ],
+    "firmaEntrada": "{ reelId }",
+    "firmaSalida": "ExpedienteDeReel",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "expediente.guardar",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "productor"
+    ],
+    "firmaEntrada": "ExpedienteDeReel",
+    "firmaSalida": "{ revisionHash }",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "revisionDeEncargo",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "productor"
+    ],
+    "firmaEntrada": "{ comanda, artefactos, aprobaciones, timeline }",
+    "firmaSalida": "Sha256",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "bitacora.registrar",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "productor"
+    ],
+    "firmaEntrada": "{ reelId, evento }",
+    "firmaSalida": "{ eventoId }",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "presupuesto.reservar",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "productor"
+    ],
+    "firmaEntrada": "{ reelId, taskId, estimadoUsd }",
+    "firmaSalida": "{ reservaId, restanteUsd }",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "idempotencia.reconciliar",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "productor"
+    ],
+    "firmaEntrada": "{ revisionHash, trabajoId }",
+    "firmaSalida": "{ estado, trabajoId }",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "biblioteca.leer",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "documentalist"
+    ],
+    "firmaEntrada": "{ localId }",
+    "firmaSalida": "{ referencias }",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "brief.leer",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "documentalist"
+    ],
+    "firmaEntrada": "{ reelId }",
+    "firmaSalida": "Brief",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "activos.leer",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "documentalist",
+      "visual_fidelity",
+      "arbiter"
+    ],
+    "firmaEntrada": "{ reelId, activoIds? }",
+    "firmaSalida": "{ activos }",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "inventario.proponer",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "documentalist"
+    ],
+    "firmaEntrada": "{ hechos, fuentes }",
+    "firmaSalida": "Inventario",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "web.analizar",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "documentalist"
+    ],
+    "firmaEntrada": "{ url }",
+    "firmaSalida": "{ resumen, paleta, tipografias, activos, designMd }",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Web del local que requiere análisis de marca.",
+      "alcance": "solo_analisis"
+    }
+  },
+  {
+    "id": "descargarReferencia",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "reference_analyst"
+    ],
+    "firmaEntrada": "EntradaDescargarReferencia",
+    "firmaSalida": "SalidaDescargarReferencia",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase. yt-dlp según distribución y FFmpeg según compilación.",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "fuente": "https://github.com/yt-dlp/yt-dlp/releases/tag/2026.11.23",
+    "transporte": "local",
+    "disponibilidad": "implementada",
+    "condicionActivacion": {
+      "requisito": "Referencia de trabajo con derechos de acceso. El vídeo obtenido se usa para análisis.",
+      "alcance": "solo_analisis"
+    }
+  },
+  {
+    "id": "ffprobe",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "reference_analyst"
+    ],
+    "firmaEntrada": "EntradaFfprobeAnalizar",
+    "firmaSalida": "SalidaFfprobeAnalizar",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase. LGPL-2.1-or-later para el código base. Binario local con GPL y --enable-version3: GPL-3.0-or-later, en los términos de su compilación.",
+    "usoComercial": "si",
+    "version": "9.0.2",
+    "fuente": "https://ffmpeg.org/legal.html",
+    "transporte": "local",
+    "disponibilidad": "implementada"
+  },
+  {
+    "id": "ffmpeg.muestrear",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "reference_analyst",
+      "motion_director"
+    ],
+    "firmaEntrada": "EntradaExtraerFotogramas",
+    "firmaSalida": "SalidaExtraerFotogramas",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase. LGPL-2.1-or-later para el código base. Binario local con GPL y --enable-version3: GPL-3.0-or-later, en los términos de su compilación.",
+    "usoComercial": "si",
+    "version": "9.0.2",
+    "fuente": "https://ffmpeg.org/legal.html",
+    "transporte": "local",
+    "disponibilidad": "implementada"
+  },
+  {
+    "id": "ffmpeg.detectarCortes",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "reference_analyst"
+    ],
+    "firmaEntrada": "EntradaDetectarCortes",
+    "firmaSalida": "SalidaDetectarCortes",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase. LGPL-2.1-or-later para el código base. Binario local con GPL y --enable-version3: GPL-3.0-or-later, en los términos de su compilación.",
+    "usoComercial": "si",
+    "version": "9.0.2",
+    "fuente": "https://ffmpeg.org/legal.html",
+    "transporte": "local",
+    "disponibilidad": "implementada"
+  },
+  {
+    "id": "ffmpeg.hojaFotogramas",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "reference_analyst",
+      "visual_fidelity"
+    ],
+    "firmaEntrada": "EntradaHojaDeFotogramas",
+    "firmaSalida": "SalidaHojaDeFotogramas",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase. LGPL-2.1-or-later para el código base. Binario local con GPL y --enable-version3: GPL-3.0-or-later, en los términos de su compilación.",
+    "usoComercial": "si",
+    "version": "9.0.2",
+    "fuente": "https://ffmpeg.org/legal.html",
+    "transporte": "local",
+    "disponibilidad": "implementada"
+  },
+  {
+    "id": "ffmpeg.loudnorm",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "reference_analyst",
+      "sound"
+    ],
+    "firmaEntrada": "EntradaMedirSonoridad",
+    "firmaSalida": "SalidaMedirSonoridad",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase. LGPL-2.1-or-later para el código base. Binario local con GPL y --enable-version3: GPL-3.0-or-later, en los términos de su compilación.",
+    "usoComercial": "si",
+    "version": "9.0.2",
+    "fuente": "https://ffmpeg.org/legal.html",
+    "transporte": "local",
+    "disponibilidad": "implementada"
+  },
+  {
+    "id": "ffmpeg.tiraPorCorte",
+    "tipo": "F",
+    "rolesPermitidos": [
+      "reference_analyst"
+    ],
+    "firmaEntrada": "{ rutaVideo, cortes, muestrasPorCorte }",
+    "firmaSalida": "{ fotogramasPorCorte }",
+    "gasta": false,
+    "licencia": "LGPL-2.1-or-later para el código base. Binario local con GPL y --enable-version3: GPL-3.0-or-later, en los términos de su compilación.",
+    "usoComercial": "si",
+    "version": "9.0.2",
+    "fuente": "https://ffmpeg.org/legal.html",
+    "transporte": "local",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "medirTexto",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "reference_analyst"
+    ],
+    "firmaEntrada": "EntradaMedirTexto",
+    "firmaSalida": "SalidaMedirTexto",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "disponibilidad": "implementada"
+  },
+  {
+    "id": "emparejarFuente",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "reference_analyst"
+    ],
+    "firmaEntrada": "EntradaEmparejarFuente",
+    "firmaSalida": "SalidaEmparejarFuente",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "disponibilidad": "implementada"
+  },
+  {
+    "id": "inventario.leerConfirmado",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "strategist",
+      "visual_fidelity"
+    ],
+    "firmaEntrada": "{ reelId }",
+    "firmaSalida": "Inventario",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "analisisReferencia.leer",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "strategist"
+    ],
+    "firmaEntrada": "{ reelId, referenciaId }",
+    "firmaSalida": "AnalisisDeReferencia",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "historialLocal.leer",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "strategist"
+    ],
+    "firmaEntrada": "{ localId }",
+    "firmaSalida": "{ reelsPrevios }",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "contratosPlano.leer",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "photo_art_director",
+      "motion_director"
+    ],
+    "firmaEntrada": "{ reelId, planoIds? }",
+    "firmaSalida": "ShotContract[]",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "continuidad.leer",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "photo_art_director"
+    ],
+    "firmaEntrada": "{ reelId }",
+    "firmaSalida": "{ reglas, estadosPorPlano }",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "safeZones.leer",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "photo_art_director"
+    ],
+    "firmaEntrada": "{ perfil }",
+    "firmaSalida": "{ zonas }",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "tipografia.leer",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "photo_art_director"
+    ],
+    "firmaEntrada": "{ localId, recetaId? }",
+    "firmaSalida": "TypographySpec",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "imagen.normalizar",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "image_operator"
+    ],
+    "firmaEntrada": "{ original, ancho, alto }",
+    "firmaSalida": "{ derivado, sha256 }",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "imagen.hash",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "image_operator"
+    ],
+    "firmaEntrada": "{ rutaImagen }",
+    "firmaSalida": "Sha256",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "imagen.hojaContacto",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "image_operator"
+    ],
+    "firmaEntrada": "{ imagenes }",
+    "firmaSalida": "{ hoja }",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "revisorVisual.revisar",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "image_operator"
+    ],
+    "firmaEntrada": "{ fuente, fotograma, criterios }",
+    "firmaSalida": "{ veredicto, incidencias }",
+    "gasta": true,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "transporte": "http",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Revisión de visión por el router y su presupuesto de modelos."
+    }
+  },
+  {
+    "id": "magi.compilarPrompt",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "motion_director"
+    ],
+    "firmaEntrada": "ShotContract",
+    "firmaSalida": "{ prompt, modo, medios }",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "mediapipe.revisarManos",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "motion_director",
+      "visual_fidelity"
+    ],
+    "firmaEntrada": "{ fotogramas, region? }",
+    "firmaSalida": "{ puntos, incidencias }",
+    "gasta": false,
+    "licencia": "Apache-2.0 para código. Verificar licencia del modelo Hand Landmarker seleccionado.",
+    "usoComercial": "pendiente",
+    "version": "2f787dbfe2cb65152d3be409aaff8484a4e8f21b",
+    "fuente": "https://github.com/google-ai-edge/mediapipe/tree/2f787dbfe2cb65152d3be409aaff8484a4e8f21b",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Hay manos o contacto que revisar; fijar modelo y licencia."
+    }
+  },
+  {
+    "id": "timeline.leer",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "editor"
+    ],
+    "firmaEntrada": "{ reelId, version? }",
+    "firmaSalida": "TimelineManifest",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "timeline.guardarVersion",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "editor"
+    ],
+    "firmaEntrada": "TimelineManifest",
+    "firmaSalida": "{ version, sha256 }",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "ffmpeg.trim",
+    "tipo": "F",
+    "rolesPermitidos": [
+      "editor",
+      "talking_head_editor"
+    ],
+    "firmaEntrada": "{ rutaVideo, inicio, fin, rutaSalida }",
+    "firmaSalida": "{ rutaSalida }",
+    "gasta": false,
+    "licencia": "LGPL-2.1-or-later para el código base. Binario local con GPL y --enable-version3: GPL-3.0-or-later, en los términos de su compilación.",
+    "usoComercial": "si",
+    "version": "9.0.2",
+    "fuente": "https://ffmpeg.org/legal.html",
+    "transporte": "local",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "ffmpeg.concat",
+    "tipo": "F",
+    "rolesPermitidos": [
+      "editor"
+    ],
+    "firmaEntrada": "{ tramos, rutaSalida }",
+    "firmaSalida": "{ rutaSalida }",
+    "gasta": false,
+    "licencia": "LGPL-2.1-or-later para el código base. Binario local con GPL y --enable-version3: GPL-3.0-or-later, en los términos de su compilación.",
+    "usoComercial": "si",
+    "version": "9.0.2",
+    "fuente": "https://ffmpeg.org/legal.html",
+    "transporte": "local",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "ffmpeg.reverse",
+    "tipo": "F",
+    "rolesPermitidos": [
+      "editor"
+    ],
+    "firmaEntrada": "{ rutaVideo, rutaSalida }",
+    "firmaSalida": "{ rutaSalida }",
+    "gasta": false,
+    "licencia": "LGPL-2.1-or-later para el código base. Binario local con GPL y --enable-version3: GPL-3.0-or-later, en los términos de su compilación.",
+    "usoComercial": "si",
+    "version": "9.0.2",
+    "fuente": "https://ffmpeg.org/legal.html",
+    "transporte": "local",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "ffmpeg.mateDiferencia",
+    "tipo": "F",
+    "rolesPermitidos": [
+      "editor"
+    ],
+    "firmaEntrada": "{ plano, fondoVacio, umbral }",
+    "firmaSalida": "{ mate }",
+    "gasta": false,
+    "licencia": "LGPL-2.1-or-later para el código base. Binario local con GPL y --enable-version3: GPL-3.0-or-later, en los términos de su compilación.",
+    "usoComercial": "si",
+    "version": "9.0.2",
+    "fuente": "https://ffmpeg.org/legal.html",
+    "transporte": "local",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "ffmpeg.alphamerge",
+    "tipo": "F",
+    "rolesPermitidos": [
+      "editor"
+    ],
+    "firmaEntrada": "{ plano, mate }",
+    "firmaSalida": "{ capaConAlfa }",
+    "gasta": false,
+    "licencia": "LGPL-2.1-or-later para el código base. Binario local con GPL y --enable-version3: GPL-3.0-or-later, en los términos de su compilación.",
+    "usoComercial": "si",
+    "version": "9.0.2",
+    "fuente": "https://ffmpeg.org/legal.html",
+    "transporte": "local",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "ffmpeg.preview",
+    "tipo": "F",
+    "rolesPermitidos": [
+      "editor",
+      "editorial_social"
+    ],
+    "firmaEntrada": "{ timeline, ancho, audio }",
+    "firmaSalida": "{ preview }",
+    "gasta": false,
+    "licencia": "LGPL-2.1-or-later para el código base. Binario local con GPL y --enable-version3: GPL-3.0-or-later, en los términos de su compilación.",
+    "usoComercial": "si",
+    "version": "9.0.2",
+    "fuente": "https://ffmpeg.org/legal.html",
+    "transporte": "local",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "ffmpeg.qcFinal",
+    "tipo": "F",
+    "rolesPermitidos": [
+      "productor"
+    ],
+    "firmaEntrada": "{ master, perfilEntrega }",
+    "firmaSalida": "{ incidencias, metadatos }",
+    "gasta": false,
+    "licencia": "LGPL-2.1-or-later para el código base. Binario local con GPL y --enable-version3: GPL-3.0-or-later, en los términos de su compilación.",
+    "usoComercial": "si",
+    "version": "9.0.2",
+    "fuente": "https://ffmpeg.org/legal.html",
+    "transporte": "local",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "ffmpeg.mezclar",
+    "tipo": "F",
+    "rolesPermitidos": [
+      "sound"
+    ],
+    "firmaEntrada": "{ pistas, niveles }",
+    "firmaSalida": "{ mezcla }",
+    "gasta": false,
+    "licencia": "LGPL-2.1-or-later para el código base. Binario local con GPL y --enable-version3: GPL-3.0-or-later, en los términos de su compilación.",
+    "usoComercial": "si",
+    "version": "9.0.2",
+    "fuente": "https://ffmpeg.org/legal.html",
+    "transporte": "local",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "ffmpeg.detectarSilencios",
+    "tipo": "F",
+    "rolesPermitidos": [
+      "sound",
+      "talking_head_editor"
+    ],
+    "firmaEntrada": "{ rutaVideo, umbralDb, minimoSegundos }",
+    "firmaSalida": "{ silencios }",
+    "gasta": false,
+    "licencia": "LGPL-2.1-or-later para el código base. Binario local con GPL y --enable-version3: GPL-3.0-or-later, en los términos de su compilación.",
+    "usoComercial": "si",
+    "version": "9.0.2",
+    "fuente": "https://ffmpeg.org/legal.html",
+    "transporte": "local",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "tesseract.render",
+    "tipo": "R",
+    "rolesPermitidos": [
+      "editor"
+    ],
+    "firmaEntrada": "{ timeline, medios, fuentes }",
+    "firmaSalida": "{ proyectoEditable, preview }",
+    "gasta": false,
+    "licencia": "Licencia de distribución y uso de tsrct pendiente de verificar.",
+    "usoComercial": "pendiente",
+    "version": "0.8.0",
+    "fuente": "https://github.com/mirage-hq/Tesseract/tree/v0.8.0",
+    "transporte": "local",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Binario fijado y licencia aprobada. Alternativa del proyecto: FFmpeg."
+    }
+  },
+  {
+    "id": "exportarReel",
+    "tipo": "R",
+    "rolesPermitidos": [
+      "productor"
+    ],
+    "firmaEntrada": "{ timeline, perfilEntrega, rutaSalida }",
+    "firmaSalida": "{ master, portada?, informe }",
+    "gasta": false,
+    "licencia": "LGPL-2.1-or-later para el código base. Binario local con GPL y --enable-version3: GPL-3.0-or-later, en los términos de su compilación.",
+    "usoComercial": "si",
+    "version": "9.0.2",
+    "fuente": "https://ffmpeg.org/legal.html",
+    "transporte": "local",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "efectos.leerCatalogo",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "motion_designer"
+    ],
+    "firmaEntrada": "{ effectId?, version? }",
+    "firmaSalida": "{ efectos, licencias, esquemas }",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "hyperframes.render",
+    "tipo": "R",
+    "rolesPermitidos": [
+      "motion_designer"
+    ],
+    "firmaEntrada": "{ efectoId, parametros, frames }",
+    "firmaSalida": "{ preview, capa }",
+    "gasta": false,
+    "licencia": "Apache-2.0",
+    "usoComercial": "si",
+    "version": "32ec0b9835fddf4a58ac3d754cf27284dd784374",
+    "fuente": "https://github.com/heygen-com/hyperframes/tree/32ec0b9835fddf4a58ac3d754cf27284dd784374",
+    "transporte": "local",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Efecto justificado por el plano, con versión, licencia de activos y alternativa."
+    }
+  },
+  {
+    "id": "rotulos.componer",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "motion_designer"
+    ],
+    "firmaEntrada": "{ TypographySpec, texto, frames }",
+    "firmaSalida": "{ capaRgba, metricas }",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Fuente y medios autorizados. Componer con fontkit y Sharp."
+    }
+  },
+  {
+    "id": "whisper.transcribir",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "sound"
+    ],
+    "firmaEntrada": "{ rutaAudio, idioma }",
+    "firmaSalida": "{ segmentos, palabras? }",
+    "gasta": false,
+    "licencia": "MIT para código y pesos Whisper.",
+    "usoComercial": "si",
+    "version": "86098128c0b4f24f0e2aa2994de830614b474227",
+    "fuente": "https://github.com/openai/whisper/tree/86098128c0b4f24f0e2aa2994de830614b474227",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Material con voz; confirmar derechos, modelo y tratamiento de datos antes de transcribir."
+    }
+  },
+  {
+    "id": "whisperx.alinear",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "talking_head_editor"
+    ],
+    "firmaEntrada": "{ rutaAudio, segmentos, idioma }",
+    "firmaSalida": "{ palabrasConTiempo }",
+    "gasta": false,
+    "licencia": "BSD-2-Clause para WhisperX; comprobar modelos de alineación y diarización.",
+    "usoComercial": "pendiente",
+    "version": "8d8e43bf3698dd1df4b011c0f1a8dd1d468ae365",
+    "fuente": "https://github.com/m-bain/whisperX/tree/8d8e43bf3698dd1df4b011c0f1a8dd1d468ae365",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Persona hablando a cámara; auditar antes de integrar y validar el material.",
+      "tiposDeMaterial": [
+        "talking-head"
+      ]
+    }
+  },
+  {
+    "id": "video.reencuadrarVertical",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "talking_head_editor"
+    ],
+    "firmaEntrada": "{ rutaVideo, regionesDeCara }",
+    "firmaSalida": "{ encuadres }",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Persona hablando a cámara; auditar antes de integrar y validar el material.",
+      "tiposDeMaterial": [
+        "talking-head"
+      ]
+    }
+  },
+  {
+    "id": "referencia.comparar",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "visual_fidelity"
+    ],
+    "firmaEntrada": "{ referencia, master, tramos, bandas }",
+    "firmaSalida": "VisualReviewReport",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "informes.leer",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "arbiter"
+    ],
+    "firmaEntrada": "{ reelId, informeIds }",
+    "firmaSalida": "{ informes, master }",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase",
+    "usoComercial": "si",
+    "version": "0.1.0",
+    "disponibilidad": "catalogada"
+  },
+  {
+    "id": "nano.generar",
+    "tipo": "G",
+    "rolesPermitidos": [
+      "productor"
+    ],
+    "firmaEntrada": "{ prompt, referenciasOrdenadas, formato, resolucion }",
+    "firmaSalida": "{ imagen, sha256, gasto }",
+    "gasta": true,
+    "licencia": "Términos de Gemini API y derechos de las referencias aportadas.",
+    "usoComercial": "si",
+    "version": "gemini-3-pro-image",
+    "fuente": "https://ai.google.dev/gemini-api/docs/image-generation",
+    "transporte": "http",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Productor: fotograma, referencias y presupuesto autorizados; usar la API Gemini de pago."
+    }
+  },
+  {
+    "id": "magi.subirMedios",
+    "tipo": "H",
+    "rolesPermitidos": [
+      "productor"
+    ],
+    "firmaEntrada": "{ activosAprobados }",
+    "firmaSalida": "{ mediosRemotos }",
+    "gasta": false,
+    "licencia": "Términos de Higgsfield API §12.1 para uso comercial de salidas. Se aplican los derechos de los medios y las condiciones del modelo y la cuenta.",
+    "usoComercial": "si",
+    "version": "sand/magi-2/image-to-video",
+    "fuente": "https://open.higgsfield.ai/models/sand/magi-2/image-to-video/api-reference",
+    "transporte": "http",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Productor: medios aprobados, cuenta y contrato de Magi 2 autorizados."
+    }
+  },
+  {
+    "id": "magi.estimar",
+    "tipo": "H",
+    "rolesPermitidos": [
+      "productor"
+    ],
+    "firmaEntrada": "{ modelo, resolucion, duracion }",
+    "firmaSalida": "{ estimadoUsd }",
+    "gasta": false,
+    "licencia": "Términos de Higgsfield API §12.1 para uso comercial de salidas. Se aplican los derechos de los medios y las condiciones del modelo y la cuenta.",
+    "usoComercial": "si",
+    "version": "sand/magi-2/image-to-video",
+    "fuente": "https://open.higgsfield.ai/models/sand/magi-2/image-to-video/api-reference",
+    "transporte": "http",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Productor: medios aprobados, cuenta y contrato de Magi 2 autorizados."
+    }
+  },
+  {
+    "id": "magi.enviar",
+    "tipo": "H",
+    "rolesPermitidos": [
+      "productor"
+    ],
+    "firmaEntrada": "{ prompt, imagen, duracion, resolucion }",
+    "firmaSalida": "{ solicitudId, estado }",
+    "gasta": true,
+    "licencia": "Términos de Higgsfield API §12.1 para uso comercial de salidas. Se aplican los derechos de los medios y las condiciones del modelo y la cuenta.",
+    "usoComercial": "si",
+    "version": "sand/magi-2/image-to-video",
+    "fuente": "https://open.higgsfield.ai/models/sand/magi-2/image-to-video/api-reference",
+    "transporte": "http",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Productor: medios aprobados, cuenta y contrato de Magi 2 autorizados."
+    }
+  },
+  {
+    "id": "magi.estado",
+    "tipo": "H",
+    "rolesPermitidos": [
+      "productor"
+    ],
+    "firmaEntrada": "{ solicitudId }",
+    "firmaSalida": "{ estado, gasto?, url? }",
+    "gasta": false,
+    "licencia": "Términos de Higgsfield API §12.1 para uso comercial de salidas. Se aplican los derechos de los medios y las condiciones del modelo y la cuenta.",
+    "usoComercial": "si",
+    "version": "sand/magi-2/image-to-video",
+    "fuente": "https://open.higgsfield.ai/models/sand/magi-2/image-to-video/api-reference",
+    "transporte": "http",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Productor: medios aprobados, cuenta y contrato de Magi 2 autorizados."
+    }
+  },
+  {
+    "id": "magi.descargar",
+    "tipo": "H",
+    "rolesPermitidos": [
+      "productor"
+    ],
+    "firmaEntrada": "{ solicitudId }",
+    "firmaSalida": "{ mp4, sha256 }",
+    "gasta": false,
+    "licencia": "Términos de Higgsfield API §12.1 para uso comercial de salidas. Se aplican los derechos de los medios y las condiciones del modelo y la cuenta.",
+    "usoComercial": "si",
+    "version": "sand/magi-2/image-to-video",
+    "fuente": "https://open.higgsfield.ai/models/sand/magi-2/image-to-video/api-reference",
+    "transporte": "http",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Productor: medios aprobados, cuenta y contrato de Magi 2 autorizados."
+    }
+  },
+  {
+    "id": "magi.enviarReferencia",
+    "tipo": "H",
+    "rolesPermitidos": [
+      "productor"
+    ],
+    "firmaEntrada": "{ prompt, videoReferencia, fotogramas, duracion, resolucion }",
+    "firmaSalida": "{ solicitudId, estado }",
+    "gasta": true,
+    "licencia": "Términos de Higgsfield API §12.1 para uso comercial de salidas. Se aplican los derechos de los medios y las condiciones del modelo y la cuenta.",
+    "usoComercial": "si",
+    "version": "sand/magi-2/reference-to-video",
+    "fuente": "https://open.higgsfield.ai/models/sand/magi-2/reference-to-video/api-reference",
+    "transporte": "http",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Productor: medios aprobados, cuenta y contrato de Magi 2 autorizados."
+    }
+  },
+  {
+    "id": "yt-dlp",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "reference_analyst"
+    ],
+    "firmaEntrada": "{ url, formatoFijado, destinoTemporal }",
+    "firmaSalida": "{ variantes, duracion, mp4 }",
+    "gasta": false,
+    "licencia": "Unlicense para el código. El binario macOS empaquetado incorpora componentes GPL-3.0-or-later.",
+    "usoComercial": "si",
+    "version": "2026.11.23",
+    "fuente": "https://github.com/yt-dlp/yt-dlp/releases/tag/2026.11.23",
+    "transporte": "local",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Referencia de trabajo con derechos de acceso. El vídeo obtenido se usa para análisis.",
+      "alcance": "solo_analisis"
+    }
+  },
+  {
+    "id": "MediaPipe",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "motion_director",
+      "visual_fidelity"
+    ],
+    "firmaEntrada": "{ modeloManosFijado, fotogramas }",
+    "firmaSalida": "{ puntosPorMano }",
+    "gasta": false,
+    "licencia": "Apache-2.0 para código. La licencia del modelo de puntos clave se valida aparte.",
+    "usoComercial": "pendiente",
+    "version": "2f787dbfe2cb65152d3be409aaff8484a4e8f21b",
+    "fuente": "https://github.com/google-ai-edge/mediapipe/tree/2f787dbfe2cb65152d3be409aaff8484a4e8f21b",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Validar la licencia del modelo, voz, medio o activo concreto antes de usarlo."
+    }
+  },
+  {
+    "id": "ElevenLabs",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "sound",
+      "talking_head_editor"
+    ],
+    "firmaEntrada": "{ operacion, texto, vozOMusica, presupuesto }",
+    "firmaSalida": "{ audio, coste, licencia }",
+    "gasta": true,
+    "licencia": "Términos de ElevenLabs. Uso comercial sujeto a plan de pago compatible, producto, datos y activos.",
+    "usoComercial": "pendiente",
+    "version": "a902350ee5da5a9dcffd03fd586766b0aef9d722",
+    "fuente": "https://github.com/elevenlabs/elevenlabs-python/tree/a902350ee5da5a9dcffd03fd586766b0aef9d722",
+    "transporte": "http",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Cuenta API autorizada por el Productor, cuota reservada y licencia registrada por pista. No usar en beta sin derechos aplicables."
+    }
+  },
+  {
+    "id": "ACE-Step",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "sound"
+    ],
+    "firmaEntrada": "{ descripcionMusical, duracion, modelo }",
+    "firmaSalida": "{ pista, licencia }",
+    "gasta": false,
+    "licencia": "MIT para el código. Verificar pesos y módulos concretos antes de habilitarlos.",
+    "usoComercial": "pendiente",
+    "version": "ca1e85fe9430179831e6bc6be790c332190a3866",
+    "fuente": "https://github.com/ace-step/ACE-Step-1.5/tree/ca1e85fe9430179831e6bc6be790c332190a3866",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Validar la licencia del modelo, voz, medio o activo concreto antes de usarlo."
+    }
+  },
+  {
+    "id": "Kokoro",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "sound",
+      "talking_head_editor"
+    ],
+    "firmaEntrada": "{ texto, voz, modelo }",
+    "firmaSalida": "{ locucion, licencia }",
+    "gasta": false,
+    "licencia": "Apache-2.0 para la implementación y Kokoro-82M; confirmar procedencia de la voz.",
+    "usoComercial": "pendiente",
+    "version": "dfb907a02bba8152ca444717ca5d78747ccb4bec",
+    "fuente": "https://github.com/hexgrad/kokoro/tree/dfb907a02bba8152ca444717ca5d78747ccb4bec",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Validar la licencia del modelo, voz, medio o activo concreto antes de usarlo."
+    }
+  },
+  {
+    "id": "Piper",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "sound",
+      "talking_head_editor"
+    ],
+    "firmaEntrada": "{ texto, voz, modelo }",
+    "firmaSalida": "{ locucion, licencia }",
+    "gasta": false,
+    "licencia": "GPL-3.0-or-later para piper1-gpl. Licencia por modelo de voz.",
+    "usoComercial": "pendiente",
+    "version": "6aacdbc98eda4b1cb81d960bef7c7fae710b13fd",
+    "fuente": "https://github.com/OHF-Voice/piper1-gpl/tree/6aacdbc98eda4b1cb81d960bef7c7fae710b13fd",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Validar la licencia del modelo, voz, medio o activo concreto antes de usarlo."
+    }
+  },
+  {
+    "id": "whisper.cpp",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "sound",
+      "talking_head_editor"
+    ],
+    "firmaEntrada": "{ rutaAudio, modeloWhisper, idioma }",
+    "firmaSalida": "{ segmentos, palabras? }",
+    "gasta": false,
+    "licencia": "MIT. Comprobar pesos del modelo.",
+    "usoComercial": "si",
+    "version": "79b11911d9d38c4be2fc7dc8b4efeff3324c090f",
+    "fuente": "https://github.com/ggml-org/whisper.cpp/tree/79b11911d9d38c4be2fc7dc8b4efeff3324c090f",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Material con voz; confirmar derechos, modelo y tratamiento de datos antes de transcribir."
+    }
+  },
+  {
+    "id": "faster-whisper",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "talking_head_editor"
+    ],
+    "firmaEntrada": "{ rutaAudio, modelo, idioma }",
+    "firmaSalida": "{ segmentos, palabrasConTiempo }",
+    "gasta": false,
+    "licencia": "MIT. Comprobar licencia de los pesos.",
+    "usoComercial": "si",
+    "version": "6cb639e70786aea42b9233006ae60eaf07190bdb",
+    "fuente": "https://github.com/SYSTRAN/faster-whisper/tree/6cb639e70786aea42b9233006ae60eaf07190bdb",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Persona hablando a cámara; auditar antes de integrar y validar el material.",
+      "tiposDeMaterial": [
+        "talking-head"
+      ]
+    }
+  },
+  {
+    "id": "MoviePy",
+    "tipo": "R",
+    "rolesPermitidos": [
+      "editor",
+      "motion_designer"
+    ],
+    "firmaEntrada": "{ capas, mascaras, salida }",
+    "firmaSalida": "{ composicion }",
+    "gasta": false,
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "version": "211e4b15f6ce4f34a6a9efbfff40590e43a68f77",
+    "fuente": "https://github.com/Zulko/moviepy/tree/211e4b15f6ce4f34a6a9efbfff40590e43a68f77",
+    "transporte": "local",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Alternativa Python para máscaras cuando el montaje la justifica."
+    }
+  },
+  {
+    "id": "Playwright/Chromium",
+    "tipo": "R",
+    "rolesPermitidos": [
+      "documentalist",
+      "editor",
+      "motion_designer"
+    ],
+    "firmaEntrada": "{ pagina, viewport, captura }",
+    "firmaSalida": "{ captura, metadata }",
+    "gasta": false,
+    "licencia": "Apache-2.0 para Playwright; Chromium y sus componentes tienen avisos propios.",
+    "usoComercial": "si",
+    "version": "a804c193562095b0da20e5d4679fa87e4c8e5563",
+    "fuente": "https://github.com/microsoft/playwright/tree/a804c193562095b0da20e5d4679fa87e4c8e5563",
+    "transporte": "local",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Análisis de la web del local o dependencia de render HyperFrames."
+    }
+  },
+  {
+    "id": "GSAP",
+    "tipo": "R",
+    "rolesPermitidos": [
+      "motion_designer"
+    ],
+    "firmaEntrada": "{ elementos, tiempos, easing }",
+    "firmaSalida": "{ animacion }",
+    "gasta": false,
+    "licencia": "Licencia estándar GSAP. Revisar usos restringidos de la distribución.",
+    "usoComercial": "si",
+    "version": "5e6c35ff8eedea12d4f229129def635277d8b0f2",
+    "fuente": "https://github.com/greensock/GSAP/tree/5e6c35ff8eedea12d4f229129def635277d8b0f2",
+    "transporte": "local",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Efecto justificado por el plano, con versión, licencia de activos y alternativa."
+    }
+  },
+  {
+    "id": "Lottie",
+    "tipo": "R",
+    "rolesPermitidos": [
+      "motion_designer"
+    ],
+    "firmaEntrada": "{ animacionJson, frames }",
+    "firmaSalida": "{ preview }",
+    "gasta": false,
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "version": "bede03d25d232826e0c9dca1733d542d8a7754fb",
+    "fuente": "https://github.com/airbnb/lottie-web/tree/bede03d25d232826e0c9dca1733d542d8a7754fb",
+    "transporte": "local",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Efecto justificado por el plano, con versión, licencia de activos y alternativa."
+    }
+  },
+  {
+    "id": "Rive",
+    "tipo": "R",
+    "rolesPermitidos": [
+      "motion_designer"
+    ],
+    "firmaEntrada": "{ archivoRiv, estados, frames }",
+    "firmaSalida": "{ preview }",
+    "gasta": false,
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "version": "48265fd4b5b68b2a203d07933998431714119d72",
+    "fuente": "https://github.com/rive-app/rive-wasm/tree/48265fd4b5b68b2a203d07933998431714119d72",
+    "transporte": "local",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Efecto justificado por el plano, con versión, licencia de activos y alternativa."
+    }
+  },
+  {
+    "id": "Three.js",
+    "tipo": "R",
+    "rolesPermitidos": [
+      "motion_designer"
+    ],
+    "firmaEntrada": "{ escena, camara, geometria }",
+    "firmaSalida": "{ frames }",
+    "gasta": false,
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "version": "0de0346de82a0d01923ffeb27f33240ad8b4863f",
+    "fuente": "https://github.com/mrdoob/three.js/tree/0de0346de82a0d01923ffeb27f33240ad8b4863f",
+    "transporte": "local",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Solo si el plano necesita una escena 3D justificada.",
+      "tiposDeMaterial": [
+        "3d"
+      ]
+    }
+  },
+  {
+    "id": "D3",
+    "tipo": "R",
+    "rolesPermitidos": [
+      "motion_designer"
+    ],
+    "firmaEntrada": "{ datos, escalas, frames }",
+    "firmaSalida": "{ grafico }",
+    "gasta": false,
+    "licencia": "ISC",
+    "usoComercial": "si",
+    "version": "7b634fc81455388e8ac4c2f7fbf79b20e16b94a8",
+    "fuente": "https://github.com/d3/d3/tree/7b634fc81455388e8ac4c2f7fbf79b20e16b94a8",
+    "transporte": "local",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Efecto justificado por el plano, con versión, licencia de activos y alternativa."
+    }
+  },
+  {
+    "id": "Manim",
+    "tipo": "R",
+    "rolesPermitidos": [
+      "motion_designer"
+    ],
+    "firmaEntrada": "{ escena, formulas, frames }",
+    "firmaSalida": "{ animacion }",
+    "gasta": false,
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "version": "8c258a0082dc760d9a93671bbdfaca3cc53a6f91",
+    "fuente": "https://github.com/ManimCommunity/manim/tree/8c258a0082dc760d9a93671bbdfaca3cc53a6f91",
+    "transporte": "local",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Efecto justificado por el plano, con versión, licencia de activos y alternativa."
+    }
+  },
+  {
+    "id": "gl-transitions",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "motion_designer"
+    ],
+    "firmaEntrada": "{ transicion, parametros, frames }",
+    "firmaSalida": "{ recetaDeTransicion }",
+    "gasta": false,
+    "licencia": "MIT para el repositorio; verificar el shader concreto.",
+    "usoComercial": "si",
+    "version": "67d3c1e2506ae8d9ace9129951c1ba4f4b2ee289",
+    "fuente": "https://github.com/gl-transitions/gl-transitions/tree/67d3c1e2506ae8d9ace9129951c1ba4f4b2ee289",
+    "disponibilidad": "solo_referencia",
+    "condicionActivacion": {
+      "requisito": "Efecto justificado por el plano, con versión, licencia de activos y alternativa."
+    }
+  },
+  {
+    "id": "gl-transitions.render",
+    "tipo": "R",
+    "rolesPermitidos": [
+      "motion_designer"
+    ],
+    "firmaEntrada": "{ shaderCatalogado, parametros, frames }",
+    "firmaSalida": "{ frames }",
+    "gasta": false,
+    "licencia": "Licencia del shader individual pendiente de comprobar.",
+    "usoComercial": "pendiente",
+    "version": "67d3c1e2506ae8d9ace9129951c1ba4f4b2ee289",
+    "fuente": "https://github.com/gl-transitions/gl-transitions/tree/67d3c1e2506ae8d9ace9129951c1ba4f4b2ee289",
+    "transporte": "local",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Efecto justificado por el plano, con versión, licencia de activos y alternativa."
+    }
+  },
+  {
+    "id": "video-planning",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "director",
+      "strategist"
+    ],
+    "firmaEntrada": "comanda",
+    "firmaSalida": "plan editorial",
+    "gasta": false,
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "version": "981466bde5d5044d08cb5af391770bfd16f9c4e4",
+    "fuente": "https://github.com/iamaanahmad/agents-video-editing-skills/tree/981466bde5d5044d08cb5af391770bfd16f9c4e4",
+    "disponibilidad": "solo_referencia"
+  },
+  {
+    "id": "vertical-shorts",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "strategist",
+      "editorial_social"
+    ],
+    "firmaEntrada": "escaleta o preview",
+    "firmaSalida": "gancho, reencuadre y lectura móvil",
+    "gasta": false,
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "version": "981466bde5d5044d08cb5af391770bfd16f9c4e4",
+    "fuente": "https://github.com/iamaanahmad/agents-video-editing-skills/tree/981466bde5d5044d08cb5af391770bfd16f9c4e4",
+    "disponibilidad": "solo_referencia"
+  },
+  {
+    "id": "video-editing-router",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "editor"
+    ],
+    "firmaEntrada": "comanda de montaje",
+    "firmaSalida": "estrategia de montaje",
+    "gasta": false,
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "version": "981466bde5d5044d08cb5af391770bfd16f9c4e4",
+    "fuente": "https://github.com/iamaanahmad/agents-video-editing-skills/tree/981466bde5d5044d08cb5af391770bfd16f9c4e4",
+    "disponibilidad": "solo_referencia"
+  },
+  {
+    "id": "ffmpeg-essentials",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "editor"
+    ],
+    "firmaEntrada": "timeline",
+    "firmaSalida": "recetas deterministas de montaje",
+    "gasta": false,
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "version": "981466bde5d5044d08cb5af391770bfd16f9c4e4",
+    "fuente": "https://github.com/iamaanahmad/agents-video-editing-skills/tree/981466bde5d5044d08cb5af391770bfd16f9c4e4",
+    "disponibilidad": "solo_referencia"
+  },
+  {
+    "id": "video-qa",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "editor",
+      "visual_fidelity",
+      "editorial_social"
+    ],
+    "firmaEntrada": "master y evidencia",
+    "firmaSalida": "checklist de QC",
+    "gasta": false,
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "version": "981466bde5d5044d08cb5af391770bfd16f9c4e4",
+    "fuente": "https://github.com/iamaanahmad/agents-video-editing-skills/tree/981466bde5d5044d08cb5af391770bfd16f9c4e4",
+    "disponibilidad": "solo_referencia"
+  },
+  {
+    "id": "platform-export",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "productor",
+      "editor"
+    ],
+    "firmaEntrada": "perfil y master",
+    "firmaSalida": "perfil de exportación y validación",
+    "gasta": false,
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "version": "981466bde5d5044d08cb5af391770bfd16f9c4e4",
+    "fuente": "https://github.com/iamaanahmad/agents-video-editing-skills/tree/981466bde5d5044d08cb5af391770bfd16f9c4e4",
+    "disponibilidad": "solo_referencia"
+  },
+  {
+    "id": "thumbnails",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "reference_analyst",
+      "editor",
+      "visual_fidelity",
+      "editorial_social"
+    ],
+    "firmaEntrada": "fotogramas, portada o máster",
+    "firmaSalida": "criterios de hoja de contacto o portada",
+    "gasta": false,
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "version": "981466bde5d5044d08cb5af391770bfd16f9c4e4",
+    "fuente": "https://github.com/iamaanahmad/agents-video-editing-skills/tree/981466bde5d5044d08cb5af391770bfd16f9c4e4",
+    "disponibilidad": "solo_referencia"
+  },
+  {
+    "id": "motion-design-craft",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "motion_designer"
+    ],
+    "firmaEntrada": "función narrativa y contrato",
+    "firmaSalida": "timing y easing",
+    "gasta": false,
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "version": "981466bde5d5044d08cb5af391770bfd16f9c4e4",
+    "fuente": "https://github.com/iamaanahmad/agents-video-editing-skills/tree/981466bde5d5044d08cb5af391770bfd16f9c4e4",
+    "disponibilidad": "solo_referencia",
+    "condicionActivacion": {
+      "requisito": "Efecto justificado por el plano, con versión, licencia de activos y alternativa."
+    }
+  },
+  {
+    "id": "audio-mixing",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "sound"
+    ],
+    "firmaEntrada": "pistas con procedencia",
+    "firmaSalida": "mezcla y control LUFS",
+    "gasta": false,
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "version": "981466bde5d5044d08cb5af391770bfd16f9c4e4",
+    "fuente": "https://github.com/iamaanahmad/agents-video-editing-skills/tree/981466bde5d5044d08cb5af391770bfd16f9c4e4",
+    "disponibilidad": "solo_referencia"
+  },
+  {
+    "id": "captions-subtitles",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "sound",
+      "talking_head_editor"
+    ],
+    "firmaEntrada": "transcripción con tiempo",
+    "firmaSalida": "receta de subtítulos",
+    "gasta": false,
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "version": "981466bde5d5044d08cb5af391770bfd16f9c4e4",
+    "fuente": "https://github.com/iamaanahmad/agents-video-editing-skills/tree/981466bde5d5044d08cb5af391770bfd16f9c4e4",
+    "disponibilidad": "solo_referencia",
+    "condicionActivacion": {
+      "requisito": "Material con voz; confirmar derechos, modelo y tratamiento de datos antes de transcribir."
+    }
+  },
+  {
+    "id": "voiceover-tts",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "sound"
+    ],
+    "firmaEntrada": "texto aprobado y derechos de voz",
+    "firmaSalida": "receta de locución",
+    "gasta": false,
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "version": "981466bde5d5044d08cb5af391770bfd16f9c4e4",
+    "fuente": "https://github.com/iamaanahmad/agents-video-editing-skills/tree/981466bde5d5044d08cb5af391770bfd16f9c4e4",
+    "disponibilidad": "solo_referencia",
+    "condicionActivacion": {
+      "requisito": "Material con voz; confirmar derechos, modelo y tratamiento de datos antes de transcribir."
+    }
+  },
+  {
+    "id": "hyperframes",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "motion_designer"
+    ],
+    "firmaEntrada": "contrato de composición",
+    "firmaSalida": "receta de composición",
+    "gasta": false,
+    "licencia": "Apache-2.0",
+    "usoComercial": "si",
+    "version": "32ec0b9835fddf4a58ac3d754cf27284dd784374",
+    "fuente": "https://github.com/heygen-com/hyperframes/tree/32ec0b9835fddf4a58ac3d754cf27284dd784374",
+    "disponibilidad": "solo_referencia",
+    "condicionActivacion": {
+      "requisito": "Efecto justificado por el plano, con versión, licencia de activos y alternativa."
+    }
+  },
+  {
+    "id": "hyperframes-cli",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "motion_designer"
+    ],
+    "firmaEntrada": "composición con versión",
+    "firmaSalida": "plan de validación y render",
+    "gasta": false,
+    "licencia": "Apache-2.0",
+    "usoComercial": "si",
+    "version": "32ec0b9835fddf4a58ac3d754cf27284dd784374",
+    "fuente": "https://github.com/heygen-com/hyperframes/tree/32ec0b9835fddf4a58ac3d754cf27284dd784374",
+    "disponibilidad": "solo_referencia",
+    "condicionActivacion": {
+      "requisito": "Efecto justificado por el plano, con versión, licencia de activos y alternativa."
+    }
+  },
+  {
+    "id": "hyperframes-registry",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "motion_designer"
+    ],
+    "firmaEntrada": "necesidad narrativa",
+    "firmaSalida": "candidatos de bloques y transiciones",
+    "gasta": false,
+    "licencia": "Apache-2.0",
+    "usoComercial": "si",
+    "version": "32ec0b9835fddf4a58ac3d754cf27284dd784374",
+    "fuente": "https://github.com/heygen-com/hyperframes/tree/32ec0b9835fddf4a58ac3d754cf27284dd784374",
+    "disponibilidad": "solo_referencia",
+    "condicionActivacion": {
+      "requisito": "Efecto justificado por el plano, con versión, licencia de activos y alternativa."
+    }
+  },
+  {
+    "id": "media-use",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "motion_designer",
+      "sound"
+    ],
+    "firmaEntrada": "assets autorizados",
+    "firmaSalida": "integración de medios y mezcla",
+    "gasta": false,
+    "licencia": "Apache-2.0",
+    "usoComercial": "si",
+    "version": "32ec0b9835fddf4a58ac3d754cf27284dd784374",
+    "fuente": "https://github.com/heygen-com/hyperframes/tree/32ec0b9835fddf4a58ac3d754cf27284dd784374",
+    "disponibilidad": "solo_referencia",
+    "condicionActivacion": {
+      "requisito": "Validar la licencia del modelo, voz, medio o activo concreto antes de usarlo."
+    }
+  },
+  {
+    "id": "reverse-any-video",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "reference_analyst"
+    ],
+    "firmaEntrada": "MP4 completo",
+    "firmaSalida": "despiece y comparación por tramos",
+    "gasta": false,
+    "licencia": "Apache-2.0",
+    "usoComercial": "si",
+    "version": "32ec0b9835fddf4a58ac3d754cf27284dd784374",
+    "fuente": "https://github.com/heygen-com/hyperframes/tree/32ec0b9835fddf4a58ac3d754cf27284dd784374",
+    "disponibilidad": "solo_referencia",
+    "condicionActivacion": {
+      "requisito": "Hay una referencia que desarmar.",
+      "tiposDeMaterial": [
+        "referencia"
+      ],
+      "alcance": "solo_analisis"
+    }
+  },
+  {
+    "id": "style-sampling",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "reference_analyst"
+    ],
+    "firmaEntrada": "fotogramas de referencia",
+    "firmaSalida": "muestras de estilo verificables",
+    "gasta": false,
+    "licencia": "Apache-2.0",
+    "usoComercial": "si",
+    "version": "32ec0b9835fddf4a58ac3d754cf27284dd784374",
+    "fuente": "https://github.com/heygen-com/hyperframes/tree/32ec0b9835fddf4a58ac3d754cf27284dd784374",
+    "disponibilidad": "solo_referencia",
+    "condicionActivacion": {
+      "requisito": "Referencia de trabajo con derechos de acceso. El vídeo obtenido se usa para análisis.",
+      "alcance": "solo_analisis"
+    }
+  },
+  {
+    "id": "website-to-hyperframes",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "documentalist"
+    ],
+    "firmaEntrada": "URL de la web del local",
+    "firmaSalida": "DESIGN.md con resumen, paleta, tipografías y activos",
+    "gasta": false,
+    "licencia": "Licencia del plugin de OpenAI pendiente de auditoría.",
+    "usoComercial": "pendiente",
+    "version": "981b02c0c44058b595f3b4180002c3ae3c806d40",
+    "fuente": "https://github.com/openai/plugins/tree/981b02c0c44058b595f3b4180002c3ae3c806d40",
+    "disponibilidad": "solo_referencia",
+    "condicionActivacion": {
+      "requisito": "Extraer señales visuales de la web.",
+      "alcance": "solo_analisis"
+    }
+  },
+  {
+    "id": "motionboard",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "photo_art_director",
+      "motion_designer"
+    ],
+    "firmaEntrada": "contrato de plano y ritmo",
+    "firmaSalida": "recetas de match cut y tipografía cinética",
+    "gasta": false,
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "version": "3309b52959796860ffad34c22fa26c394218b7ef",
+    "fuente": "https://github.com/krisyangdev/motionboard/tree/3309b52959796860ffad34c22fa26c394218b7ef",
+    "disponibilidad": "solo_referencia",
+    "condicionActivacion": {
+      "requisito": "Efecto justificado por el plano, con versión, licencia de activos y alternativa."
+    }
+  },
+  {
+    "id": "product-launch-motion",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "motion_director",
+      "motion_designer",
+      "sound"
+    ],
+    "firmaEntrada": "producto y retícula de beats",
+    "firmaSalida": "movimiento, tmix y cortes a tempo",
+    "gasta": false,
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "version": "edbfb105382f21507bad895d8b5f6e0faa67487c",
+    "fuente": "https://github.com/AbubakrChan/product-launch-motion/tree/edbfb105382f21507bad895d8b5f6e0faa67487c",
+    "disponibilidad": "solo_referencia",
+    "condicionActivacion": {
+      "requisito": "Hay producto animado o llamada gráfica que requiere la técnica.",
+      "tiposDeMaterial": [
+        "producto",
+        "demo-web"
+      ]
+    }
+  },
+  {
+    "id": "motion-film-skill",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "director",
+      "motion_director"
+    ],
+    "firmaEntrada": "comanda y contrato de movimiento",
+    "firmaSalida": "control corto y checklist de procedencia",
+    "gasta": false,
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "version": "b2dcf5c5121a9c20da713e63c525f6c8f8e6df8d",
+    "fuente": "https://github.com/Iziedking/motion-film-skill/tree/b2dcf5c5121a9c20da713e63c525f6c8f8e6df8d",
+    "disponibilidad": "solo_referencia"
+  },
+  {
+    "id": "video-shotcraft",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "reference_analyst",
+      "photo_art_director",
+      "motion_director"
+    ],
+    "firmaEntrada": "contrato, medio o referencia",
+    "firmaSalida": "fichas de cámara y puesta en escena",
+    "gasta": false,
+    "licencia": "Apache-2.0",
+    "usoComercial": "si",
+    "version": "457f3a144b3140bd89970e0fe4a6a692d0f9719d",
+    "fuente": "https://github.com/digitalpublisher/video-shotcraft/tree/457f3a144b3140bd89970e0fe4a6a692d0f9719d",
+    "disponibilidad": "solo_referencia"
+  },
+  {
+    "id": "motion-design-skill",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "photo_art_director"
+    ],
+    "firmaEntrada": "contrato de plano",
+    "firmaSalida": "criterios de dirección de arte y movimiento",
+    "gasta": false,
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "version": "26101808ab09f220f339bd59c8d36a49ae986b8f",
+    "fuente": "https://github.com/theatlasteam/motion-design-skill/tree/26101808ab09f220f339bd59c8d36a49ae986b8f",
+    "disponibilidad": "solo_referencia",
+    "condicionActivacion": {
+      "requisito": "Efecto justificado por el plano, con versión, licencia de activos y alternativa."
+    }
+  },
+  {
+    "id": "video-agent-skill/reel-editor",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "strategist",
+      "editor",
+      "talking_head_editor"
+    ],
+    "firmaEntrada": "bruto, titular o tomas a cámara",
+    "firmaSalida": "variantes de gancho y edición de tomas",
+    "gasta": false,
+    "licencia": "Apache-2.0",
+    "usoComercial": "si",
+    "version": "6ccc8f2fdbd177a3306377e866c8724a512bffcb",
+    "fuente": "https://github.com/sunithvs/video-agent-skill/tree/6ccc8f2fdbd177a3306377e866c8724a512bffcb",
+    "disponibilidad": "solo_referencia",
+    "condicionActivacion": {
+      "requisito": "Variantes del mismo bruto o edición de voz.",
+      "tiposDeMaterial": [
+        "producto",
+        "talking-head"
+      ]
+    }
+  },
+  {
+    "id": "reel-editing-skills",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "editor",
+      "strategist",
+      "talking_head_editor",
+      "productor"
+    ],
+    "firmaEntrada": "comanda o material hablado",
+    "firmaSalida": "oficio y contratos de edición de reels",
+    "gasta": false,
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "version": "e45a9fc0456bd69873c5e346454817a9d1c4bdb4",
+    "fuente": "https://github.com/hash-anmol/reel-editing-skills/tree/e45a9fc0456bd69873c5e346454817a9d1c4bdb4",
+    "disponibilidad": "solo_referencia"
+  },
+  {
+    "id": "create-reel-editing-brief",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "strategist"
+    ],
+    "firmaEntrada": "comanda",
+    "firmaSalida": "brief por beats",
+    "gasta": false,
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "version": "e45a9fc0456bd69873c5e346454817a9d1c4bdb4",
+    "fuente": "https://github.com/hash-anmol/reel-editing-skills/tree/e45a9fc0456bd69873c5e346454817a9d1c4bdb4",
+    "disponibilidad": "solo_referencia"
+  },
+  {
+    "id": "grill-me-reel-edit",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "strategist"
+    ],
+    "firmaEntrada": "brief",
+    "firmaSalida": "preguntas de gancho y ritmo",
+    "gasta": false,
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "version": "e45a9fc0456bd69873c5e346454817a9d1c4bdb4",
+    "fuente": "https://github.com/hash-anmol/reel-editing-skills/tree/e45a9fc0456bd69873c5e346454817a9d1c4bdb4",
+    "disponibilidad": "solo_referencia"
+  },
+  {
+    "id": "reel-asset-board",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "productor"
+    ],
+    "firmaEntrada": "medios y aprobaciones",
+    "firmaSalida": "tablero de activos aprobados",
+    "gasta": false,
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "version": "e45a9fc0456bd69873c5e346454817a9d1c4bdb4",
+    "fuente": "https://github.com/hash-anmol/reel-editing-skills/tree/e45a9fc0456bd69873c5e346454817a9d1c4bdb4",
+    "disponibilidad": "solo_referencia"
+  },
+  {
+    "id": "do-a-rough-cut",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "talking_head_editor"
+    ],
+    "firmaEntrada": "tomas y transcripción",
+    "firmaSalida": "primer corte",
+    "gasta": false,
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "version": "e45a9fc0456bd69873c5e346454817a9d1c4bdb4",
+    "fuente": "https://github.com/hash-anmol/reel-editing-skills/tree/e45a9fc0456bd69873c5e346454817a9d1c4bdb4",
+    "disponibilidad": "solo_referencia",
+    "condicionActivacion": {
+      "requisito": "Persona hablando a cámara; auditar antes de integrar y validar el material.",
+      "tiposDeMaterial": [
+        "talking-head"
+      ]
+    }
+  },
+  {
+    "id": "do-a-fair-cut",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "talking_head_editor"
+    ],
+    "firmaEntrada": "primer corte",
+    "firmaSalida": "corte afinado",
+    "gasta": false,
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "version": "e45a9fc0456bd69873c5e346454817a9d1c4bdb4",
+    "fuente": "https://github.com/hash-anmol/reel-editing-skills/tree/e45a9fc0456bd69873c5e346454817a9d1c4bdb4",
+    "disponibilidad": "solo_referencia",
+    "condicionActivacion": {
+      "requisito": "Persona hablando a cámara; auditar antes de integrar y validar el material.",
+      "tiposDeMaterial": [
+        "talking-head"
+      ]
+    }
+  },
+  {
+    "id": "instagram-reel-editor",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "talking_head_editor"
+    ],
+    "firmaEntrada": "corte y contrato",
+    "firmaSalida": "ajustes para Instagram Reels",
+    "gasta": false,
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "version": "e45a9fc0456bd69873c5e346454817a9d1c4bdb4",
+    "fuente": "https://github.com/hash-anmol/reel-editing-skills/tree/e45a9fc0456bd69873c5e346454817a9d1c4bdb4",
+    "disponibilidad": "solo_referencia",
+    "condicionActivacion": {
+      "requisito": "Persona hablando a cámara; auditar antes de integrar y validar el material.",
+      "tiposDeMaterial": [
+        "talking-head"
+      ]
+    }
+  },
+  {
+    "id": "Vedit",
+    "tipo": "R",
+    "rolesPermitidos": [
+      "editor",
+      "talking_head_editor"
+    ],
+    "firmaEntrada": "{ tomas, edl, transcripcion }",
+    "firmaSalida": "{ edlJson, propuestaDeCorte }",
+    "gasta": false,
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "version": "bffaf134e7a1b63f005cd10200c627e93939d9da",
+    "fuente": "https://github.com/OpenOrbitLabs/Vedit/tree/bffaf134e7a1b63f005cd10200c627e93939d9da",
+    "transporte": "local",
+    "disponibilidad": "catalogada",
+    "condicionActivacion": {
+      "requisito": "Persona hablando a cámara; auditar antes de integrar y validar el material.",
+      "tiposDeMaterial": [
+        "talking-head"
+      ]
+    }
+  },
+  {
+    "id": "pitch-video",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "motion_director",
+      "talking_head_editor"
+    ],
+    "firmaEntrada": "material y puntos de mano o voz",
+    "firmaSalida": "verificación de puntos o sincronía de locución",
+    "gasta": false,
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "version": "5c099f14f2a8d88eaa537596664604d829ff7272",
+    "fuente": "https://github.com/codeswithroh/pitch-video/tree/5c099f14f2a8d88eaa537596664604d829ff7272",
+    "disponibilidad": "solo_referencia",
+    "condicionActivacion": {
+      "requisito": "Grabación hablada para sincronía de voz o revisión de manos."
+    }
+  },
+  {
+    "id": "remotion-render",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "editor"
+    ],
+    "firmaEntrada": "EDL de referencia",
+    "firmaSalida": "ejemplo de mapeo OpenTimelineIO",
+    "gasta": false,
+    "licencia": "Licencia de Remotion condicionada a elegibilidad o licencia de pago.",
+    "usoComercial": "pendiente",
+    "version": "a3f4098a2afd0e13f6a6f8c8760e275f75457ea9",
+    "fuente": "https://github.com/remotion-dev/skills/tree/a3f4098a2afd0e13f6a6f8c8760e275f75457ea9",
+    "disponibilidad": "solo_referencia",
+    "condicionActivacion": {
+      "requisito": "Estudio de OpenTimelineIO en el formato de referencia.",
+      "alcance": "solo_formato"
+    }
+  },
+  {
+    "id": "demo-video-creator",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "documentalist",
+      "reference_analyst"
+    ],
+    "firmaEntrada": "demo web o fuente de descarga",
+    "firmaSalida": "referencia de captura web o uso de yt-dlp",
+    "gasta": false,
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "version": "7947a8b4ee9b18c056945b16911bd229d9606251",
+    "fuente": "https://github.com/chacha95/demo-video-creator/tree/7947a8b4ee9b18c056945b16911bd229d9606251",
+    "disponibilidad": "solo_referencia",
+    "condicionActivacion": {
+      "requisito": "Estudiar captura o descarga. Excluye el flujo de generación de vídeo.",
+      "tiposDeMaterial": [
+        "demo-web",
+        "referencia"
+      ],
+      "alcance": "solo_analisis"
+    }
+  },
+  {
+    "id": "director-reels",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "director",
+      "photo_art_director",
+      "motion_director"
+    ],
+    "firmaEntrada": "comanda y planos",
+    "firmaSalida": "reglas de plano, generación y realismo",
+    "gasta": false,
+    "licencia": "Propia de Society. Pendiente de revisión para integración.",
+    "usoComercial": "pendiente",
+    "version": "68022379a935bb37535dfad718bbafa7e0dc3b7e",
+    "fuente": "https://github.com/Paagola/society/tree/68022379a935bb37535dfad718bbafa7e0dc3b7e/skills",
+    "disponibilidad": "solo_referencia",
+    "condicionActivacion": {
+      "requisito": "Estudio editorial y técnico previo a la auditoría. El proyecto externo queda fuera del despacho.",
+      "alcance": "solo_analisis"
+    }
+  },
+  {
+    "id": "directoria",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "director"
+    ],
+    "firmaEntrada": "brief e inventario",
+    "firmaSalida": "criterios y referencias de dirección",
+    "gasta": false,
+    "licencia": "Propia de Society. Pendiente de revisión para integración.",
+    "usoComercial": "pendiente",
+    "version": "68022379a935bb37535dfad718bbafa7e0dc3b7e",
+    "fuente": "https://github.com/Paagola/society/tree/68022379a935bb37535dfad718bbafa7e0dc3b7e/skills",
+    "disponibilidad": "solo_referencia",
+    "condicionActivacion": {
+      "requisito": "Estudio editorial y técnico previo a la auditoría. El proyecto externo queda fuera del despacho.",
+      "alcance": "solo_analisis"
+    }
+  },
+  {
+    "id": "onetake",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "reference_analyst",
+      "motion_designer"
+    ],
+    "firmaEntrada": "referencia de montaje",
+    "firmaSalida": "observación de técnica",
+    "gasta": false,
+    "licencia": "PolyForm-Noncommercial-1.0.0",
+    "usoComercial": "no",
+    "version": "4e024be4c6c696b260f39a35aee6bd56d303b679",
+    "fuente": "https://github.com/feitangyuan/onetake/tree/4e024be4c6c696b260f39a35aee6bd56d303b679",
+    "disponibilidad": "solo_referencia",
+    "condicionActivacion": {
+      "requisito": "Estudio editorial y técnico previo a la auditoría. El proyecto externo queda fuera del despacho.",
+      "alcance": "solo_analisis"
+    }
+  },
+  {
+    "id": "OpenMontage",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "editor",
+      "motion_designer"
+    ],
+    "firmaEntrada": "arquitectura de pipeline",
+    "firmaSalida": "observación de diseño",
+    "gasta": false,
+    "licencia": "AGPL-3.0. Excluida por política del proyecto.",
+    "usoComercial": "no",
+    "version": "2e003e65fa99a0f329478a2c1cdcf26bc481933a",
+    "fuente": "https://github.com/OpenMontageInc/OpenMontage/tree/2e003e65fa99a0f329478a2c1cdcf26bc481933a",
+    "disponibilidad": "solo_referencia",
+    "condicionActivacion": {
+      "requisito": "Estudio editorial y técnico previo a la auditoría. El proyecto externo queda fuera del despacho.",
+      "alcance": "solo_analisis"
+    }
+  },
+  {
+    "id": "ghost-editor",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "talking_head_editor"
+    ],
+    "firmaEntrada": "tomas a cámara",
+    "firmaSalida": "referencia editorial",
+    "gasta": false,
+    "licencia": "Sin licencia verificada.",
+    "usoComercial": "pendiente",
+    "version": "d71bdb62d8e8280f05d6271bb72610ca83d38d8a",
+    "fuente": "https://github.com/kurbaitaev/ghost-editor/tree/d71bdb62d8e8280f05d6271bb72610ca83d38d8a",
+    "disponibilidad": "solo_referencia",
+    "condicionActivacion": {
+      "requisito": "Persona hablando a cámara; auditar antes de integrar y validar el material.",
+      "tiposDeMaterial": [
+        "talking-head"
+      ]
+    }
+  },
+  {
+    "id": "Remotion",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "editor",
+      "motion_designer"
+    ],
+    "firmaEntrada": "EDL o composición",
+    "firmaSalida": "referencia de formatos",
+    "gasta": false,
+    "licencia": "Free License / Company License. Elegibilidad pendiente.",
+    "usoComercial": "pendiente",
+    "version": "a3f4098a2afd0e13f6a6f8c8760e275f75457ea9",
+    "fuente": "https://github.com/remotion-dev/skills/tree/a3f4098a2afd0e13f6a6f8c8760e275f75457ea9",
+    "disponibilidad": "solo_referencia",
+    "condicionActivacion": {
+      "requisito": "Estudio editorial y técnico previo a la auditoría. El proyecto externo queda fuera del despacho.",
+      "alcance": "solo_analisis"
+    }
+  },
+  {
+    "id": "Shorz",
+    "tipo": "S",
+    "rolesPermitidos": [
+      "talking_head_editor"
+    ],
+    "firmaEntrada": "entrevista o podcast",
+    "firmaSalida": "referencia editorial",
+    "gasta": false,
+    "licencia": "MIT para la skill; derechos del producto de terceros pendientes y transporte MCP excluido.",
+    "usoComercial": "no",
+    "version": "84413052481c3a6b4fd0567cbd5bc8bd051d2d3c",
+    "fuente": "https://github.com/Vossy/claude-video-editing-skill/tree/84413052481c3a6b4fd0567cbd5bc8bd051d2d3c",
+    "disponibilidad": "solo_referencia",
+    "condicionActivacion": {
+      "requisito": "Estudio editorial y técnico previo a la auditoría. El proyecto externo queda fuera del despacho.",
+      "alcance": "solo_analisis"
+    }
+  }
+]

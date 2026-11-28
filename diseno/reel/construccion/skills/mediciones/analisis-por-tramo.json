@@ -1,0 +1,12 @@
+{
+  "skill": "reference_analyst/analisis-por-tramo",
+  "sha256": "988beee0c5d3d17798fd71c239cfa59352ff8d51d9eaea18d617b72de6067269",
+  "fecha": "2026-11-28",
+  "fixture": "piloto-cocteles/pin-511017888998079557",
+  "metrica": "puntuarAnalisisCocteles (0–10) + contradicciones del cotejo con la hoja desplazada (menos es mejor)",
+  "modelo": "gemini-4-hydrogen, maxTokensPorEncargo 40000 en ambas condiciones",
+  "repeticiones": 1,
+  "nota": "Se pidieron 2 repeticiones; la segunda se detuvo a petición del usuario para cerrar la fase. Resultado tomado del registro de la repetición 1 completa (sin y con).",
+  "sin": { "puntuacion": 9, "contradicciones": 8, "usd": 0.709 },
+  "con": { "puntuacion": 10, "contradicciones": 7, "usd": 0.6708 }
+}

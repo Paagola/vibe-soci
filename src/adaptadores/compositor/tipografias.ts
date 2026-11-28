@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { openSync, type Fuente } from 'fontkit';
 
-interface EntradaCatalogo {
+export interface EntradaCatalogo {
   id: string;
   familia: string;
   archivo: string;
@@ -28,6 +28,10 @@ export class CatalogoTipografico {
   constructor(private readonly carpeta: string) {
     const catalogo = JSON.parse(readFileSync(join(carpeta, 'catalogo.json'), 'utf8')) as { fuentes: EntradaCatalogo[] };
     this.entradas = new Map(catalogo.fuentes.map((entrada) => [entrada.id, entrada]));
+  }
+
+  listar(): Readonly<EntradaCatalogo>[] {
+    return Array.from(this.entradas.values(), entrada => ({ ...entrada, clasificacion: entrada.clasificacion?.slice() }));
   }
 
   familias(): string[] {

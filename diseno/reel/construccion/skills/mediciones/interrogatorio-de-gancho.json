@@ -1,0 +1,85 @@
+{
+  "skill": "strategist/interrogatorio-de-gancho",
+  "sha256": "e26a118e1f9d6c2d7556946740a1f58189aeb9f131ef5701a82248dde16f753d",
+  "fecha": "2026-11-28",
+  "fixture": "piloto-cocteles/analisis.json + inventario sintético",
+  "metrica": "medirSkillDireccion.puntuar (0–10)",
+  "lineaBase": [
+    "director/direccion-reel"
+  ],
+  "ajuste": "budget.maxTokens elevado a 48000 en ambas condiciones (el de directorCreativo no cubre la entrada real)",
+  "sin": {
+    "puntuacion": 2,
+    "usd": 0.224
+  },
+  "con": {
+    "puntuacion": 2,
+    "usd": 0.233
+  },
+  "ejecuciones": [
+    {
+      "condicion": "sin",
+      "repeticion": 1,
+      "puntuacion": 2,
+      "desglose": {
+        "conceptosValidos": 2,
+        "planValido": 0,
+        "tramo2EnVideo": 0,
+        "riesgoEnTramoDificil": 0,
+        "rotulosMedidos": 0,
+        "textoConCapasYMascara": 0,
+        "prohibicionesDeMovimiento": 0
+      },
+      "error": "El rótulo rot-clover-club al paso de un sujeto necesita capas y máscara en cada plano.",
+      "usd": 0.2216
+    },
+    {
+      "condicion": "con",
+      "repeticion": 1,
+      "puntuacion": 2,
+      "desglose": {
+        "conceptosValidos": 2,
+        "planValido": 0,
+        "tramo2EnVideo": 0,
+        "riesgoEnTramoDificil": 0,
+        "rotulosMedidos": 0,
+        "textoConCapasYMascara": 0,
+        "prohibicionesDeMovimiento": 0
+      },
+      "error": "El rótulo rot-clover-club al paso de un sujeto necesita capas y máscara en cada plano.",
+      "usd": 0.2256
+    },
+    {
+      "condicion": "sin",
+      "repeticion": 2,
+      "puntuacion": 2,
+      "desglose": {
+        "conceptosValidos": 2,
+        "planValido": 0,
+        "tramo2EnVideo": 0,
+        "riesgoEnTramoDificil": 0,
+        "rotulosMedidos": 0,
+        "textoConCapasYMascara": 0,
+        "prohibicionesDeMovimiento": 0
+      },
+      "error": "El rótulo rotulo-clover-club al paso de un sujeto necesita capas y máscara en cada plano.",
+      "usd": 0.2263
+    },
+    {
+      "condicion": "con",
+      "repeticion": 2,
+      "puntuacion": 2,
+      "desglose": {
+        "conceptosValidos": 2,
+        "planValido": 0,
+        "tramo2EnVideo": 0,
+        "riesgoEnTramoDificil": 0,
+        "rotulosMedidos": 0,
+        "textoConCapasYMascara": 0,
+        "prohibicionesDeMovimiento": 0
+      },
+      "error": "El rótulo rotulo-clover-club al paso de un sujeto necesita capas y máscara en cada plano.",
+      "usd": 0.2403
+    }
+  ]
+}

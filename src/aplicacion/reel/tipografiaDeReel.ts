@@ -1,0 +1,110 @@
+import { isDeepStrictEqual } from 'node:util';
+import { buscarTipografia, type EntradaBuscador } from '../tipografia/buscarTipografia.js';
+import { normalizarTexto } from '../../dominio/inventario.js';
+import { perfilDesdeMarca } from '../../dominio/marca/perfil.js';
+import type { BorradorDeDireccionReel, PlanDeDireccionReel } from '../../dominio/reel/contratos/direccion.js';
+import { TypographySpec, type TextoMedido } from '../../dominio/reel/contratos/index.js';
+import type { EntradaDireccionReel } from '../../puertos/DirectorCreativo.js';
+
+export interface BibliotecaTipograficaReel {
+  catalogo: EntradaBuscador['catalogo'] & { listar(): readonly { id: string; archivo: string; familia: string }[] };
+  recetas: EntradaBuscador['recetas'];
+}
+
+function desdeLaMedida(medida: TextoMedido, bandas: readonly string[]): TypographySpec {
+  const { familia, archivo, peso, cuerpoPx } = medida.fuenteCandidata;
+  return TypographySpec.parse({
+    familia, archivo, peso: peso ?? 400, cuerpoPx, color: medida.color,
+    posicionPorBanda: bandas.map(bandaId => ({ bandaId, x: medida.xInicio, lineaDeBase: medida.lineaDeBase })),
+    aparicion: medida.apareceAlPasoDe ? { tipo: 'al_paso_de', sujeto: medida.apareceAlPasoDe } : { tipo: 'directa' },
+    salida: { tipo: 'corte' },
+  });
+}
+
+function medidasComparables(spec: TypographySpec) {
+  const { peso, ejes, color, posicionPorBanda, ...resto } = spec;
+  const { wght, ...otrosEjes } = ejes ?? {};
+  return { ...resto, peso: peso ?? wght, otrosEjes, color: color.toUpperCase(),
+    posicionPorBanda: [...posicionPorBanda].sort((a, b) => a.bandaId.localeCompare(b.bandaId)) };
+}
+
+export function resolverRotulos(
+  entrada: EntradaDireccionReel, borrador: BorradorDeDireccionReel, biblioteca: BibliotecaTipograficaReel,
+): PlanDeDireccionReel['rotulos'] {
+  const { brief, referencia, inventario } = entrada;
+  const perfil = brief.perfil ?? perfilDesdeMarca(brief.marca, 'marca.json');
+  const tipografias = perfil.constantes.tipografias?.valor ?? [];
+  const preferida = tipografias.find(t => t.rol === 'ROTULO') ?? tipografias.find(t => t.rol === 'TEXTOS')
+    ?? tipografias.find(t => t.rol === 'TITULOS');
+  const fuentes = biblioteca.catalogo.listar();
+  const tokens = brief.tokens ?? { estilos: {}, colores: {} };
+  const estilo = tokens.estilos.rotulo ?? tokens.estilos.secundario;
+  const fuenteDeMarca = preferida?.fuente ?? estilo?.fuente ?? fuentes.find(f =>
+    preferida && [f.id, f.familia].some(nombre => normalizarTexto(nombre) === normalizarTexto(preferida.descripcion)))?.id;
+  const indices = new Set<number>();
+
+  const rotulos = borrador.rotulos.map(rotulo => {
+    const tomas = borrador.planos.filter(p => p.contrato.capas.texto.includes(rotulo.id));
+    if (!tomas.length) throw new Error(`El rótulo ${rotulo.id} debe figurar en las capas de algún plano.`);
+    const bandas = [...new Set(tomas.map(toma => toma.bandaId))];
+    const { medida } = rotulo;
+    const original = medida === undefined ? undefined : referencia.tipografia[medida];
+    if (medida !== undefined && (!original || indices.has(medida))) {
+      throw new Error(`Medida tipográfica inexistente o repetida en ${rotulo.id}.`);
+    }
+    if (medida !== undefined) indices.add(medida);
+
+    const base = original && desdeLaMedida(original, original.bandaId ? [original.bandaId] : bandas);
+    const propuesta = rotulo.spec ?? base;
+    if (!propuesta) throw new Error(`El rótulo nuevo ${rotulo.id} requiere una TypographySpec.`);
+    if (propuesta.peso !== undefined && propuesta.ejes?.wght !== undefined && propuesta.peso !== propuesta.ejes.wght) {
+      throw new Error(`La tipografía de ${rotulo.id} declara valores incompatibles de peso y wght.`);
+    }
+    const posicion = propuesta.posicionPorBanda.map(p => p.bandaId);
+    if (posicion.length !== bandas.length || !bandas.every(banda => posicion.includes(banda))) {
+      throw new Error(`La tipografía de ${rotulo.id} debe indicar una posición para cada banda de sus planos.`);
+    }
+    const candidatos = buscarTipografia({
+      ...biblioteca, marca: brief.marca, perfil, tokens, rol: 'secundario',
+      plato: { texto: brief.nota, elementos: [...inventario.elementos] },
+      referencia: original?.fuenteCandidata.familia,
+    });
+    const familia = normalizarTexto(propuesta.familia);
+    const coincidencia = fuentes.find(f => f.archivo === propuesta.archivo && normalizarTexto(f.familia) === familia);
+    const recomendadas = candidatos.filter(c => c.apto).map(c => c.fuente?.fuente);
+    const sustituta = rotulo.spec ? undefined : fuentes.find(f => f.id === fuenteDeMarca)
+      ?? fuentes.find(f => normalizarTexto(f.familia) === familia)
+      ?? recomendadas.map(id => fuentes.find(f => f.id === id)).find(f => f !== undefined);
+    const fuente = coincidencia ?? sustituta;
+    if (!fuente) throw new Error(`Fuente tipográfica fuera del catálogo en ${rotulo.id}.`);
+    const spec = { ...propuesta, familia: fuente.familia, archivo: fuente.archivo };
+    const recomendado = spec.tratamiento && candidatos.find(c => c.apto && c.id === spec.tratamiento?.id);
+    const colorDeMarca = estilo?.color.startsWith('@') ? tokens.colores[estilo.color.slice(1)] : estilo?.color;
+    const conflictoMarca = (fuenteDeMarca && fuente.id !== fuenteDeMarca)
+      || (colorDeMarca && colorDeMarca.toUpperCase() !== spec.color.toUpperCase())
+      || (estilo && Object.entries(estilo.ejes).some(([eje, valor]) =>
+        valor !== (spec.ejes?.[eje] ?? (eje === 'wght' ? spec.peso : undefined))))
+      || (spec.tratamiento && (!recomendado || recomendado.fuente?.fuente !== fuente.id
+        || !isDeepStrictEqual(recomendado.receta, spec.tratamiento)));
+    const cambioMedida = !base || !isDeepStrictEqual(medidasComparables(base), medidasComparables(spec))
+      || Boolean(original?.efectos.length);
+    if ((conflictoMarca || cambioMedida) && !borrador.desviaciones.some(d => d.tipo === 'tipografia' && d.rotuloId === rotulo.id)) {
+      const origen = conflictoMarca ? 'la marca' : 'TextoMedido';
+      throw new Error(`La tipografía de ${rotulo.id} se aparta de ${origen} sin una desviación anotada.`);
+    }
+    if ((original?.apareceAlPasoDe || spec.aparicion.tipo === 'al_paso_de')
+      && tomas.some(toma => !toma.contrato.capas.sujeto?.mascaraRef)) {
+      throw new Error(`El rótulo ${rotulo.id} al paso de un sujeto necesita capas y máscara en cada plano.`);
+    }
+
+    return { ...rotulo, spec,
+      ...(original ? { medidaOriginal: original } : {}) };
+  });
+
+  referencia.tipografia.forEach((_, medida) => {
+    if (!indices.has(medida) && !borrador.desviaciones.some(d => d.tipo === 'omision_rotulo' && d.medida === medida)) {
+      throw new Error(`Falta el rótulo medido ${medida} o una desviación que justifique su omisión.`);
+    }
+  });
+  return rotulos;
+}

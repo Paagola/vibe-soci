@@ -1,5 +1,13 @@
 import type { Concepto, DiapositivaPlan, Marca, Pieza, Plan } from '../dominio/modelos.js';
 import type { GuiaCreativa } from './BibliotecaCreativa.js';
+import type { PresupuestoDeModelos } from '../aplicacion/reel/presupuestoDeModelos.js';
+import type { Inventario, ViaDeConfirmacion } from '../dominio/brief.js';
+import type { Tokens } from '../dominio/diseno/intencion.js';
+import type { PerfilDeMarca } from '../dominio/marca/perfil.js';
+import type { AnalisisDeReferencia, ConceptosDeReel } from '../dominio/reel/contratos/index.js';
+import type { PlanDeDireccionReel } from '../dominio/reel/contratos/direccion.js';
+import type { ModoDeReel, TipoDeMaterial } from '../dominio/reel/catalogoDeHerramientas.js';
+import type { PrivacidadDeModelo } from './ProveedorDeModelos.js';
 
 /** Una imagen que el director puede mirar. */
 export interface ImagenDeContexto {
@@ -35,6 +43,9 @@ export interface PropuestaCorreccion {
 }
 
 export interface DirectorCreativo {
+  /** Dirección temporal disponible en el contenedor de producción. */
+  readonly reel?: DirectorCreativoReel;
+
   /** Propone 3 conceptos distintos entre sí y de los ya descartados. */
   proponerConceptos(contexto: ContextoCreativo, descartados: Concepto[]): Promise<Concepto[]>;
 
@@ -43,4 +54,43 @@ export interface DirectorCreativo {
 
   /** Reescribe el prompt de una diapositiva a partir del comentario del dueño. Si hay problemas de un intento anterior, los corrige. */
   corregir(contexto: ContextoCreativo, peticion: PeticionCorreccion, problemasPrevios: string[]): Promise<PropuestaCorreccion>;
+}
+
+export interface EntradaDireccionReel {
+  reelId: string;
+  revisionHash: string;
+  privacidad: PrivacidadDeModelo;
+  brief: {
+    nota: string;
+    marca: Marca;
+    perfil?: PerfilDeMarca;
+    tokens?: Tokens;
+    activos?: string[];
+  };
+  inventario: Inventario;
+  referencia: AnalisisDeReferencia;
+  presupuesto: PresupuestoDeModelos;
+  economico?: boolean;
+  modo?: ModoDeReel;
+  tipoDeMaterial?: TipoDeMaterial;
+}
+
+export interface LoteDeConceptosReel extends ConceptosDeReel {
+  reelId: string;
+  revisionHash: string;
+  huellaDelLote: string;
+  siguientePaso: 'parada_humana';
+}
+
+/** Confirmación que el Productor recibe de la web o de una terminal interactiva. */
+export interface EleccionHumanaDeReel {
+  conceptoId: string;
+  revisionHash: string;
+  huellaDelLote: string;
+  via: ViaDeConfirmacion;
+}
+
+export interface DirectorCreativoReel {
+  proponerConceptos(entrada: EntradaDireccionReel): Promise<LoteDeConceptosReel>;
+  planificar(entrada: EntradaDireccionReel, lote: LoteDeConceptosReel, eleccion: EleccionHumanaDeReel): Promise<PlanDeDireccionReel>;
 }

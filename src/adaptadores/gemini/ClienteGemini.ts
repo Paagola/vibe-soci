@@ -20,7 +20,28 @@ interface Mensaje {
   parts: ParteGemini[];
 }
 
-const Respuesta = z.object({
+interface SolicitudGemini {
+  systemInstruction: { parts: ParteGemini[] };
+  contents: Mensaje[];
+  generationConfig: { responseMimeType: string; maxOutputTokens?: number };
+}
+
+const MetadatosRespuesta = z.object({
+  modelVersion: z.string().optional(),
+  usageMetadata: z
+    .object({ promptTokenCount: z.number().default(0), candidatesTokenCount: z.number().default(0), thoughtsTokenCount: z.number().default(0) })
+    .optional(),
+});
+
+const UsoDeGeneracion = z.object({
+  promptTokenCount: z.int().nonnegative(),
+  candidatesTokenCount: z.int().nonnegative().default(0),
+  thoughtsTokenCount: z.int().nonnegative().default(0),
+});
+
+const Conteo = z.object({ totalTokens: z.int().nonnegative() });
+
+const Respuesta = MetadatosRespuesta.extend({
   candidates: z
     .array(
       z.object({
@@ -30,10 +51,6 @@ const Respuesta = z.object({
     )
     .optional(),
   promptFeedback: z.object({ blockReason: z.string().optional() }).optional(),
-  modelVersion: z.string().optional(),
-  usageMetadata: z
-    .object({ promptTokenCount: z.number().default(0), candidatesTokenCount: z.number().default(0), thoughtsTokenCount: z.number().default(0) })
-    .optional(),
 });
 
 /** Lo que gastó una llamada, tal como lo cuenta la API (para el registro de gasto cuando hay facturación). */
@@ -53,6 +70,22 @@ export interface OpcionesClienteGemini {
   alUsar?: (uso: UsoGemini) => void;
   /** Tiempo máximo por petición (por defecto, 90 s). Pensar sobre varias imágenes puede necesitar más. */
   tiempoMaximoMs?: number;
+  /** Activa los reintentos de transporte, respaldo y reparación de JSON (por defecto, sí). */
+  reintentos?: boolean;
+  /** Techo por generación, incluida la entrada, la respuesta y el razonamiento. */
+  maxTokens?: number;
+}
+
+export class ErrorDeFormatoGemini extends ErrorDeServicio {
+  constructor(problema: string, readonly artefacto: unknown, fin?: string) {
+    super(SERVICIO, `la respuesta no tiene el formato pedido (${problema}${fin ? `; fin: ${fin}` : ''})`, true);
+  }
+}
+
+export class ErrorHttpGemini extends ErrorDeServicio {
+  constructor(readonly status: number, detalle: string, reintentable: boolean) {
+    super(SERVICIO, `HTTP ${status}: ${detalle}`, reintentable);
+  }
 }
 
 export class ClienteGemini {
@@ -61,6 +94,8 @@ export class ClienteGemini {
   private readonly avisar: (mensaje: string) => void;
   private readonly alUsar: (uso: UsoGemini) => void;
   private readonly tiempoMaximoMs: number;
+  private readonly reintentos: boolean;
+  private readonly maxTokens?: number;
   /** Si un modelo falla, las siguientes llamadas de esta ejecución empiezan por el de respaldo. */
   private primerModelo = 0;
   private readonly antesDeEnviar: OpcionesClienteGemini['antesDeEnviar'];
@@ -84,6 +119,8 @@ export class ClienteGemini {
     this.avisar = opciones.avisar ?? (() => {});
     this.alUsar = opciones.alUsar ?? (() => {});
     this.tiempoMaximoMs = opciones.tiempoMaximoMs ?? TIEMPO_MAXIMO_PETICION_MS;
+    this.reintentos = opciones.reintentos ?? true;
+    this.maxTokens = opciones.maxTokens;
   }
 
   async generarJson<T>(instrucciones: string, partes: ParteGemini[], esquema: z.ZodType<T>): Promise<T> {
@@ -93,7 +130,7 @@ export class ClienteGemini {
       const texto = await this.generar(instrucciones, conversacion);
       const resultado = interpretarJson(texto, esquema);
       if (resultado.ok) return resultado.datos;
-      if (intento >= 2) throw new ErrorDeServicio(SERVICIO, `la respuesta no tiene el formato pedido (${resultado.problema}${this.ultimoFin ? `; fin: ${this.ultimoFin}` : ''})`, true);
+      if (!this.reintentos || intento >= 2) throw new ErrorDeFormatoGemini(resultado.problema, resultado.artefacto, this.ultimoFin);
 
       conversacion = [
         ...conversacion,
@@ -109,15 +146,20 @@ export class ClienteGemini {
       contents: conversacion,
       generationConfig: { responseMimeType: 'application/json' },
     });
-    const datos = Respuesta.parse(await respuesta.json());
-    if (datos.usageMetadata) {
+    const bruto: unknown = await respuesta.json();
+    const metadatos = MetadatosRespuesta.safeParse(bruto).data;
+    const uso = this.maxTokens === undefined
+      ? metadatos?.usageMetadata
+      : UsoDeGeneracion.safeParse((bruto as { usageMetadata?: unknown } | null)?.usageMetadata).data;
+    if (uso) {
       this.alUsar({
-        modelo: datos.modelVersion ?? '¿?',
-        tokensEntrada: datos.usageMetadata.promptTokenCount,
-        tokensSalida: datos.usageMetadata.candidatesTokenCount,
-        tokensRazonamiento: datos.usageMetadata.thoughtsTokenCount,
+        modelo: metadatos?.modelVersion ?? '¿?',
+        tokensEntrada: uso.promptTokenCount,
+        tokensSalida: uso.candidatesTokenCount,
+        tokensRazonamiento: uso.thoughtsTokenCount,
       });
     }
+    const datos = Respuesta.parse(bruto);
 
     if (datos.promptFeedback?.blockReason) {
       throw new ErrorDeServicio(SERVICIO, `ha bloqueado la petición (${datos.promptFeedback.blockReason})`, false);
@@ -132,14 +174,14 @@ export class ClienteGemini {
     return texto;
   }
 
-  private async pedir(cuerpo: unknown): Promise<Response> {
+  private async pedir(cuerpo: SolicitudGemini): Promise<Response> {
     for (let i = this.primerModelo; i < this.modelos.length; i++) {
       const modelo = this.modelos[i]!;
       try {
         return await this.pedirAModelo(modelo, cuerpo);
       } catch (error) {
         const siguiente = this.modelos[i + 1];
-        if (!(error instanceof ErrorDeServicio && error.reintentable) || !siguiente) throw error;
+        if (!this.reintentos || !(error instanceof ErrorDeServicio && error.reintentable) || !siguiente) throw error;
         this.avisar(`${modelo} no responde ahora (${error.message.slice(0, 120)}). Sigo con ${siguiente}.`);
         this.primerModelo = i + 1;
       }
@@ -147,10 +189,26 @@ export class ClienteGemini {
     throw new ErrorDeUsuario('No hay ningún modelo de Gemini configurado (GEMINI_MODELO).');
   }
 
-  private async pedirAModelo(modelo: string, cuerpo: unknown): Promise<Response> {
-    const url = `${BASE}/${encodeURIComponent(modelo)}:generateContent`;
+  private async pedirAModelo(modelo: string, cuerpo: SolicitudGemini): Promise<Response> {
+    if (this.maxTokens === undefined) return this.enviar(modelo, 'generateContent', cuerpo);
+
+    const conteo = await this.enviar(modelo, 'countTokens', { generateContentRequest: { model: `models/${modelo}`, ...cuerpo } });
+    const { totalTokens } = Conteo.parse(await conteo.json());
+    const maxOutputTokens = this.maxTokens - totalTokens;
+    if (maxOutputTokens <= 0) {
+      throw new ErrorDeUsuario(`La entrada de Gemini ocupa ${totalTokens} tokens y no deja espacio para generar con un límite de ${this.maxTokens} tokens.`);
+    }
+    return this.enviar(modelo, 'generateContent', {
+      ...cuerpo,
+      generationConfig: { ...cuerpo.generationConfig, maxOutputTokens },
+    });
+  }
+
+  private async enviar(modelo: string, metodo: 'generateContent' | 'countTokens', cuerpo: unknown): Promise<Response> {
+    const url = `${BASE}/${encodeURIComponent(modelo)}:${metodo}`;
+    const pausas = this.reintentos ? PAUSAS_REINTENTO_MS : [];
     for (let intento = 0; ; intento++) {
-      await this.antesDeEnviar?.(modelo);
+      if (metodo === 'generateContent') await this.antesDeEnviar?.(modelo);
       let respuesta: Response | undefined;
       try {
         respuesta = await this.fetch(url, {
@@ -162,13 +220,13 @@ export class ClienteGemini {
       } catch (error) {
         // Si no contesta en el tiempo máximo, no se repite: se pasa al modelo de respaldo.
         const agotado = (error as Error).name === 'TimeoutError';
-        if (agotado || intento >= PAUSAS_REINTENTO_MS.length) {
+        if (agotado || intento >= pausas.length) {
           throw new ErrorDeServicio(SERVICIO, agotado ? 'no contesta a tiempo' : `sin conexión: ${(error as Error).message}`, true);
         }
       }
 
       if (respuesta?.ok) {
-        this.ultimoModelo = modelo;
+        if (metodo === 'generateContent') this.ultimoModelo = modelo;
         return respuesta;
       }
       if (respuesta) {
@@ -179,16 +237,16 @@ export class ClienteGemini {
         }
         if (respuesta.status === 404) throw new ErrorDeUsuario(`Gemini no conoce el modelo «${modelo}». Cambia GEMINI_MODELO en .env.`);
         const reintentable = respuesta.status === 429 || respuesta.status >= 500;
-        if (!reintentable || intento >= PAUSAS_REINTENTO_MS.length) {
-          throw new ErrorDeServicio(SERVICIO, `HTTP ${respuesta.status}: ${(await respuesta.text()).replace(/\s+/g, ' ').slice(0, 200)}`, reintentable);
+        if (!reintentable || intento >= pausas.length) {
+          throw new ErrorHttpGemini(respuesta.status, (await respuesta.text()).replace(/\s+/g, ' ').slice(0, 200), reintentable);
         }
       }
-      await this.dormir(PAUSAS_REINTENTO_MS[intento] ?? 0);
+      await this.dormir(pausas[intento] ?? 0);
     }
   }
 }
 
-type Interpretacion<T> = { ok: true; datos: T } | { ok: false; problema: string };
+type Interpretacion<T> = { ok: true; datos: T } | { ok: false; problema: string; artefacto: unknown };
 
 export function interpretarJson<T>(texto: string, esquema: z.ZodType<T>): Interpretacion<T> {
   const limpio = texto.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
@@ -197,8 +255,8 @@ export function interpretarJson<T>(texto: string, esquema: z.ZodType<T>): Interp
     datos = JSON.parse(limpio);
   } catch (error) {
     // Con el motivo de JSON.parse y el final del texto se ve si la respuesta vino cortada o mal escapada.
-    return { ok: false, problema: `no es JSON válido: ${(error as Error).message.slice(0, 120)}; ${texto.length} caracteres, termina en «${texto.slice(-80).replace(/\s+/g, ' ')}»` };
+    return { ok: false, problema: `no es JSON válido: ${(error as Error).message.slice(0, 120)}; ${texto.length} caracteres, termina en «${texto.slice(-80).replace(/\s+/g, ' ')}»`, artefacto: texto };
   }
   const resultado = esquema.safeParse(datos);
-  return resultado.success ? { ok: true, datos: resultado.data } : { ok: false, problema: describirProblemas(resultado.error).join('; ') };
+  return resultado.success ? { ok: true, datos: resultado.data } : { ok: false, problema: describirProblemas(resultado.error).join('; '), artefacto: datos };
 }

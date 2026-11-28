@@ -1,0 +1,85 @@
+{
+  "skill": "strategist/conceptos-y-escaleta",
+  "sha256": "86cf43dabef814d493fb5b2310e12d1dd8e7a9e06d1f38712dc05a050345d715",
+  "fecha": "2026-11-28",
+  "fixture": "piloto-cocteles/analisis.json + inventario sintético",
+  "metrica": "medirSkillDireccion.puntuar (0–10)",
+  "lineaBase": [
+    "director/direccion-reel"
+  ],
+  "ajuste": "budget.maxTokens elevado a 48000 en ambas condiciones (el de directorCreativo no cubre la entrada real)",
+  "sin": {
+    "puntuacion": 2,
+    "usd": 0.571
+  },
+  "con": {
+    "puntuacion": 2,
+    "usd": 0.236
+  },
+  "ejecuciones": [
+    {
+      "condicion": "sin",
+      "repeticion": 1,
+      "puntuacion": 2,
+      "desglose": {
+        "conceptosValidos": 2,
+        "planValido": 0,
+        "tramo2EnVideo": 0,
+        "riesgoEnTramoDificil": 0,
+        "rotulosMedidos": 0,
+        "textoConCapasYMascara": 0,
+        "prohibicionesDeMovimiento": 0
+      },
+      "error": "El rótulo rotulo-superior al paso de un sujeto necesita capas y máscara en cada plano.",
+      "usd": 0.5826
+    },
+    {
+      "condicion": "con",
+      "repeticion": 1,
+      "puntuacion": 2,
+      "desglose": {
+        "conceptosValidos": 2,
+        "planValido": 0,
+        "tramo2EnVideo": 0,
+        "riesgoEnTramoDificil": 0,
+        "rotulosMedidos": 0,
+        "textoConCapasYMascara": 0,
+        "prohibicionesDeMovimiento": 0
+      },
+      "error": "El rótulo rotulo-clover-club al paso de un sujeto necesita capas y máscara en cada plano.",
+      "usd": 0.227
+    },
+    {
+      "condicion": "sin",
+      "repeticion": 2,
+      "puntuacion": 2,
+      "desglose": {
+        "conceptosValidos": 2,
+        "planValido": 0,
+        "tramo2EnVideo": 0,
+        "riesgoEnTramoDificil": 0,
+        "rotulosMedidos": 0,
+        "textoConCapasYMascara": 0,
+        "prohibicionesDeMovimiento": 0
+      },
+      "error": "Gemini: la respuesta no tiene el formato pedido (no es JSON válido: Expected ',' or '}' after property value in JSON at position 27240 (line 1 column 27241); 30438 caracteres, termina en « ya despejada y legible con la copa próxima a abandonar el margen izquierdo.\"}}}»; fin: STOP)",
+      "usd": 0.5601
+    },
+    {
+      "condicion": "con",
+      "repeticion": 2,
+      "puntuacion": 2,
+      "desglose": {
+        "conceptosValidos": 2,
+        "planValido": 0,
+        "tramo2EnVideo": 0,
+        "riesgoEnTramoDificil": 0,
+        "rotulosMedidos": 0,
+        "textoConCapasYMascara": 0,
+        "prohibicionesDeMovimiento": 0
+      },
+      "error": "El rótulo rotulo-clover-club al paso de un sujeto necesita capas y máscara en cada plano.",
+      "usd": 0.2457
+    }
+  ]
+}

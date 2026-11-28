@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { Concepto, Plan } from '../../dominio/modelos.js';
-import type { ContextoCreativo, DirectorCreativo, ImagenDeContexto, PeticionCorreccion, PropuestaCorreccion } from '../../puertos/DirectorCreativo.js';
+import type { ContextoCreativo, DirectorCreativo, DirectorCreativoReel, ImagenDeContexto, PeticionCorreccion, PropuestaCorreccion } from '../../puertos/DirectorCreativo.js';
 import type { ProcesadorImagen } from '../../puertos/ProcesadorImagen.js';
 import type { ClienteGemini, ParteGemini } from './ClienteGemini.js';
 import { instruccionesBase, textoConceptos, textoCorreccion, textoEncargo, textoPlan, textoReferenciasVisuales } from './instrucciones.js';
@@ -24,7 +24,12 @@ export class DirectorGemini implements DirectorCreativo {
   constructor(
     private readonly cliente: ClienteGemini,
     private readonly procesador: ProcesadorImagen,
+    private readonly crearReel?: () => DirectorCreativoReel,
   ) {}
+
+  get reel(): DirectorCreativoReel | undefined {
+    return this.crearReel?.();
+  }
 
   /** Para proponer, además de las fotos, mira los posts de referencia afines (es cuando más ayudan). */
   async proponerConceptos(contexto: ContextoCreativo, descartados: Concepto[]): Promise<Concepto[]> {

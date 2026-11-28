@@ -1,0 +1,85 @@
+{
+  "skill": "photo_art_director/contrato-de-plano",
+  "sha256": "8a58d7112a9242d845fbfb937f9d6a7146a9bad2efa08123df00e3dd888afa43",
+  "fecha": "2026-11-28",
+  "fixture": "piloto-cocteles/analisis.json + inventario sintético",
+  "metrica": "medirSkillDireccion.puntuar (0–10)",
+  "lineaBase": [
+    "director/direccion-reel"
+  ],
+  "ajuste": "budget.maxTokens elevado a 48000 en ambas condiciones (el de directorCreativo no cubre la entrada real)",
+  "sin": {
+    "puntuacion": 2,
+    "usd": 0.397
+  },
+  "con": {
+    "puntuacion": 2,
+    "usd": 0.771
+  },
+  "ejecuciones": [
+    {
+      "condicion": "sin",
+      "repeticion": 1,
+      "puntuacion": 2,
+      "desglose": {
+        "conceptosValidos": 2,
+        "planValido": 0,
+        "tramo2EnVideo": 0,
+        "riesgoEnTramoDificil": 0,
+        "rotulosMedidos": 0,
+        "textoConCapasYMascara": 0,
+        "prohibicionesDeMovimiento": 0
+      },
+      "error": "El rótulo rotulo-clover-club al paso de un sujeto necesita capas y máscara en cada plano.",
+      "usd": 0.2262
+    },
+    {
+      "condicion": "con",
+      "repeticion": 1,
+      "puntuacion": 2,
+      "desglose": {
+        "conceptosValidos": 2,
+        "planValido": 0,
+        "tramo2EnVideo": 0,
+        "riesgoEnTramoDificil": 0,
+        "rotulosMedidos": 0,
+        "textoConCapasYMascara": 0,
+        "prohibicionesDeMovimiento": 0
+      },
+      "error": "Gemini: no contesta a tiempo",
+      "usd": 0.7717
+    },
+    {
+      "condicion": "sin",
+      "repeticion": 2,
+      "puntuacion": 2,
+      "desglose": {
+        "conceptosValidos": 2,
+        "planValido": 0,
+        "tramo2EnVideo": 0,
+        "riesgoEnTramoDificil": 0,
+        "rotulosMedidos": 0,
+        "textoConCapasYMascara": 0,
+        "prohibicionesDeMovimiento": 0
+      },
+      "error": "El rótulo rotulo-clover-club al paso de un sujeto necesita capas y máscara en cada plano.",
+      "usd": 0.5672
+    },
+    {
+      "condicion": "con",
+      "repeticion": 2,
+      "puntuacion": 2,
+      "desglose": {
+        "conceptosValidos": 2,
+        "planValido": 0,
+        "tramo2EnVideo": 0,
+        "riesgoEnTramoDificil": 0,
+        "rotulosMedidos": 0,
+        "textoConCapasYMascara": 0,
+        "prohibicionesDeMovimiento": 0
+      },
+      "error": "Gemini: no contesta a tiempo",
+      "usd": 0.7712
+    }
+  ]
+}

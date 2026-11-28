@@ -6,12 +6,13 @@
 import { candidatos, type Candidato, type FuenteDeMarca } from '../../dominio/tipografia/consulta.js';
 import { materialesDelPlato, rasgosDelLocal } from '../../dominio/tipografia/rasgos.js';
 import type { Receta } from '../../dominio/tipografia/receta.js';
-import { perfilDesdeMarca } from '../../dominio/marca/perfil.js';
+import { perfilDesdeMarca, type PerfilDeMarca } from '../../dominio/marca/perfil.js';
 import type { Tokens } from '../../dominio/diseno/intencion.js';
 import type { Marca } from '../../dominio/modelos.js';
 
 export interface EntradaBuscador {
   marca: Marca;
+  perfil?: PerfilDeMarca;
   tokens: Tokens;
   /** La clasificación y la familia de cada fuente (el catálogo tipográfico). */
   catalogo: { familia(id: string): string; clasificacion(id: string): string[] };
@@ -24,7 +25,7 @@ export interface EntradaBuscador {
 }
 
 export function buscarTipografia(e: EntradaBuscador): Candidato[] {
-  const { rasgos, materiales } = rasgosDelLocal({ slug: e.marca.slug, marca: { nombre: e.marca.nombre, descripcion: e.marca.descripcion, tonos: e.marca.tonos }, perfil: perfilDesdeMarca(e.marca, 'marca.json') });
+  const { rasgos, materiales } = rasgosDelLocal({ slug: e.marca.slug, marca: { nombre: e.marca.nombre, descripcion: e.marca.descripcion, tonos: e.marca.tonos }, perfil: e.perfil ?? perfilDesdeMarca(e.marca, 'marca.json') });
   const estilos = Object.entries(e.tokens.estilos ?? {}) as Array<[string, { fuente: string; ejes?: Record<string, number> }]>;
   const fuentes: FuenteDeMarca[] = estilos.map(([estilo, s]) => ({ estilo, fuente: s.fuente, familia: e.catalogo.familia(s.fuente), clasificacion: e.catalogo.clasificacion(s.fuente), ejes: s.ejes ?? {} }));
   return candidatos(e.recetas, {

@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { MODELO_POR_DEFECTO, MODELOS_HIGGSFIELD, type Resolucion } from './adaptadores/higgsfield/modelos.js';
 import { validar } from './dominio/validacion.js';
+import { MODELOS_GEMINI_REEL, perfilGeminiReel } from './dominio/reel/tarifasGemini.js';
 
 /** Carpeta del proyecto, para que los comandos funcionen desde cualquier directorio. */
 export const RAIZ = fileURLToPath(new URL('..', import.meta.url));
@@ -24,6 +25,12 @@ const Entorno = z.object({
   GEMINI_MODELO_PRODUCTOR_RESPALDO: opcional(z.string().trim()),
   GEMINI_FACTURACION: opcional(z.enum(['si', 'no'])),
   GEMINI_TOPE_USD: opcional(z.coerce.number().positive()),
+  GEMINI_MODELO_DIRECTOR: opcional(z.string().trim().refine(id => {
+    const perfil = perfilGeminiReel(id);
+    return perfil === 'neon' || perfil === 'hydrogen';
+  }, 'tiene que pertenecer a Gemini 4 Neon o Hydrogen')),
+  GEMINI_MODELO_ESCALADO: opcional(z.string().trim().refine(id => perfilGeminiReel(id) === 'argon', 'tiene que pertenecer a Gemini 4 Argon')),
+  GEMINI_TOPE_USD_REEL: opcional(z.coerce.number().nonnegative()),
   GEMINI_MODELO_IMAGEN: opcional(z.string().trim()),
   HF_KEY: opcional(z.string().trim().regex(/^[^:\s]+:\S+$/, 'tiene que ser KEY_ID:KEY_SECRET')),
   HF_MODELO: opcional(
@@ -63,6 +70,9 @@ export interface Config {
   geminiFacturacion: boolean;
   /** Tope acumulado de gasto en Gemini (imagen), que comprueba el código antes de cada envío. Google solo avisa. */
   geminiTopeUsd: number;
+  geminiModeloDirector?: string;
+  geminiModeloEscalado?: string;
+  geminiTopeUsdReel?: number;
   /** Modelo de imagen de la vía de producción. */
   geminiModeloImagen: string;
   hfKey?: string;
@@ -93,6 +103,9 @@ export function leerConfig(entorno: NodeJS.ProcessEnv = process.env): Config {
     geminiModeloProductorRespaldo: e.GEMINI_MODELO_PRODUCTOR_RESPALDO,
     geminiFacturacion: e.GEMINI_FACTURACION === 'si',
     geminiTopeUsd: e.GEMINI_TOPE_USD ?? 1,
+    geminiModeloDirector: e.GEMINI_MODELO_DIRECTOR ?? MODELOS_GEMINI_REEL.neon,
+    geminiModeloEscalado: e.GEMINI_MODELO_ESCALADO ?? MODELOS_GEMINI_REEL.argon,
+    geminiTopeUsdReel: e.GEMINI_TOPE_USD_REEL ?? 0,
     geminiModeloImagen: e.GEMINI_MODELO_IMAGEN ?? 'gemini-3-pro-image',
     hfKey: e.HF_KEY,
     hfModelo: e.HF_MODELO ?? MODELO_POR_DEFECTO,

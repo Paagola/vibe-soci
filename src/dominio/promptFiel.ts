@@ -24,12 +24,16 @@ export function fraseDelElemento(e: Pick<ElementoFoto, 'nombre' | 'estado' | 'in
  */
 export function huecosEfectivos(p: PropuestaFotoNueva, o?: OpcionesDePrompt): HuecosFotoNueva {
   if (!o?.desdeElInventario) return p.huecos;
-  const elementos = p.descripcion.elementos.map(fraseDelElemento).join('; ');
-  const contables = p.descripcion.elementos.filter((e) => e.recuento !== null);
+  return { ...p.huecos, ...hechosDelInventarioParaPrompt(p.descripcion.elementos) };
+}
+
+export function hechosDelInventarioParaPrompt(inventario: readonly Pick<ElementoFoto, 'nombre' | 'estado' | 'ingles' | 'recuento'>[]): Pick<HuecosFotoNueva, 'elementos' | 'recuento'> {
+  const elementos = inventario.map(fraseDelElemento).join('; ');
+  const contables = inventario.filter((e) => e.recuento !== null);
   const recuento = contables.length
     ? `Exactly ${contables.map((e) => `${e.recuento} × ${fraseDelElemento(e)}`).join('; ')}.`
     : 'Exactly the elements listed above, no more.';
-  return { ...p.huecos, elementos, recuento };
+  return { elementos, recuento };
 }
 
 /** Igual para una toma de detalle: sin desdeElInventario, `t.huecos` tal cual; con él, `{ ...t.huecos, elementos: fraseDelElemento(el) }` si existe el elemento de nombre `t.elemento` en p.descripcion.elementos (si no, `t.huecos` tal cual). El recuento de la toma NO cambia. */

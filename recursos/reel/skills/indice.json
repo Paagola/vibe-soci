@@ -1,0 +1,491 @@
+[
+  {
+    "id": "direccion-reel",
+    "rol": "director",
+    "tiposDeMaterial": [
+      "producto",
+      "talking-head",
+      "referencia",
+      "demo-web",
+      "3d"
+    ],
+    "estado": "aprobada",
+    "version": "1.0.0",
+    "sha256": "4c60c75134ab0171b03a91342d74ebd501349e819d03f7ba6ab6232cdc848af2",
+    "licencia": "Interna SOCIETY",
+    "usoComercial": "si",
+    "revisadaEl": "2026-11-28",
+    "origen": {
+      "repositorio": "pase-hydrogen",
+      "version": "b1dbef8e89f4635b858b849fa8cade233f39ef41",
+      "archivos": [
+        "diseno/reel/PROMPT-CONSTRUCCION-SISTEMA-REELS.md"
+      ],
+      "licencia": "Especificación interna de SOCIETY"
+    }
+  },
+  {
+    "id": "analisis-por-tramo",
+    "rol": "reference_analyst",
+    "tiposDeMaterial": [
+      "referencia"
+    ],
+    "estado": "aprobada",
+    "version": "1.0.0",
+    "sha256": "988beee0c5d3d17798fd71c239cfa59352ff8d51d9eaea18d617b72de6067269",
+    "licencia": "Apache-2.0 + MIT (reescritura de ideas)",
+    "usoComercial": "si",
+    "revisadaEl": "2026-11-28",
+    "origen": {
+      "repositorio": "heygen-com/hyperframes + iamaanahmad/agents-video-editing-skills + rk0neki/OpenKatana + Vincentwei1021/video-shotcraft",
+      "version": "3e77cf2 + 981466b + b9282bf + 85ad62d",
+      "archivos": [
+        "skills/reverse-any-video/SKILL.md",
+        "skills/reverse-any-video/references/match.md",
+        "skills/thumbnails/SKILL.md",
+        "skills/openkatana-video/SKILL.md",
+        "docs/EFFECTS-PLAYBOOK.md",
+        "references/shots/camera/overhead-camera-moves.md",
+        "references/shots/camera/space-camera-moves.md"
+      ],
+      "licencia": "Apache-2.0 y MIT"
+    },
+    "medicion": {
+      "fixture": "piloto-cocteles/pin-511017888998079557",
+      "metrica": "puntuarAnalisisCocteles 0-10 (n=1; contradicciones del cotejo 8 -> 7)",
+      "sin": 9,
+      "con": 10,
+      "fecha": "2026-11-28"
+    }
+  },
+  {
+    "id": "conceptos-y-escaleta",
+    "rol": "strategist",
+    "tiposDeMaterial": [
+      "producto",
+      "talking-head",
+      "referencia",
+      "demo-web",
+      "3d"
+    ],
+    "estado": "pendiente",
+    "version": "1.0.0",
+    "sha256": "86cf43dabef814d493fb5b2310e12d1dd8e7a9e06d1f38712dc05a050345d715",
+    "licencia": "MIT y Apache-2.0 (adaptación con procedencia)",
+    "usoComercial": "si",
+    "revisadaEl": "2026-11-28",
+    "origen": {
+      "repositorio": "iamaanahmad/agents-video-editing-skills + hash-anmol/reel-editing-skills + sunithvs/video-agent-skill",
+      "version": "981466b + e45a9fc + 6ccc8f2",
+      "archivos": [
+        "skills/video-planning/SKILL.md",
+        "skills/vertical-shorts/SKILL.md",
+        "skills/create-reel-editing-brief/SKILL.md",
+        "skills/create-reel-editing-brief/references/brief-schema.md",
+        "plugins/video-editor/skills/reel-editor/references/design.md"
+      ],
+      "licencia": "MIT y Apache-2.0"
+    },
+    "medicion": {
+      "fixture": "piloto-cocteles/analisis.json + inventario sintético",
+      "metrica": "medirSkillDireccion 0-10 (n=2); plan inválido en ambas condiciones: re-medir tras corregir Fase 5",
+      "sin": 2,
+      "con": 2,
+      "fecha": "2026-11-28"
+    }
+  },
+  {
+    "id": "interrogatorio-de-gancho",
+    "rol": "strategist",
+    "tiposDeMaterial": [
+      "producto",
+      "talking-head",
+      "referencia",
+      "demo-web",
+      "3d"
+    ],
+    "estado": "pendiente",
+    "version": "1.0.0",
+    "sha256": "e26a118e1f9d6c2d7556946740a1f58189aeb9f131ef5701a82248dde16f753d",
+    "licencia": "MIT y Apache-2.0 (adaptación con procedencia)",
+    "usoComercial": "si",
+    "revisadaEl": "2026-11-28",
+    "origen": {
+      "repositorio": "hash-anmol/reel-editing-skills + sunithvs/video-agent-skill",
+      "version": "e45a9fc + 6ccc8f2",
+      "archivos": [
+        "skills/grill-me-reel-edit/SKILL.md",
+        "skills/grill-me-reel-edit/references/question-bank.md",
+        "plugins/video-editor/skills/reel-editor/references/design.md"
+      ],
+      "licencia": "MIT y Apache-2.0"
+    },
+    "medicion": {
+      "fixture": "piloto-cocteles/analisis.json + inventario sintético",
+      "metrica": "medirSkillDireccion 0-10 (n=2); plan inválido en ambas condiciones: re-medir tras corregir Fase 5",
+      "sin": 2,
+      "con": 2,
+      "fecha": "2026-11-28"
+    }
+  },
+  {
+    "id": "contrato-de-plano",
+    "rol": "photo_art_director",
+    "tiposDeMaterial": [
+      "producto",
+      "referencia",
+      "demo-web"
+    ],
+    "estado": "pendiente",
+    "version": "1.0.0",
+    "sha256": "8a58d7112a9242d845fbfb937f9d6a7146a9bad2efa08123df00e3dd888afa43",
+    "licencia": "Interna SOCIETY + Apache-2.0 (ideas de video-shotcraft, atribuidas)",
+    "usoComercial": "si",
+    "revisadaEl": "2026-11-28",
+    "origen": {
+      "repositorio": "society/skills/director-reels + Vincentwei1021/video-shotcraft",
+      "version": "ffdc9c2 + 85ad62d",
+      "archivos": [
+        "SKILL.md",
+        "references/03-contrato-de-plano.md",
+        "references/aesthetic-rules.md"
+      ],
+      "licencia": "Interna SOCIETY + Apache-2.0"
+    },
+    "medicion": {
+      "fixture": "piloto-cocteles/analisis.json + inventario sintético",
+      "metrica": "medirSkillDireccion 0-10 (n=2); plan inválido en ambas condiciones: re-medir tras corregir Fase 5",
+      "sin": 2,
+      "con": 2,
+      "fecha": "2026-11-28"
+    }
+  },
+  {
+    "id": "continuidad-y-realismo",
+    "rol": "photo_art_director",
+    "tiposDeMaterial": [
+      "producto",
+      "referencia",
+      "talking-head"
+    ],
+    "estado": "pendiente",
+    "version": "1.0.0",
+    "sha256": "9a010a9067f6a79e31e71c4b313ab7772a24ad0e29fd5abc6f38cd4c953b8537",
+    "licencia": "Interna SOCIETY (ideas de directoria: MIT y CC BY 4.0, atribución pendiente) + MIT",
+    "usoComercial": "pendiente",
+    "revisadaEl": "2026-11-28",
+    "origen": {
+      "repositorio": "society/skills/directoria + society/skills/director-reels + theatlasteam/motion-design-skill",
+      "version": "ffdc9c2 + ffdc9c2 + 2610180",
+      "archivos": [
+        "SKILL.md",
+        "references/hosteleria/08-firma-de-rodaje-real.md",
+        "references/knowledge/10-bullet-time-y-secuencias-largas.md",
+        "references/06-revision-realismo.md",
+        "references/direction.md"
+      ],
+      "licencia": "Interna SOCIETY + MIT + CC BY 4.0"
+    },
+    "medicion": {
+      "fixture": "piloto-cocteles/analisis.json + inventario sintético",
+      "metrica": "medirSkillDireccion 0-10 (n=2); plan inválido en ambas condiciones: re-medir tras corregir Fase 5",
+      "sin": 2,
+      "con": 2,
+      "fecha": "2026-11-28"
+    }
+  },
+  {
+    "id": "tablero-de-activos",
+    "rol": "productor",
+    "tiposDeMaterial": [
+      "producto",
+      "talking-head",
+      "referencia",
+      "demo-web",
+      "3d"
+    ],
+    "estado": "pendiente_medicion",
+    "version": "1.0.0",
+    "sha256": "428a7d72991ecc3106dce86ed6b5b89710f3a712907bc347370ac06a48934fd7",
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "revisadaEl": "2026-11-28",
+    "origen": {
+      "repositorio": "hash-anmol/reel-editing-skills",
+      "version": "e45a9fc",
+      "archivos": [
+        "skills/reel-asset-board/SKILL.md",
+        "skills/reel-asset-board/references/asset-manifest-schema.md",
+        "skills/reel-asset-board/references/review-board-spec.md"
+      ],
+      "licencia": "MIT"
+    }
+  },
+  {
+    "id": "qc-de-entrega",
+    "rol": "productor",
+    "tiposDeMaterial": [
+      "producto",
+      "talking-head",
+      "referencia",
+      "demo-web",
+      "3d"
+    ],
+    "estado": "pendiente_medicion",
+    "version": "1.0.0",
+    "sha256": "ec2afe8d50e14f5520c63c58e13af377ac5284095634c38227566c734e05d00b",
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "revisadaEl": "2026-11-28",
+    "origen": {
+      "repositorio": "iamaanahmad/agents-video-editing-skills + codeswithroh/pitch-video",
+      "version": "981466b + 5c099f1",
+      "archivos": [
+        "skills/video-qa/SKILL.md",
+        "skills/platform-export/SKILL.md",
+        "skills/pitch-video/SKILL.md",
+        "skills/pitch-video/scripts/verify.py"
+      ],
+      "licencia": "MIT"
+    }
+  },
+  {
+    "id": "critica-de-fidelidad",
+    "rol": "visual_fidelity",
+    "tiposDeMaterial": [
+      "producto",
+      "talking-head",
+      "referencia",
+      "demo-web",
+      "3d"
+    ],
+    "estado": "pendiente_medicion",
+    "version": "1.0.0",
+    "sha256": "9100f95aae406df6f0f78e427ce75243dc2b190e6df4cc168040139f7433d010",
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "revisadaEl": "2026-11-28",
+    "origen": {
+      "repositorio": "iamaanahmad/agents-video-editing-skills + codeswithroh/pitch-video",
+      "version": "981466b + 5c099f1",
+      "archivos": [
+        "skills/video-qa/SKILL.md",
+        "skills/pitch-video/SKILL.md",
+        "skills/pitch-video/scripts/verify.py"
+      ],
+      "licencia": "MIT"
+    }
+  },
+  {
+    "id": "critica-editorial",
+    "rol": "editorial_social",
+    "tiposDeMaterial": [
+      "producto",
+      "talking-head",
+      "referencia",
+      "demo-web",
+      "3d"
+    ],
+    "estado": "pendiente_medicion",
+    "version": "1.0.0",
+    "sha256": "4c491bc2d228743479dd552e15faf83d4cc4a7a3300394ab282bbc22920f9a0e",
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "revisadaEl": "2026-11-28",
+    "origen": {
+      "repositorio": "iamaanahmad/agents-video-editing-skills + hash-anmol/reel-editing-skills",
+      "version": "981466b + e45a9fc",
+      "archivos": [
+        "skills/vertical-shorts/SKILL.md",
+        "skills/motion-design-craft/SKILL.md",
+        "skills/instagram-reel-editor/SKILL.md"
+      ],
+      "licencia": "MIT"
+    }
+  },
+  {
+    "id": "prompt-de-movimiento",
+    "rol": "motion_director",
+    "tiposDeMaterial": [
+      "producto"
+    ],
+    "estado": "pendiente_medicion",
+    "version": "1.0.0",
+    "sha256": "877f4df71e25618c5f521cb3d8352d469716ace90feaa95d254481493c572ec0",
+    "licencia": "Interna SOCIETY (reescritura independiente) + MIT + Apache-2.0",
+    "usoComercial": "pendiente",
+    "revisadaEl": "2026-11-28",
+    "origen": {
+      "repositorio": "Iziedking/motion-film-skill + AbubakrChan/product-launch-motion + Vincentwei1021/video-shotcraft + society/skills/director-reels + society/skills/directoria",
+      "version": "b2dcf5c + edbfb10 + 85ad62d + ffdc9c2 + ffdc9c2",
+      "archivos": [
+        "skills/motion-film/SKILL.md",
+        "skills/motion-film/references/motion-grammar.md",
+        "references/technique.md",
+        "references/shots/camera/overhead-camera-moves.md",
+        "references/03-contrato-de-plano.md",
+        "references/hosteleria/08-firma-de-rodaje-real.md"
+      ],
+      "licencia": "MIT, Apache-2.0, interna SOCIETY"
+    }
+  },
+  {
+    "id": "montaje-por-capas",
+    "rol": "editor",
+    "tiposDeMaterial": [
+      "producto",
+      "referencia",
+      "demo-web"
+    ],
+    "estado": "pendiente_medicion",
+    "version": "1.0.0",
+    "sha256": "7c24196affe50016e0738f6f11ea40b0149fa855bbaed5db93205b0bac64df76",
+    "licencia": "MIT y Apache-2.0 (reglas reescritas); hcsum sin licencia y Remotion propietaria solo como regla o formato",
+    "usoComercial": "pendiente",
+    "revisadaEl": "2026-11-28",
+    "origen": {
+      "repositorio": "iamaanahmad/agents-video-editing-skills + hash-anmol/reel-editing-skills + onetwothird/vedit + hcsum/video-editor + remotion-dev/skills + rk0neki/OpenKatana",
+      "version": "981466b + e45a9fc + 605a3a9 + 297cda2 + a3f4098 + b9282bf",
+      "archivos": [
+        "skills/video-editing-router/SKILL.md",
+        "skills/ffmpeg-essentials/SKILL.md",
+        "skills/do-a-rough-cut/SKILL.md",
+        "SKILL.md (vedit)",
+        "skills/remotion-render/opentimeline.md",
+        "docs/EFFECTS-PLAYBOOK.md"
+      ],
+      "licencia": "MIT, Apache-2.0, sin licencia y propietaria según fuente"
+    }
+  },
+  {
+    "id": "corte-por-palabra",
+    "rol": "talking_head_editor",
+    "tiposDeMaterial": [
+      "talking-head"
+    ],
+    "estado": "pendiente_medicion",
+    "version": "1.0.0",
+    "sha256": "f21a1a472d521be9221cdbff3b5c7a4612a0a29055c1f658b8cc8e296dc525e0",
+    "licencia": "MIT (fair-cut, vedit); hcsum sin licencia solo como regla",
+    "usoComercial": "pendiente",
+    "revisadaEl": "2026-11-28",
+    "origen": {
+      "repositorio": "hash-anmol/reel-editing-skills + onetwothird/vedit + hcsum/video-editor",
+      "version": "e45a9fc + 605a3a9 + 297cda2",
+      "archivos": [
+        "skills/do-a-fair-cut/SKILL.md",
+        "skills/do-a-fair-cut/scripts/check_dead_air.py",
+        "SKILL.md (vedit)",
+        "scripts/transcribe.py"
+      ],
+      "licencia": "MIT y sin licencia"
+    }
+  },
+  {
+    "id": "efectos-con-funcion",
+    "rol": "motion_designer",
+    "tiposDeMaterial": [
+      "producto",
+      "referencia"
+    ],
+    "estado": "pendiente_medicion",
+    "version": "1.0.0",
+    "sha256": "9d5fb468750a573fe2b455365afdec5a53315878fd6b1f1b87612d7f9613036a",
+    "licencia": "MIT + Apache-2.0 (adaptación con procedencia)",
+    "usoComercial": "si",
+    "revisadaEl": "2026-11-28",
+    "origen": {
+      "repositorio": "heygen-com/hyperframes + gl-transitions/gl-transitions + iamaanahmad/agents-video-editing-skills + AbubakrChan/product-launch-motion + rk0neki/OpenKatana",
+      "version": "3e77cf2 + e7afea9 + 981466b + edbfb10 + b9282bf",
+      "archivos": [
+        "skills/hyperframes/SKILL.md",
+        "skills/hyperframes-cli/SKILL.md",
+        "skills/hyperframes-registry/SKILL.md",
+        "transitions/*.glsl",
+        "skills/motion-design-craft/SKILL.md",
+        "references/technique.md",
+        "docs/EFFECTS-PLAYBOOK.md",
+        "openkatana/local_fx.py"
+      ],
+      "licencia": "Apache-2.0 y MIT"
+    }
+  },
+  {
+    "id": "tipografia-cinetica",
+    "rol": "motion_designer",
+    "tiposDeMaterial": [
+      "producto",
+      "referencia"
+    ],
+    "estado": "pendiente_medicion",
+    "version": "1.0.0",
+    "sha256": "0c7f05bc2e66e9c01b8a1fe22e27ee9c0f1c2fc8ae665d986df5d292bd7401e4",
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "revisadaEl": "2026-11-28",
+    "origen": {
+      "repositorio": "krisyangdev/motionboard + iamaanahmad/agents-video-editing-skills",
+      "version": "f5b0ad3 + 981466b",
+      "archivos": [
+        "skills/motionboard/SKILL.md",
+        "skills/motionboard/recipes/*.md",
+        "skills/motion-design-craft/SKILL.md"
+      ],
+      "licencia": "MIT"
+    }
+  },
+  {
+    "id": "mezcla-y-sonoridad",
+    "rol": "sound",
+    "tiposDeMaterial": [
+      "producto",
+      "talking-head",
+      "referencia",
+      "demo-web",
+      "3d"
+    ],
+    "estado": "pendiente_medicion",
+    "version": "1.0.0",
+    "sha256": "1f96335573af7082110acf96b95ceafd7bc9ac0fc09781bf94b453ea56e3db29",
+    "licencia": "MIT + Apache-2.0",
+    "usoComercial": "si",
+    "revisadaEl": "2026-11-28",
+    "origen": {
+      "repositorio": "iamaanahmad/agents-video-editing-skills + codeswithroh/pitch-video + AbubakrChan/product-launch-motion + heygen-com/hyperframes",
+      "version": "981466b + 5c099f1 + edbfb10 + 3e77cf2",
+      "archivos": [
+        "skills/audio-mixing/SKILL.md",
+        "skills/pitch-video/SKILL.md",
+        "references/technique.md",
+        "skills/media-use/SKILL.md"
+      ],
+      "licencia": "MIT y Apache-2.0"
+    }
+  },
+  {
+    "id": "voz-y-subtitulos",
+    "rol": "sound",
+    "tiposDeMaterial": [
+      "producto",
+      "talking-head",
+      "referencia",
+      "demo-web"
+    ],
+    "estado": "pendiente_medicion",
+    "version": "1.0.0",
+    "sha256": "483a8ea2c5d1be70e665d622926257657a84dbeb5c7d0e299a7969d2fbe1930d",
+    "licencia": "MIT",
+    "usoComercial": "si",
+    "revisadaEl": "2026-11-28",
+    "origen": {
+      "repositorio": "iamaanahmad/agents-video-editing-skills",
+      "version": "981466b",
+      "archivos": [
+        "skills/voiceover-tts/SKILL.md",
+        "skills/captions-subtitles/SKILL.md",
+        "skills/vertical-shorts/SKILL.md"
+      ],
+      "licencia": "MIT"
+    }
+  }
+]

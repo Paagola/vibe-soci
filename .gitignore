@@ -27,3 +27,6 @@ biblioteca/referencias.zip
 
 # Interfaz del chat compilada (npm run web:build)
 web/dist/
+
+# Skills externas en auditoría (fase 3b): no se versionan ni se cargan
+vendor/

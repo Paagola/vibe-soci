@@ -5,18 +5,24 @@
  */
 import sharp from 'sharp';
 import { z } from 'zod';
-import { Aptitud, FichaReferencia, LecturaFotografica, RelacionesGraficas, type FamiliaBiblioteca } from '../../dominio/referencia.js';
-import type { AnalistaDeReferencias, FichaAnalizada } from '../../puertos/AnalistaDeReferencias.js';
+import type { FamiliaBiblioteca } from '../../dominio/referencia.js';
+import { RespuestaDeAnalisis, type AnalistaDeReferencias, type FichaAnalizada } from '../../puertos/AnalistaDeReferencias.js';
 import type { ClienteGemini } from './ClienteGemini.js';
 
-export const RespuestaDeAnalisis = z.object({
-  aptitud: Aptitud,
-  ficha: FichaReferencia.omit({ esquema: true, analizadaPor: true, analizadaEn: true }).extend({ lecturaFotografica: LecturaFotografica, relacionesGraficas: RelacionesGraficas }),
-});
+export { RespuestaDeAnalisis } from '../../puertos/AnalistaDeReferencias.js';
 
-export function instruccionesAnalista(familias: FamiliaBiblioteca[], ejemplo?: FichaAnalizada): string {
-  return `Eres el analista de referencias de un estudio que diseña posts de Instagram para restaurantes. Te dan la imagen de
-un post que el local ha elegido como referencia. Escribes su FICHA: lo que un diseñador anotaría para reutilizar su OFICIO
+export function instruccionesAnalista(
+  familias: FamiliaBiblioteca[], ejemplo?: FichaAnalizada, opciones: { temporal?: boolean } = {},
+): string {
+  const material = opciones.temporal ? 'el recorte de una banda de vídeo en un instante del reel' : 'la imagen de\nun post que el local ha elegido como referencia';
+  const medidas = opciones.temporal
+    ? 'En «tipografia» asigna papel y clasificación. La escala procede del código. En «rolesPaleta» asigna el papel de los HEX medidos, en el mismo orden.'
+    : '«tipografia»: cada nivel con su papel y su clasificación (grotesca condensada, didona, script de pincel…) y «escala»: la\n  altura de las mayúsculas en % del alto del lienzo (un titular gigante, 10–15; un apoyo, 2–3).\n- «paleta»: de 2 a 5 HEX medidos a ojo con su papel.';
+  const contrato = opciones.temporal
+    ? 'Usa el esquema de salida del encargo. La composición en bandas es parte del vídeo y por sí sola no indica un collage de posts.'
+    : `Responde SOLO con JSON: {"aptitud":{"tipo":"POST","problemas":[]},"ficha":{…}} con este esquema:
+${JSON.stringify(z.toJSONSchema(RespuestaDeAnalisis))}`;
+  return `Eres el analista de referencias de un estudio que diseña posts de Instagram para restaurantes. Te dan ${material}. Escribes su FICHA: lo que un diseñador anotaría para reutilizar su OFICIO
 (composición, jerarquía, tipografía, color, recursos), nunca sus textos ni su marca.
 
 PRIMERO, di si la imagen es un post publicado («aptitud»):
@@ -32,9 +38,7 @@ ${familias.map((f) => `- ${f.id} · ${f.nombre}: ${f.receta}`).join('\n')}
 
 REGLAS DE LA FICHA
 - «capas», de fondo a frente, en frases cortas; los textos del post, entre comillas «», tal cual (solo para describirlo).
-- «tipografia»: cada nivel con su papel y su clasificación (grotesca condensada, didona, script de pincel…) y «escala»: la
-  altura de las mayúsculas en % del alto del lienzo (un titular gigante, 10–15; un apoyo, 2–3).
-- «paleta»: de 2 a 5 HEX medidos a ojo con su papel.
+- ${medidas}
 - «lectura»: qué se lee primero, segundo y tercero en el móvil.
 - En «relacionesGraficas» elige hasta tres decisiones que distinguen ESTE diseño. En «gesto» localiza qué elementos
   se cruzan o se alinean, cuál está delante, su escala relativa o la diferencia de nitidez. En «construccion» explica
@@ -53,8 +57,11 @@ REGLAS DE LA FICHA
   la relación entre masas, luz o gesto y modifica la puesta en escena. No atribuyas focal, apertura o Kelvin exactos
   a partir de la imagen. Si es una ilustración o algo queda oculto, dilo. Puedes describir su equivalente gráfico.
 ${ejemplo ? `\nEJEMPLO de ficha hecha a mano (de otro post):\n${JSON.stringify(ejemplo)}\n` : ''}
-Responde SOLO con JSON: {"aptitud":{"tipo":"POST","problemas":[]},"ficha":{…}} con este esquema:
-${JSON.stringify(z.toJSONSchema(RespuestaDeAnalisis))}`;
+${contrato}`;
+}
+
+export function prepararImagenDeReferencia(rutaImagen: string, maximo = 1024): Promise<Buffer> {
+  return sharp(rutaImagen).rotate().resize(maximo, maximo, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 88 }).toBuffer();
 }
 
 export class AnalistaReferenciasGemini implements AnalistaDeReferencias {
@@ -70,7 +77,7 @@ export class AnalistaReferenciasGemini implements AnalistaDeReferencias {
   }
 
   async analizar(rutaImagen: string) {
-    const datos = await sharp(rutaImagen).rotate().resize(1024, 1024, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 88 }).toBuffer();
+    const datos = await prepararImagenDeReferencia(rutaImagen);
     return this.cliente.generarJson(
       instruccionesAnalista(this.familias, this.ejemplo),
       [{ text: 'La imagen de la referencia:' }, { inlineData: { mimeType: 'image/jpeg', data: datos.toString('base64') } }],
