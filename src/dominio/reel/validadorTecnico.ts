@@ -89,3 +89,16 @@ export function validarMaster(medidas: Medidas, contrato: Contrato): { valido: b
   }
   return { valido: fallos.length === 0, fallos };
 }
+
+/** Zona segura 9:16 de referencia (1080x1920): márgenes 150 arriba, 380 abajo, 120 derecha, 0 izquierda (critica-editorial, regla 6). */
+export const ZONA_SEGURA_9x16: Caja = { x: 0, y: 150, w: 960, h: 1390 };
+
+/** La zona segura de referencia escalada proporcionalmente a otro tamaño de lienzo. */
+export function zonaSeguraPara(ancho: number, alto: number): Caja {
+  const ex = ancho / 1080;
+  const ey = alto / 1920;
+  return {
+    x: Math.round(ZONA_SEGURA_9x16.x * ex), y: Math.round(ZONA_SEGURA_9x16.y * ey),
+    w: Math.round(ZONA_SEGURA_9x16.w * ex), h: Math.round(ZONA_SEGURA_9x16.h * ey),
+  };
+}
