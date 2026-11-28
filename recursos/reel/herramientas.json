@@ -648,15 +648,15 @@
     "rolesPermitidos": [
       "sound"
     ],
-    "firmaEntrada": "{ pistas, niveles }",
-    "firmaSalida": "{ mezcla }",
+    "firmaEntrada": "{ pistas (PistaDeAudio con procedencia y licencia), fps, durationFrames, objetivo, rutaSalida }",
+    "firmaSalida": "{ ruta, integradoLufs, picoDbtp, lraLu, normalizacion, silencios, pistas }",
     "gasta": false,
     "licencia": "LGPL-2.1-or-later para el código base. Binario local con GPL y --enable-version3: GPL-3.0-or-later, en los términos de su compilación.",
     "usoComercial": "si",
     "version": "9.0.2",
     "fuente": "https://ffmpeg.org/legal.html",
     "transporte": "local",
-    "disponibilidad": "catalogada"
+    "disponibilidad": "implementada"
   },
   {
     "id": "ffmpeg.detectarSilencios",
@@ -673,7 +673,7 @@
     "version": "9.0.2",
     "fuente": "https://ffmpeg.org/legal.html",
     "transporte": "local",
-    "disponibilidad": "catalogada"
+    "disponibilidad": "implementada"
   },
   {
     "id": "tesseract.render",
@@ -722,7 +722,7 @@
     "licencia": "Código interno SOCIETY / El Pase",
     "usoComercial": "si",
     "version": "0.1.0",
-    "disponibilidad": "catalogada"
+    "disponibilidad": "implementada"
   },
   {
     "id": "hyperframes.render",
