@@ -92,9 +92,11 @@ export function resolverRotulos(
       const origen = conflictoMarca ? 'la marca' : 'TextoMedido';
       throw new Error(`La tipografía de ${rotulo.id} se aparta de ${origen} sin una desviación anotada.`);
     }
-    if ((original?.apareceAlPasoDe || spec.aparicion.tipo === 'al_paso_de')
-      && tomas.some(toma => !toma.contrato.capas.sujeto?.mascaraRef)) {
-      throw new Error(`El rótulo ${rotulo.id} al paso de un sujeto necesita capas y máscara en cada plano.`);
+    const tomaSinMascara = spec.aparicion.tipo === 'al_paso_de' && !original?.apareceAlPasoDe
+      ? tomas.find(toma => !toma.contrato.capas.sujeto?.mascaraRef) : undefined;
+    if (tomaSinMascara) {
+      const { tramoId, bandaId, contrato } = tomaSinMascara;
+      throw new Error(`${tramoId}/${bandaId} · ${contrato.shotId}.capas.sujeto.mascaraRef: el rótulo ${rotulo.id} al paso necesita capas y máscara.`);
     }
 
     return { ...rotulo, spec,

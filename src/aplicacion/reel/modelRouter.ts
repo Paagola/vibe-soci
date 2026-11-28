@@ -1,8 +1,9 @@
 import type { ZodType } from 'zod';
 import type { AgentResult, AgentTask } from '../../dominio/reel/contratos/agentes.js';
 import { calcularCosteGemini, MODELOS_GEMINI_REEL, perfilGeminiReel, type PerfilGeminiReel } from '../../dominio/reel/tarifasGemini.js';
-import { FalloDeModelo, type ContextoDeModelo, type ProveedorDeModelos, type ResultadoDeModelo, type RevisionDeModelo } from '../../puertos/ProveedorDeModelos.js';
-import { PresupuestoDeModelos, redondearUsd } from './presupuestoDeModelos.js';
+import { FalloDeModelo, GeneracionNoAutorizada, type ContextoDeModelo, type ProveedorDeModelos, type ResultadoDeModelo, type RevisionDeModelo } from '../../puertos/ProveedorDeModelos.js';
+import { limiteDeSalida } from './perfilesDeGeneracion.js';
+import { PresupuestoDeModelos, PresupuestoDeModeloInsuficiente, redondearUsd } from './presupuestoDeModelos.js';
 
 export { PresupuestoDeModelos, PresupuestoDeModeloInsuficiente, type EventoDeModelo } from './presupuestoDeModelos.js';
 
@@ -10,8 +11,9 @@ type Proveedores = Record<PerfilGeminiReel, ProveedorDeModelos>;
 type FabricaDeProveedor = (perfil: PerfilGeminiReel, modelo: string) => ProveedorDeModelos;
 type Incidencia = AgentResult['issues'][number];
 
-export interface OpcionesDeEnrutamiento {
-  tipoTarea?: 'sintesis_referencias' | 'eleccion_concepto';
+export interface OpcionesDeEnrutamiento<T = unknown> {
+  tipoTarea?: 'sintesis_referencias' | 'eleccion_concepto' | 'direccion_creativa';
+  validarSalida?: (salida: T) => void;
   criticidad?: Incidencia['severity'];
   confianzaAnterior?: number;
   autorizarArgon?: (encargo: AgentTask, problema: Incidencia, estimadoUsd: number) => boolean | Promise<boolean>;
@@ -26,7 +28,7 @@ export interface ConfiguracionModelRouter {
   ahora?: () => Date;
 }
 
-function primerPerfil(tarea: AgentTask, opciones: OpcionesDeEnrutamiento): 'hydrogen' | 'neon' {
+function primerPerfil(tarea: AgentTask, opciones: Pick<OpcionesDeEnrutamiento, 'tipoTarea' | 'criticidad' | 'confianzaAnterior'>): 'hydrogen' | 'neon' {
   const { agentRole: rol, modelPolicy } = tarea;
   if (rol === 'arbiter') return 'neon';
   if (rol === 'reference_analyst' && opciones.tipoTarea === 'sintesis_referencias') return 'neon';
@@ -46,6 +48,7 @@ function revisionDe<T>(tarea: AgentTask, intento: Intento<T>, anterior?: Revisio
   if ('error' in intento) {
     return {
       error: mensaje(intento.error),
+      codigo: intento.error instanceof FalloDeModelo ? intento.error.codigo : undefined,
       artefacto: (intento.error instanceof FalloDeModelo ? intento.error.detalles?.artefacto : undefined) ?? anterior?.artefacto,
       referencias: anterior?.referencias.length ? anterior.referencias : tarea.inputs,
       evidencias: anterior?.evidencias ?? [],
@@ -63,6 +66,25 @@ function revisionDe<T>(tarea: AgentTask, intento: Intento<T>, anterior?: Revisio
 function devolver<T>(intento: Intento<T>): ResultadoDeModelo<T> {
   if ('error' in intento) throw intento.error;
   return intento.resultado;
+}
+
+class EscaladoArgonPendiente extends GeneracionNoAutorizada {
+  constructor(readonly estimadoUsd: number) {
+    super(`El escalado a Argon requiere autorización para USD ${estimadoUsd}.`);
+  }
+}
+
+function ajustarGeneracion(tarea: AgentTask, revision?: RevisionDeModelo): AgentTask {
+  const generacion = tarea.generacion;
+  if (!generacion) return tarea;
+  if (revision?.codigo === 'max_tokens') {
+    const incremento = Math.min(Math.ceil(limiteDeSalida(generacion) / 4), Math.max(0, 65_536 - limiteDeSalida(generacion)));
+    return { ...tarea, generacion: { ...generacion, maxOutputTokens: generacion.maxOutputTokens + incremento } };
+  }
+  if (revision?.codigo === 'timeout' && generacion.timeoutMs < 600_000) {
+    return { ...tarea, generacion: { ...generacion, timeoutMs: Math.min(600_000, Math.ceil(generacion.timeoutMs * 1.5)) } };
+  }
+  return tarea;
 }
 
 export class ModelRouter {
@@ -89,7 +111,7 @@ export class ModelRouter {
 
   async ejecutar<T>(
     tarea: AgentTask, contexto: ContextoDeModelo, esquema: ZodType<T>, presupuesto: PresupuestoDeModelos,
-    opciones: OpcionesDeEnrutamiento = {},
+    opciones: OpcionesDeEnrutamiento<T> = {},
   ): Promise<ResultadoDeModelo<T>> {
     if (contexto.privacidad === 'real_cliente' && !this.config.facturacion) {
       throw new Error('Gemini requiere facturación activa para enviar datos reales de cliente.');
@@ -102,18 +124,52 @@ export class ModelRouter {
     let consumido = 0;
     let numero = 0;
     const restante = () => Math.min(presupuesto.restanteUsd, Math.max(0, redondearUsd(topeTarea - consumido)));
-    const estimar = (perfil: PerfilGeminiReel, fecha: Date) => this.config.facturacion
-      ? calcularCosteGemini(this.modelos[perfil], fecha, { entrada: 0, salida: tarea.budget.maxTokens })
-      : 0;
-    const intentar = async (perfil: PerfilGeminiReel, revision?: RevisionDeModelo, fecha = this.ahora()): Promise<Intento<T>> => {
+    const estimar = (perfil: PerfilGeminiReel, fecha: Date, entrada = 0,
+      salida = tarea.generacion ? limiteDeSalida(tarea.generacion) : tarea.budget.maxTokens ?? 0) => this.config.facturacion
+      ? calcularCosteGemini(this.modelos[perfil], fecha, { entrada, salida }) : 0;
+    const intentar = async (perfil: PerfilGeminiReel, revision?: RevisionDeModelo, fecha = this.ahora(),
+      autorizadoUsd?: number): Promise<Intento<T>> => {
       const modelo = this.modelos[perfil];
-      const estimadoUsd = estimar(perfil, fecha);
-      const liquidar = presupuesto.reservar(estimadoUsd, Math.max(0, topeTarea - consumido));
+      const tareaDelIntento = ajustarGeneracion(tarea, revision);
+      const ventana = tareaDelIntento.generacion;
+      let estimadoUsd = estimar(perfil, fecha, 0, ventana && limiteDeSalida(ventana));
+      let liquidar = presupuesto.reservar(estimadoUsd, Math.max(0, topeTarea - consumido));
+      const reservarGeneracion = async (entrada: number, salida: number) => {
+        let aprobacion = autorizadoUsd;
+        for (;;) {
+          const fechaCotizacion = this.ahora();
+          liquidar(0);
+          liquidar = () => {};
+          estimadoUsd = estimar(perfil, fechaCotizacion, entrada, salida);
+          liquidar = presupuesto.reservar(estimadoUsd, Math.max(0, topeTarea - consumido));
+          if (aprobacion === undefined || estimadoUsd <= aprobacion || !revision?.problema) return fechaCotizacion;
+          if (!await opciones.autorizarArgon?.(tarea, revision.problema, estimadoUsd)) {
+            throw new EscaladoArgonPendiente(estimadoUsd);
+          }
+          aprobacion = estimadoUsd;
+        }
+      };
       const intento = ++numero;
       let hecho: Intento<T>;
       try {
-        hecho = { resultado: await this.proveedor(perfil, modelo).ejecutar(tarea, { ...contexto, fechaTarifa: fecha, revision }, esquema) };
+        const resultado = await this.proveedor(perfil, modelo).ejecutar(
+          tareaDelIntento, { ...contexto, fechaTarifa: fecha, revision, reservarGeneracion }, esquema,
+        );
+        if (resultado.status === 'completed' && opciones.validarSalida) {
+          try {
+            opciones.validarSalida(resultado.salida);
+          } catch (error) {
+            throw new FalloDeModelo(mensaje(error), {
+              uso: resultado.usage, artefacto: resultado.salida, durationMs: resultado.durationMs,
+            }, 'validacion', error);
+          }
+        }
+        hecho = { resultado };
       } catch (error) {
+        if (error instanceof GeneracionNoAutorizada) {
+          liquidar(0);
+          throw error;
+        }
         hecho = { error };
       }
       const resultado = 'resultado' in hecho ? hecho.resultado : undefined;
@@ -127,6 +183,7 @@ export class ModelRouter {
         ...id, tipo: 'llamada_modelo', modelo, intento, estimadoUsd, cargoUsd, uso,
         durationMs: resultado?.durationMs ?? fallo?.durationMs, estado: resultado?.status,
         error: 'error' in hecho ? mensaje(error) : undefined,
+        codigo: error instanceof FalloDeModelo ? error.codigo : undefined,
       });
       return hecho;
     };
@@ -134,18 +191,27 @@ export class ModelRouter {
     const esDirector = tarea.agentRole === 'director';
     const preferido = esDirector ? this.director : primerPerfil(tarea, opciones);
     const limiteHydrogen = tarea.modelPolicy.maxEscalation === 'hydrogen';
-    const perfil = limiteHydrogen || !this.config.facturacion
+    let perfil = limiteHydrogen || !this.config.facturacion
       || (preferido === 'neon' && estimar('neon', this.ahora()) > restante()) ? 'hydrogen' : preferido;
 
-    if (perfil === 'hydrogen' && (esDirector || preferido === 'neon')) {
-      const motivo = preferido === 'hydrogen' ? 'Director Hydrogen configurado'
-        : limiteHydrogen ? 'Política del encargo limitada a Hydrogen'
+    if (perfil === 'hydrogen' && (esDirector || preferido === 'neon' || (opciones.tipoTarea === 'direccion_creativa' && limiteHydrogen))) {
+      const motivo = limiteHydrogen ? 'Política del encargo limitada a Hydrogen'
+        : preferido === 'hydrogen' ? 'Director Hydrogen configurado'
         : !this.config.facturacion ? 'Neon requiere facturación' : 'Presupuesto insuficiente para Neon';
       presupuesto.registrar({ ...id, tipo: 'modo_economico', modelo: this.modelos.hydrogen, motivo, restanteUsd: restante() });
     }
 
     let revision = contexto.revision;
-    let anterior = await intentar(perfil, revision);
+    let anterior: Intento<T>;
+    try {
+      anterior = await intentar(perfil, revision);
+    } catch (error) {
+      if (perfil !== 'neon' || !(error instanceof PresupuestoDeModeloInsuficiente)) throw error;
+      perfil = 'hydrogen';
+      presupuesto.registrar({ ...id, tipo: 'modo_economico', modelo: this.modelos.hydrogen,
+        motivo: 'Presupuesto insuficiente para Neon con la entrada medida', restanteUsd: restante() });
+      anterior = await intentar(perfil, revision);
+    }
     if (perfil === 'hydrogen') {
       if ('resultado' in anterior && anterior.resultado.status === 'completed') return anterior.resultado;
       revision = revisionDe(tarea, anterior, revision);
@@ -161,17 +227,26 @@ export class ModelRouter {
     }
     const problema = anterior.resultado.issues.find(incidencia => incidencia.severity === 'critical') ?? anterior.resultado.issues[0];
     if (!problema) return anterior.resultado;
+    const registrarEscaladoPendiente = (estimadoUsd: number) => {
+      presupuesto.registrar({ ...id, tipo: 'escalado_argon_pendiente', modelo: this.modelos.argon, estimadoUsd, problema });
+      opciones.alPedirEscaladoArgon?.(problema, estimadoUsd);
+    };
     let fecha = this.ahora();
     for (;;) {
       const estimadoUsd = estimar('argon', fecha);
       if (estimadoUsd > restante() || !await opciones.autorizarArgon?.(tarea, problema, estimadoUsd)) {
-        presupuesto.registrar({ ...id, tipo: 'escalado_argon_pendiente', modelo: this.modelos.argon, estimadoUsd, problema });
-        opciones.alPedirEscaladoArgon?.(problema, estimadoUsd);
+        registrarEscaladoPendiente(estimadoUsd);
         return anterior.resultado;
       }
       fecha = this.ahora();
       if (estimar('argon', fecha) === estimadoUsd) {
-        return devolver(await intentar('argon', { ...revisionDe(tarea, anterior, revision), problema }, fecha));
+        try {
+          return devolver(await intentar('argon', { ...revisionDe(tarea, anterior, revision), problema }, fecha, estimadoUsd));
+        } catch (error) {
+          if (!(error instanceof EscaladoArgonPendiente || error instanceof PresupuestoDeModeloInsuficiente)) throw error;
+          registrarEscaladoPendiente(error.estimadoUsd);
+          return anterior.resultado;
+        }
       }
     }
   }

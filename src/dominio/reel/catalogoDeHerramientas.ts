@@ -1,9 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
-import { RolDeAgente } from './contratos/agentes.js';
+import { RolDeHerramienta } from './roles.js';
 
-export const RolDeHerramienta = z.enum([...RolDeAgente.options, 'productor']);
-export type RolDeHerramienta = z.infer<typeof RolDeHerramienta>;
+export { RolDeHerramienta } from './roles.js';
 export const ModoDeReel = z.enum(['comercial', 'investigacion']);
 export type ModoDeReel = z.infer<typeof ModoDeReel>;
 export const TipoDeMaterial = z.enum(['producto', 'talking-head', 'referencia', 'demo-web', '3d']);

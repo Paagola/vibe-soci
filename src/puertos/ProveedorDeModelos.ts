@@ -10,6 +10,7 @@ export interface MedioDeModelo {
 
 export interface RevisionDeModelo {
   error: string;
+  codigo?: CodigoDeFalloDeModelo;
   artefacto?: unknown;
   referencias: AgentResult['artifactRefs'];
   evidencias: AgentResult['evidence'];
@@ -22,6 +23,8 @@ export interface ContextoDeModelo {
   medios?: readonly MedioDeModelo[];
   revision?: RevisionDeModelo;
   fechaTarifa?: Date;
+  /** Reserva la solicitud medida y devuelve la fecha de la tarifa aprobada. */
+  reservarGeneracion?: (entrada: number, salida: number) => Promise<Date>;
 }
 
 export type ResultadoDeModelo<T> = AgentResult & { salida: T };
@@ -30,14 +33,19 @@ export interface ProveedorDeModelos {
   ejecutar<T>(tarea: AgentTask, contexto: ContextoDeModelo, esquema: ZodType<T>): Promise<ResultadoDeModelo<T>>;
 }
 
+/** Rechazo previo al envío de generateContent. */
+export class GeneracionNoAutorizada extends Error {}
+
+export type CodigoDeFalloDeModelo = 'max_tokens' | 'timeout' | 'formato' | 'validacion' | 'proveedor';
+
 export class FalloDeModelo extends Error {
   constructor(mensaje: string, readonly detalles?: {
     uso?: AgentResult['usage'];
     artefacto?: unknown;
     incierto?: boolean;
     durationMs?: number;
-  }) {
-    super(mensaje);
+  }, readonly codigo: CodigoDeFalloDeModelo = 'proveedor', causa?: unknown) {
+    super(mensaje, { cause: causa });
     this.name = 'FalloDeModelo';
   }
 }

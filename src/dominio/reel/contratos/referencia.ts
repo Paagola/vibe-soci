@@ -122,6 +122,9 @@ export const AnalisisDeReferencia = z.strictObject({
   }
 
   for (const [i, texto] of tipografia.entries()) {
+    if (texto.tMedicion !== undefined && texto.tMedicion > fuente.duracion) {
+      informar(['tipografia', i, 'tMedicion'], 'La medición debe estar dentro de la referencia.');
+    }
     if (texto.bandaId !== undefined && !idsBanda.has(texto.bandaId)) {
       informar(['tipografia', i, 'bandaId'], 'La banda del rótulo debe existir en la referencia.');
     }

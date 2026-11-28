@@ -60,6 +60,7 @@
   },
   {
     "id": "conceptos-y-escaleta",
+    "encargos": ["conceptos", "escaleta"],
     "rol": "strategist",
     "tiposDeMaterial": [
       "producto",
@@ -96,6 +97,7 @@
   },
   {
     "id": "interrogatorio-de-gancho",
+    "encargos": ["conceptos"],
     "rol": "strategist",
     "tiposDeMaterial": [
       "producto",
@@ -130,6 +132,7 @@
   },
   {
     "id": "contrato-de-plano",
+    "encargos": ["planos"],
     "rol": "photo_art_director",
     "tiposDeMaterial": [
       "producto",
@@ -162,6 +165,7 @@
   },
   {
     "id": "continuidad-y-realismo",
+    "encargos": ["planos"],
     "rol": "photo_art_director",
     "tiposDeMaterial": [
       "producto",

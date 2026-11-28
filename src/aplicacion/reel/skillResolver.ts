@@ -10,10 +10,13 @@ import {
 import { rolAdmiteMaterial } from '../../dominio/reel/herramientasPorRol.js';
 import { ReferenciaDeSkill } from '../../dominio/reel/contratos/agentes.js';
 
+const EncargoDeSkill = z.enum(['conceptos', 'escaleta', 'planos']);
+
 const IndiceDeSkills = z.array(ReferenciaDeSkill.extend({
   rol: RolDeHerramienta,
   tiposDeMaterial: z.array(TipoDeMaterial).nonempty(),
   /** `pendiente_medicion`: reescrita pero sin agente con el que medirla con y sin ella; nunca se entrega. */
+  encargos: z.array(EncargoDeSkill).nonempty().optional(),
   estado: z.enum(['aprobada', 'pendiente', 'pendiente_medicion', 'rechazada']),
   /** Resultado de la medición con y sin la skill; obligatorio para aprobarla (fase 3b, paso 4). */
   medicion: z.strictObject({
@@ -44,6 +47,7 @@ const SolicitudDeSkills = z.strictObject({
   rol: RolDeHerramienta,
   tipoDeMaterial: TipoDeMaterial,
   modo: ModoDeReel,
+  encargo: EncargoDeSkill.optional(),
   maxBytes: z.int().nonnegative().max(16_384).default(16_384),
 });
 
@@ -65,9 +69,10 @@ export class SkillResolver {
   }
 
   async resolver(solicitud: z.input<typeof SolicitudDeSkills>): Promise<SkillResuelta[]> {
-    const { rol, tipoDeMaterial, modo, maxBytes } = SolicitudDeSkills.parse(solicitud);
+    const { rol, tipoDeMaterial, modo, encargo, maxBytes } = SolicitudDeSkills.parse(solicitud);
     if (!rolAdmiteMaterial(rol, tipoDeMaterial) || maxBytes === 0) return [];
     const pertinentes = this.#indice.filter(skill => skill.estado === 'aprobada' && skill.rol === rol
+      && (!encargo || !skill.encargos || skill.encargos.includes(encargo))
       && skill.tiposDeMaterial.includes(tipoDeMaterial) && (modo === 'investigacion' || skill.usoComercial === 'si'));
     if (!pertinentes.length) return [];
 

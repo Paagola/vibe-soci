@@ -1,5 +1,6 @@
 import { HERRAMIENTAS_REGISTRADAS, type RolDeHerramienta, type TipoDeMaterial } from './catalogoDeHerramientas.js';
-import { RolDeAgente, type AgentTask } from './contratos/agentes.js';
+import type { AgentTask } from './contratos/agentes.js';
+import { RolDeAgente } from './roles.js';
 
 /** Permisos de los agentes con modelo. El Productor de código se valida en el registro. */
 function porRol(rol: AgentTask['agentRole']): readonly string[] {

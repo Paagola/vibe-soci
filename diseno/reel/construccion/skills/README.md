@@ -132,6 +132,14 @@ Insumo para la Fase 7: [`recursos/reel/efectos-candidatos.json`](../../../../rec
 3. **`directorCreativo` solo pide skills del rol `director`.** Las de `strategist` y `photo_art_director` no le llegan aunque se aprueben. Si la Fase 5 integra esos papeles en el Director, hay que decidir si las resuelve también.
 4. **El contrato no tiene campo para la parada del gancho.** `DecisionDelDirector.peticionesAlProductor` solo admite `tipo: 'gasto'`, así que la parada que propone `interrogatorio-de-gancho` no tiene dónde registrarse.
 
+### Confirmación de Dirección tras la refactorización
+
+La ejecución de confirmación usa el análisis histórico de cócteles y el inventario sintético. Hydrogen ejecuta conceptos, escaleta y contratos con los perfiles de producción. La candidata pasa por el resolver con su rol y encargo del índice en modo de investigación. El modo `--confirmar` ejecuta una vez la condición con la skill, imprime el coste y el desglose, y conserva los JSON de mediciones anteriores.
+
+```sh
+GEMINI_FACTURACION=si GEMINI_TOPE_USD_REEL=1.50 npx tsx --env-file-if-exists=.env src/herramientas/medirSkillDireccion.ts photo_art_director/contrato-de-plano --confirmar
+```
+
 ### Test de skills
 
 [`test/reel-skills-internas.test.ts`](../../../../test/reel-skills-internas.test.ts), con el linter [`src/dominio/reel/lintSkillInterna.ts`](../../../../src/dominio/reel/lintSkillInterna.ts). Comprueba que ningún `SKILL.md` de `recursos/reel/skills/` mencione:

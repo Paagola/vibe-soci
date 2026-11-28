@@ -1,11 +1,8 @@
 import { z } from 'zod';
 import { EnteroNoNegativo, Id, Proporcion, PuntuacionSobreDiez, Sha256, Texto } from './comun.js';
 
-export const RolDeAgente = z.enum([
-  'director', 'documentalist', 'reference_analyst', 'strategist', 'photo_art_director', 'image_operator',
-  'motion_director', 'editor', 'motion_designer', 'sound', 'talking_head_editor', 'visual_fidelity',
-  'editorial_social', 'arbiter',
-]);
+import { RolDeAgente } from '../roles.js';
+export { RolDeAgente } from '../roles.js';
 
 export const ReferenciaDeSkill = z.strictObject({
   id: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
@@ -13,6 +10,14 @@ export const ReferenciaDeSkill = z.strictObject({
   sha256: Sha256,
 });
 export type ReferenciaDeSkill = z.infer<typeof ReferenciaDeSkill>;
+
+export const VentanaDeGeneracion = z.strictObject({
+  maxOutputTokens: z.int().positive(),
+  margenThinkingTokens: EnteroNoNegativo,
+  nivelThinking: z.enum(['LOW', 'MEDIUM', 'HIGH']).optional(),
+  timeoutMs: z.int().positive(),
+});
+export type VentanaDeGeneracion = z.infer<typeof VentanaDeGeneracion>;
 
 const PerfilModelo = z.enum(['hydrogen', 'neon', 'argon']);
 
@@ -32,12 +37,15 @@ export const AgentTask = z.strictObject({
     maxEscalation: PerfilModelo.optional(),
   }),
   budget: z.strictObject({
-    maxTokens: EnteroNoNegativo,
+    maxTokens: EnteroNoNegativo.optional().describe('Límite total para encargos anteriores. Usa generacion para encargos nuevos.'),
     maxToolCalls: EnteroNoNegativo,
     maxRenderSeconds: z.number().nonnegative(),
     maxUsd: z.number().nonnegative().optional(),
   }),
+  generacion: VentanaDeGeneracion.optional(),
   deadlineClass: Id.optional(),
+}).refine(tarea => tarea.generacion !== undefined || tarea.budget.maxTokens !== undefined, {
+  path: ['generacion'], message: 'El encargo requiere una ventana de generación o un límite total anterior.',
 });
 export type AgentTask = z.infer<typeof AgentTask>;
 
@@ -64,12 +72,17 @@ export const AgentResult = z.strictObject({
 });
 export type AgentResult = z.infer<typeof AgentResult>;
 
-const PeticionAlProductor = z.strictObject({
-  tipo: z.literal('gasto'),
+const DatosDePeticion = z.strictObject({
   objetivo: Texto,
-  estimadoUsd: z.number().nonnegative(),
   taskId: Id.optional(),
 });
+
+export const PeticionAlProductor = z.discriminatedUnion('tipo', [
+  DatosDePeticion.extend({ tipo: z.literal('gasto'), estimadoUsd: z.number().nonnegative() }),
+  DatosDePeticion.extend({ tipo: z.literal('revision_creativa'), artefactoRef: Id }),
+  DatosDePeticion.extend({ tipo: z.literal('aclaracion'), pregunta: Texto }),
+]);
+export type PeticionAlProductor = z.infer<typeof PeticionAlProductor>;
 
 export const DecisionDelDirector = z.strictObject({
   encargos: z.array(AgentTask),

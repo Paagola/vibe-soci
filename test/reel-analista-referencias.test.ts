@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { PERFILES_DE_GENERACION } from '../src/aplicacion/reel/perfilesDeGeneracion.js';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -71,6 +72,9 @@ test('Hydrogen recibe evidencia del MP4 por celda, entrega fichas medidas y cote
   assert.ok(modelo.llamadas.slice(0, 9).every(llamada => llamada.tarea.modelPolicy.maxEscalation === 'hydrogen'
     && (llamada.contexto.medios?.length ?? 0) >= 3));
   assert.equal(modelo.llamadas.at(-1)?.contexto.medios?.length, 1);
+  assert.deepEqual(modelo.llamadas[0]?.tarea.generacion, PERFILES_DE_GENERACION.analisis);
+  assert.deepEqual(modelo.llamadas.at(-1)?.tarea.generacion, PERFILES_DE_GENERACION.cotejo);
+  assert.ok(analisis.tipografia.every(rotulo => rotulo.tMedicion !== undefined));
   assert.match(analisis.tramos[1]!.porBanda[0]!.queSeVe, /rodaja.*espuma/i);
   assert.match(analisis.tramos[1]!.porBanda[0]!.fondo, /negro/i);
   assert.match(analisis.tramos[2]!.porBanda[2]!.queSeVe, /chorro cae/i);

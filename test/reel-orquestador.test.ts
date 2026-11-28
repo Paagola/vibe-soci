@@ -119,7 +119,7 @@ test('el modo económico y la decisión de Hydrogen quedan en la bitácora del r
   const { almacen, leerBitacora } = await preparar(t);
   const neon = new ProveedorModeloSimulado('gemini-4-neon', []);
   const hydrogen = new ProveedorModeloSimulado('gemini-4-hydrogen', [{ rol: 'director', salida: entrega }]);
-  const expediente = await orquestarReel(reelId, { almacen, router: crearRouter(hydrogen, neon, 0.08), esquemas });
+  const expediente = await orquestarReel(reelId, { almacen, router: crearRouter(hydrogen, neon, 0.20), esquemas });
   assert.equal(expediente.orquestacion.estado, 'entrega');
   assert.equal(neon.llamadas.length, 0);
   const eventos = await leerBitacora();
@@ -225,4 +225,19 @@ test('un encargo de voz sin herramientas también requiere material talking-head
   assert.equal(expediente.orquestacion.encargos[0]?.estado, 'rechazado');
   assert.match(expediente.orquestacion.encargos[0]?.motivo ?? '', /tipo de material/);
   assert.equal(hydrogen.llamadas.length, 0);
+});
+
+test('la revisión creativa detiene los encargos y queda registrada en el expediente', async t => {
+  const { almacen, leerBitacora } = await preparar(t);
+  const peticion = { tipo: 'revision_creativa' as const, objetivo: 'Revisar el gancho', artefactoRef: 'gancho-1' };
+  const neon = new ProveedorModeloSimulado('gemini-4-neon', [
+    { rol: 'director', salida: { ...decision([encargo('corte')]), peticionesAlProductor: [peticion] } },
+  ]);
+  const hydrogen = new ProveedorModeloSimulado('gemini-4-hydrogen', []);
+  const expediente = await orquestarReel(reelId, { almacen, router: crearRouter(hydrogen, neon), esquemas });
+  assert.equal(expediente.orquestacion.estado, 'parada_humana');
+  assert.equal(hydrogen.llamadas.length, 0);
+  assert.deepEqual(expediente.orquestacion.peticionesAlProductor, [peticion]);
+  assert.deepEqual(expediente.orquestacion.decisiones[0]?.decision.encargos, [encargo('corte')]);
+  assert.ok((await leerBitacora()).some(ev => ev.tipo === 'peticion_productor' && ev.peticion.artefactoRef === 'gancho-1'));
 });

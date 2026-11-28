@@ -1,10 +1,15 @@
 import { createHash } from 'node:crypto';
+import { z } from 'zod';
 import type { ZodType } from 'zod';
 import { Inventario, ViaDeConfirmacion } from '../../dominio/brief.js';
 import { AgentTask, AnalisisDeReferencia, ConceptosDeReel } from '../../dominio/reel/contratos/index.js';
-import { BorradorDeDireccionReel } from '../../dominio/reel/contratos/direccion.js';
+import { PeticionAlProductor, RolDeAgente } from '../../dominio/reel/contratos/agentes.js';
+import type { PlanDeDireccionReel } from '../../dominio/reel/contratos/direccion.js';
 import type { DirectorCreativoReel, EntradaDireccionReel } from '../../puertos/DirectorCreativo.js';
 import type { ModelRouter } from './modelRouter.js';
+import { esquemaDeEscaleta, prepararFotografia, unirDireccion, validarEscaleta } from './escaletaDeDireccion.js';
+import { precompilarDireccion } from './obligacionesDeDireccion.js';
+import { PERFILES_DE_GENERACION } from './perfilesDeGeneracion.js';
 import { cotejarDireccion, compilarDireccion } from './planDeDireccion.js';
 import { SkillResolver } from './skillResolver.js';
 import type { BibliotecaTipograficaReel } from './tipografiaDeReel.js';
@@ -17,18 +22,30 @@ interface DependenciasDeDireccion extends BibliotecaTipograficaReel {
 const objetivoConceptos = [
   'Propón exactamente tres conceptos con mecanismos editoriales distintos y prueba visible.',
   'Cada uno necesita titular, gancho, nombres literales del inventario confirmado y escaleta resumida.',
-  'Devuelve solo conceptos y deja la elección al usuario.',
+  'Deja la elección al usuario. Si una revisión del gancho cambia el corte, pide revision_creativa con el ID del concepto o una aclaracion concreta.',
 ].join(' ');
 
 const objetivoPlan = [
-  'Desarrolla exclusivamente el concepto elegido por el usuario en orden de montaje.',
-  'Asocia cada plano a tramo, banda e inicio en frames. Usa identificadores exactos de activos del brief o la referencia.',
-  'Conserva en vídeo los tramos de vídeo o inscribe una desviación de medio para cada plano afectado.',
-  'Usa los índices de los rótulos medidos y vincula sus IDs a las capas. La medida se resuelve por código si omites spec.',
-  'Para toda aparición al paso, indica capa de sujeto y máscara. Anota cambios de tipografía, omisiones y adaptaciones de puesta en escena.',
-  'Señala el plano más difícil para el control de 4 segundos y explica el riesgo.',
-  'Describe estados, contacto, trayectoria, salida y continuidad. El sistema compila iluminación y prompts a partir del inventario confirmado.',
+  'Desarrolla exclusivamente el concepto elegido en orden de montaje.',
+  'Usa las obligaciones de cada tramo y banda. Declara las omisiones y cambios de medio o de aparición en desviaciones.',
+  'Identifica el plano más difícil para el control de 4 segundos. El código asigna los rótulos medidos a las celdas.',
 ].join(' ');
+
+const objetivoPlanos = [
+  'Completa los contratos de plano de la escaleta. Usa los activos exactos permitidos.',
+  'Describe estados, contacto, trayectoria, salida y continuidad. Para los rótulos al paso incluye fondo, sujeto y máscara.',
+  'Propón TypographySpec solo para rótulos nuevos o adaptaciones. Justifica los cambios en desviacionesTipograficas. El código compila luz, tipografía medida y prompts.',
+].join(' ');
+
+const RespuestaDeConceptos = ConceptosDeReel.extend({
+  peticionesAlProductor: z.array(PeticionAlProductor).max(5).optional(),
+});
+
+const rolPorEtapa = {
+  conceptos: RolDeAgente.enum.strategist,
+  escaleta: RolDeAgente.enum.strategist,
+  planos: RolDeAgente.enum.photo_art_director,
+} as const;
 
 function validarEntrada(entrada: EntradaDireccionReel): EntradaDireccionReel {
   const inventario = Inventario.parse(entrada.inventario);
@@ -36,9 +53,11 @@ function validarEntrada(entrada: EntradaDireccionReel): EntradaDireccionReel {
   return { ...entrada, inventario, brief: structuredClone(entrada.brief), referencia: AnalisisDeReferencia.parse(entrada.referencia) };
 }
 
-function huellaDelLote(entrada: EntradaDireccionReel, conceptos: ConceptosDeReel['conceptos']): string {
+function huellaDelLote(entrada: EntradaDireccionReel, conceptos: ConceptosDeReel['conceptos'],
+  peticionesAlProductor: PeticionAlProductor[] = []): string {
   const { reelId, revisionHash, brief, inventario, referencia } = entrada;
-  const serializado = JSON.stringify({ reelId, revisionHash, brief, inventario, referencia, conceptos }, (_, valor) =>
+  const serializado = JSON.stringify({ reelId, revisionHash, brief, inventario, referencia, conceptos,
+    ...(peticionesAlProductor.length ? { peticionesAlProductor } : {}) }, (_, valor) =>
     valor && typeof valor === 'object' && !Array.isArray(valor)
       ? Object.fromEntries(Object.entries(valor).sort(([a], [b]) => a.localeCompare(b)))
       : valor);
@@ -48,23 +67,26 @@ function huellaDelLote(entrada: EntradaDireccionReel, conceptos: ConceptosDeReel
 export function crearDirectorCreativoReel(dependencias: DependenciasDeDireccion): DirectorCreativoReel {
   const { router, skillResolver = new SkillResolver() } = dependencias;
 
-  async function ejecutar<T>(entrada: EntradaDireccionReel, etapa: 'conceptos' | 'escaleta',
-    objetivo: string, esquema: ZodType<T>, contextoAdicional: object = {}): Promise<T> {
+  async function ejecutar<T>(entrada: EntradaDireccionReel, etapa: keyof typeof rolPorEtapa,
+    objetivo: string, esquema: ZodType<T>, contextoAdicional: object = {}, validarSalida?: (salida: T) => void): Promise<T> {
     const { reelId, revisionHash, brief, inventario, referencia, presupuesto, privacidad } = entrada;
+    const agentRole = rolPorEtapa[etapa];
     const tarea = AgentTask.parse({
-      reelId, revisionHash, taskId: `director:${etapa}`, agentRole: 'director', objective: objetivo,
-      inputs: ['brief', 'inventario', 'referencia', ...(etapa === 'escaleta' ? ['concepto-elegido'] : [])],
+      reelId, revisionHash, taskId: `director:${etapa}`, agentRole, objective: objetivo,
+      inputs: ['brief', 'inventario', 'referencia', ...(etapa === 'conceptos' ? [] : ['concepto-elegido']),
+        ...(etapa === 'planos' ? ['escaleta-validada'] : [])],
       allowedTools: [], allowedEffects: [], outputSchema: `reel/direccion-${etapa}`,
-      modelPolicy: { preferred: 'neon', ...(entrada.economico ? { maxEscalation: 'hydrogen' } : {}) },
-      budget: { maxTokens: etapa === 'conceptos' ? 3000 : 8000, maxToolCalls: 0, maxRenderSeconds: 0 },
+      modelPolicy: { preferred: 'hydrogen', maxEscalation: entrada.economico ? 'hydrogen' : 'neon' },
+      budget: { maxToolCalls: 0, maxRenderSeconds: 0 },
+      generacion: PERFILES_DE_GENERACION[etapa],
     });
     const skills = await skillResolver.resolver({
-      rol: 'director', modo: entrada.modo ?? 'comercial', tipoDeMaterial: entrada.tipoDeMaterial ?? 'producto',
+      rol: agentRole, encargo: etapa, modo: entrada.modo ?? 'comercial', tipoDeMaterial: entrada.tipoDeMaterial ?? 'producto',
     });
     const resultado = await router.ejecutar(tarea, {
       privacidad,
       datos: { brief, inventario, referencia, skills, restanteUsd: presupuesto.restanteUsd, ...contextoAdicional },
-    }, esquema, presupuesto);
+    }, esquema, presupuesto, { tipoTarea: 'direccion_creativa', validarSalida });
     if (resultado.status !== 'completed') {
       throw new Error(resultado.issues[0]?.description ?? `Dirección: ${resultado.status}.`);
     }
@@ -74,12 +96,21 @@ export function crearDirectorCreativoReel(dependencias: DependenciasDeDireccion)
   return {
     async proponerConceptos(datos) {
       const entrada = validarEntrada(datos);
-      const { conceptos } = await ejecutar(entrada, 'conceptos', objetivoConceptos, ConceptosDeReel);
-      for (const c of conceptos) {
-        cotejarDireccion(entrada, [c.titular, c.gancho, c.prueba, ...c.escaletaResumida], c.fuenteInventario);
-      }
-      return { reelId: entrada.reelId, revisionHash: entrada.revisionHash, huellaDelLote: huellaDelLote(entrada, conceptos),
-        siguientePaso: 'parada_humana', conceptos };
+      const { conceptos, peticionesAlProductor = [] } = await ejecutar(entrada, 'conceptos', objetivoConceptos, RespuestaDeConceptos, {},
+        salida => {
+          for (const c of salida.conceptos) {
+            cotejarDireccion(entrada, [c.titular, c.gancho, c.prueba, ...c.escaletaResumida], c.fuenteInventario);
+          }
+          for (const peticion of salida.peticionesAlProductor ?? []) {
+            if (peticion.tipo === 'revision_creativa' && !salida.conceptos.some(c => c.id === peticion.artefactoRef)) {
+              throw new Error(`peticionesAlProductor.artefactoRef «${peticion.artefactoRef}» no identifica un concepto del lote.`);
+            }
+          }
+        });
+      return { reelId: entrada.reelId, revisionHash: entrada.revisionHash,
+        huellaDelLote: huellaDelLote(entrada, conceptos, peticionesAlProductor),
+        siguientePaso: 'parada_humana', conceptos, peticionesAlProductor };
+
     },
 
     async planificar(datos, lote, eleccion) {
@@ -92,14 +123,48 @@ export function crearDirectorCreativoReel(dependencias: DependenciasDeDireccion)
         throw new Error('La elección debe corresponder a los conceptos de la revisión vigente.');
       }
       const { conceptos } = ConceptosDeReel.parse({ conceptos: lote.conceptos });
-      if (eleccion.huellaDelLote !== lote.huellaDelLote || lote.huellaDelLote !== huellaDelLote(entrada, conceptos)) {
+      const peticiones = z.array(PeticionAlProductor).parse(lote.peticionesAlProductor ?? []);
+      if (eleccion.huellaDelLote !== lote.huellaDelLote || lote.huellaDelLote !== huellaDelLote(entrada, conceptos, peticiones)) {
         throw new Error('La elección debe corresponder al lote exacto de la revisión vigente.');
       }
       const concepto = conceptos.find(c => c.id === eleccion.conceptoId);
       if (!concepto) throw new Error('Elige un concepto del lote propuesto.');
       cotejarDireccion(entrada, [concepto.titular, concepto.gancho, concepto.prueba, ...concepto.escaletaResumida], concepto.fuenteInventario);
-      const borrador = await ejecutar(entrada, 'escaleta', objetivoPlan, BorradorDeDireccionReel, { concepto });
-      return compilarDireccion(entrada, concepto.id, borrador, dependencias);
+      const respuestas = z.array(z.strictObject({
+        peticion: z.int().nonnegative(), respuesta: z.string().trim().min(1),
+      })).parse(eleccion.respuestasAlProductor ?? []);
+      if (respuestas.length !== peticiones.length || new Set(respuestas.map(r => r.peticion)).size !== peticiones.length
+        || respuestas.some(r => r.peticion >= peticiones.length)) {
+        throw new Error('La escaleta requiere una respuesta humana para cada petición del lote.');
+      }
+      const obligaciones = precompilarDireccion(entrada);
+      const contexto = { concepto, respuestasAlProductor: respuestas.map(r => ({ ...peticiones[r.peticion], respuesta: r.respuesta })) };
+      const escaleta = await ejecutar(entrada, 'escaleta', objetivoPlan, esquemaDeEscaleta(obligaciones),
+        { ...contexto, obligaciones }, salida => {
+          validarEscaleta(salida, obligaciones);
+          for (const plano of salida.planos) {
+            try {
+              cotejarDireccion(entrada, [plano.storyFunction], plano.elementos);
+            } catch (error) {
+              throw new Error(`${plano.tramoId}/${plano.bandaId} · ${plano.shotId}.storyFunction/elementos: ${(error as Error).message}`, { cause: error });
+            }
+          }
+          for (const r of salida.rotulos) {
+            try {
+              cotejarDireccion(entrada, [r.texto], []);
+            } catch (error) {
+              throw new Error(`rotulos.${r.id}.texto: ${(error as Error).message}`, { cause: error });
+            }
+          }
+        });
+      const { asignaciones, esquema } = prepararFotografia(escaleta, obligaciones);
+      let plan!: PlanDeDireccionReel;
+      await ejecutar(entrada, 'planos', objetivoPlanos, esquema,
+        { ...contexto, escaleta, asignaciones, activosPermitidos: obligaciones.activos }, salida => {
+          plan = compilarDireccion(entrada, concepto.id, unirDireccion(escaleta, salida, asignaciones), dependencias, obligaciones);
+        });
+      return plan;
+
     },
   };
 }
