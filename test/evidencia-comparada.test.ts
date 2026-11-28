@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 import type { CriticaComparada, PlanAnotado } from '../src/dominio/reel/criticaComparada.js';
 import {
   aplicarTechos, claveDeTecho, compararLuz, esEquivalente, EvidenciaComparada, type EvidenciaDeRotulo, type EvidenciaDeTramo,
-  type MedidaDeBanda, puntuarMovimiento, techosDeEvidencia, UMBRAL_RIGIDEZ,
+  type MedidaDeBanda, puntuarMovimiento, puntuarTrayectoria, techosDeEvidencia, UMBRAL_RIGIDEZ,
 } from '../src/dominio/reel/evidenciaComparada.js';
 
 const luzBase = (media: number, hex = '#806040'): MedidaDeBanda['luz'] => ({
@@ -29,7 +30,8 @@ function tramo(over: Partial<EvidenciaDeTramo> = {}): EvidenciaDeTramo {
     fotogramas: [11, 57, 103],
     referencia, master,
     puntuacionMovimiento: puntuacion,
-    equivalente: referencia && master && puntuacion !== null ? esEquivalente(referencia, master, puntuacion) : false,
+    puntuacionTrayectoria: referencia && master ? puntuarTrayectoria(referencia.movimiento, master.movimiento) : null,
+    equivalente: referencia && master ? esEquivalente(referencia, master) : false,
     accionReferencia: 'Arrastra la copa por el pie hasta el borde izquierdo',
     luz: referencia && master ? compararLuz(referencia.luz, master.luz) : null,
     ...over,
@@ -88,12 +90,20 @@ describe('puntuarMovimiento', () => {
 });
 
 describe('esEquivalente y claveDeTecho', () => {
-  test('equivalente = vídeo real y movimiento ≥ 8,5 cuando la referencia es vídeo o tiene acción', () => {
+  test('equivalente = vídeo real ∧ trayectoria (dirección y amplitud) ≥ 8,5 ∧ sin duplicado; la salida de cuadro no decide', () => {
     const real = banda();
+    const m = real.movimiento;
     const fija = banda({ videoReal: { residuoLocal: 0.2, esVideoReal: false } });
-    assert.equal(esEquivalente(real, real, 9), true);
-    assert.equal(esEquivalente(real, fija, 9), false);
-    assert.equal(esEquivalente(real, real, 8.4), false);
+    assert.equal(esEquivalente(real, real), true);
+    assert.equal(esEquivalente(real, fija), false);
+    assert.equal(esEquivalente(real, banda({ movimiento: { ...m, direccion: 'derecha', desplazamientoRel: 0.4 } })), false);
+    assert.equal(esEquivalente(real, banda({ movimiento: { ...m, desplazamientoRel: -0.1 } })), false, 'amplitud 0,25');
+    const sinSalida = banda({ movimiento: { ...m, saleDeCuadro: false } });
+    assert.equal(esEquivalente(real, sinSalida), true);
+    assert.ok(puntuarMovimiento(m, sinSalida.movimiento) < 8.5, 'la salida sigue penalizando el movimiento');
+    assert.equal(puntuarTrayectoria(m, sinSalida.movimiento), 10);
+    const copia = banda({ movimiento: { ...m, duplicado: { banda: 'clover-club', distancia: 0.01, espejo: false }, duplicadoDe: 'clover-club' } });
+    assert.equal(esEquivalente(real, copia), false);
   });
   test('claveDeTecho: tramo de la referencia y banda del máster', () => {
     assert.equal(claveDeTecho('elaboracion', 'old-fashioned'), claveDeTecho('elaboracion', 'old-fashioned'));
@@ -206,9 +216,21 @@ describe('techosDeEvidencia', () => {
     assert.ok(inc.every(i => i.gravedad === 'mayor' && /Montserrat/.test(i.reparacion) && /45/.test(i.reparacion)));
   });
 
-  test('un rótulo conforme fuera de la rejilla esperada no crea techo (seguiría UNVERIFIED en aplicarTechos)', () => {
-    const r = techosDeEvidencia(evidencia([tramo()], [rotulo({ tramos: ['servicio'] })]), sinPlan);
-    assert.equal(r.techos.some(t => t.tramo === 'servicio'), false);
+  test('rótulo en un tramo sin evidencia de tramo ⇒ celda UNVERIFIED y ninguna incidencia con tiempo/fotogramas inventados', () => {
+    const malo = rotulo({ tramos: ['servicio'], segmentId: undefined, tipografia: { ...rotulo().tipografia, errorAnchoPct: 20, conforme: false } });
+    const r = techosDeEvidencia(evidencia([tramo()], [malo]), sinPlan);
+    const t = techoDe(r, 'servicio');
+    assert.equal(t.calidad, 0);
+    assert.equal(t.parecido, 0);
+    assert.ok(t.motivos.some(m => m.includes('UNVERIFIED')));
+    assert.equal(r.incidencias.length, 0);
+  });
+
+  test('tinta sin medir (errorAnchoPct nulo) ⇒ calidad 0 UNVERIFIED, sin incidencia', () => {
+    const sinTinta = rotulo({ tipografia: { ...rotulo().tipografia, caja: null, alturaVersalPx: null, errorAnchoPct: null, conforme: false } });
+    const r = techosDeEvidencia(evidencia([tramo()], [sinTinta]), sinPlan);
+    assert.equal(techoDe(r).calidad, 0);
+    assert.equal(r.incidencias.length, 0);
   });
 
   test('rótulo delante del sujeto donde la referencia lo tapa ⇒ calidad y parecido ≤ 5; incidencia editor/texto con máscara', () => {
@@ -308,5 +330,64 @@ describe('aplicarTechos', () => {
     const r = aplicarTechos(critica(), techos);
     assert.equal(r.puntuaciones[1]!.calidad, 0);
     assert.equal(r.puntuaciones[1]!.parecido, 0);
+  });
+});
+
+describe('aceptación sobre el fixture real de cócteles (sin vídeo)', () => {
+  const datos = JSON.parse(readFileSync(new URL('fixtures/reel/cocteles-evidencia.json', import.meta.url), 'utf8')) as { v2: unknown; v3: unknown };
+  const [v2, v3] = [EvidenciaComparada.parse(datos.v2), EvidenciaComparada.parse(datos.v3)];
+  const criticaSimulada = (ev: EvidenciaComparada): CriticaComparada => ({
+    critico: 'fidelidad', puntuaciones: ev.esperados.map(e => ({ ...e, calidad: 9.2, parecido: 9.2 })), incidencias: [],
+  });
+  const celda = (ev: EvidenciaComparada, tramo: string, banda: string) => ev.tramos.find(t => t.tramo === tramo && t.banda === banda)!;
+  const esTipografia = (i: { reparacion: string }) => /^Componer «/.test(i.reparacion);
+  const esCapas = (i: { reparacion: string }) => /máscara del sujeto y rótulo detrás/.test(i.reparacion);
+  const esNoEquivalente = (i: { reparacion: string }) => /Generar clip Magi 2 con la acción de la referencia/.test(i.reparacion);
+
+  test('v2 suspende con las incidencias del piloto', () => {
+    const techos = techosDeEvidencia(v2, sinPlan);
+    const critica = aplicarTechos(criticaSimulada(v2), techos);
+    const nota = (tramo: string, banda: string) => critica.puntuaciones.find(p => p.tramo === tramo && p.banda === banda)!;
+    const conRotulo = new Set(v2.rotulos.flatMap(r => r.tramos.map(t => `${t}/${r.banda}`)));
+    // La revisión pedía calidad ≤ 5 en toda celda con rótulo. Medido: la apertura de clover y old-fashioned es equivalente y solo
+    // la limita la tipografía, cuyo techo es 6 (brief de la tarea 5); el resto de celdas queda en 5. Se asierta lo que dan las reglas.
+    for (const p of critica.puntuaciones) {
+      if (!conRotulo.has(`${p.tramo}/${p.banda}`)) continue;
+      const tope = p.tramo === 'arrastre' && p.banda !== 'espresso-martini' ? 6 : 5;
+      assert.ok(p.calidad <= tope, `calidad ${p.calidad} en ${p.tramo}/${p.banda}`);
+    }
+    assert.ok(nota('arrastre', 'espresso-martini').parecido <= 2);
+    for (const banda of ['clover-club', 'old-fashioned', 'espresso-martini']) {
+      assert.ok(celda(v2, 'arrastre', banda).puntuacionMovimiento! < 8.5, banda);
+    }
+    const inc = critica.incidencias;
+    assert.ok(inc.some(i => i.responsable === 'editor' && i.capa === 'texto' && esTipografia(i)));
+    assert.ok(inc.some(i => i.responsable === 'editor' && i.capa === 'texto' && esCapas(i)));
+    assert.ok(inc.some(i => i.origen === 'desviacion_no_anotada'));
+    for (const tramo of ['elaboracion', 'servicio']) assert.ok(inc.some(i => i.tramo === tramo && esNoEquivalente(i)), tramo);
+    assert.deepEqual(inc.filter(i => !i.segmentId), [], 'toda incidencia apunta a un segmento');
+  });
+
+  test('v3: sin incidencias de tipografía ni de capas', () => {
+    const inc = techosDeEvidencia(v3, sinPlan).incidencias;
+    assert.equal(inc.filter(esTipografia).length, 0);
+    assert.equal(inc.filter(esCapas).length, 0);
+  });
+
+  test('equivalencia del v2: apertura de clover y old-fashioned sí; espresso (duplicado), elaboración y servicio no', () => {
+    assert.equal(celda(v2, 'arrastre', 'clover-club').equivalente, true);
+    assert.equal(celda(v2, 'arrastre', 'old-fashioned').equivalente, true);
+    assert.equal(celda(v2, 'arrastre', 'espresso-martini').equivalente, false);
+    for (const t of v2.tramos.filter(t => t.tramo !== 'arrastre')) assert.equal(t.equivalente, false, `${t.tramo}/${t.banda}`);
+  });
+
+  // Márgenes medidos (ronda 1): v2 arrastre espresso↔clover 0,033 frente al umbral 0,035 (6 %); v2 old↔espresso 0,043;
+  // pareja más próxima de la referencia 0,071 (superior↔inferior, arrastre); v3, 0,084. Si cambian la decodificación o el
+  // muestreo, estas pruebas avisan antes de que el detector cambie de veredicto en silencio.
+  test('detector de duplicados fijado: v2 espresso ← clover; v2 old-fashioned, v3 y referencia sin duplicado', () => {
+    assert.equal(celda(v2, 'arrastre', 'espresso-martini').master!.movimiento.duplicadoDe, 'clover-club');
+    assert.ok(v2.tramos.filter(t => t.banda === 'old-fashioned').every(t => t.master!.movimiento.duplicadoDe === null));
+    assert.ok(v3.tramos.every(t => t.master!.movimiento.duplicadoDe === null));
+    assert.ok([...v2.tramos, ...v3.tramos].every(t => t.referencia!.movimiento.duplicadoDe === null));
   });
 });

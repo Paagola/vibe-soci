@@ -51,6 +51,7 @@
         "banda": "clover-club",
         "tramoMaster": "apertura",
         "bandaReferencia": "superior",
+        "segmentId": "clover-club.apertura",
         "tiempo": {
           "referencia": {
             "tIn": 0,
@@ -195,7 +196,8 @@
           }
         },
         "puntuacionMovimiento": 6.8,
-        "equivalente": false,
+        "puntuacionTrayectoria": 9.7,
+        "equivalente": true,
         "accionReferencia": "Arrastra la copa por el pie hasta el borde izquierdo",
         "luz": {
           "distanciaLuminancia": 0.064,
@@ -208,6 +210,7 @@
         "banda": "old-fashioned",
         "tramoMaster": "apertura",
         "bandaReferencia": "central",
+        "segmentId": "old-fashioned.apertura",
         "tiempo": {
           "referencia": {
             "tIn": 0,
@@ -352,7 +355,8 @@
           }
         },
         "puntuacionMovimiento": 6.1,
-        "equivalente": false,
+        "puntuacionTrayectoria": 8.7,
+        "equivalente": true,
         "accionReferencia": "Arrastra el vaso sin giro apreciable hasta el borde derecho",
         "luz": {
           "distanciaLuminancia": 0.106,
@@ -365,6 +369,7 @@
         "banda": "espresso-martini",
         "tramoMaster": "apertura",
         "bandaReferencia": "inferior",
+        "segmentId": "espresso-martini.apertura",
         "tiempo": {
           "referencia": {
             "tIn": 0,
@@ -509,6 +514,7 @@
           }
         },
         "puntuacionMovimiento": 2,
+        "puntuacionTrayectoria": 9.8,
         "equivalente": false,
         "accionReferencia": "Arrastra la copa por el pie y la saca por la izquierda",
         "luz": {
@@ -522,6 +528,7 @@
         "banda": "clover-club",
         "tramoMaster": "detalle",
         "bandaReferencia": "superior",
+        "segmentId": "clover-club.detalle",
         "tiempo": {
           "referencia": {
             "tIn": 5.03,
@@ -662,6 +669,7 @@
           }
         },
         "puntuacionMovimiento": 3,
+        "puntuacionTrayectoria": 0,
         "equivalente": false,
         "accionReferencia": "Deposita la rodaja y retira las puntas hacia arriba",
         "luz": {
@@ -675,6 +683,7 @@
         "banda": "old-fashioned",
         "tramoMaster": "detalle",
         "bandaReferencia": "central",
+        "segmentId": "old-fashioned.detalle",
         "tiempo": {
           "referencia": {
             "tIn": 5.03,
@@ -815,6 +824,7 @@
           }
         },
         "puntuacionMovimiento": 3,
+        "puntuacionTrayectoria": 0,
         "equivalente": false,
         "accionReferencia": "Vierte un hilo de líquido junto al cubo",
         "luz": {
@@ -828,6 +838,7 @@
         "banda": "espresso-martini",
         "tramoMaster": "detalle",
         "bandaReferencia": "inferior",
+        "segmentId": "espresso-martini.detalle",
         "tiempo": {
           "referencia": {
             "tIn": 5.03,
@@ -964,6 +975,7 @@
           }
         },
         "puntuacionMovimiento": 7.4,
+        "puntuacionTrayectoria": 6.3,
         "equivalente": false,
         "accionReferencia": "Baja la pieza oscura con las pinzas hasta la espuma",
         "luz": {
@@ -977,6 +989,7 @@
         "banda": "clover-club",
         "tramoMaster": "cierre",
         "bandaReferencia": "superior",
+        "segmentId": "clover-club.cierre",
         "tiempo": {
           "referencia": {
             "tIn": 6.57,
@@ -1117,6 +1130,7 @@
           }
         },
         "puntuacionMovimiento": 3,
+        "puntuacionTrayectoria": 0,
         "equivalente": false,
         "accionReferencia": "Mantiene la copa erguida y casi fija",
         "luz": {
@@ -1130,6 +1144,7 @@
         "banda": "old-fashioned",
         "tramoMaster": "cierre",
         "bandaReferencia": "central",
+        "segmentId": "old-fashioned.cierre",
         "tiempo": {
           "referencia": {
             "tIn": 6.57,
@@ -1270,6 +1285,7 @@
           }
         },
         "puntuacionMovimiento": 3,
+        "puntuacionTrayectoria": 0,
         "equivalente": false,
         "accionReferencia": "Acerca la guarnición vertical al borde del vaso",
         "luz": {
@@ -1283,6 +1299,7 @@
         "banda": "espresso-martini",
         "tramoMaster": "cierre",
         "bandaReferencia": "inferior",
+        "segmentId": "espresso-martini.cierre",
         "tiempo": {
           "referencia": {
             "tIn": 6.57,
@@ -1419,6 +1436,7 @@
           }
         },
         "puntuacionMovimiento": 7.2,
+        "puntuacionTrayectoria": 5.9,
         "equivalente": false,
         "accionReferencia": "Vierte espresso sobre la crema",
         "luz": {
@@ -1466,6 +1484,7 @@
           {
             "tramo": "arrastre",
             "banda": "clover-club",
+            "segmentId": "clover-club.apertura",
             "tiempo": "0.24-3.36",
             "fotogramas": [
               6,
@@ -1490,6 +1509,7 @@
           {
             "tramo": "elaboracion",
             "banda": "clover-club",
+            "segmentId": "clover-club.detalle",
             "tiempo": "5.28-6.48",
             "fotogramas": [
               132,
@@ -1514,6 +1534,7 @@
           {
             "tramo": "servicio",
             "banda": "clover-club",
+            "segmentId": "clover-club.cierre",
             "tiempo": "7.52-11.68",
             "fotogramas": [
               188,
@@ -1574,6 +1595,7 @@
           {
             "tramo": "arrastre",
             "banda": "old-fashioned",
+            "segmentId": "old-fashioned.apertura",
             "tiempo": "0.56-2.88",
             "fotogramas": [
               14,
@@ -1597,6 +1619,7 @@
           {
             "tramo": "elaboracion",
             "banda": "old-fashioned",
+            "segmentId": "old-fashioned.detalle",
             "tiempo": "5.12-6.24",
             "fotogramas": [
               128,
@@ -1616,6 +1639,7 @@
           {
             "tramo": "servicio",
             "banda": "old-fashioned",
+            "segmentId": "old-fashioned.cierre",
             "tiempo": "10.16-10.24",
             "fotogramas": [
               254,
@@ -1664,6 +1688,7 @@
           {
             "tramo": "arrastre",
             "banda": "espresso-martini",
+            "segmentId": "espresso-martini.apertura",
             "tiempo": "0.24-3.36",
             "fotogramas": [
               6,
@@ -1690,6 +1715,7 @@
           {
             "tramo": "elaboracion",
             "banda": "espresso-martini",
+            "segmentId": "espresso-martini.detalle",
             "tiempo": "5.04-6.56",
             "fotogramas": [],
             "fraccionVisibleMin": null,
@@ -1699,6 +1725,7 @@
           {
             "tramo": "servicio",
             "banda": "espresso-martini",
+            "segmentId": "espresso-martini.cierre",
             "tiempo": "6.56-12.00",
             "fotogramas": [],
             "fraccionVisibleMin": null,
@@ -1906,6 +1933,7 @@
           }
         },
         "puntuacionMovimiento": 9.9,
+        "puntuacionTrayectoria": 9.9,
         "equivalente": true,
         "accionReferencia": "Arrastra la copa por el pie hasta el borde izquierdo",
         "luz": {
@@ -2064,7 +2092,8 @@
           }
         },
         "puntuacionMovimiento": 6.3,
-        "equivalente": false,
+        "puntuacionTrayectoria": 9.1,
+        "equivalente": true,
         "accionReferencia": "Arrastra el vaso sin giro apreciable hasta el borde derecho",
         "luz": {
           "distanciaLuminancia": 0.102,
@@ -2222,7 +2251,8 @@
           }
         },
         "puntuacionMovimiento": 7,
-        "equivalente": false,
+        "puntuacionTrayectoria": 9.9,
+        "equivalente": true,
         "accionReferencia": "Arrastra la copa por el pie y la saca por la izquierda",
         "luz": {
           "distanciaLuminancia": 0.019,
@@ -2372,6 +2402,7 @@
           }
         },
         "puntuacionMovimiento": 9.6,
+        "puntuacionTrayectoria": 9.4,
         "equivalente": false,
         "accionReferencia": "Deposita la rodaja y retira las puntas hacia arriba",
         "luz": {
@@ -2522,6 +2553,7 @@
           }
         },
         "puntuacionMovimiento": 9.7,
+        "puntuacionTrayectoria": 9.6,
         "equivalente": false,
         "accionReferencia": "Vierte un hilo de líquido junto al cubo",
         "luz": {
@@ -2672,6 +2704,7 @@
           }
         },
         "puntuacionMovimiento": 8.9,
+        "puntuacionTrayectoria": 8.4,
         "equivalente": false,
         "accionReferencia": "Baja la pieza oscura con las pinzas hasta la espuma",
         "luz": {
@@ -2826,6 +2859,7 @@
           }
         },
         "puntuacionMovimiento": 3,
+        "puntuacionTrayectoria": 0,
         "equivalente": false,
         "accionReferencia": "Mantiene la copa erguida y casi fija",
         "luz": {
@@ -2980,6 +3014,7 @@
           }
         },
         "puntuacionMovimiento": 3,
+        "puntuacionTrayectoria": 0,
         "equivalente": false,
         "accionReferencia": "Acerca la guarnición vertical al borde del vaso",
         "luz": {
@@ -3134,6 +3169,7 @@
           }
         },
         "puntuacionMovimiento": 3,
+        "puntuacionTrayectoria": 0,
         "equivalente": false,
         "accionReferencia": "Vierte espresso sobre la crema",
         "luz": {

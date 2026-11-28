@@ -12,7 +12,7 @@ import type { TextoMedido } from '../../dominio/reel/contratos/tipografia.js';
 import { paletaDominante } from '../../dominio/diseno/color.js';
 import {
   compararLuz, ERROR_TIPOGRAFICO_MAX_PCT, esEquivalente, EvidenciaComparada, type EvidenciaDeCapas, type EvidenciaDeRotulo,
-  type EvidenciaDeTramo, type MedidaDeBanda, puntuarMovimiento,
+  type EvidenciaDeTramo, type MedidaDeBanda, puntuarMovimiento, puntuarTrayectoria,
 } from '../../dominio/reel/evidenciaComparada.js';
 import { MotorTexto } from '../compositor/MotorTexto.js';
 import { CatalogoTipografico } from '../compositor/tipografias.js';
@@ -696,7 +696,8 @@ export async function medirEvidenciaComparada(entrada: EntradaEvidenciaComparada
       fotogramas: fotogramas.length ? fotogramas : [f0],
       referencia, master,
       puntuacionMovimiento,
-      equivalente: esEquivalente(referencia, master, puntuacionMovimiento),
+      puntuacionTrayectoria: puntuarTrayectoria(referencia.movimiento, master.movimiento),
+      equivalente: esEquivalente(referencia, master),
       ...(accionReferencia ? { accionReferencia } : {}),
       luz: compararLuz(referencia.luz, master.luz),
     });

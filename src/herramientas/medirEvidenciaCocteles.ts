@@ -62,7 +62,8 @@ const segmentoV3 = (tramo: string, banda: string) => segmentos.find(s => s.segme
 const inicio = Date.now();
 const v2 = await medirEvidenciaComparada({
   referencia: { ruta: rutaReferencia, analisis },
-  master: { ruta: join(PILOTO, 'cocteles-v2.mp4'), tramos: tramosV2, bandas: BANDAS },
+  // Sin paquete, los segmentos del v2 se nombran como los del v3 (<banda>.<tramo>) para que cada incidencia tenga destino.
+  master: { ruta: join(PILOTO, 'cocteles-v2.mp4'), tramos: tramosV2, bandas: BANDAS, segmento: (tramo, banda) => `${banda}.${tramo}` },
   rotulos: rotulosV2,
 });
 const v3 = await medirEvidenciaComparada({

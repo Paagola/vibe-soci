@@ -40,6 +40,8 @@ export const UMBRAL_LUZ = { luminancia: 0.08, paleta: 0.07 } as const;
  * fotogramas clave). Procedencia (solo referencia y sintéticos; informe de la tarea 5, ronda 1): un recorte rígido desplazado
  * sintético mide 0,999 y el mismo recorte deformándose 0,827; los gestos reales del arrastre de la referencia, 0,848–0,905.
  * Umbral = punto medio entre el gesto real más rígido de la referencia y el recorte sintético: 0,95.
+ * NO validado con material real del piloto: no separa el v2 (0,919–0,946) del v3 (0,911–0,928) y no es evidencia del
+ * «foreground estático animado» del v2; solo detecta recortes tan rígidos como el sintético.
  */
 export const UMBRAL_RIGIDEZ = 0.95;
 /** Energía media mínima (fracción de la banda) para decir que la referencia «tiene acción»; misma procedencia que el par activo del adaptador. */
@@ -99,6 +101,8 @@ export const EvidenciaDeTramo = z.strictObject({
   referencia: MedidaDeBanda.nullable(),
   master: MedidaDeBanda.nullable(),
   puntuacionMovimiento: z.number().min(0).max(10).nullable(),
+  /** Parecido de trayectoria sin salida de cuadro (`puntuarTrayectoria`). */
+  puntuacionTrayectoria: z.number().min(0).max(10).nullable(),
   /** Vídeo real *equivalente* a la referencia (`esEquivalente`). */
   equivalente: z.boolean(),
   /** Qué hace el sujeto en la referencia (`analisis.json`, `queHaceElSujeto.verbo`), para la reparación. */
@@ -169,7 +173,7 @@ const redondear = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
  *   min/max de `energiaMedia` (quieto frente a agitado no es lo mismo); con direcciones distintas, 0.
  */
 export function puntuarMovimiento(ref: MedidaDeMovimiento, master: MedidaDeMovimiento): number {
-  let nota = puntuarTrayectoria(ref, master);
+  let nota = puntuarConSalida(ref, master);
   // Recorte rígido animado donde la referencia tiene un gesto real: como mucho la mitad (la trayectoria puede calcarse, el gesto no).
   if (esRigido(master) && !esRigido(ref)) nota = Math.min(nota, 5);
   // Sujeto copiado de otra banda donde la referencia tiene uno propio: el movimiento de esta banda no existe (≤ 2).
@@ -180,28 +184,41 @@ export function puntuarMovimiento(ref: MedidaDeMovimiento, master: MedidaDeMovim
 export const esRigido = (m: MedidaDeMovimiento) => m.rigidez !== null && m.rigidez >= UMBRAL_RIGIDEZ;
 
 /**
- * Vídeo real *equivalente* (criterio del usuario: «solo hay vídeo real equivalente en la toma 1»): si la referencia es vídeo real
- * o tiene acción, el máster debe ser vídeo real y su movimiento parecerse (`puntuacionMovimiento` ≥ 8,5); si la referencia es un
- * plano quieto que no mide como vídeo, basta con que el movimiento se parezca.
+ * Vídeo real *equivalente* (criterio del usuario: «solo hay vídeo real equivalente en la toma 1»; ruling de la ronda 2): el sujeto
+ * no copia el de otra banda y su trayectoria se parece (`puntuarTrayectoria` ≥ 8,5: dirección y amplitud, sin la salida de cuadro,
+ * que sigue penalizando `puntuacionMovimiento` pero no decide la equivalencia); si la referencia es vídeo real o tiene acción, el
+ * máster además debe ser vídeo real. Con una referencia quieta que no mide como vídeo, no se exige vídeo.
  */
-export function esEquivalente(ref: MedidaDeBanda, master: MedidaDeBanda, puntuacionMovimiento: number): boolean {
+export function esEquivalente(ref: MedidaDeBanda, master: MedidaDeBanda): boolean {
   const exigeVideo = ref.videoReal.esVideoReal || ref.movimiento.direccion !== 'ninguna' || ref.movimiento.energiaMedia >= ENERGIA_DE_ACCION;
-  const parecido = puntuacionMovimiento >= UMBRAL_MOVIMIENTO;
-  return exigeVideo ? master.videoReal.esVideoReal && parecido : parecido;
+  const parecido = puntuarTrayectoria(ref.movimiento, master.movimiento) >= UMBRAL_MOVIMIENTO && master.movimiento.duplicadoDe === null;
+  return parecido && (!exigeVideo || master.videoReal.esVideoReal);
 }
 
-/** Parecido de trayectoria (sin penalizaciones de rigidez ni duplicado). */
-function puntuarTrayectoria(ref: MedidaDeMovimiento, master: MedidaDeMovimiento): number {
-  const direccion = ref.direccion === master.direccion ? 1 : 0;
-  const salida = ref.saleDeCuadro === master.saleDeCuadro ? 1 : 0;
-  const proporcion = (a: number, b: number) => {
-    const [p, q] = [Math.abs(a), Math.abs(b)];
-    return Math.max(p, q) < 1e-6 ? 1 : Math.min(p, q) / Math.max(p, q);
-  };
-  const amplitud = direccion === 0 ? 0
+const proporcion = (a: number, b: number) => {
+  const [p, q] = [Math.abs(a), Math.abs(b)];
+  return Math.max(p, q) < 1e-6 ? 1 : Math.min(p, q) / Math.max(p, q);
+};
+/** Amplitud: min/max de |desplazamiento| en la misma dirección; si ninguno se desplaza, de la energía; 0 con direcciones distintas. */
+const amplitudDe = (ref: MedidaDeMovimiento, master: MedidaDeMovimiento) =>
+  ref.direccion !== master.direccion ? 0
     : ref.direccion === 'ninguna' ? proporcion(ref.energiaMedia, master.energiaMedia)
     : proporcion(ref.desplazamientoRel, master.desplazamientoRel);
-  return redondear(10 * (0.4 * direccion + 0.3 * salida + 0.3 * amplitud), 1);
+
+/** Movimiento con salida de cuadro (sin topes de rigidez ni duplicado): 10 × (0,4·dirección + 0,3·salida + 0,3·amplitud). */
+function puntuarConSalida(ref: MedidaDeMovimiento, master: MedidaDeMovimiento): number {
+  const direccion = ref.direccion === master.direccion ? 1 : 0;
+  const salida = ref.saleDeCuadro === master.saleDeCuadro ? 1 : 0;
+  return redondear(10 * (0.4 * direccion + 0.3 * salida + 0.3 * amplitudDe(ref, master)), 1);
+}
+
+/**
+ * Parecido de la trayectoria (0–10), solo dirección y amplitud, con los mismos pesos relativos que `puntuarMovimiento` sin el
+ * término de salida: 10 × (4/7·dirección + 3/7·amplitud). Es lo que decide `esEquivalente` (ruling de la ronda 2).
+ */
+export function puntuarTrayectoria(ref: MedidaDeMovimiento, master: MedidaDeMovimiento): number {
+  const direccion = ref.direccion === master.direccion ? 1 : 0;
+  return redondear(10 * ((4 / 7) * direccion + (3 / 7) * amplitudDe(ref, master)), 1);
 }
 
 function distanciaDePaletas(a: MedidaDeBanda['luz']['paleta'], b: MedidaDeBanda['luz']['paleta']): number {
@@ -248,7 +265,8 @@ const tiempoDe = (i: { tIn: number; tOut: number }) => `${i.tIn.toFixed(2)}-${i.
  *    Además, recorte rígido (ver `esRigido`) ⇒ incidencia mayor de `motion_director` («el sujeto no es un recorte animado»), y
  *    sujeto duplicado de otra banda ⇒ incidencia mayor de `image_operator`. Los topes de nota de ambos están en `puntuarMovimiento`.
  * 3. Tipografía: error de ancho de tinta > 3 % ⇒ calidad ≤ 6 en cada tramo/banda del rótulo; incidencia mayor de `editor`, capa
- *    texto, con la familia, el peso y el cuerpo medidos en la referencia.
+ *    texto, con la familia, el peso y el cuerpo medidos en la referencia. `errorAnchoPct` nulo (tinta sin medir) ⇒ calidad 0
+ *    UNVERIFIED sin incidencia; un tramo del rótulo sin evidencia de tramo ⇒ celda UNVERIFIED (0/0) sin incidencia.
  * 4. Capas: el rótulo sigue entero mientras el sujeto cruza su caja y en la referencia no ⇒ calidad ≤ 5, parecido ≤ 5;
  *    incidencia mayor de `editor`, capa texto: máscara del sujeto y rótulo detrás.
  * 5. Luz/paleta por encima de `UMBRAL_LUZ` ⇒ desviación detectada. Si el plan anota una desviación en ese tramo/banda, no hay
@@ -289,7 +307,8 @@ export function techosDeEvidencia(entrada: EvidenciaComparada, plan: PlanAnotado
     if (!e.equivalente) {
       const motivo = !e.master.videoReal.esVideoReal
         ? `imagen fija animada (residuo local ${coma(e.master.videoReal.residuoLocal)} %)`
-        : `vídeo con otra acción (movimiento ${coma(e.puntuacionMovimiento ?? 0)}/10)`;
+        : e.master.movimiento.duplicadoDe !== null ? `el sujeto copiado de ${e.master.movimiento.duplicadoDe}`
+        : `vídeo con otra acción (trayectoria ${coma(e.puntuacionTrayectoria ?? 0)}/10)`;
       limitar(t, 'parecido', 3, `Sin vídeo real equivalente a la referencia: ${motivo}.`);
       limitar(t, 'calidad', 5, 'Sin vídeo real equivalente en este tramo.');
       const accion = e.accionReferencia ? `«${e.accionReferencia}»` : `el movimiento medido en ${e.bandaReferencia}/${e.tramo}`;
@@ -344,10 +363,17 @@ export function techosDeEvidencia(entrada: EvidenciaComparada, plan: PlanAnotado
     for (const tramo of r.tramos) {
       const t = () => techo(tramo, r.banda);
       const tramoEv = evidencia.tramos.find(e => e.tramo === tramo && e.banda === r.banda);
+      if (!tramoEv) {
+        // Sin evidencia del tramo no hay tiempo ni fotogramas que citar: la celda queda sin verificar y no se inventa incidencia.
+        const c = t();
+        limitar(c, 'calidad', 0, `UNVERIFIED: el rótulo «${r.texto}» está en ${tramo}/${r.banda}, que no tiene evidencia de tramo.`);
+        limitar(c, 'parecido', 0, 'UNVERIFIED: tramo sin evidencia.');
+        continue;
+      }
       const segmentId = r.segmentId ?? tramoEv?.segmentId;
       const base = {
-        tiempo: tramoEv ? tiempoDe(tramoEv.tiempo.master) : '0',
-        fotogramas: tip.fotogramas.length ? tip.fotogramas : (tramoEv?.fotogramas ?? [0]),
+        tiempo: tiempoDe(tramoEv.tiempo.master),
+        fotogramas: tip.fotogramas.length ? tip.fotogramas : tramoEv.fotogramas,
         tramo, banda: r.banda, ...(segmentId ? { segmentId } : {}),
       };
       if (tip.errorAnchoPct === null) {
