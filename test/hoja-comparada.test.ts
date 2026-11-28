@@ -98,3 +98,26 @@ test('el registro expone ambas herramientas y rechaza puntos fuera de [0,1]', as
     bandas: [{ id: 'b', referencia: { y: 0, alto: 10 }, master: { y: 0, alto: 10 } }],
   }, contexto), /puntos/);
 });
+
+const unaBanda = [{ id: 'b', referencia: { y: 0, alto: 100 }, master: { y: 0, alto: 100 } }];
+const tramo = (id: string) => ({ id, referencia: { tIn: 0, tOut: 1 }, master: { tIn: 0, tOut: 1 } });
+
+test('rechaza tramos×puntos por encima del límite antes de sondear', async () => {
+  await assert.rejects(generarHojaComparada({
+    rutaReferencia: join(dir, 'no-existe.mp4'), rutaMaster: master, rutaSalida: join(dir, 'lim.png'),
+    tramos: Array.from({ length: 40 }, (_, i) => tramo(`t${i}`)), bandas: unaBanda, puntos: [0, 0.2, 0.4, 0.6, 0.8],
+  }), /supera el límite de 160/);
+});
+
+test('acepta el ancho de celda mínimo y rechaza bandas fuera del vídeo', async () => {
+  const r = await generarHojaComparada({
+    rutaReferencia: referencia, rutaMaster: master, rutaSalida: join(dir, 'min.png'),
+    tramos: [tramo('t')], bandas: unaBanda, puntos: [0.5], anchoCelda: 120,
+  });
+  assert.equal(r.celdas.length, 1);
+  await assert.rejects(generarHojaComparada({
+    rutaReferencia: referencia, rutaMaster: master, rutaSalida: join(dir, 'fuera.png'),
+    tramos: [tramo('t')], bandas: [{ id: 'x', referencia: { y: 600, alto: 100 }, master: { y: 0, alto: 100 } }],
+  }), /excede el alto de la referencia/);
+  await assert.rejects(generarPreviewMovil({ rutaMaster: master, rutaSalida: join(dir, 'imp.mp4'), ancho: 361 }), /ancho/);
+});

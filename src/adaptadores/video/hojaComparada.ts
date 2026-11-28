@@ -2,6 +2,7 @@ import { link, mkdir, writeFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import sharp, { type OverlayOptions } from 'sharp';
 import { z } from 'zod';
+import { MAX_FOTOGRAMAS } from './esquemasHerramientasReel.js';
 import { extraerFotogramas, hojaDeFotogramas } from './herramientasReel.js';
 import { ejecutarFFmpeg, limpiarTemporal, prepararDestino, rutaDeFichero, sondearVideo } from './procesosVideo.js';
 
@@ -25,8 +26,13 @@ export const EntradaHojaComparada = z.strictObject({
   tramos: z.array(z.strictObject({ id: Id, referencia: Rango, master: Rango })).min(1).max(40),
   bandas: z.array(z.strictObject({ id: Id, referencia: Franja, master: Franja })).min(1).max(12),
   puntos: z.array(z.number().min(0).max(1)).min(1).max(8).optional(),
-  anchoCelda: z.int().min(60).max(480).optional(),
+  anchoCelda: z.int().min(120).max(480).optional(),
   rutaSalida: RutaPng,
+}).superRefine((entrada, ctx) => {
+  const total = entrada.tramos.length * (entrada.puntos?.length ?? 3);
+  if (total > MAX_FOTOGRAMAS) {
+    ctx.addIssue({ code: 'custom', path: ['tramos'], message: `tramos × puntos (${total}) supera el límite de ${MAX_FOTOGRAMAS} fotogramas por vídeo` });
+  }
 });
 export const SalidaHojaComparada = z.strictObject({
   rutaSalida: RutaPng,
@@ -41,7 +47,7 @@ export const SalidaHojaComparada = z.strictObject({
 export const EntradaPreviewMovil = z.strictObject({
   rutaMaster: RutaLocal,
   rutaSalida: RutaMp4,
-  ancho: z.int().min(120).max(720).optional(),
+  ancho: z.int().min(120).max(720).multipleOf(2).optional(),
   rutaHoja: RutaPng.optional(),
   fotogramasHoja: z.int().min(1).max(48).optional(),
 });
@@ -81,6 +87,10 @@ export async function generarHojaComparada(entrada: z.input<typeof EntradaHojaCo
   const { rutaReferencia, rutaMaster, tramos, bandas, puntos = [0.1, 0.5, 0.9], anchoCelda = 240, rutaSalida } =
     EntradaHojaComparada.parse(entrada);
   const [ref, mas] = [await sondearVideo(rutaReferencia), await sondearVideo(rutaMaster)];
+  for (const b of bandas) {
+    if (b.referencia.y + b.referencia.alto > ref.metadata.alto) throw new Error(`La banda ${b.id} excede el alto de la referencia (${ref.metadata.alto})`);
+    if (b.master.y + b.master.alto > mas.metadata.alto) throw new Error(`La banda ${b.id} excede el alto del máster (${mas.metadata.alto})`);
+  }
   const altoFranja = (ancho: number, alto: number) => Math.ceil(alto * anchoCelda / ancho);
   const alturas = bandas.map(b => Math.max(
     altoFranja(ref.metadata.ancho, b.referencia.alto), altoFranja(mas.metadata.ancho, b.master.alto)) + ALTO_ROTULO);
