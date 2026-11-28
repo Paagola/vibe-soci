@@ -22,7 +22,7 @@ import { Activo } from '../dominio/activos.js';
 import { RAIZ, leerConfig } from '../config.js';
 import { escribirJson } from '../adaptadores/ficheros/json.js';
 import { apuntarGastoGemini, gastoAcumuladoGemini, pedirGemini } from '../adaptadores/gemini/GeneradorFotoGemini.js';
-import { construirContenido, construirPeticion, costeRealUsd, estimarUsd, type GastoGemini, leerRespuesta, TARIFAS } from '../adaptadores/gemini/imagenGemini.js';
+import { construirContenido, construirPeticion, costeRealUsd, estimarUsd, type GastoGemini, leerRespuesta, MAX_REFERENCIAS_NANO, TARIFAS } from '../adaptadores/gemini/imagenGemini.js';
 import { leerReceta, prepararReferencia } from '../adaptadores/gemini/recetaGemini.js';
 
 const BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
@@ -41,6 +41,9 @@ async function principal(): Promise<void> {
   const config = leerConfig();
   if (!config.geminiApiKey) throw new Error('Falta GEMINI_API_KEY en .env');
   if (!TARIFAS[receta.modelo]) throw new Error(`No hay tarifa comprobada para ${receta.modelo}.`);
+  if (receta.referencias.length > MAX_REFERENCIAS_NANO) {
+    throw new Error(`Nano Banana Pro admite ${MAX_REFERENCIAS_NANO} referencias y la receta trae ${receta.referencias.length}.`);
+  }
 
   const carpeta = join(config.carpetaDatos, 'locales', receta.local, 'activos', receta.id);
   if (await existe(join(carpeta, 'activo.json'))) throw new Error(`El activo ${receta.id} ya existe: un activo no se sobrescribe.`);

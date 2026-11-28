@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ModoDeLuz } from '../../luzFotografica.js';
-import { Direccion, EnteroPositivo, Id, Texto } from './comun.js';
+import { Direccion, EnteroNoNegativo, EnteroPositivo, Id, Texto } from './comun.js';
 
 /** Orden de composición del fondo al frente. */
 export const Capas = z.strictObject({
@@ -29,10 +29,21 @@ export const ShotContract = z.strictObject({
   movimientoSujeto: z.strictObject({
     direccion: Direccion,
     contacto: Texto,
+    contactoFrame: EnteroNoNegativo.optional().describe('Fotograma del contacto, desde cero y relativo a la duración objetivo.'),
     salidaCompleta: z.boolean(),
     antesDelFrame: EnteroPositivo.optional(),
     prohibiciones: z.array(Texto),
   }),
+  magiEnIngles: z.strictObject({
+    sujeto: Texto,
+    estadoInicial: Texto,
+    gestoUnico: Texto,
+    agarreMano: Texto,
+    estadoFinal: Texto,
+    camara: Texto,
+    continuidad: z.array(Texto),
+    prohibiciones: z.array(Texto),
+  }).optional().describe('Descripción técnica en inglés del mismo contrato para generar el vídeo con Magi.'),
   capas: Capas,
 });
 export type ShotContract = z.infer<typeof ShotContract>;

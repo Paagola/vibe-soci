@@ -7,6 +7,7 @@ import { ShotContract } from '../../dominio/reel/contratos/index.js';
 import type { EntradaDireccionReel } from '../../puertos/DirectorCreativo.js';
 import { esDesviacionDeAparicion, etiquetaDePlano, mascarasDeCelda, rotulosDeCelda } from './escaletaDeDireccion.js';
 import { claveDeCelda, precompilarDireccion } from './obligacionesDeDireccion.js';
+import { compilarPromptMagi } from './promptMagi.js';
 import { resolverRotulos, type BibliotecaTipograficaReel } from './tipografiaDeReel.js';
 
 export function cotejarDireccion(entrada: EntradaDireccionReel, textos: readonly string[], nombres: readonly string[]): void {
@@ -25,6 +26,7 @@ function construirPrompts(contrato: ShotContract, hechos: string, pauta: string)
     ...continuity, ...exclusions.map(regla => `Exclusión: ${regla}`)];
   const fotograma = [...comun, `Estado inicial: ${contrato.initialState}.`].join('\n');
   if (contrato.medio === 'foto') return { fotograma };
+  if (contrato.magiEnIngles) return { fotograma, movimiento: compilarPromptMagi(contrato) };
   const salida = movimientoSujeto.salidaCompleta
     ? `El sujeto sale por completo del cuadro${movimientoSujeto.antesDelFrame ? ` antes del fotograma ${movimientoSujeto.antesDelFrame}` : ''}.`
     : 'Conserva al sujeto en cuadro.';
@@ -131,6 +133,7 @@ export function compilarDireccion(
       contrato.storyFunction, contrato.subjectIdentity, contrato.initialState, contrato.action, contrato.finalState,
       ...Object.values(contrato.camera), ...contrato.continuity, contrato.textSafeArea, ...contrato.exclusions,
       contrato.movimientoSujeto.contacto, ...contrato.movimientoSujeto.prohibiciones, ...contrato.acceptanceCriteria,
+      ...Object.values(contrato.magiEnIngles ?? {}).flat(),
     ], plano.elementos);
     const elementos = [...new Set(plano.elementos.map(normalizarTexto))].map(nombre => hechosDisponibles.get(nombre)!);
     const inventario = hechosDelInventarioParaPrompt(elementos);

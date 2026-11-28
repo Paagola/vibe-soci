@@ -12,7 +12,10 @@ import sharp from 'sharp';
 import { z } from 'zod';
 import { ErrorDeUsuario } from '../../dominio/errores.js';
 import type { FotoGenerada, GeneradorFoto, PeticionFoto } from '../../puertos/Foto.js';
-import { construirContenido, construirPeticion, costeRealUsd, estimarUsd, GastoGemini, inicioDelMes, leerRespuesta, sumarGasto, TARIFAS, type ReferenciaImagen } from './imagenGemini.js';
+import {
+  construirContenido, construirPeticion, costeRealUsd, estimarUsd, etiquetaDeReferencia, GastoGemini, inicioDelMes, leerRespuesta,
+  MAX_REFERENCIAS_NANO, sumarGasto, TARIFAS, type ReferenciaImagen,
+} from './imagenGemini.js';
 
 const BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
 const TIEMPO_MAXIMO_MS = 240_000;
@@ -76,6 +79,14 @@ async function referencia(ruta: string, etiqueta: string): Promise<ReferenciaIma
   return { etiqueta, bytes, mime: 'image/jpeg' };
 }
 
+/** Las referencias en su orden, con el papel en la etiqueta; más de 14 se rechaza antes de contar o gastar. */
+function referencias(p: PeticionFoto): Promise<ReferenciaImagen[]> {
+  if (p.referencias.length > MAX_REFERENCIAS_NANO) {
+    throw new ErrorDeUsuario(`Nano Banana Pro admite ${MAX_REFERENCIAS_NANO} referencias y la petición ${p.id} trae ${p.referencias.length}.`);
+  }
+  return Promise.all(p.referencias.map((r, i) => referencia(r.ruta, etiquetaDeReferencia(i + 1, r.etiqueta, r.papel))));
+}
+
 export interface OpcionesGeneradorGemini {
   apiKey?: string;
   modelo: string;
@@ -110,7 +121,7 @@ export class GeneradorFotoGemini implements GeneradorFoto {
   }
 
   async estimarUsd(p: PeticionFoto): Promise<number> {
-    const refs = await Promise.all(p.referencias.map((r) => referencia(r.ruta, r.etiqueta)));
+    const refs = await referencias(p);
     const conteo = await pedirGemini(this.o.apiKey ?? '', `${BASE}/${this.o.modelo}:countTokens`, { contents: construirContenido(p.prompt, refs) }, this.o.fetch);
     const tokens = z.object({ totalTokens: z.number() }).parse(conteo).totalTokens;
     // countTokens cuenta menos por imagen que lo que factura la tarifa (560 por imagen): se suman por si acaso.
@@ -124,8 +135,10 @@ export class GeneradorFotoGemini implements GeneradorFoto {
     if (p.estimadoMaximoUsd !== undefined && estimado > p.estimadoMaximoUsd) {
       throw new ErrorDeUsuario(`La nueva estimación de Gemini (${estimado.toFixed(4)} USD) supera el importe aprobado por foto (${p.estimadoMaximoUsd.toFixed(4)} USD).`);
     }
-    const refs = await Promise.all(p.referencias.map((r) => referencia(r.ruta, r.etiqueta)));
-    const base = { receta: this.o.origen, activo: p.id, modelo: this.o.modelo, tier: 'PAGO' as const, estimadoUsd: estimado };
+    const refs = await referencias(p);
+    const base = {
+      receta: this.o.origen, activo: p.id, modelo: this.o.modelo, tier: 'PAGO' as const, estimadoUsd: estimado, ...(p.reel ?? {}),
+    };
     await reservarGasto(this.registro, async () => {
       const gastado = await gastoAcumuladoGemini(this.registro);
       if (gastado + estimado > this.o.topeUsd) {

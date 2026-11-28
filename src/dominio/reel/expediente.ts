@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AgentResult, AgentTask, DecisionDelDirector, PeticionAlProductor, ReferenciaDeSkill } from './contratos/agentes.js';
+import { GeneracionDeReel } from './generacion.js';
 import { Sha256 } from './contratos/comun.js';
 
 export const ReelId = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/);
@@ -38,5 +39,6 @@ export const ExpedienteDeReel = z.object({
   privacidad: z.enum(['sintetico', 'anonimizado', 'real_cliente']),
   contenido: z.json(),
   orquestacion: Orquestacion.prefault({}),
+  generacion: GeneracionDeReel.optional(),
 });
 export type ExpedienteDeReel = z.infer<typeof ExpedienteDeReel>;
