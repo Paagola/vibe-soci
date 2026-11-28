@@ -1,0 +1,366 @@
+/**
+ * Fase 8, tarea 6 · Los dos críticos Hydrogen del reel (fidelidad y editorial/social), con contextos aislados.
+ *
+ * Cada crítico puntúa por tramo (de la referencia) y banda (del máster) con la rúbrica de posts (`Critica` de
+ * `src/dominio/arte/rubrica.ts`, sobre el fotograma del máster en ese tramo/banda, con la dimensión `referencia`) y añade
+ * cuatro ejes temporales en la misma escala 0–4. La conversión a `CriticaComparada` es determinista y separa dos ejes:
+ *
+ * - calidad (0–10) = 0,7 · nota(rúbrica sin `referencia`)/10 + 0,3 · media(ritmo, aparicionDeCapas, continuidadDeLuz)·10/4.
+ *   El 70/30 respeta que la rúbrica de oficio es la base (seis dimensiones de posts) y lo temporal la corrige.
+ * - parecido (0–10) = 0,4 · referencia·10/4 + 0,3 · parecidoPorTramo·10/4 + 0,3 · compararFichas(ref, máster)·10.
+ *   Si falta la ficha del máster o la de la referencia, ese término no cuenta (los pesos restantes se renormalizan a 4/7 y
+ *   3/7) y se anota en `anotaciones` del desglose y en el motivo del informe.
+ *
+ * Después, nota final = min(modelo, techo de evidencia) (`aplicarTechos(…, techosDeEvidencia(…))`), y se añaden las
+ * incidencias de evidencia y las de desviaciones no anotadas (`marcarDesviacionesNoAnotadas`).
+ *
+ * Aislamiento: cada pasada construye su contexto solo desde su propia entrada; no hay estado compartido entre ellas y el
+ * informe de una nunca entra en la otra. Llamadas a modelo solo por `ModelRouter.ejecutar`, perfil Hydrogen.
+ */
+import { z } from 'zod';
+import type { SalidaHojaComparada } from '../../adaptadores/video/hojaComparada.js';
+import { Critica, DIMENSION_REFERENCIA, DIMENSIONES, nota, Puntuacion as NivelDeRubrica } from '../../dominio/arte/rubrica.js';
+import { Inventario } from '../../dominio/brief.js';
+import { AgentTask } from '../../dominio/reel/contratos/agentes.js';
+import { VisualReviewReport } from '../../dominio/reel/contratos/revision.js';
+import {
+  aIssueDeRevision, CriticaComparada, Desviacion, Incidencia, marcarDesviacionesNoAnotadas, PlanAnotado, type Puntuacion, UMBRAL,
+} from '../../dominio/reel/criticaComparada.js';
+import { aplicarTechos, claveDeTecho, distanciaDePaletas, EvidenciaComparada, techosDeEvidencia } from '../../dominio/reel/evidenciaComparada.js';
+import { FichaReferencia } from '../../dominio/referencia.js';
+import type { MedioDeModelo, PrivacidadDeModelo } from '../../puertos/ProveedorDeModelos.js';
+import type { ModelRouter, PresupuestoDeModelos } from './modelRouter.js';
+import { PERFILES_DE_GENERACION } from './perfilesDeGeneracion.js';
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Esquema de salida del modelo
+
+const Id = z.string().min(1);
+
+export const EjesTemporales = z.strictObject({
+  ritmo: NivelDeRubrica.describe('Cortes y cambios visuales al compás de la referencia (cada 2–4 s, gancho ≤ 3 s).'),
+  aparicionDeCapas: NivelDeRubrica.describe('Cuándo y cómo entran y salen fondo, texto y sujeto, y su orden de capas.'),
+  continuidadDeLuz: NivelDeRubrica.describe('La luz y la paleta se sostienen dentro del tramo y casan con el tramo vecino.'),
+  parecidoPorTramo: NivelDeRubrica.describe('Este tramo/banda se reconoce como el mismo momento de la referencia.'),
+});
+export type EjesTemporales = z.infer<typeof EjesTemporales>;
+
+export const CeldaDeCritica = z.strictObject({
+  tramo: Id.describe('Id del tramo de la referencia.'),
+  banda: Id.describe('Id de la banda del máster.'),
+  critica: Critica,
+  temporales: EjesTemporales,
+  fichaMaster: FichaReferencia.optional().describe('Ficha del fotograma del máster en este tramo/banda, como la de la referencia.'),
+});
+export type CeldaDeCritica = z.infer<typeof CeldaDeCritica>;
+
+export const RespuestaCriticoReel = z.strictObject({
+  porTramo: z.array(CeldaDeCritica).min(1),
+  incidencias: z.array(Incidencia),
+}).superRefine(({ porTramo, incidencias }, ctx) => {
+  const vistas = new Set<string>();
+  for (const [i, c] of porTramo.entries()) {
+    const k = claveDeTecho(c.tramo, c.banda);
+    if (vistas.has(k)) ctx.addIssue({ code: 'custom', path: ['porTramo', i], message: 'Solo una crítica por tramo y banda.' });
+    vistas.add(k);
+    if (!c.critica.puntuaciones.referencia) {
+      ctx.addIssue({ code: 'custom', path: ['porTramo', i, 'critica', 'puntuaciones', 'referencia'], message: 'Falta la dimensión referencia.' });
+    }
+  }
+  for (const [i, inc] of incidencias.entries()) {
+    try {
+      aIssueDeRevision(inc, 'comprobacion');
+    } catch (error) {
+      ctx.addIssue({ code: 'custom', path: ['incidencias', i], message: (error as Error).message });
+    }
+  }
+});
+export type RespuestaCriticoReel = z.infer<typeof RespuestaCriticoReel>;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Conversión determinista
+
+const redondear = (n: number) => Math.round(n * 100) / 100;
+const sobreDiez = (nivel: number) => (nivel * 10) / 4;
+const PESOS_FICHA = { familia: 0.3, capas: 0.25, roles: 0.2, paleta: 0.25 } as const;
+/** Distancia OKLab de paletas a la que la similitud de paleta es 0 (el doble del umbral de luz `UMBRAL_LUZ.paleta`, 0,07). */
+const DISTANCIA_PALETA_NULA = 0.14;
+
+const jaccard = <T>(a: ReadonlySet<T>, b: ReadonlySet<T>) => {
+  const union = new Set([...a, ...b]);
+  return union.size === 0 ? 1 : [...a].filter(x => b.has(x)).length / union.size;
+};
+const palabras = (capas: readonly string[]) => new Set(capas.flatMap(c =>
+  c.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 4)));
+
+/**
+ * Parecido estructural de dos fichas (0–1), sobre los campos comparables de `FichaReferencia`:
+ * familia (0,3, igualdad) · capas (0,25: mitad proporción de número de capas, mitad Jaccard de palabras ≥ 4 letras) ·
+ * roles tipográficos (0,2, Jaccard de roles) · paleta (0,25: 1 − distancia OKLab media simétrica / 0,14, acotado a 0–1).
+ * Otros campos (retícula, foto, lectura) son texto libre sin medida comparable y no cuentan.
+ */
+export function compararFichas(ref: FichaReferencia, master: FichaReferencia): number {
+  const familia = ref.familia === master.familia ? 1 : 0;
+  const [nr, nm] = [ref.capas.length, master.capas.length];
+  const capas = 0.5 * (Math.min(nr, nm) / Math.max(nr, nm)) + 0.5 * jaccard(palabras(ref.capas), palabras(master.capas));
+  const roles = jaccard(new Set(ref.tipografia.map(t => t.rol)), new Set(master.tipografia.map(t => t.rol)));
+  const conPeso = (f: FichaReferencia) => f.paleta.map(c => ({ hex: c.hex, peso: 1 }));
+  const paleta = Math.max(0, 1 - distanciaDePaletas(conPeso(ref), conPeso(master)) / DISTANCIA_PALETA_NULA);
+  return redondear(PESOS_FICHA.familia * familia + PESOS_FICHA.capas * capas + PESOS_FICHA.roles * roles + PESOS_FICHA.paleta * paleta);
+}
+
+/** Lo justo del análisis de referencia para comparar fichas (`AnalisisDeReferencia` encaja). */
+export interface FichasDeReferencia {
+  tramos: ReadonlyArray<{ id: string; porBanda: ReadonlyArray<{ bandaId: string; ficha: FichaReferencia }> }>;
+}
+/** Banda de la referencia emparejada con (tramo, banda del máster). Por defecto, la misma id. */
+export type BandaDeReferencia = (tramo: string, bandaMaster: string) => string | undefined;
+
+export interface DesgloseDePuntuacion extends Puntuacion {
+  oficio: number;
+  temporal: number;
+  referencia: number;
+  parecidoPorTramo: number;
+  /** compararFichas × 10, o null si no se pudo comparar. */
+  fichas: number | null;
+  anotaciones: string[];
+}
+
+export function desglosarPuntuaciones(
+  respuesta: RespuestaCriticoReel, analisisReferencia?: FichasDeReferencia, bandaReferencia: BandaDeReferencia = (_t, b) => b,
+): DesgloseDePuntuacion[] {
+  return respuesta.porTramo.map(({ tramo, banda, critica, temporales, fichaMaster }) => {
+    const { referencia: dimRef, ...oficioSolo } = critica.puntuaciones;
+    const oficio = nota(oficioSolo) / 10;
+    const temporal = sobreDiez((temporales.ritmo.nivel + temporales.aparicionDeCapas.nivel + temporales.continuidadDeLuz.nivel) / 3);
+    const calidad = redondear(0.7 * oficio + 0.3 * temporal);
+
+    const anotaciones: string[] = [];
+    const referencia = sobreDiez(dimRef?.nivel ?? 0);
+    if (!dimRef) anotaciones.push('Sin dimensión referencia en la rúbrica: cuenta como 0.');
+    const parecidoPorTramo = sobreDiez(temporales.parecidoPorTramo.nivel);
+    let fichaRef: FichaReferencia | undefined;
+    if (!analisisReferencia) anotaciones.push('Fichas sin comparar: falta el análisis de referencia.');
+    else {
+      const idRef = bandaReferencia(tramo, banda);
+      fichaRef = analisisReferencia.tramos.find(t => t.id === tramo)?.porBanda.find(b => b.bandaId === idRef)?.ficha;
+      if (!fichaRef) anotaciones.push(`Fichas sin comparar: la referencia no tiene ficha de ${tramo}/${idRef ?? '¿?'}.`);
+    }
+    if (!fichaMaster) anotaciones.push('Fichas sin comparar: el crítico no devolvió fichaMaster.');
+    const fichas = fichaRef && fichaMaster ? redondear(compararFichas(fichaRef, fichaMaster) * 10) : null;
+    const parecido = redondear(fichas === null
+      ? (0.4 * referencia + 0.3 * parecidoPorTramo) / 0.7
+      : 0.4 * referencia + 0.3 * parecidoPorTramo + 0.3 * fichas);
+    return { tramo, banda, calidad, parecido, oficio, temporal, referencia, parecidoPorTramo, fichas, anotaciones };
+  });
+}
+
+/** Respuesta del modelo → `CriticaComparada` (sin techos). Las incidencias del modelo quedan con origen `critico`. */
+export function aCriticaComparada(
+  respuesta: RespuestaCriticoReel, critico: CriticaComparada['critico'], analisisReferencia?: FichasDeReferencia,
+  bandaReferencia?: BandaDeReferencia,
+): CriticaComparada {
+  const r = RespuestaCriticoReel.parse(respuesta);
+  return CriticaComparada.parse({
+    critico,
+    puntuaciones: desglosarPuntuaciones(r, analisisReferencia, bandaReferencia)
+      .map(({ tramo, banda, calidad, parecido }) => ({ tramo, banda, calidad, parecido })),
+    incidencias: r.incidencias.map(i => ({ ...i, origen: 'critico' as const })),
+  });
+}
+
+/** Emparejamiento banda del máster → banda de la referencia que fija la evidencia medida (por orden). */
+export function emparejamientoDeEvidencia(evidencia: EvidenciaComparada): BandaDeReferencia {
+  return (tramo, banda) => evidencia.tramos.find(e => e.tramo === tramo && e.banda === banda)?.bandaReferencia;
+}
+
+/** Resumen de la evidencia determinista que ve el crítico de fidelidad (medidas, no techos). */
+export function resumirEvidencia(evidencia: EvidenciaComparada) {
+  return {
+    esperados: evidencia.esperados,
+    tramos: evidencia.tramos.map(e => ({
+      tramo: e.tramo, banda: e.banda, tramoMaster: e.tramoMaster, bandaReferencia: e.bandaReferencia, segmentId: e.segmentId,
+      tiempoMaster: e.tiempo.master, fotogramas: e.fotogramas, equivalente: e.equivalente,
+      videoReal: e.master?.videoReal.esVideoReal ?? null, rigidez: e.master?.movimiento.rigidez ?? null,
+      duplicadoDe: e.master?.movimiento.duplicadoDe ?? null,
+      puntuacionMovimiento: e.puntuacionMovimiento, puntuacionTrayectoria: e.puntuacionTrayectoria, luz: e.luz,
+    })),
+    rotulos: evidencia.rotulos.map(r => ({
+      texto: r.texto, banda: r.banda, tramos: r.tramos, errorAnchoPct: r.tipografia.errorAnchoPct, conforme: r.tipografia.conforme,
+      capas: r.capas.map(c => ({ tramo: c.tramo, rotuloDelante: c.rotuloDelante, referenciaDelante: c.referenciaDelante })),
+    })),
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Pasadas
+
+export interface DependenciasCriticos {
+  router: ModelRouter;
+  presupuesto: PresupuestoDeModelos;
+}
+
+type Bytes = Uint8Array;
+
+interface EntradaComun {
+  reelId: string;
+  revisionHash: string;
+  privacidad: PrivacidadDeModelo;
+  /** Id del máster criticado (`VisualReviewReport.assetId`). */
+  assetId: string;
+  plan: PlanAnotado;
+  desviaciones: Desviacion[];
+  hojaComparada: { png: Bytes; indice: z.infer<typeof SalidaHojaComparada>['celdas'] };
+  evidencia: EvidenciaComparada;
+  analisisReferencia?: FichasDeReferencia;
+  maxOutputTokens?: number;
+}
+
+export interface EntradaCriticoFidelidad extends EntradaComun {
+  inventario: Inventario;
+  fotogramasMaster: { fotograma: number; png: Bytes }[];
+}
+
+export interface EntradaCriticoEditorial extends EntradaComun {
+  /** Hoja de fotogramas del preview a 360 px (`generarPreviewMovil`). */
+  previewHoja: Bytes;
+  audio: { lufs: number; dbtp: number; silencios?: { inicioS: number; finS: number }[] };
+}
+
+export interface ResultadoCritico {
+  critica: CriticaComparada;
+  informe: VisualReviewReport;
+  desglose: DesgloseDePuntuacion[];
+}
+
+const png = (bytes: Bytes): MedioDeModelo => ({ mimeType: 'image/png', data: Buffer.from(bytes).toString('base64') });
+const comoId = (s: string) => s.replace(/[^a-zA-Z0-9_.:/-]/g, '-').replace(/^[^a-zA-Z0-9]+/, '') || 'x';
+
+const RUBRICA = {
+  escala: '0 roto · 1 genérico · 2 previsible · 3 decidido · 4 de agencia (enteros).',
+  dimensiones: { ...Object.fromEntries(Object.entries(DIMENSIONES).map(([d, v]) => [d, v.describe])), referencia: DIMENSION_REFERENCIA.describe },
+  temporales: Object.fromEntries(Object.entries(EjesTemporales.shape).map(([d, v]) => [d, v.description])),
+};
+
+const OBJETIVOS = {
+  fidelidad: 'Crítico de fidelidad: compara el máster con la referencia en la hoja lado a lado. Una crítica de la rúbrica por tramo de la '
+    + 'referencia y banda del máster (las de evidencia.esperados), con la dimensión referencia y los ejes temporales; fichaMaster si '
+    + 'puedes. Cada incidencia con tiempo, fotogramas, responsable y reparación. Una desviación no anotada en el plan es mayor.',
+  editorial: 'Crítico editorial/social: juzga el reel en móvil (preview a 360 px), con sonido y en silencio: gancho ≤ 3 s, cambio visual '
+    + 'cada 2–4 s, cierre de 3 s, zonas seguras (150 px arriba, 380 abajo, 120 a la derecha). Una crítica por tramo y banda '
+    + '(las de esperados). Cada incidencia con tiempo, fotogramas, responsable y reparación. No inventes métricas.',
+} as const;
+
+async function pasada(
+  deps: DependenciasCriticos, critico: CriticaComparada['critico'], entrada: EntradaComun, datos: Record<string, unknown>, medios: MedioDeModelo[],
+): Promise<ResultadoCritico> {
+  const evidencia = EvidenciaComparada.parse(entrada.evidencia);
+  const plan = PlanAnotado.parse(entrada.plan);
+  const desviaciones = z.array(Desviacion).parse(entrada.desviaciones);
+  const rol = critico === 'fidelidad' ? 'visual_fidelity' : 'editorial_social';
+  const taskId = `critica-${critico}`;
+  const tarea = AgentTask.parse({
+    taskId, reelId: entrada.reelId, revisionHash: entrada.revisionHash, agentRole: rol, objective: OBJETIVOS[critico],
+    inputs: [comoId(entrada.assetId)], allowedTools: [], allowedEffects: [], outputSchema: 'RespuestaCriticoReel',
+    modelPolicy: { preferred: 'hydrogen', maxEscalation: 'hydrogen' },
+    budget: { maxToolCalls: 0, maxRenderSeconds: 0 },
+    generacion: { ...PERFILES_DE_GENERACION.planos, ...(entrada.maxOutputTokens ? { maxOutputTokens: entrada.maxOutputTokens } : {}) },
+  });
+  const esperados = new Set(evidencia.esperados.map(e => claveDeTecho(e.tramo, e.banda)));
+  const resultado = await deps.router.ejecutar(tarea, { privacidad: entrada.privacidad, datos: { rubrica: RUBRICA, ...datos }, medios },
+    RespuestaCriticoReel, deps.presupuesto, {
+      validarSalida: (salida) => {
+        const claves = salida.porTramo.map(c => claveDeTecho(c.tramo, c.banda));
+        const faltan = [...esperados].filter(k => !claves.includes(k));
+        const sobran = claves.filter(k => !esperados.has(k));
+        if (faltan.length || sobran.length) {
+          const leer = (k: string) => k.replace('\u0000', '/');
+          throw new Error(`La crítica debe cubrir exactamente evidencia.esperados: faltan [${faltan.map(leer).join(', ')}], sobran [${sobran.map(leer).join(', ')}].`);
+        }
+      },
+    });
+  if (resultado.status !== 'completed') throw new Error(`El crítico de ${critico} no completó: ${resultado.issues[0]?.description ?? resultado.status}`);
+  const respuesta = RespuestaCriticoReel.parse(resultado.salida);
+
+  const bandaReferencia = emparejamientoDeEvidencia(evidencia);
+  const desglose = desglosarPuntuaciones(respuesta, entrada.analisisReferencia, bandaReferencia);
+  const base = aCriticaComparada(respuesta, critico, entrada.analisisReferencia, bandaReferencia);
+  const conDesviaciones = { ...base, incidencias: [...base.incidencias, ...marcarDesviacionesNoAnotadas(desviaciones, plan)] };
+  const techos = techosDeEvidencia(evidencia, plan);
+  const critica = CriticaComparada.parse(aplicarTechos(conDesviaciones, techos));
+  return { critica, desglose, informe: informeDe(critica, desglose, techos, entrada, resultado.usage.model, rol) };
+}
+
+function informeDe(
+  critica: CriticaComparada, desglose: DesgloseDePuntuacion[], techos: ReturnType<typeof techosDeEvidencia>, entrada: EntradaComun,
+  modelo: string, rol: 'visual_fidelity' | 'editorial_social',
+): VisualReviewReport {
+  const techoDe = (t: string, b: string) => techos.techos.find(x => claveDeTecho(x.tramo, x.banda) === claveDeTecho(t, b));
+  const sinVerificar = critica.puntuaciones.some(p => {
+    const t = techoDe(p.tramo, p.banda);
+    return !t || t.motivos.some(m => m.startsWith('UNVERIFIED'));
+  });
+  const aprobado = critica.puntuaciones.every(p => p.calidad >= UMBRAL && p.parecido >= UMBRAL)
+    && !critica.incidencias.some(i => i.gravedad === 'mayor');
+  const fotogramas = (t: string, b: string) => entrada.evidencia.tramos.find(e => e.tramo === t && e.banda === b)?.fotogramas ?? [];
+  return VisualReviewReport.parse({
+    reviewId: comoId(`revision-${critica.critico}:${entrada.reelId}:${entrada.revisionHash.replace(/^sha256:/, '').slice(0, 12)}`),
+    assetId: comoId(entrada.assetId),
+    reviewerRole: rol,
+    model: comoId(modelo),
+    verdict: sinVerificar ? 'blocked' : aprobado ? 'passes' : 'needs_correction',
+    // Nota del informe: la peor celda en su peor eje (una sola celda floja impide el pase).
+    score: Math.min(...critica.puntuaciones.map(p => Math.min(p.calidad, p.parecido))),
+    issues: critica.incidencias.map((i, n) => aIssueDeRevision(i, `${critica.critico}-${n + 1}`)),
+    parecidoConReferencia: critica.puntuaciones.map(p => {
+      const d = desglose.find(x => x.tramo === p.tramo && x.banda === p.banda);
+      const techo = techoDe(p.tramo, p.banda);
+      const motivo = [
+        d ? `Modelo: referencia ${d.referencia}/10, parecido del tramo ${d.parecidoPorTramo}/10, fichas ${d.fichas ?? 'sin comparar'}.` : '',
+        ...(d?.anotaciones ?? []),
+        ...(techo?.motivos ?? []),
+        `Parecido final ${p.parecido}/10.`,
+      ].filter(Boolean).join(' ');
+      return {
+        tramoId: comoId(p.tramo), bandaId: comoId(p.banda), score: p.parecido, motivo,
+        evidenceRefs: [comoId(`hoja-comparada:${p.tramo}/${p.banda}`), ...fotogramas(p.tramo, p.banda).map(f => `master:f${f}`)],
+      };
+    }),
+  });
+}
+
+/** Crítico de fidelidad: inventario confirmado, plan y desviaciones, índice de la hoja y evidencia resumida; hoja y fotogramas clave. */
+export async function criticarFidelidad(deps: DependenciasCriticos, entrada: EntradaCriticoFidelidad): Promise<ResultadoCritico> {
+  const inventario = Inventario.parse(entrada.inventario);
+  if (inventario.estado !== 'CONFIRMADO') throw new Error('El crítico de fidelidad requiere un inventario confirmado por el usuario.');
+  const datos = {
+    inventario: structuredClone(inventario),
+    plan: structuredClone(entrada.plan),
+    desviaciones: structuredClone(entrada.desviaciones),
+    indiceHoja: structuredClone(entrada.hojaComparada.indice),
+    evidencia: resumirEvidencia(EvidenciaComparada.parse(entrada.evidencia)),
+  };
+  const medios = [png(entrada.hojaComparada.png), ...entrada.fotogramasMaster.map(f => png(f.png))];
+  return pasada(deps, 'fidelidad', entrada, datos, medios);
+}
+
+/** Crítico editorial/social: plan y desviaciones, índice de la hoja y audio; hoja del preview a 360 px y hoja comparada. Sin inventario. */
+export async function criticarEditorial(deps: DependenciasCriticos, entrada: EntradaCriticoEditorial): Promise<ResultadoCritico> {
+  const { lufs, dbtp, silencios } = entrada.audio;
+  const datos = {
+    plan: structuredClone(entrada.plan),
+    desviaciones: structuredClone(entrada.desviaciones),
+    indiceHoja: structuredClone(entrada.hojaComparada.indice),
+    esperados: structuredClone(entrada.evidencia.esperados),
+    audio: { lufs, dbtp, ...(silencios ? { silencios: structuredClone(silencios) } : {}) },
+  };
+  return pasada(deps, 'editorial', entrada, datos, [png(entrada.previewHoja), png(entrada.hojaComparada.png)]);
+}
+
+/** Las dos pasadas en paralelo, cada una desde su propia entrada: ningún resultado de una entra en la otra. */
+export async function criticarPorSeparado(
+  deps: DependenciasCriticos, entradas: { fidelidad: EntradaCriticoFidelidad; editorial: EntradaCriticoEditorial },
+): Promise<{ fidelidad: ResultadoCritico; editorial: ResultadoCritico }> {
+  const [fidelidad, editorial] = await Promise.all([criticarFidelidad(deps, entradas.fidelidad), criticarEditorial(deps, entradas.editorial)]);
+  return { fidelidad, editorial };
+}

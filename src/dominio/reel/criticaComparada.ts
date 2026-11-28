@@ -109,7 +109,7 @@ export function aIssueDeRevision(incidencia: Incidencia, issueId: string): Issue
   };
 }
 
-const UMBRAL = 8.5;
+export const UMBRAL = 8.5;
 
 export const ResultadoPase = z.strictObject({ aprobado: z.boolean(), motivos: z.array(z.string()) });
 export type ResultadoPase = z.infer<typeof ResultadoPase>;

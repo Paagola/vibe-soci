@@ -221,7 +221,7 @@ export function puntuarTrayectoria(ref: MedidaDeMovimiento, master: MedidaDeMovi
   return redondear(10 * ((4 / 7) * direccion + (3 / 7) * amplitudDe(ref, master)), 1);
 }
 
-function distanciaDePaletas(a: MedidaDeBanda['luz']['paleta'], b: MedidaDeBanda['luz']['paleta']): number {
+export function distanciaDePaletas(a: MedidaDeBanda['luz']['paleta'], b: MedidaDeBanda['luz']['paleta']): number {
   if (a.length === 0 || b.length === 0) return a.length === b.length ? 0 : 1;
   const lab = (p: typeof a) => p.map(c => ({ ...rgbAOklab(hexARgb(c.hex)), peso: c.peso }));
   const [la, lb] = [lab(a), lab(b)];
