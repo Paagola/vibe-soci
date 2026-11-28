@@ -5,6 +5,8 @@ import { hechosDelInventarioParaPrompt, textoDeMarca } from '../../dominio/promp
 import type { BorradorDeDireccionReel, PlanDeDireccionReel } from '../../dominio/reel/contratos/direccion.js';
 import { ShotContract } from '../../dominio/reel/contratos/index.js';
 import type { EntradaDireccionReel } from '../../puertos/DirectorCreativo.js';
+import { esDesviacionDeAparicion, etiquetaDePlano, mascarasDeCelda, rotulosDeCelda } from './escaletaDeDireccion.js';
+import { claveDeCelda, precompilarDireccion } from './obligacionesDeDireccion.js';
 import { resolverRotulos, type BibliotecaTipograficaReel } from './tipografiaDeReel.js';
 
 export function cotejarDireccion(entrada: EntradaDireccionReel, textos: readonly string[], nombres: readonly string[]): void {
@@ -50,6 +52,7 @@ function describeZoomSobreFoto(texto: string): boolean {
 
 export function compilarDireccion(
   entrada: EntradaDireccionReel, conceptoId: string, borrador: BorradorDeDireccionReel, biblioteca: BibliotecaTipograficaReel,
+  obligaciones = precompilarDireccion(entrada),
 ): PlanDeDireccionReel {
   const { planos, rotulos, riesgo, desviaciones } = borrador;
   const tramos = new Map(entrada.referencia.tramos.map(t => [t.id, t]));
@@ -61,26 +64,55 @@ export function compilarDireccion(
     throw new Error('El control de 4 s requiere identificar un plano de riesgo del plan, en vídeo si lo hay.');
   }
 
-  const representados = new Set(planos.map(p => p.tramoId));
-  for (const tramoId of tramos.keys()) {
-    if (!representados.has(tramoId) && !desviaciones.some(d => d.tipo === 'omision_tramo' && d.tramoId === tramoId)) {
-      throw new Error(`El tramo ${tramoId} necesita un plano propio o una desviación anotada.`);
+  const representados = new Set(planos.map(claveDeCelda));
+  const celdas = new Map(obligaciones.celdas.map(c => [claveDeCelda(c), c]));
+  for (const celda of celdas.values()) {
+    if (!representados.has(claveDeCelda(celda)) && !desviaciones.some(d =>
+      d.tipo === 'omision_tramo' && d.tramoId === celda.tramoId && (d.bandaId === undefined || d.bandaId === celda.bandaId))) {
+      throw new Error(`${celda.tramoId}/${celda.bandaId} necesita un plano o una desviación anotada.`);
     }
   }
   for (const d of desviaciones) {
     const valida = d.tipo === 'medio' ? idsPlano.has(d.shotId)
       : d.tipo === 'tipografia' ? idsRotulo.has(d.rotuloId)
       : d.tipo === 'omision_rotulo' ? Boolean(entrada.referencia.tipografia[d.medida]) && !rotulos.some(r => r.medida === d.medida)
-      : d.tipo === 'omision_tramo' ? tramos.has(d.tramoId) && !representados.has(d.tramoId)
+      : d.tipo === 'omision_tramo' ? tramos.has(d.tramoId) && (d.bandaId
+        ? celdas.has(claveDeCelda({ tramoId: d.tramoId, bandaId: d.bandaId })) && !representados.has(claveDeCelda({ tramoId: d.tramoId, bandaId: d.bandaId }))
+        : !planos.some(p => p.tramoId === d.tramoId))
+      : d.tipo === 'aparicion_rotulo' ? esDesviacionDeAparicion(d, celdas.get(claveDeCelda(d)), borrador) && representados.has(claveDeCelda(d))
       : tramos.get(d.tramoId)?.porBanda.some(b => !d.bandaId || b.bandaId === d.bandaId);
     if (!valida) throw new Error(`Desviación ${d.tipo} con destino inexistente o contradictorio.`);
   }
 
   const hechosDisponibles = new Map(entrada.inventario.elementos.map(e => [normalizarTexto(e.nombre), e]));
-  const activos = new Set([
-    ...(entrada.brief.activos ?? []), entrada.referencia.fuente.rutaLocal,
-    ...entrada.referencia.tramos.flatMap(t => t.fotogramas.map(f => f.rutaLocal)),
-  ]);
+  const activos = new Set(obligaciones.activos);
+  const errores: string[] = [];
+  for (const p of planos) {
+    const { contrato } = p;
+    const etiqueta = etiquetaDePlano({ ...p, shotId: contrato.shotId });
+    const celda = celdas.get(claveDeCelda(p));
+    if (!celda) {
+      errores.push(`${etiqueta}.tramoId/bandaId inexistentes.`);
+      continue;
+    }
+    contrato.sourceAssets.forEach((activo, i) => {
+      if (!activos.has(activo)) errores.push(`${etiqueta}.sourceAssets[${i}]: «${activo}» es un activo ausente del brief y la referencia.`);
+    });
+    for (const rotulo of rotulosDeCelda(celda, borrador)) {
+      if (!contrato.capas.texto.includes(rotulo.id)) errores.push(`${etiqueta}.capas.texto: falta el rótulo medido ${rotulo.id}.`);
+    }
+    for (const rotulo of mascarasDeCelda(celda, borrador)) {
+      if (!contrato.capas.sujeto?.mascaraRef) {
+        errores.push(`${etiqueta}.capas.sujeto.mascaraRef: el rótulo ${rotulo.id} al paso necesita capas y máscara.`);
+      }
+    }
+  }
+  if (errores.length) throw new Error(errores.join('\n'));
+  cotejarDireccion(entrada, rotulos.map(r => r.texto), []);
+  const rotulosCompilados = resolverRotulos(entrada, borrador, biblioteca);
+  const aparicionesNuevas = new Set(rotulosCompilados
+    .filter(r => r.spec.aparicion.tipo === 'al_paso_de' && !r.medidaOriginal?.apareceAlPasoDe)
+    .map(r => r.id));
   const resultado = planos.map((plano): PlanDeDireccionReel['planos'][number] => {
     const tramo = tramos.get(plano.tramoId);
     const banda = tramo?.porBanda.find(b => b.bandaId === plano.bandaId);
@@ -91,9 +123,6 @@ export function compilarDireccion(
     if ((tramo.medio ?? 'video') === 'video' && (contrato.medio !== 'video' || zoomSobreFoto)
       && !desviaciones.some(d => d.tipo === 'medio' && d.shotId === contrato.shotId)) {
       throw new Error(`El tramo ${tramo.id} procede de vídeo y exige vídeo en ${contrato.shotId} o una desviación de medio anotada.`);
-    }
-    if (contrato.sourceAssets.some(activo => !activos.has(activo))) {
-      throw new Error(`El plano ${contrato.shotId} usa un activo ausente del brief y la referencia.`);
     }
     if (contrato.capas.texto.some(id => !idsRotulo.has(id))) {
       throw new Error(`Las capas del plano ${contrato.shotId} usan un rótulo sin texto cotejado.`);
@@ -110,11 +139,12 @@ export function compilarDireccion(
     const modo = luzSolicitada(lectura) ?? (/\bventana\b/i.test(lectura) ? 'NATURAL' : 'ESTUDIO');
     const pauta = pautaDeLuz(modo);
     const completo = ShotContract.parse({ ...contrato, lighting: { source: lectura, mustPreserve: true, modo } });
-    return { ...plano, elementos: elementos.map(e => e.nombre), contrato: completo,
+    const alPasoMedidos = mascarasDeCelda(celdas.get(claveDeCelda(plano))!, borrador).map(r => r.id);
+    const rotulosAlPaso = contrato.capas.texto.filter(id => alPasoMedidos.includes(id) || aparicionesNuevas.has(id));
+    return { ...plano, rotulosAlPaso, elementos: elementos.map(e => e.nombre), contrato: completo,
       pautaDeLuz: { modo, lectura, pauta }, prompts: construirPrompts(completo, hechos, pauta) };
   });
-  cotejarDireccion(entrada, rotulos.map(r => r.texto), []);
   return { reelId: entrada.reelId, revisionHash: entrada.revisionHash, conceptoId,
     planos: resultado.sort((a, b) => a.inicioFrame - b.inicioFrame),
-    rotulos: resolverRotulos(entrada, borrador, biblioteca), desviaciones, riesgo: { ...riesgo, duracionSegundos: 4 } };
+    rotulos: rotulosCompilados, desviaciones, riesgo: { ...riesgo, duracionSegundos: 4 } };
 }

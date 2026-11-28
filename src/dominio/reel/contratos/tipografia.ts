@@ -20,6 +20,7 @@ export const TextoMedido = z.strictObject({
     errorDeAnchoPct: z.number().nonnegative(),
   }),
   apareceAlPasoDe: Texto.optional(),
+  tMedicion: z.number().nonnegative().optional(),
   bandaId: Id.optional(),
 });
 export type TextoMedido = z.infer<typeof TextoMedido>;

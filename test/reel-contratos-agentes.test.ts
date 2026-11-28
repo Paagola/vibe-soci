@@ -123,3 +123,11 @@ test('VisualReviewReport rechaza dos puntuaciones para el mismo tramo y banda', 
     parecidoConReferencia: [comparacion, { ...comparacion, score: 9 }],
   }).success, false);
 });
+
+test('las peticiones humanas discriminan revisión creativa, aclaración y gasto', async () => {
+  const { PeticionAlProductor } = await import('../src/dominio/reel/contratos/agentes.js');
+  const revision = { tipo: 'revision_creativa', objetivo: 'Validar el gancho', artefactoRef: 'gancho-1' };
+  assert.deepEqual(PeticionAlProductor.parse(revision), revision);
+  assert.ok(PeticionAlProductor.safeParse({ tipo: 'aclaracion', objetivo: 'Completar el brief', pregunta: '¿Qué bebida?' }).success);
+  assert.equal(PeticionAlProductor.safeParse({ ...revision, estimadoUsd: 5 }).success, false);
+});

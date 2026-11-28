@@ -1,11 +1,12 @@
 import { z, type ZodType } from 'zod';
+import { limiteDeSalida } from '../../aplicacion/reel/perfilesDeGeneracion.js';
 import { ErrorDeUsuario } from '../../dominio/errores.js';
 import { AgentResult, type AgentTask } from '../../dominio/reel/contratos/agentes.js';
 import { calcularCosteGemini, perfilGeminiReel, tarifaGemini, VERSION_TARIFAS_GEMINI } from '../../dominio/reel/tarifasGemini.js';
 import {
-  FalloDeModelo, type ContextoDeModelo, type ProveedorDeModelos, type ResultadoDeModelo,
+  FalloDeModelo, GeneracionNoAutorizada, type ContextoDeModelo, type ProveedorDeModelos, type ResultadoDeModelo,
 } from '../../puertos/ProveedorDeModelos.js';
-import { ClienteGemini, ErrorDeFormatoGemini, ErrorHttpGemini, type ParteGemini } from './ClienteGemini.js';
+import { ClienteGemini, ErrorDeFormatoGemini, ErrorDeLimiteGemini, ErrorHttpGemini, TimeoutGemini, type ParteGemini } from './ClienteGemini.js';
 import { registradorDeUso } from './registroUso.js';
 
 export interface OpcionesGeminiReel {
@@ -17,7 +18,8 @@ export interface OpcionesGeminiReel {
 }
 
 const RespuestaDeAgente = AgentResult.omit({ usage: true, durationMs: true });
-const TIEMPO_MAXIMO_VIDEO_MS = 240_000;
+const TIEMPO_MAXIMO_VIDEO_MS = 300_000;
+const TIEMPO_MAXIMO_IMAGEN_MS = 180_000;
 
 class GeminiReel implements ProveedorDeModelos {
   private readonly ahora: () => Date;
@@ -28,7 +30,7 @@ class GeminiReel implements ProveedorDeModelos {
 
   async ejecutar<T>(tarea: AgentTask, contexto: ContextoDeModelo, esquema: ZodType<T>): Promise<ResultadoDeModelo<T>> {
     const inicio = this.ahora();
-    const fechaTarifa = contexto.fechaTarifa ?? inicio;
+    let fechaTarifa = contexto.fechaTarifa ?? inicio;
     let uso: AgentResult['usage'] | undefined;
     let artefacto: unknown;
     let generacionEnviada = false;
@@ -48,13 +50,24 @@ class GeminiReel implements ProveedorDeModelos {
         { text: JSON.stringify({ tarea, datos: contexto.datos, revision: contexto.revision }) },
         ...(contexto.medios ?? []).map(inlineData => ({ inlineData })),
       ];
-      const conVideo = contexto.medios?.some(medio => medio.mimeType.toLowerCase().startsWith('video/'));
+      const multimedia = contexto.medios?.some(medio => medio.mimeType.toLowerCase().startsWith('video/'))
+        ? TIEMPO_MAXIMO_VIDEO_MS : contexto.medios?.length ? TIEMPO_MAXIMO_IMAGEN_MS : 0;
+      const timeoutMs = Math.max(tarea.generacion?.timeoutMs ?? 0, multimedia);
+      const maxOutputTokens = tarea.generacion && limiteDeSalida(tarea.generacion);
+      const maxTokensAnterior = tarea.generacion ? undefined : tarea.budget.maxTokens;
       const registrar = registradorDeUso(this.opciones.carpetaDatos, 'reel', this.opciones.facturacion, tarea.reelId, this.ahora);
       const cliente = new ClienteGemini(this.opciones.apiKey, [this.modelo], {
         fetch: this.opciones.fetch,
-        tiempoMaximoMs: conVideo ? TIEMPO_MAXIMO_VIDEO_MS : undefined,
+        tiempoMaximoMs: timeoutMs || undefined,
         reintentos: false,
-        maxTokens: tarea.budget.maxTokens,
+        maxTokens: maxTokensAnterior,
+        maxOutputTokens,
+        nivelThinking: tarea.generacion?.nivelThinking,
+        alContarEntrada: async entrada => {
+          if (maxOutputTokens !== undefined && contexto.reservarGeneracion) {
+            fechaTarifa = await contexto.reservarGeneracion(entrada, maxOutputTokens);
+          }
+        },
         antesDeEnviar: async () => { generacionEnviada = true; },
         alUsar: tokens => {
           const modeloServido = tokens.modelo === '¿?' ? this.modelo : tokens.modelo;
@@ -82,18 +95,21 @@ class GeminiReel implements ProveedorDeModelos {
       const resultado = await cliente.generarJson(instrucciones, partes, contrato);
       artefacto = resultado.salida;
       if (!uso) throw new Error('Gemini devolvió una respuesta sin consumo verificable.');
-      if (uso.inputTokens + uso.outputTokens > tarea.budget.maxTokens) {
-        throw new Error(`Gemini declaró ${uso.inputTokens + uso.outputTokens} tokens para un límite de ${tarea.budget.maxTokens}.`);
+      if (maxTokensAnterior !== undefined && uso.inputTokens + uso.outputTokens > maxTokensAnterior) {
+        throw new Error(`Gemini declaró ${uso.inputTokens + uso.outputTokens} tokens para un límite de ${maxTokensAnterior}.`);
       }
       return { ...resultado, usage: AgentResult.shape.usage.parse(uso), durationMs: this.duracion(inicio) };
     } catch (error) {
+      if (error instanceof GeneracionNoAutorizada) throw error;
+      const codigo = error instanceof ErrorDeLimiteGemini ? 'max_tokens'
+        : error instanceof TimeoutGemini ? 'timeout' : error instanceof ErrorDeFormatoGemini ? 'formato' : 'proveedor';
       const rechazoExplicito = error instanceof ErrorDeUsuario || (error instanceof ErrorHttpGemini && error.status < 500);
       throw new FalloDeModelo(error instanceof Error ? error.message : String(error), {
         uso,
         artefacto: error instanceof ErrorDeFormatoGemini ? error.artefacto : artefacto,
         incierto: generacionEnviada && !uso && !rechazoExplicito,
         durationMs: this.duracion(inicio),
-      });
+      }, codigo, error);
     }
   }
 

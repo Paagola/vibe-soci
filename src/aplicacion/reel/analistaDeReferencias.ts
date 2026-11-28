@@ -1,3 +1,4 @@
+import { PERFILES_DE_GENERACION } from './perfilesDeGeneracion.js';
 import { z, type ZodType } from 'zod';
 import { AnalisisDeReferencia } from '../../dominio/reel/contratos/referencia.js';
 import { AgentTask } from '../../dominio/reel/contratos/agentes.js';
@@ -29,7 +30,8 @@ interface ContextoAnalista {
   revisionHash: string;
   privacidad: PrivacidadDeModelo;
   presupuesto: PresupuestoDeModelos;
-  maxTokensPorEncargo?: number;
+  /** Sobrescritura de la ventana JSON para una ejecución controlada. */
+  maxOutputTokensPorEncargo?: number;
 }
 
 interface Dependencias {
@@ -116,7 +118,7 @@ export class AnalistaDeReferencias {
     }
 
     const { fuente, cortes, bandas, hoja, hojaDesplazada } = preparada;
-    const analisis = AnalisisDeReferencia.parse({ fuente, cortes, bandas, tramos, decisiones, tipografia: medidas.map(m => m.medida) });
+    const analisis = AnalisisDeReferencia.parse({ fuente, cortes, bandas, tramos, decisiones, tipografia: medidas.map(({ medida, t }) => ({ ...medida, tMedicion: t })) });
     const cotejo = await this.cotejar(contexto, analisis, hojaDesplazada);
     return { analisis, fichasPorCelda, hojas: { hoja, hojaDesplazada }, cotejo };
   }
@@ -156,7 +158,11 @@ export class AnalistaDeReferencias {
       agentRole: 'reference_analyst', objective, inputs: [], allowedTools: [], allowedEffects: [],
       outputSchema: taskId === 'referencia:cotejo' ? 'ContradiccionesDeReferencia' : 'LecturaDeCelda',
       modelPolicy: { preferred: 'hydrogen', maxEscalation: 'hydrogen' },
-      budget: { maxTokens: contexto.maxTokensPorEncargo ?? 12_000, maxToolCalls: 0, maxRenderSeconds: 0 },
+      budget: { maxToolCalls: 0, maxRenderSeconds: 0 },
+      generacion: {
+        ...(taskId === 'referencia:cotejo' ? PERFILES_DE_GENERACION.cotejo : PERFILES_DE_GENERACION.analisis),
+        ...(contexto.maxOutputTokensPorEncargo === undefined ? {} : { maxOutputTokens: contexto.maxOutputTokensPorEncargo }),
+      },
     });
     const resultado = await this.deps.router.ejecutar(tarea, { privacidad: contexto.privacidad, datos, medios }, esquema, contexto.presupuesto);
     if (resultado.status !== 'completed') throw new Error(`El analista no completó ${taskId}: ${resultado.issues[0]?.description ?? resultado.status}`);

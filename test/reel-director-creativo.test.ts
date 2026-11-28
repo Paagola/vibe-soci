@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { SkillResolver } from '../src/aplicacion/reel/skillResolver.js';
 import { test } from 'node:test';
 import { CatalogoTipografico } from '../src/adaptadores/compositor/tipografias.js';
 import { ProveedorModeloSimulado } from '../src/adaptadores/simulado/ProveedorModeloSimulado.js';
@@ -28,8 +30,17 @@ const conceptos = { conceptos: [
 ] };
 const catalogo = new CatalogoTipografico('recursos/tipografias');
 
-function preparar(opciones: { economico?: boolean; salida?: unknown; borrador?: unknown; tope?: number } = {}) {
-  const respuestas = [{ salida: opciones.salida ?? conceptos }, { salida: opciones.borrador ?? crearBorrador() }];
+function preparar(opciones: { economico?: boolean; salida?: unknown; borrador?: ReturnType<typeof crearBorrador>; tope?: number; intentosPlanos?: ReturnType<typeof crearBorrador>[]; intentosEscaleta?: ReturnType<typeof crearBorrador>[]; skillResolver?: SkillResolver; modo?: EntradaDireccionReel['modo'] } = {}) {
+  const borrador = opciones.borrador ?? crearBorrador();
+  const respuestas = [
+    { tarea: 'director:conceptos', salida: opciones.salida ?? conceptos, veces: 2 },
+    ...(opciones.intentosEscaleta ?? [borrador, borrador]).map(intento => ({
+      tarea: 'director:escaleta', salida: comoEscaleta(intento),
+    })),
+    ...(opciones.intentosPlanos ?? [borrador, borrador]).map(intento => ({
+      tarea: 'director:planos', salida: comoFotografia(intento),
+    })),
+  ];
   const neon = new ProveedorModeloSimulado(MODELOS_GEMINI_REEL.neon, respuestas);
   const hydrogen = new ProveedorModeloSimulado(MODELOS_GEMINI_REEL.hydrogen, respuestas);
   const argon = new ProveedorModeloSimulado(MODELOS_GEMINI_REEL.argon, []);
@@ -41,17 +52,17 @@ function preparar(opciones: { economico?: boolean; salida?: unknown; borrador?: 
     }) },
     referencia, inventario: { estado: 'CONFIRMADO', elementos, huella: huellaDelInventario(elementos),
       confirmadoEn: '2026-11-28', confirmadoPor: { via: 'terminal' } },
-    presupuesto: new PresupuestoDeModelos(opciones.tope ?? 1, 0, evento => eventos.push(evento)), economico: opciones.economico,
+    presupuesto: new PresupuestoDeModelos(opciones.tope ?? 1, 0, evento => eventos.push(evento)), economico: opciones.economico, modo: opciones.modo,
   };
   const director = crearDirectorCreativoReel({
     router: new ModelRouter({ neon, hydrogen, argon }, { facturacion: true, ahora: () => new Date('2026-11-28') }),
-    catalogo, recetas: [],
+    catalogo, recetas: [], skillResolver: opciones.skillResolver,
   });
   return { entrada, director, neon, hydrogen, eventos };
 }
 
 function crearBorrador() {
-  const planos = referencia.tramos.flatMap((tramo, i) => (i === 0 ? tramo.porBanda : tramo.porBanda.slice(0, 1))
+  const planos = referencia.tramos.flatMap((tramo, i) => tramo.porBanda
     .map((banda, j) => ({
       tramoId: tramo.id, bandaId: banda.bandaId, inicioFrame: Math.round(tramo.tIn * referencia.fuente.fps),
       elementos: ['rodaja de naranja'],
@@ -73,9 +84,29 @@ function crearBorrador() {
     planos,
     rotulos: referencia.tipografia.map((m, i) => ({
       id: `rotulo-${i}`, texto: m.texto, medida: i,
-    })),
-    desviaciones: [] as Array<{ tipo: string; tramoId?: string; shotId?: string; rotuloId?: string; motivo: string }>,
+    })) as Array<{ id: string; texto: string; medida: number; spec?: unknown }>,
+    desviaciones: [] as Array<{ tipo: string; tramoId?: string; bandaId?: string; medida?: number; shotId?: string; rotuloId?: string; motivo: string }>,
     riesgo: { shotId: 'plano-2-1', motivo: 'Contacto entre pinzas, guarnición y copa' },
+  };
+}
+
+function comoEscaleta(borrador: ReturnType<typeof crearBorrador>) {
+  return {
+    ...borrador,
+    planos: borrador.planos.map(({ contrato, ...plano }) => ({
+      ...plano, shotId: contrato.shotId, medio: contrato.medio,
+      storyFunction: contrato.storyFunction, rotulosNuevos: [],
+    })),
+    rotulos: borrador.rotulos.map(({ spec: _, ...rotulo }) => rotulo),
+  };
+}
+
+function comoFotografia(borrador: ReturnType<typeof crearBorrador>) {
+  return {
+    contratos: borrador.planos.map(({ contrato: { medio: _, storyFunction: __, capas: { texto: ___, ...capas }, ...resto } }) => ({
+      ...resto, capas,
+    })),
+    tipografias: borrador.rotulos.flatMap(r => r.spec ? [{ id: r.id, spec: r.spec }] : []),
   };
 }
 
@@ -104,7 +135,7 @@ test('el paso B exige una elección humana de la revisión vigente', async () =>
     revisionHash: s.entrada.revisionHash, huellaDelLote: lote.huellaDelLote, via: 'terminal' }), /concepto/i);
   await assert.rejects(() => s.director.planificar(s.entrada, lote, { conceptoId: 'gesto',
     revisionHash: 'b'.repeat(64), huellaDelLote: lote.huellaDelLote, via: 'terminal' }), /revisi[oó]n/i);
-  assert.equal(s.neon.llamadas.length, 1);
+  assert.equal(s.hydrogen.llamadas.length, 1);
 });
 
 test('cócteles rechaza zoom sobre foto en el tramo 2 sin desviación y lo admite si figura en el plano', async () => {
@@ -136,7 +167,7 @@ test('rechaza una desviación tipográfica sin anotarla para su rótulo', async 
   const spec = { familia: 'Montserrat', archivo: 'montserrat/Montserrat[wght].ttf', peso: 700, cuerpoPx: 45,
     posicionPorBanda: [{ bandaId: 'superior', x: 94, lineaDeBase: 289 }], color: '#FFFFFF',
     aparicion: { tipo: 'al_paso_de', sujeto: referencia.tipografia[0]!.apareceAlPasoDe }, salida: { tipo: 'corte' } };
-  const salida = { ...borrador, rotulos: [{ ...rotulo, spec }, ...otros] };
+  const salida = { ...borrador, rotulos: [{ ...rotulo!, spec }, ...otros] };
   await assert.rejects(() => planificar(preparar({ borrador: salida })), /tipograf[ií]a/i);
   await assert.doesNotReject(() => planificar(preparar({ borrador: { ...salida, desviaciones: [
     { tipo: 'tipografia', rotuloId: rotulo!.id, motivo: 'Se pidió más cuerpo y peso' },
@@ -183,25 +214,25 @@ test('cócteles aprueba el gesto de guarnición en vídeo y señala el plano de 
   assert.match(toma.prompts.fotograma, /rodaja de naranja/);
   assert.match(toma.prompts.movimiento ?? '', /Deposita la rodaja/);
   assert.match(toma.pautaDeLuz.pauta, /Balance de blancos neutro/);
-  assert.equal(s.neon.llamadas.length, 2);
-  assert.ok(s.neon.llamadas.every(llamada => llamada.tarea.modelPolicy.preferred === 'neon'));
-  assert.match(JSON.stringify(s.neon.llamadas[0]!.contexto.datos), /direccion-reel/);
+  assert.equal(s.hydrogen.llamadas.length, 3);
+  assert.ok(s.hydrogen.llamadas.every(llamada => llamada.tarea.modelPolicy.preferred === 'hydrogen'));
+  assert.deepEqual(s.hydrogen.llamadas.map(l => l.tarea.agentRole), ['strategist', 'strategist', 'photo_art_director']);
 });
 
-test('el modo económico usa Hydrogen mediante el router para ambos pasos', async () => {
+test('el modo económico usa Hydrogen mediante el router para los tres encargos', async () => {
   const s = preparar({ economico: true });
   await planificar(s);
-  assert.equal(s.hydrogen.llamadas.length, 2);
+  assert.equal(s.hydrogen.llamadas.length, 3);
   assert.equal(s.neon.llamadas.length, 0);
-  assert.equal(s.eventos.filter(e => e.tipo === 'modo_economico').length, 2);
+  assert.equal(s.eventos.filter(e => e.tipo === 'modo_economico').length, 3);
 });
 
-test('el presupuesto disponible activa Hydrogen aunque la política solicite Neon', async () => {
-  const s = preparar({ tope: 0.035 });
+test('la estrategia usa Hydrogen con el presupuesto de su perfil de generación', async () => {
+  const s = preparar({ tope: 0.20 });
   await s.director.proponerConceptos(s.entrada);
   assert.equal(s.neon.llamadas.length, 0);
-  assert.equal(s.hydrogen.llamadas[0]?.tarea.modelPolicy.preferred, 'neon');
-  assert.equal(s.eventos.at(0)?.tipo, 'modo_economico');
+  assert.equal(s.hydrogen.llamadas[0]?.tarea.modelPolicy.preferred, 'hydrogen');
+  assert.equal(s.eventos.at(0)?.tipo, 'llamada_modelo');
 });
 
 test('rechaza cambiar el contexto entre el lote y la elección aun con la misma revisión', async () => {
@@ -210,7 +241,7 @@ test('rechaza cambiar el contexto entre el lote y la elección aun con la misma 
   s.entrada.brief.nota += ' y otra indicación';
   await assert.rejects(() => s.director.planificar(s.entrada, lote, { conceptoId: 'gesto',
     revisionHash: s.entrada.revisionHash, huellaDelLote: lote.huellaDelLote, via: 'web' }), /revisi[oó]n/i);
-  assert.equal(s.neon.llamadas.length, 1);
+  assert.equal(s.hydrogen.llamadas.length, 1);
 });
 
 test('el contenedor ofrece la dirección temporal a través del DirectorCreativo existente', () => {
@@ -239,7 +270,7 @@ test('el Director rechaza un concepto modificado después de la parada humana', 
   await assert.rejects(() => s.director.planificar(s.entrada, lote, {
     conceptoId: 'gesto', revisionHash: s.entrada.revisionHash, huellaDelLote: lote.huellaDelLote, via: 'web',
   }), /lote/i);
-  assert.equal(s.neon.llamadas.length, 1);
+  assert.equal(s.hydrogen.llamadas.length, 1);
 });
 
 test('un eje wght incompatible con peso jamás altera la tipografía medida', async () => {
@@ -251,7 +282,7 @@ test('un eje wght incompatible con peso jamás altera la tipografía medida', as
     aparicion: { tipo: 'al_paso_de', sujeto: m.apareceAlPasoDe }, salida: { tipo: 'corte' } };
   const { errorDeAnchoPct: _, ...incompatible } = spec;
   await assert.rejects(() => planificar(preparar({ borrador: {
-    ...borrador, rotulos: [{ ...rotulo, spec: incompatible }, ...otros],
+    ...borrador, rotulos: [{ ...rotulo!, spec: incompatible }, ...otros],
   } })), /peso.*wght/i);
 });
 
@@ -266,4 +297,109 @@ test('un archivo tipográfico histórico requiere una desviación antes de resol
   conDesviacion.entrada.referencia = s.entrada.referencia;
   const resultado = await planificar(conDesviacion);
   assert.equal(resultado.rotulos[0]?.spec.archivo, referencia.tipografia[0]?.fuenteCandidata.archivo);
+});
+
+test('precompila vídeo y máscara del arrastre por banda a partir de la medición real', async () => {
+  const { precompilarDireccion } = await import('../src/aplicacion/reel/obligacionesDeDireccion.js');
+  const celdas = precompilarDireccion(preparar().entrada).celdas;
+  assert.deepEqual(celdas.filter(c => c.tramoId === 'arrastre').map(c => [c.bandaId, c.medio, c.rotulosAlPaso]), [
+    ['superior', 'video', [0]], ['central', 'video', [1]], ['inferior', 'video', [2]],
+  ]);
+  assert.ok(celdas.filter(c => c.tramoId !== 'arrastre').every(c => !c.rotulosAlPaso.length));
+});
+
+test('reconstruye el fallo de cócteles y repara máscara y activo en Hydrogen 2', async () => {
+  const malo = crearBorrador();
+  malo.planos[0]!.contrato.capas.sujeto = null;
+  malo.planos[0]!.contrato.sourceAssets = ['b-roll-inventado.mp4'];
+  const s = preparar({ economico: true, intentosPlanos: [malo, crearBorrador()] });
+  const plan = await planificar(s);
+  const reparacion = s.hydrogen.llamadas.at(-1)?.contexto.revision;
+  assert.equal(reparacion?.codigo, 'validacion');
+  assert.match(reparacion?.error ?? '', /arrastre\/superior · plano-1-1\.capas\.sujeto\.mascaraRef.*capas y máscara/);
+  assert.match(reparacion?.error ?? '', /arrastre\/superior · plano-1-1\.sourceAssets\[0\].*b-roll-inventado/);
+  assert.equal(plan.planos.length, 9);
+  assert.deepEqual(plan.planos[0]?.contrato.capas.texto, ['rotulo-0']);
+  assert.ok(plan.planos[0]?.contrato.capas.sujeto?.mascaraRef);
+  const elaboracion = plan.planos.find(p => p.tramoId === 'elaboracion' && p.bandaId === 'superior');
+  assert.deepEqual(elaboracion?.contrato.capas.texto, ['rotulo-0']);
+  assert.equal(elaboracion?.contrato.capas.sujeto, null);
+});
+
+test('una desviación de aparición se aplica solo al rótulo y celda declarados', async () => {
+  const borrador = crearBorrador();
+  borrador.planos[0]!.contrato.capas.sujeto = null;
+  borrador.desviaciones.push({
+    tipo: 'aparicion_rotulo', medida: 0, tramoId: 'arrastre', bandaId: 'superior', motivo: 'Rótulo directo en la primera banda',
+  });
+  const plan = await planificar(preparar({ borrador }));
+  assert.deepEqual(plan.planos[0]?.rotulosAlPaso, []);
+  assert.deepEqual(plan.planos[1]?.rotulosAlPaso, ['rotulo-1']);
+  borrador.planos[1]!.contrato.capas.sujeto = null;
+  await assert.rejects(() => planificar(preparar({ borrador })), /arrastre\/central.*mascaraRef/);
+});
+
+test('una petición de revisión de gancho exige respuesta humana en la elección', async () => {
+  const peticion = { tipo: 'revision_creativa', objetivo: 'Confirmar el gesto inicial', artefactoRef: 'gesto' };
+  const s = preparar({ salida: { ...conceptos, peticionesAlProductor: [peticion] } });
+  const lote = await s.director.proponerConceptos(s.entrada);
+  assert.deepEqual(lote.peticionesAlProductor, [peticion]);
+  const eleccion = { conceptoId: 'gesto', revisionHash: s.entrada.revisionHash, huellaDelLote: lote.huellaDelLote, via: 'terminal' as const };
+  await assert.rejects(s.director.planificar(s.entrada, lote, eleccion), /respuesta humana/);
+  assert.equal(s.hydrogen.llamadas.length, 1);
+  await s.director.planificar(s.entrada, lote, {
+    ...eleccion, respuestasAlProductor: [{ peticion: 0, respuesta: 'Mantener el gesto inicial' }],
+  });
+  assert.match(JSON.stringify(s.hydrogen.llamadas[1]?.contexto.datos), /Mantener el gesto inicial/);
+});
+
+test('las skills aprobadas se cargan por rol, encargo y licencia comercial', async () => {
+  const raiz = fileURLToPath(new URL('../recursos/reel/skills/', import.meta.url));
+  const indice = JSON.parse(readFileSync(new URL('../recursos/reel/skills/indice.json', import.meta.url), 'utf8')) as
+    Array<{ rol: string; id: string; medicion?: { sin: number; con: number }; estado: string }>;
+  const conAprobacion = indice.map(skill => ['strategist', 'photo_art_director'].includes(skill.rol) ? {
+    ...skill, estado: 'aprobada', medicion: { ...skill.medicion, sin: 2, con: 10 },
+  } : skill);
+  const resolver = new SkillResolver({ raiz, indice: conAprobacion });
+  const casos = [
+    { skillResolver: resolver, modo: 'comercial' as const, foto: ['contrato-de-plano'] },
+    { skillResolver: resolver, modo: 'investigacion' as const, foto: ['contrato-de-plano', 'continuidad-y-realismo'] },
+    { skillResolver: new SkillResolver(), modo: 'comercial' as const, foto: [], pendientes: true },
+  ];
+  for (const caso of casos) {
+    const s = preparar(caso);
+    await planificar(s);
+    const idsPorEncargo = s.hydrogen.llamadas.map(llamada =>
+      (llamada.contexto.datos as { skills: { id: string }[] }).skills.map(skill => skill.id));
+    assert.deepEqual(idsPorEncargo, caso.pendientes ? [[], [], []] : [
+      ['conceptos-y-escaleta', 'interrogatorio-de-gancho'], ['conceptos-y-escaleta'], caso.foto,
+    ]);
+    assert.ok(s.hydrogen.llamadas.every(llamada => !llamada.tarea.allowedTools.length));
+  }
+});
+
+test('Hydrogen corrige el plano de riesgo antes de encargar la fotografía', async () => {
+  const malo = crearBorrador();
+  malo.riesgo.shotId = 'plano-inventado';
+  const s = preparar({ economico: true, intentosEscaleta: [malo, crearBorrador()] });
+  const plan = await planificar(s);
+  assert.equal(plan.riesgo.shotId, 'plano-2-1');
+  assert.deepEqual(s.hydrogen.llamadas.map(l => l.tarea.taskId), [
+    'director:conceptos', 'director:escaleta', 'director:escaleta', 'director:planos',
+  ]);
+  assert.match(s.hydrogen.llamadas[2]?.contexto.revision?.error ?? '', /riesgo\.shotId.*plano-inventado/);
+});
+
+test('el ancla temporal distingue dos rótulos sucesivos en la misma banda', async () => {
+  const { precompilarDireccion } = await import('../src/aplicacion/reel/obligacionesDeDireccion.js');
+  const entrada = preparar().entrada;
+  entrada.referencia = structuredClone(referencia);
+  const [arrastre, elaboracion] = entrada.referencia.tramos;
+  const primero = entrada.referencia.tipografia[0]!;
+  primero.tMedicion = arrastre!.tIn + 0.1;
+  elaboracion!.porBanda[0]!.queHaceElTexto = { estado: 'aparece', como: 'Entra el segundo rótulo.' };
+  entrada.referencia.tipografia.push({ ...primero, texto: 'El segundo rótulo', tMedicion: elaboracion!.tIn + 0.1 });
+  const superior = precompilarDireccion(entrada).celdas.filter(c => c.bandaId === 'superior');
+  assert.deepEqual(superior.map(c => c.rotulosMedidos), [[0], [3], [3]]);
+  assert.deepEqual(superior.map(c => c.rotulosAlPaso), [[0], [3], []]);
 });

@@ -5,6 +5,7 @@ import type { Inventario, ViaDeConfirmacion } from '../dominio/brief.js';
 import type { Tokens } from '../dominio/diseno/intencion.js';
 import type { PerfilDeMarca } from '../dominio/marca/perfil.js';
 import type { AnalisisDeReferencia, ConceptosDeReel } from '../dominio/reel/contratos/index.js';
+import type { PeticionAlProductor } from '../dominio/reel/contratos/agentes.js';
 import type { PlanDeDireccionReel } from '../dominio/reel/contratos/direccion.js';
 import type { ModoDeReel, TipoDeMaterial } from '../dominio/reel/catalogoDeHerramientas.js';
 import type { PrivacidadDeModelo } from './ProveedorDeModelos.js';
@@ -80,6 +81,7 @@ export interface LoteDeConceptosReel extends ConceptosDeReel {
   revisionHash: string;
   huellaDelLote: string;
   siguientePaso: 'parada_humana';
+  peticionesAlProductor?: PeticionAlProductor[];
 }
 
 /** Confirmación que el Productor recibe de la web o de una terminal interactiva. */
@@ -88,6 +90,7 @@ export interface EleccionHumanaDeReel {
   revisionHash: string;
   huellaDelLote: string;
   via: ViaDeConfirmacion;
+  respuestasAlProductor?: Array<{ peticion: number; respuesta: string }>;
 }
 
 export interface DirectorCreativoReel {

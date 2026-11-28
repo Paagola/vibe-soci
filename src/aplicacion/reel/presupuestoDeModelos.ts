@@ -1,3 +1,4 @@
+import { GeneracionNoAutorizada, type CodigoDeFalloDeModelo } from '../../puertos/ProveedorDeModelos.js';
 import type { AgentResult, AgentTask } from '../../dominio/reel/contratos/agentes.js';
 
 type Identidad = { taskId: string; reelId: string; agente: AgentTask['agentRole'] };
@@ -5,11 +6,11 @@ type Identidad = { taskId: string; reelId: string; agente: AgentTask['agentRole'
 export type EventoDeModelo = Identidad & (
   | { tipo: 'modo_economico'; modelo: string; motivo: string; restanteUsd: number }
   | { tipo: 'llamada_modelo'; modelo: string; intento: number; estimadoUsd: number; cargoUsd: number;
-      uso?: AgentResult['usage']; durationMs?: number; estado?: AgentResult['status']; error?: string }
+      uso?: AgentResult['usage']; durationMs?: number; estado?: AgentResult['status']; error?: string; codigo?: CodigoDeFalloDeModelo }
   | { tipo: 'escalado_argon_pendiente'; modelo: string; estimadoUsd: number; problema: AgentResult['issues'][number] }
 );
 
-export class PresupuestoDeModeloInsuficiente extends Error {
+export class PresupuestoDeModeloInsuficiente extends GeneracionNoAutorizada {
   constructor(readonly estimadoUsd: number, readonly restanteUsd: number) {
     super(`El modelo requiere USD ${estimadoUsd} y quedan USD ${restanteUsd} para el encargo.`);
     this.name = 'PresupuestoDeModeloInsuficiente';

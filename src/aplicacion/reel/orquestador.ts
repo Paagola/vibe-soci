@@ -1,3 +1,4 @@
+import { PERFILES_DE_GENERACION } from './perfilesDeGeneracion.js';
 import { ModoDeReel } from '../../dominio/reel/catalogoDeHerramientas.js';
 import { DecisionDelDirector, RolDeAgente, type AgentTask } from '../../dominio/reel/contratos/agentes.js';
 import { peticionDeGasto, type ExpedienteDeReel, type PeticionAlProductor } from '../../dominio/reel/expediente.js';
@@ -13,18 +14,21 @@ export interface OpcionesDeOrquestacion extends OpcionesDeEncargos {
   router: ModelRouter;
   maxRondas?: number;
   maxTokensDirector?: number;
+  maxOutputTokensDirector?: number;
   mediosDelDirector?: (expediente: ExpedienteDeReel) => readonly MedioDeModelo[] | Promise<readonly MedioDeModelo[]>;
 }
 
-function tareaDeDirector(expediente: ExpedienteDeReel, maxTokens: number): AgentTask {
+function tareaDeDirector(expediente: ExpedienteDeReel, maxOutputTokens: number): AgentTask {
   const { reelId, revisionHash, orquestacion } = expediente;
   return {
-    taskId: `director:${orquestacion.decisiones.length + 1}`, reelId, revisionHash, agentRole: 'director',
+    taskId: `director:${orquestacion.decisiones.length + 1}`, reelId, revisionHash, agentRole: RolDeAgente.enum.director,
     objective: 'Lee el expediente vigente y decide el siguiente paso. Encarga trabajo solo a los roles habilitados. '
+      + 'Especifica la ventana generacion de cada encargo y su tope económico cuando proceda. '
       + 'Usa las peticiones al Productor para gastos y paradas humanas. Identifica dependencias en inputs por taskId.',
     inputs: [], allowedTools: [], allowedEffects: [], outputSchema: 'DecisionDelDirector',
     modelPolicy: { preferred: 'neon', maxEscalation: 'neon' },
-    budget: { maxTokens, maxToolCalls: 0, maxRenderSeconds: 0 },
+    budget: { maxToolCalls: 0, maxRenderSeconds: 0 },
+    generacion: { ...PERFILES_DE_GENERACION.decision, maxOutputTokens },
   };
 }
 
@@ -34,16 +38,18 @@ function registrarPeticion(sesion: SesionDeExpedienteReel, peticion: PeticionAlP
 }
 
 export async function orquestarReel(reelId: string, opciones: OpcionesDeOrquestacion): Promise<ExpedienteDeReel> {
-  const { almacen, router, concurrencia = 2, maxRondas = 20, maxTokensDirector = 8000, tipoDeMaterial } = opciones;
+  const { almacen, router, concurrencia = 2, maxRondas = 20, tipoDeMaterial } = opciones;
+  const maxOutputTokens = opciones.maxOutputTokensDirector ?? opciones.maxTokensDirector ?? PERFILES_DE_GENERACION.decision.maxOutputTokens;
   const modo = ModoDeReel.parse(opciones.modo ?? 'comercial');
   const registro = new RegistroDeHerramientas();
-  const resolver = tipoDeMaterial ? opciones.skillResolver ?? new SkillResolver() : undefined;
+  const resolver = opciones.skillResolver ?? new SkillResolver();
   const resolverSkills = (rol: AgentTask['agentRole']) =>
-    resolver && tipoDeMaterial ? resolver.resolver({ rol, tipoDeMaterial, modo }) : Promise.resolve([]);
+    tipoDeMaterial || rol === RolDeAgente.enum.director
+      ? resolver.resolver({ rol, tipoDeMaterial: tipoDeMaterial ?? 'producto', modo }) : Promise.resolve([]);
   const herramientasPorRol = Object.fromEntries(
     RolDeAgente.options.map(rol => [rol, registro.paraRol({ rol, modo, tipoDeMaterial })]),
   );
-  for (const limite of [concurrencia, maxRondas, maxTokensDirector]) {
+  for (const limite of [concurrencia, maxRondas, maxOutputTokens]) {
     if (!Number.isSafeInteger(limite) || limite < 1) throw new RangeError('Los límites del orquestador deben ser enteros positivos.');
   }
 
@@ -57,9 +63,9 @@ export async function orquestarReel(reelId: string, opciones: OpcionesDeOrquesta
           await cerrar(expediente, sesion, 'bloqueado', 'Se alcanzó el límite de rondas del Director.');
           break;
         }
-        const tarea = tareaDeDirector(expediente, maxTokensDirector);
+        const tarea = tareaDeDirector(expediente, maxOutputTokens);
         try {
-          const skills = await resolverSkills('director');
+          const skills = await resolverSkills(RolDeAgente.enum.director);
           const { salida: decision, ...resultado } = await router.ejecutar(tarea, {
             privacidad: expediente.privacidad,
             datos: {
@@ -96,7 +102,8 @@ export async function orquestarReel(reelId: string, opciones: OpcionesDeOrquesta
       const ronda = expediente.orquestacion.decisiones.at(-1);
       if (!ronda) throw new Error('El expediente tiene una ronda activa sin decisión del Director.');
       const { decision } = ronda;
-      const peticiones = await procesarEncargos(expediente, ronda.taskId, decision.encargos, { ...opciones, concurrencia, modo, registro, resolverSkills }, sesion, presupuesto);
+      const requiereRevision = decision.peticionesAlProductor.some(peticion => peticion.tipo !== 'gasto');
+      const peticiones = requiereRevision ? [] : await procesarEncargos(expediente, ronda.taskId, decision.encargos, { ...opciones, concurrencia, modo, registro, resolverSkills }, sesion, presupuesto);
       peticiones.push(...decision.peticionesAlProductor);
       for (const peticion of peticiones) registrarPeticion(sesion, peticion);
       expediente.orquestacion.peticionesAlProductor.push(...peticiones);

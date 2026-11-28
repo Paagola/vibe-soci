@@ -2,16 +2,16 @@
  * Fase 3b, paso 4 (prueba controlada de contrato y prompt): mide una skill interna de Dirección
  * (strategist o photo_art_director) inyectándola en el pipeline real de la Fase 5
  * (`proponerConceptos` → `planificar` → `compilarDireccion`) frente a la línea base de producción
- * (las skills ya aprobadas del rol `director`). Mismo modelo (Hydrogen, modo económico) y mismas entradas.
+ * (las skills pertinentes ya aprobadas). Mismo modelo (Hydrogen, modo económico) y mismas entradas.
  *
  *   GEMINI_TOPE_USD_REEL=1 npx tsx --env-file-if-exists=.env src/herramientas/medirSkillDireccion.ts <rol>/<id> [repeticiones=3]
  *
  * Usa el análisis del pin público de cócteles y un inventario sintético (sin datos de cliente).
  * La «elección humana» del concepto es simulada (primer concepto) y solo sirve a la medición.
- * Escribe diseno/reel/construccion/skills/mediciones/<id>.json.
+ * Usa --confirmar para ejecutar solo la condición con skill y conservar las mediciones históricas.
  */
 import { createHash } from 'node:crypto';
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CatalogoTipografico } from '../adaptadores/compositor/tipografias.js';
@@ -26,32 +26,43 @@ import { AnalisisDeReferencia } from '../dominio/reel/contratos/index.js';
 import type { PlanDeDireccionReel } from '../dominio/reel/contratos/direccion.js';
 import type { EntradaDireccionReel } from '../puertos/DirectorCreativo.js';
 
-const [rutaSkill, repeticionesTexto] = process.argv.slice(2);
-const [rol, id] = rutaSkill?.split('/') ?? [];
-if (!rol || !id) throw new Error('Uso: medirSkillDireccion.ts <rol>/<id> [repeticiones]');
-const repeticiones = Number(repeticionesTexto ?? 3);
+const [rutaSkill, modo] = process.argv.slice(2);
+const [rol, id, sobrante] = rutaSkill?.split('/') ?? [];
+const confirmacion = modo === '--confirmar';
+const repeticiones = confirmacion ? 1 : Number(modo ?? 3);
+if (!rol || !id || sobrante || !Number.isSafeInteger(repeticiones) || repeticiones < 1) {
+  throw new Error('Uso: medirSkillDireccion.ts <rol>/<id> [repeticiones|--confirmar]');
+}
 
 const raizReal = 'recursos/reel/skills';
+const indiceReal = JSON.parse(await readFile(join(raizReal, 'indice.json'), 'utf8')) as Array<{
+  rol: string; id: string; estado: string; sha256: string; medicion?: unknown; revisadaEl?: string;
+}>;
+const candidata = indiceReal.find(s => s.rol === rol && s.id === id);
+if (!candidata || !['strategist', 'photo_art_director'].includes(rol) || candidata.estado === 'rechazada') {
+  throw new Error('Se requiere una skill interna de Estrategia o Fotografía que pueda medirse.');
+}
+const { sha256 } = candidata;
+const skillCandidata = candidata;
 const contenido = await readFile(join(raizReal, rol, id, 'SKILL.md'));
-const sha256 = createHash('sha256').update(contenido).digest('hex');
-const indiceReal = JSON.parse(await readFile(join(raizReal, 'indice.json'), 'utf8')) as Array<Record<string, unknown> & { rol: string; id: string; estado: string }>;
-const base = indiceReal.filter(s => s.rol === 'director' && s.estado === 'aprobada');
+if (createHash('sha256').update(contenido).digest('hex') !== sha256) throw new Error('SHA-256 incorrecto para la candidata.');
+const base = indiceReal.filter(s => s !== candidata && s.estado === 'aprobada'
+  && ['strategist', 'photo_art_director'].includes(s.rol));
 
-/** Raíz temporal: la línea base (skills aprobadas del director) y, si procede, la candidata como skill del director. */
+/** Habilitación temporal para medir la candidata en su rol y encargo canónicos. */
 async function resolverPara(condicion: 'sin' | 'con'): Promise<{ resolver: SkillResolver; limpiar: () => Promise<void> }> {
   const raiz = await mkdtemp(join(tmpdir(), 'medir-direccion-'));
-  for (const s of base) await cp(join(raizReal, s.rol, s.id), join(raiz, s.rol, s.id), { recursive: true });
-  const indice = [...base];
-  if (condicion === 'con') {
-    await mkdir(join(raiz, 'director', id!), { recursive: true });
-    await writeFile(join(raiz, 'director', id!, 'SKILL.md'), contenido);
-    indice.push({
-      id: id!, rol: 'director', version: '1.0.0', sha256, tiposDeMaterial: ['producto'], estado: 'aprobada',
-      licencia: 'medición', usoComercial: 'si', revisadaEl: '2026-11-28',
-      origen: { repositorio: 'pase-hydrogen', version: 'medicion', archivos: [`${rol}/${id}/SKILL.md`], licencia: 'medición' },
-    });
+  const limpiar = () => rm(raiz, { recursive: true, force: true });
+  try {
+    const indice = condicion === 'sin' ? base : [
+      ...base, { ...skillCandidata, estado: 'aprobada', revisadaEl: new Date().toISOString().slice(0, 10), medicion: undefined },
+    ];
+    for (const s of indice) await cp(join(raizReal, s.rol, s.id), join(raiz, s.rol, s.id), { recursive: true });
+    return { resolver: new SkillResolver({ raiz, indice }), limpiar };
+  } catch (error) {
+    await limpiar();
+    throw error;
   }
-  return { resolver: new SkillResolver({ raiz, indice }), limpiar: () => rm(raiz, { recursive: true, force: true }) };
 }
 
 const referencia = AnalisisDeReferencia.parse(JSON.parse(await readFile('diseno/reel/piloto-cocteles/referencia/analisis.json', 'utf8')));
@@ -62,20 +73,7 @@ const elementos = [
   { nombre: 'rodaja de naranja', estado: 'cortada', recuento: 1, origen: 'NOTA' as const },
 ];
 const config = leerConfig();
-const routerReal = crearModelRouterGemini(config);
-/**
- * El límite de tokens de `directorCreativo` (3.000 en conceptos) cuenta también la entrada y el
- * análisis real de cócteles ya ocupa ~9.400: la línea base no llega a ejecutarse. Para medir,
- * se eleva el límite por igual en ambas condiciones. Incidencia anotada para la Fase 5.
- */
-const LIMITE_MEDICION = 48_000;
-const router = new Proxy(routerReal, {
-  get(objetivo, propiedad, receptor) {
-    if (propiedad !== 'ejecutar') return Reflect.get(objetivo, propiedad, receptor);
-    return (tarea: Parameters<typeof routerReal.ejecutar>[0], ...resto: unknown[]) => (routerReal.ejecutar as (...a: unknown[]) => unknown)
-      .call(routerReal, { ...tarea, budget: { ...tarea.budget, maxTokens: Math.max(tarea.budget.maxTokens, LIMITE_MEDICION) } }, ...resto);
-  },
-});
+const router = crearModelRouterGemini(config);
 const catalogo = new CatalogoTipografico('recursos/tipografias');
 
 /** Métrica 0–10 sobre lo que los validadores de la Fase 5 y el piloto exigen. */
@@ -83,26 +81,26 @@ function puntuar(conceptosOk: boolean, plan?: PlanDeDireccionReel): { total: num
   const planos = plan?.planos ?? [];
   const videoEn = (tramo: string) => planos.some(p => p.tramoId === tramo && p.contrato.medio === 'video');
   const riesgo = planos.find(p => p.contrato.shotId === plan?.riesgo.shotId);
-  const conTexto = planos.filter(p => p.contrato.capas?.texto?.length);
+  const conTextoAlPaso = planos.filter(p => p.rotulosAlPaso.length);
+  const videos = planos.filter(p => p.contrato.medio === 'video');
   const medidas = referencia.tipografia.length;
   const usadas = new Set(plan?.rotulos.flatMap(r => r.medida === undefined ? [] : [r.medida]) ?? []);
   const omitidas = plan?.desviaciones.filter(d => d.tipo === 'omision_rotulo').length ?? 0;
   const desglose = {
     conceptosValidos: conceptosOk ? 2 : 0,
     planValido: plan ? 3 : 0,
-    tramo2EnVideo: videoEn('tramo-2') ? 1 : 0,
-    riesgoEnTramoDificil: riesgo && ['tramo-2', 'tramo-3'].includes(riesgo.tramoId) ? 1 : 0,
+    tramo2EnVideo: videoEn('elaboracion') ? 1 : 0,
+    riesgoEnTramoDificil: riesgo && ['elaboracion', 'servicio'].includes(riesgo.tramoId) ? 1 : 0,
     rotulosMedidos: plan && usadas.size + omitidas >= medidas ? 1 : 0,
-    textoConCapasYMascara: plan && conTexto.every(p => p.contrato.capas?.sujeto?.mascaraRef) ? 1 : 0,
-    prohibicionesDeMovimiento: plan && planos.filter(p => p.contrato.medio === 'video')
-      .every(p => p.contrato.movimientoSujeto.prohibiciones.length > 0) ? 1 : 0,
+    textoConCapasYMascara: conTextoAlPaso.length > 0 && conTextoAlPaso.every(p => p.contrato.capas.sujeto?.mascaraRef) ? 1 : 0,
+    prohibicionesDeMovimiento: videos.length > 0 && videos.every(p => p.contrato.movimientoSujeto.prohibiciones.length > 0) ? 1 : 0,
   };
   return { total: Object.values(desglose).reduce((a, b) => a + b, 0), desglose };
 }
 
 const ejecuciones: Array<{ condicion: string; repeticion: number; puntuacion: number; desglose: Record<string, number>; error?: string; usd: number }> = [];
 for (let repeticion = 1; repeticion <= repeticiones; repeticion++) {
-  for (const condicion of ['sin', 'con'] as const) {
+  for (const condicion of (confirmacion ? ['con'] : ['sin', 'con']) as readonly ('sin' | 'con')[]) {
     const { resolver, limpiar } = await resolverPara(condicion);
     const eventos: EventoDeModelo[] = [];
     const entrada: EntradaDireccionReel = {
@@ -112,7 +110,7 @@ for (let repeticion = 1; repeticion <= repeticiones; repeticion++) {
       }) },
       referencia, inventario: { estado: 'CONFIRMADO', elementos, huella: huellaDelInventario(elementos),
         confirmadoEn: '2026-11-28', confirmadoPor: { via: 'terminal' } },
-      presupuesto: new PresupuestoDeModelos(config.geminiTopeUsdReel ?? 1, 0, evento => eventos.push(evento)), economico: true,
+      presupuesto: new PresupuestoDeModelos(config.geminiTopeUsdReel ?? 0, 0, evento => eventos.push(evento)), economico: true, modo: 'investigacion',
     };
     const director = crearDirectorCreativoReel({ router, catalogo, recetas: [], skillResolver: resolver });
     let conceptosOk = false;
@@ -123,6 +121,9 @@ for (let repeticion = 1; repeticion <= repeticiones; repeticion++) {
       conceptosOk = true;
       plan = await director.planificar(entrada, lote, {
         conceptoId: lote.conceptos[0].id, revisionHash: entrada.revisionHash, huellaDelLote: lote.huellaDelLote, via: 'terminal',
+        respuestasAlProductor: lote.peticionesAlProductor?.map((p, peticion) => ({
+          peticion, respuesta: p.tipo === 'aclaracion' ? 'Usar lo que consta en el brief.' : 'Usar la propuesta del lote.',
+        })),
       });
     } catch (e) {
       error = (e instanceof Error ? e.message : String(e)).slice(0, 300);
@@ -144,11 +145,11 @@ const resumen = {
   skill: `${rol}/${id}`, sha256, fecha: new Date().toISOString().slice(0, 10),
   fixture: 'piloto-cocteles/analisis.json + inventario sintético', metrica: 'medirSkillDireccion.puntuar (0–10)',
   lineaBase: base.map(s => `${s.rol}/${s.id}`),
-  ajuste: `budget.maxTokens elevado a ${LIMITE_MEDICION} en ambas condiciones (el de directorCreativo no cubre la entrada real)`,
+  ajuste: 'Perfiles de generación de producción y skills en sus roles canónicos',
   sin: { puntuacion: media('sin', 'puntuacion'), usd: media('sin', 'usd') },
   con: { puntuacion: media('con', 'puntuacion'), usd: media('con', 'usd') },
   ejecuciones,
 };
-await mkdir('diseno/reel/construccion/skills/mediciones', { recursive: true });
-await writeFile(`diseno/reel/construccion/skills/mediciones/${id}.json`, `${JSON.stringify(resumen, null, 2)}\n`);
-console.log(JSON.stringify({ sin: resumen.sin, con: resumen.con }));
+if (!confirmacion) await writeFile(`diseno/reel/construccion/skills/mediciones/${id}.json`, `${JSON.stringify(resumen, null, 2)}\n`);
+console.log(JSON.stringify(confirmacion ? ejecuciones[0] : { sin: resumen.sin, con: resumen.con }));
+if (confirmacion && ejecuciones[0]?.desglose.planValido !== 3) process.exitCode = 1;

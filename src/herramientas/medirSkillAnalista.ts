@@ -58,7 +58,7 @@ try {
         router, biblioteca, temporal, ...(condicion === 'con' ? { skills: [{ id, contenido }] } : {}),
       });
       const { analisis, cotejo } = await analista.analizar({ ...pin, rotulos, directorioSalida }, {
-        reelId: `medicion-${id}`, revisionHash: sha256, privacidad: 'anonimizado', presupuesto, maxTokensPorEncargo: 40_000,
+        reelId: `medicion-${id}`, revisionHash: sha256, privacidad: 'anonimizado', presupuesto,
       });
       const { total, desglose } = puntuarAnalisisCocteles(analisis);
       ejecuciones.push({

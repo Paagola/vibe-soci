@@ -20,10 +20,12 @@ interface Mensaje {
   parts: ParteGemini[];
 }
 
+type NivelThinking = 'LOW' | 'MEDIUM' | 'HIGH';
+
 interface SolicitudGemini {
   systemInstruction: { parts: ParteGemini[] };
   contents: Mensaje[];
-  generationConfig: { responseMimeType: string; maxOutputTokens?: number };
+  generationConfig: { responseMimeType: string; maxOutputTokens?: number; thinkingConfig?: { thinkingLevel: NivelThinking } };
 }
 
 const MetadatosRespuesta = z.object({
@@ -74,11 +76,26 @@ export interface OpcionesClienteGemini {
   reintentos?: boolean;
   /** Techo por generación, incluida la entrada, la respuesta y el razonamiento. */
   maxTokens?: number;
+  maxOutputTokens?: number;
+  nivelThinking?: NivelThinking;
+  alContarEntrada?: (tokens: number) => void | Promise<void>;
 }
 
 export class ErrorDeFormatoGemini extends ErrorDeServicio {
   constructor(problema: string, readonly artefacto: unknown, fin?: string) {
     super(SERVICIO, `la respuesta no tiene el formato pedido (${problema}${fin ? `; fin: ${fin}` : ''})`, true);
+  }
+}
+
+export class ErrorDeLimiteGemini extends ErrorDeServicio {
+  constructor() {
+    super(SERVICIO, 'salida truncada (MAX_TOKENS). Amplía la ventana de generación o reduce el tamaño de la respuesta.', true);
+  }
+}
+
+export class TimeoutGemini extends ErrorDeServicio {
+  constructor(readonly metodo: string, readonly timeoutMs: number) {
+    super(SERVICIO, `no contesta a tiempo en ${metodo} (${timeoutMs} ms)`, true);
   }
 }
 
@@ -96,6 +113,9 @@ export class ClienteGemini {
   private readonly tiempoMaximoMs: number;
   private readonly reintentos: boolean;
   private readonly maxTokens?: number;
+  private readonly maxOutputTokens?: number;
+  private readonly nivelThinking?: NivelThinking;
+  private readonly alContarEntrada: OpcionesClienteGemini['alContarEntrada'];
   /** Si un modelo falla, las siguientes llamadas de esta ejecución empiezan por el de respaldo. */
   private primerModelo = 0;
   private readonly antesDeEnviar: OpcionesClienteGemini['antesDeEnviar'];
@@ -121,6 +141,9 @@ export class ClienteGemini {
     this.tiempoMaximoMs = opciones.tiempoMaximoMs ?? TIEMPO_MAXIMO_PETICION_MS;
     this.reintentos = opciones.reintentos ?? true;
     this.maxTokens = opciones.maxTokens;
+    this.maxOutputTokens = opciones.maxOutputTokens;
+    this.alContarEntrada = opciones.alContarEntrada;
+    this.nivelThinking = opciones.nivelThinking;
   }
 
   async generarJson<T>(instrucciones: string, partes: ParteGemini[], esquema: z.ZodType<T>): Promise<T> {
@@ -144,11 +167,14 @@ export class ClienteGemini {
     const respuesta = await this.pedir({
       systemInstruction: { parts: [{ text: instrucciones }] },
       contents: conversacion,
-      generationConfig: { responseMimeType: 'application/json' },
+      generationConfig: {
+        responseMimeType: 'application/json',
+        ...(this.nivelThinking ? { thinkingConfig: { thinkingLevel: this.nivelThinking } } : {}),
+      },
     });
-    const bruto: unknown = await respuesta.json();
+    const bruto = await this.leerJson(respuesta, 'generateContent');
     const metadatos = MetadatosRespuesta.safeParse(bruto).data;
-    const uso = this.maxTokens === undefined
+    const uso = this.maxTokens === undefined && this.maxOutputTokens === undefined
       ? metadatos?.usageMetadata
       : UsoDeGeneracion.safeParse((bruto as { usageMetadata?: unknown } | null)?.usageMetadata).data;
     if (uso) {
@@ -166,6 +192,9 @@ export class ClienteGemini {
     }
     const candidato = datos.candidates?.[0];
     this.ultimoFin = candidato?.finishReason;
+    if (this.ultimoFin === 'MAX_TOKENS' && (this.maxTokens !== undefined || this.maxOutputTokens !== undefined)) {
+      throw new ErrorDeLimiteGemini();
+    }
     const texto = (candidato?.content?.parts ?? [])
       .filter((parte) => !parte.thought)
       .map((parte) => parte.text ?? '')
@@ -190,11 +219,15 @@ export class ClienteGemini {
   }
 
   private async pedirAModelo(modelo: string, cuerpo: SolicitudGemini): Promise<Response> {
-    if (this.maxTokens === undefined) return this.enviar(modelo, 'generateContent', cuerpo);
+    if (this.maxTokens === undefined && this.maxOutputTokens === undefined) return this.enviar(modelo, 'generateContent', cuerpo);
 
+    if (this.maxOutputTokens !== undefined) {
+      cuerpo = { ...cuerpo, generationConfig: { ...cuerpo.generationConfig, maxOutputTokens: this.maxOutputTokens } };
+    }
     const conteo = await this.enviar(modelo, 'countTokens', { generateContentRequest: { model: `models/${modelo}`, ...cuerpo } });
-    const { totalTokens } = Conteo.parse(await conteo.json());
-    const maxOutputTokens = this.maxTokens - totalTokens;
+    const { totalTokens } = Conteo.parse(await this.leerJson(conteo, 'countTokens'));
+    await this.alContarEntrada?.(totalTokens);
+    const maxOutputTokens = this.maxOutputTokens ?? (this.maxTokens ?? 0) - totalTokens;
     if (maxOutputTokens <= 0) {
       throw new ErrorDeUsuario(`La entrada de Gemini ocupa ${totalTokens} tokens y no deja espacio para generar con un límite de ${this.maxTokens} tokens.`);
     }
@@ -204,24 +237,36 @@ export class ClienteGemini {
     });
   }
 
+  private async leerJson(respuesta: Response, metodo: string): Promise<unknown> {
+    try {
+      return await respuesta.json();
+    } catch (error) {
+      if (error instanceof Error && ['AbortError', 'TimeoutError'].includes(error.name)) {
+        throw new TimeoutGemini(metodo, this.tiempoMaximoMs);
+      }
+      throw error;
+    }
+  }
+
   private async enviar(modelo: string, metodo: 'generateContent' | 'countTokens', cuerpo: unknown): Promise<Response> {
     const url = `${BASE}/${encodeURIComponent(modelo)}:${metodo}`;
     const pausas = this.reintentos ? PAUSAS_REINTENTO_MS : [];
     for (let intento = 0; ; intento++) {
       if (metodo === 'generateContent') await this.antesDeEnviar?.(modelo);
       let respuesta: Response | undefined;
+      const signal = AbortSignal.timeout(this.tiempoMaximoMs);
       try {
         respuesta = await this.fetch(url, {
           method: 'POST',
           headers: { 'x-goog-api-key': this.apiKey, 'Content-Type': 'application/json' },
           body: JSON.stringify(cuerpo),
-          signal: AbortSignal.timeout(this.tiempoMaximoMs),
+          signal,
         });
       } catch (error) {
         // Si no contesta en el tiempo máximo, no se repite: se pasa al modelo de respaldo.
-        const agotado = (error as Error).name === 'TimeoutError';
-        if (agotado || intento >= pausas.length) {
-          throw new ErrorDeServicio(SERVICIO, agotado ? 'no contesta a tiempo' : `sin conexión: ${(error as Error).message}`, true);
+        if (signal.aborted || (error as Error).name === 'TimeoutError') throw new TimeoutGemini(metodo, this.tiempoMaximoMs);
+        if (intento >= pausas.length) {
+          throw new ErrorDeServicio(SERVICIO, `sin conexión: ${(error as Error).message}`, true);
         }
       }
 

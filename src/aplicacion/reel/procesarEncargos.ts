@@ -52,7 +52,7 @@ function validarEncargo(tarea: AgentTask, expediente: ExpedienteDeReel, opciones
     return error instanceof Error ? error.message : String(error);
   }
   if (!opciones.esquemas.has(tarea.outputSchema)) return `Esquema de salida desconocido: ${tarea.outputSchema}`;
-  if (tarea.budget.maxTokens === 0) return 'El encargo requiere un presupuesto de tokens positivo.';
+  if (!tarea.generacion && !tarea.budget.maxTokens) return 'El encargo requiere un presupuesto de tokens positivo.';
   return undefined;
 }
 

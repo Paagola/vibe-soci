@@ -1,12 +1,11 @@
 import { z } from 'zod';
-import { AgentResult, AgentTask, DecisionDelDirector, ReferenciaDeSkill } from './contratos/agentes.js';
+import { AgentResult, AgentTask, DecisionDelDirector, PeticionAlProductor, ReferenciaDeSkill } from './contratos/agentes.js';
 import { Sha256 } from './contratos/comun.js';
 
 export const ReelId = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/);
-const PeticionAlProductor = DecisionDelDirector.shape.peticionesAlProductor.element;
-export type PeticionAlProductor = z.infer<typeof PeticionAlProductor>;
+export type { PeticionAlProductor } from './contratos/agentes.js';
 
-export function peticionDeGasto(tarea: AgentTask, estimadoUsd: number): PeticionAlProductor {
+export function peticionDeGasto(tarea: AgentTask, estimadoUsd: number): Extract<PeticionAlProductor, { tipo: 'gasto' }> {
   return { tipo: 'gasto', taskId: tarea.taskId, objetivo: tarea.objective, estimadoUsd };
 }
 

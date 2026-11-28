@@ -182,3 +182,112 @@ test('la composición de producción enruta al ID configurado y aplica el tope d
   await assert.rejects(router.ejecutar({ ...tarea, agentRole: 'director' }, contexto, esquema, topeAgotado), /quedan USD 0/);
   assert.equal(pedidos.length, 2);
 });
+
+test('la ventana de salida suma JSON y thinking con independencia de la entrada', async t => {
+  const { GeminiHydrogen } = await import('../src/adaptadores/gemini/ProveedoresGeminiReel.js');
+  const { opciones, pedidos } = entorno(t, async () => respuesta(JSON.stringify(resultado)));
+  const generacion = { maxOutputTokens: 12, margenThinkingTokens: 5, timeoutMs: 240_000 };
+  await new GeminiHydrogen(modelo, opciones).ejecutar({ ...tarea, generacion }, contexto, esquema);
+  assert.equal(pedidos[1]?.cuerpo.generationConfig.maxOutputTokens, 17);
+});
+
+test('el adaptador distingue MAX_TOKENS aunque el JSON parezca válido y el timeout', async t => {
+  const { GeminiHydrogen } = await import('../src/adaptadores/gemini/ProveedoresGeminiReel.js');
+  const truncado = entorno(t, async () => {
+    const datos = await respuesta(JSON.stringify(resultado)).json();
+    datos.candidates[0].finishReason = 'MAX_TOKENS';
+    return Response.json(datos);
+  });
+  await assert.rejects(new GeminiHydrogen(modelo, truncado.opciones).ejecutar(tarea, contexto, esquema), {
+    codigo: 'max_tokens', message: /MAX_TOKENS/,
+  });
+  const lento = entorno(t, async () => { throw new DOMException('timeout', 'TimeoutError'); });
+  await assert.rejects(new GeminiHydrogen(modelo, lento.opciones).ejecutar(tarea, contexto, esquema), {
+    codigo: 'timeout', message: /generateContent.*ms/,
+  });
+});
+
+test('el router reserva la entrada medida y el límite de salida antes de generar', async t => {
+  const { GeminiHydrogen, GeminiNeon, GeminiArgon } = await import('../src/adaptadores/gemini/ProveedoresGeminiReel.js');
+  const { ModelRouter, PresupuestoDeModelos, PresupuestoDeModeloInsuficiente } = await import('../src/aplicacion/reel/modelRouter.js');
+  const { opciones, pedidos } = entorno(t, async () => respuesta(JSON.stringify(resultado)));
+  const router = new ModelRouter({
+    hydrogen: new GeminiHydrogen(modelo, opciones),
+    neon: new GeminiNeon('gemini-4-neon', opciones),
+    argon: new GeminiArgon('gemini-4-argon', opciones),
+  }, { facturacion: true });
+  const nueva = { ...tarea, generacion: { maxOutputTokens: 12, margenThinkingTokens: 5, timeoutMs: 240_000 } };
+  const presupuesto = new PresupuestoDeModelos(0.00015);
+  // La salida cuesta hasta 0,0001275. Añadir 20 tokens de entrada supera el tope.
+  await assert.rejects(router.ejecutar(nueva, contexto, esquema, presupuesto), PresupuestoDeModeloInsuficiente);
+  assert.deepEqual(pedidos.map(pedido => pedido.url.split(':').at(-1)), ['countTokens']);
+  assert.equal(presupuesto.restanteUsd, 0.00015);
+});
+
+test('Hydrogen 2 recibe el motivo de truncado, JSON malformado con STOP o timeout antes de reparar', async t => {
+  const { GeminiHydrogen, GeminiNeon, GeminiArgon } = await import('../src/adaptadores/gemini/ProveedoresGeminiReel.js');
+  const { ModelRouter, PresupuestoDeModelos } = await import('../src/aplicacion/reel/modelRouter.js');
+  const casos = [
+    { codigo: 'max_tokens', error: /MAX_TOKENS/, ventana: 22, primera: async () => {
+      const datos = await respuesta(JSON.stringify(resultado)).json();
+      datos.candidates[0].finishReason = 'MAX_TOKENS';
+      return Response.json(datos);
+    } },
+    { codigo: 'formato', error: /no es JSON válido.*STOP/, ventana: 17,
+      primera: async () => respuesta('{"salida":{"sujeto":"copa" "fondo":"bar"}}') },
+    { codigo: 'timeout', error: /generateContent.*240000 ms/, ventana: 17,
+      primera: async () => { throw new DOMException('timeout', 'TimeoutError'); } },
+  ];
+  for (const caso of casos) {
+    let intento = 0;
+    const { opciones, pedidos } = entorno(t, async () => !intento++ ? caso.primera() : respuesta(JSON.stringify(resultado)));
+    const router = new ModelRouter({
+      hydrogen: new GeminiHydrogen(modelo, opciones),
+      neon: new GeminiNeon('gemini-4-neon', opciones),
+      argon: new GeminiArgon('gemini-4-argon', opciones),
+    }, { facturacion: true });
+    const nueva = { ...tarea, generacion: { maxOutputTokens: 12, margenThinkingTokens: 5, timeoutMs: 240_000 } };
+    const salida = await router.ejecutar(nueva, contexto, esquema, new PresupuestoDeModelos(1));
+    assert.equal(salida.salida.sujeto, 'copa');
+    const reparacion = pedidos[3]?.cuerpo;
+    const { revision, tarea: tareaEnviada } = JSON.parse(reparacion.contents[0].parts[0].text);
+    assert.equal(revision.codigo, caso.codigo);
+    assert.match(revision.error, caso.error);
+    assert.equal(reparacion.generationConfig.maxOutputTokens, caso.ventana);
+    assert.equal(tareaEnviada.generacion.timeoutMs, caso.codigo === 'timeout' ? 360_000 : 240_000);
+  }
+});
+
+test('Argon reconfirma el coste medido y la tarifa que cambia durante la autorización', async t => {
+  const { GeminiArgon } = await import('../src/adaptadores/gemini/ProveedoresGeminiReel.js');
+  const { ProveedorModeloSimulado } = await import('../src/adaptadores/simulado/ProveedorModeloSimulado.js');
+  const { ModelRouter, PresupuestoDeModelos } = await import('../src/aplicacion/reel/modelRouter.js');
+  const { opciones, pedidos } = entorno(t, async () => respuesta(JSON.stringify(resultado)));
+  const resultadoIncompleto = { status: 'needs_correction' as const,
+    issues: [{ issueId: 'luz', severity: 'critical' as const, description: 'Falta prueba de luz' }] };
+  let ahora = fecha;
+  const router = new ModelRouter({
+    hydrogen: new ProveedorModeloSimulado(modelo, []),
+    neon: new ProveedorModeloSimulado('gemini-4-neon', [{ salida: resultado.salida, resultado: resultadoIncompleto }]),
+    argon: new GeminiArgon('gemini-4-argon', opciones),
+  }, { facturacion: true, ahora: () => ahora });
+  const cotizaciones: number[] = [];
+  const pendientes: number[] = [];
+  const presupuesto = new PresupuestoDeModelos(1);
+  const salida = await router.ejecutar({
+    ...tarea, agentRole: 'arbiter', modelPolicy: { preferred: 'neon', maxEscalation: 'argon' },
+    generacion: { maxOutputTokens: 12, margenThinkingTokens: 5, timeoutMs: 240_000 },
+  }, contexto, esquema, presupuesto, {
+    autorizarArgon: (_tarea, _problema, estimado) => {
+      cotizaciones.push(estimado);
+      if (cotizaciones.length === 2) ahora = new Date('2026-12-01T00:00:00Z');
+      return cotizaciones.length < 3;
+    },
+    alPedirEscaladoArgon: (_problema, estimado) => pendientes.push(estimado),
+  });
+  assert.equal(salida.status, 'needs_correction');
+  assert.deepEqual(cotizaciones, [0.00017, 0.00021, 0.00042]);
+  assert.deepEqual(pendientes, [0.00042]);
+  assert.deepEqual(pedidos.map(pedido => pedido.url.split(':').at(-1)), ['countTokens']);
+  assert.equal(presupuesto.restanteUsd, 1);
+});
