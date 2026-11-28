@@ -35,13 +35,32 @@ export const UMBRAL_MOVIMIENTO = 8.5;
  */
 export const UMBRAL_LUZ = { luminancia: 0.08, paleta: 0.07 } as const;
 
+/**
+ * Rigidez a partir de la cual el sujeto en movimiento se considera un recorte rígido animado (foreground estático movido con
+ * fotogramas clave). Procedencia (solo referencia y sintéticos; informe de la tarea 5, ronda 1): un recorte rígido desplazado
+ * sintético mide 0,999 y el mismo recorte deformándose 0,827; los gestos reales del arrastre de la referencia, 0,848–0,905.
+ * Umbral = punto medio entre el gesto real más rígido de la referencia y el recorte sintético: 0,95.
+ */
+export const UMBRAL_RIGIDEZ = 0.95;
+/** Energía media mínima (fracción de la banda) para decir que la referencia «tiene acción»; misma procedencia que el par activo del adaptador. */
+export const ENERGIA_DE_ACCION = 0.005;
+
 export const MedidaDeMovimiento = z.strictObject({
   direccion: z.enum(['izquierda', 'derecha', 'ninguna']),
-  /** Desplazamiento horizontal neto del centroide de la energía de movimiento, en fracción del ancho (negativo = izquierda). */
+  /** Desplazamiento del último trazo del centroide de la energía de movimiento, en fracción del ancho (negativo = izquierda). */
   desplazamientoRel: z.number().min(-1).max(1),
   saleDeCuadro: z.boolean(),
   /** Fracción media de píxeles de la banda que cambian entre fotogramas (0–1). */
   energiaMedia: z.number().min(0).max(1),
+  /**
+   * Fracción (0–1) de los píxeles que cambian explicada por una sola traslación del sujeto entre fotogramas (mediana de los pares
+   * activos). ≈ 1: recorte rígido desplazado; menos: mano, líquido o reflejos que se deforman. null sin pares activos.
+   */
+  rigidez: z.number().min(0).max(1).nullable(),
+  /** Banda del mismo tramo con la trayectoria del sujeto más parecida (distancia relativa al recorrido; admite espejo y desfase). */
+  duplicado: z.strictObject({ banda: Id, distancia: z.number().nonnegative(), espejo: z.boolean() }).nullable(),
+  /** Banda cuyo sujeto reutiliza esta (trayectoria casi idéntica); null si tiene el suyo. */
+  duplicadoDe: Id.nullable(),
 });
 export type MedidaDeMovimiento = z.infer<typeof MedidaDeMovimiento>;
 
@@ -80,6 +99,10 @@ export const EvidenciaDeTramo = z.strictObject({
   referencia: MedidaDeBanda.nullable(),
   master: MedidaDeBanda.nullable(),
   puntuacionMovimiento: z.number().min(0).max(10).nullable(),
+  /** Vídeo real *equivalente* a la referencia (`esEquivalente`). */
+  equivalente: z.boolean(),
+  /** Qué hace el sujeto en la referencia (`analisis.json`, `queHaceElSujeto.verbo`), para la reparación. */
+  accionReferencia: z.string().min(1).optional(),
   luz: ComparacionDeLuz.nullable(),
 });
 export type EvidenciaDeTramo = z.infer<typeof EvidenciaDeTramo>;
@@ -138,13 +161,37 @@ export type EvidenciaComparada = z.infer<typeof EvidenciaComparada>;
 const redondear = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
 
 /**
- * Parecido del movimiento del sujeto (0–10): 10 × (0,4·dirección + 0,3·salida + 0,3·amplitud).
+ * Parecido del movimiento del sujeto (0–10): 10 × (0,4·dirección + 0,3·salida + 0,3·amplitud), con dos topes: ≤ 5 si el sujeto
+ * del máster es un recorte rígido y el de la referencia no; ≤ 2 si el sujeto del máster duplica el de otra banda.
  * - dirección: 1 si coincide (izquierda/derecha/ninguna).
  * - salida: 1 si coincide `saleDeCuadro`.
  * - amplitud: si los dos se desplazan en la misma dirección, min/max de |desplazamientoRel|; si ninguno se desplaza,
  *   min/max de `energiaMedia` (quieto frente a agitado no es lo mismo); con direcciones distintas, 0.
  */
 export function puntuarMovimiento(ref: MedidaDeMovimiento, master: MedidaDeMovimiento): number {
+  let nota = puntuarTrayectoria(ref, master);
+  // Recorte rígido animado donde la referencia tiene un gesto real: como mucho la mitad (la trayectoria puede calcarse, el gesto no).
+  if (esRigido(master) && !esRigido(ref)) nota = Math.min(nota, 5);
+  // Sujeto copiado de otra banda donde la referencia tiene uno propio: el movimiento de esta banda no existe (≤ 2).
+  if (master.duplicadoDe !== null && ref.duplicadoDe === null) nota = Math.min(nota, 2);
+  return nota;
+}
+
+export const esRigido = (m: MedidaDeMovimiento) => m.rigidez !== null && m.rigidez >= UMBRAL_RIGIDEZ;
+
+/**
+ * Vídeo real *equivalente* (criterio del usuario: «solo hay vídeo real equivalente en la toma 1»): si la referencia es vídeo real
+ * o tiene acción, el máster debe ser vídeo real y su movimiento parecerse (`puntuacionMovimiento` ≥ 8,5); si la referencia es un
+ * plano quieto que no mide como vídeo, basta con que el movimiento se parezca.
+ */
+export function esEquivalente(ref: MedidaDeBanda, master: MedidaDeBanda, puntuacionMovimiento: number): boolean {
+  const exigeVideo = ref.videoReal.esVideoReal || ref.movimiento.direccion !== 'ninguna' || ref.movimiento.energiaMedia >= ENERGIA_DE_ACCION;
+  const parecido = puntuacionMovimiento >= UMBRAL_MOVIMIENTO;
+  return exigeVideo ? master.videoReal.esVideoReal && parecido : parecido;
+}
+
+/** Parecido de trayectoria (sin penalizaciones de rigidez ni duplicado). */
+function puntuarTrayectoria(ref: MedidaDeMovimiento, master: MedidaDeMovimiento): number {
   const direccion = ref.direccion === master.direccion ? 1 : 0;
   const salida = ref.saleDeCuadro === master.saleDeCuadro ? 1 : 0;
   const proporcion = (a: number, b: number) => {
@@ -182,6 +229,9 @@ export function compararLuz(ref: MedidaDeBanda['luz'], master: MedidaDeBanda['lu
   };
 }
 
+/** Clave de un techo: tramo de la **referencia** (arrastre/elaboracion/servicio) y banda del **máster**. */
+export const claveDeTecho = (tramo: string, banda: string) => `${tramo}\u0000${banda}`;
+
 export interface Techo { tramo: string; banda: string; calidad: number; parecido: number; motivos: string[] }
 export interface TechosDeEvidencia { techos: Techo[]; incidencias: Incidencia[] }
 
@@ -191,9 +241,12 @@ const tiempoDe = (i: { tIn: number; tOut: number }) => `${i.tIn.toFixed(2)}-${i.
 
 /**
  * Techos de nota e incidencias a partir de la evidencia medida. Reglas:
- * 1. Vídeo real: la referencia es vídeo real y el máster no (imagen fija animada) ⇒ parecido ≤ 3, calidad ≤ 5; incidencia mayor
- *    de `image_operator`, capa sujeto, para regenerar ese segmento con Magi 2 (nunca el reel entero).
+ * 1. Vídeo real equivalente: `equivalente` falso (imagen fija animada, o vídeo con otra acción, donde la referencia es vídeo o
+ *    tiene acción) ⇒ parecido ≤ 3, calidad ≤ 5; incidencia mayor de `image_operator`, capa sujeto, para generar con Magi 2 la
+ *    acción de la referencia solo en ese segmento (nunca el reel entero).
  * 2. Movimiento: `puntuacionMovimiento` < 8,5 ⇒ parecido ≤ puntuación; incidencia de `motion_director`, capa sujeto (mayor si < 6).
+ *    Además, recorte rígido (ver `esRigido`) ⇒ incidencia mayor de `motion_director` («el sujeto no es un recorte animado»), y
+ *    sujeto duplicado de otra banda ⇒ incidencia mayor de `image_operator`. Los topes de nota de ambos están en `puntuarMovimiento`.
  * 3. Tipografía: error de ancho de tinta > 3 % ⇒ calidad ≤ 6 en cada tramo/banda del rótulo; incidencia mayor de `editor`, capa
  *    texto, con la familia, el peso y el cuerpo medidos en la referencia.
  * 4. Capas: el rótulo sigue entero mientras el sujeto cruza su caja y en la referencia no ⇒ calidad ≤ 5, parecido ≤ 5;
@@ -205,7 +258,7 @@ const tiempoDe = (i: { tIn: number; tOut: number }) => `${i.tIn.toFixed(2)}-${i.
 export function techosDeEvidencia(entrada: EvidenciaComparada, plan: PlanAnotado): TechosDeEvidencia {
   const evidencia = EvidenciaComparada.parse(entrada);
   const techos = new Map<string, Techo>();
-  const clave = (tramo: string, banda: string) => `${tramo}\u0000${banda}`;
+  const clave = claveDeTecho;
   for (const { tramo, banda } of evidencia.esperados) {
     techos.set(clave(tramo, banda), { tramo, banda, calidad: 10, parecido: 10, motivos: [] });
   }
@@ -231,19 +284,39 @@ export function techosDeEvidencia(entrada: EvidenciaComparada, plan: PlanAnotado
       ...(e.segmentId ? { segmentId: e.segmentId } : {}),
     };
 
-    if (e.referencia.videoReal.esVideoReal && !e.master.videoReal.esVideoReal) {
-      limitar(t, 'parecido', 3, `Imagen fija animada (residuo local ${coma(e.master.videoReal.residuoLocal)} %) donde la referencia es vídeo real.`);
-      limitar(t, 'calidad', 5, 'Imagen fija animada en un tramo de vídeo.');
+    const [mr, mm] = [e.referencia.movimiento, e.master.movimiento];
+    const rigido = esRigido(mm) && !esRigido(mr);
+    if (!e.equivalente) {
+      const motivo = !e.master.videoReal.esVideoReal
+        ? `imagen fija animada (residuo local ${coma(e.master.videoReal.residuoLocal)} %)`
+        : `vídeo con otra acción (movimiento ${coma(e.puntuacionMovimiento ?? 0)}/10)`;
+      limitar(t, 'parecido', 3, `Sin vídeo real equivalente a la referencia: ${motivo}.`);
+      limitar(t, 'calidad', 5, 'Sin vídeo real equivalente en este tramo.');
+      const accion = e.accionReferencia ? `«${e.accionReferencia}»` : `el movimiento medido en ${e.bandaReferencia}/${e.tramo}`;
       incidencias.push(Incidencia.parse({
         ...base, responsable: 'image_operator', capa: 'sujeto', gravedad: 'mayor', origen: 'validador',
-        reparacion: `Generar clip Magi 2 real para ${destino} (la referencia es vídeo con movimiento local; el máster es una imagen fija con zoom o paneo). Solo este segmento.`,
+        reparacion: `Generar clip Magi 2 con la acción de la referencia (${accion}) solo para ${destino}: el máster tiene ${motivo}.`,
+      }));
+    }
+
+    if (rigido) {
+      incidencias.push(Incidencia.parse({
+        ...base, responsable: 'motion_director', capa: 'sujeto', gravedad: 'mayor', origen: 'validador',
+        reparacion: `Clip con gesto real para ${destino}: el sujeto no es un recorte animado (rigidez ${coma(mm.rigidez ?? 0)}; la mano y el líquido deben moverse, no desplazarse en bloque).`,
+      }));
+    }
+    if (mm.duplicadoDe !== null && mr.duplicadoDe === null) {
+      incidencias.push(Incidencia.parse({
+        ...base, responsable: 'image_operator', capa: 'sujeto', gravedad: 'mayor', origen: 'validador',
+        reparacion: `El sujeto de ${e.banda} reutiliza el de ${mm.duplicadoDe}${mm.duplicado?.espejo ? ' (en espejo)' : ''}: generar su propio clip Magi 2 para ${destino}.`,
       }));
     }
 
     if (e.puntuacionMovimiento !== null && e.puntuacionMovimiento < UMBRAL_MOVIMIENTO) {
       const [r, m] = [e.referencia.movimiento, e.master.movimiento];
       limitar(t, 'parecido', e.puntuacionMovimiento, `Movimiento del sujeto ${coma(e.puntuacionMovimiento)}/10 frente a la referencia.`);
-      incidencias.push(Incidencia.parse({
+      // Con recorte rígido la incidencia de movimiento es la de rigidez (más concreta): no se repite otra del mismo rol.
+      if (!rigido) incidencias.push(Incidencia.parse({
         ...base, responsable: 'motion_director', capa: 'sujeto', origen: 'validador',
         gravedad: e.puntuacionMovimiento < 6 ? 'mayor' : 'menor',
         reparacion: `Rehacer el movimiento del sujeto en ${destino}: la referencia va hacia ${r.direccion}`
@@ -319,10 +392,14 @@ const claveIncidencia = (i: Incidencia) => JSON.stringify([i.tramo, i.banda, i.r
 /**
  * La misma crítica con cada puntuación = min(nota del modelo, techo de evidencia). Una puntuación sin techo para su tramo/banda
  * queda en 0 (UNVERIFIED). Las incidencias de evidencia se añaden sin duplicar.
+ *
+ * Claves: `Puntuacion.tramo` debe ser el id del tramo de la **referencia** (arrastre, elaboracion, servicio) y `Puntuacion.banda`
+ * el id de la banda del **máster** (clover-club, old-fashioned, espresso-martini), las mismas de `EvidenciaComparada.esperados`
+ * (ver `claveDeTecho`). Un crítico que puntúe con otras claves queda en 0.
  */
 export function aplicarTechos(critica: CriticaComparada, techos: TechosDeEvidencia): CriticaComparada {
   const puntuaciones = critica.puntuaciones.map(p => {
-    const t = techos.techos.find(x => x.tramo === p.tramo && x.banda === p.banda);
+    const t = techos.techos.find(x => claveDeTecho(x.tramo, x.banda) === claveDeTecho(p.tramo, p.banda));
     return { ...p, calidad: Math.min(p.calidad, t?.calidad ?? 0), parecido: Math.min(p.parecido, t?.parecido ?? 0) };
   });
   const vistas = new Set(critica.incidencias.map(claveIncidencia));

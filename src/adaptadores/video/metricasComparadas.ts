@@ -11,7 +11,7 @@ import type { AnalisisDeReferencia } from '../../dominio/reel/contratos/referenc
 import type { TextoMedido } from '../../dominio/reel/contratos/tipografia.js';
 import { paletaDominante } from '../../dominio/diseno/color.js';
 import {
-  compararLuz, ERROR_TIPOGRAFICO_MAX_PCT, EvidenciaComparada, type EvidenciaDeCapas, type EvidenciaDeRotulo,
+  compararLuz, ERROR_TIPOGRAFICO_MAX_PCT, esEquivalente, EvidenciaComparada, type EvidenciaDeCapas, type EvidenciaDeRotulo,
   type EvidenciaDeTramo, type MedidaDeBanda, puntuarMovimiento,
 } from '../../dominio/reel/evidenciaComparada.js';
 import { MotorTexto } from '../compositor/MotorTexto.js';
@@ -43,6 +43,23 @@ const DESPLAZAMIENTO_MINIMO = 0.15;
 /** Último movimiento del sujeto: ≥ 5 % de la energía del pico y por encima del ruido de compresión (0,1 % de la banda). */
 const ENERGIA_RESTO = 0.001;
 const RESTO_RELATIVO = 0.05;
+/** Último 15 % del tramo: si el sujeto ha salido, ahí la energía media no pasa del ruido (0,2 %, plano quieto de la referencia). */
+const COLA_SALIDA = 0.15;
+const ENERGIA_COLA = 0.002;
+/** Tolerancia (niveles de gris, fotogramas suavizados) para dar un píxel por explicado por la traslación del sujeto. */
+const TOLERANCIA_RIGIDEZ = 8;
+/** Pares activos muestreados para la rigidez (mediana). */
+const PARES_RIGIDEZ = 15;
+const DESFASE_DUPLICADO = 3;
+const MIN_PARES_DUPLICADO = 10;
+const RECORRIDO_DUPLICADO = 0.25;
+/**
+ * Distancia relativa por debajo de la cual dos bandas comparten sujeto. Procedencia (solo referencia y sintéticos): el mismo clip
+ * en dos bandas mide 0 y un movimiento propio desfasado 0,8 s, 0,127; en la referencia, donde cada banda tiene su clip pero la
+ * coreografía es parecida (superior e inferior arrastran a la izquierda a la vez), la pareja más cercana mide 0,071. Umbral =
+ * punto medio entre el duplicado sintético y esa pareja: 0,035.
+ */
+export const UMBRAL_DUPLICADO = 0.035;
 /** Retroceso mínimo del centroide (fracción del ancho) para dar por terminado un trazo; por debajo es temblor. */
 const GIRO_MINIMO = 0.08;
 /** El sujeto «sale de cuadro» si el centroide de su último movimiento queda a ≤ 8 % del borde hacia el que va (solo asoma una parte). */
@@ -170,16 +187,13 @@ function ultimoTrazo(xs: number[]): number {
   return largos.at(-1) ?? trazos.reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a), 0);
 }
 
-/**
- * Energía de movimiento por diferencia entre fotogramas (paso PASO) y trayectoria horizontal de su centroide (pares activos,
- * suavizada). `desplazamientoRel` es el Δx del último trazo de esa trayectoria (ver `ultimoTrazo`).
- */
-function medirMovimiento(v: VideoReducido, [f0, f1]: [number, number], r: Recorte, negro: boolean[]): MedidaDeBanda['movimiento'] {
+interface ParDeMovimiento { f: number; e: number; cx: number }
+
+/** Energía (fracción de la banda que cambia > UMBRAL_DIFERENCIA) y centroide horizontal de cada par del tramo, sin pares en negro. */
+function paresDeMovimiento(v: VideoReducido, [f0, f1]: [number, number], r: Recorte, negro: boolean[]): ParDeMovimiento[] {
   const npx = v.w * v.h;
   const total = (r.y1 - r.y0) * v.w;
-  const pares: { e: number; cx: number }[] = [];
-  const todos: { e: number; cx: number }[] = [];
-  let suma = 0, cuenta = 0;
+  const pares: ParDeMovimiento[] = [];
   for (let f = f0; f + PASO <= f1; f += PASO) {
     if (negro[f - f0] && negro[f + PASO - f0]) continue;
     let nMov = 0, sx = 0;
@@ -189,25 +203,123 @@ function medirMovimiento(v: VideoReducido, [f0, f1]: [number, number], r: Recort
         if (Math.abs(v.gris[a + x]! - v.gris[b + x]!) > UMBRAL_DIFERENCIA) { nMov++; sx += x; }
       }
     }
-    const e = nMov / total;
-    suma += e; cuenta++;
-    if (nMov > 0) todos.push({ e, cx: sx / nMov / (v.w - 1) });
-    if (e >= ENERGIA_ACTIVA) pares.push(todos.at(-1)!);
+    pares.push({ f, e: nMov / total, cx: nMov ? sx / nMov / (v.w - 1) : 0.5 });
   }
-  const energiaMedia = cuenta ? suma / cuenta : 0;
+  return pares;
+}
+
+/**
+ * Rigidez del sujeto en un par: de los píxeles que cambian (> UMBRAL_DIFERENCIA), fracción explicada por UNA sola traslación
+ * (dx ±10, dy ±6 px a 180 px) del parche: el píxel nuevo es el de antes desplazado (B(x) ≈ A(x−d)) o el sitio que el sujeto ha
+ * dejado (A(x) ≈ B(x+d)), con tolerancia TOLERANCIA_RIGIDEZ sobre los fotogramas suavizados 3×3. Un recorte estático movido por
+ * fotogramas clave se explica entero; una mano o un líquido que se deforman, o reflejos que cambian, no.
+ */
+function rigidezDePar(v: VideoReducido, f: number, r: Recorte): number {
+  const w = v.w, hb = r.y1 - r.y0, base = (fr: number) => fr * w * v.h + r.y0 * w;
+  const A = suavizar(v.gris.subarray(base(f), base(f) + hb * w), w, hb);
+  const B = suavizar(v.gris.subarray(base(f + PASO), base(f + PASO) + hb * w), w, hb);
+  const crudoA = v.gris.subarray(base(f), base(f) + hb * w), crudoB = v.gris.subarray(base(f + PASO), base(f + PASO) + hb * w);
+  const cambian: number[] = [];
+  for (let i = 0; i < hb * w; i++) if (Math.abs(crudoA[i]! - crudoB[i]!) > UMBRAL_DIFERENCIA) cambian.push(i);
+  if (cambian.length === 0) return 1;
+  let mejor = 0;
+  for (let dx = -10; dx <= 10; dx++) {
+    for (let dy = -6; dy <= 6; dy++) {
+      let explicados = 0;
+      for (const i of cambian) {
+        const x = i % w, y = (i - x) / w;
+        const [xa, ya, xb, yb] = [x - dx, y - dy, x + dx, y + dy];
+        if ((xa >= 0 && xa < w && ya >= 0 && ya < hb && Math.abs(B[i]! - A[ya * w + xa]!) <= TOLERANCIA_RIGIDEZ)
+          || (xb >= 0 && xb < w && yb >= 0 && yb < hb && Math.abs(A[i]! - B[yb * w + xb]!) <= TOLERANCIA_RIGIDEZ)) explicados++;
+      }
+      if (explicados > mejor) mejor = explicados;
+    }
+  }
+  return mejor / cambian.length;
+}
+
+/**
+ * Energía de movimiento por diferencia entre fotogramas (paso PASO) y trayectoria horizontal de su centroide (pares activos,
+ * suavizada). `desplazamientoRel` es el Δx del último trazo de esa trayectoria (ver `ultimoTrazo`). `duplicado`/`duplicadoDe`
+ * comparan bandas entre sí y los rellena `duplicadosDeTramo`.
+ */
+function medirMovimiento(v: VideoReducido, rango: [number, number], r: Recorte, negro: boolean[]): MedidaDeBanda['movimiento'] {
+  const todos = paresDeMovimiento(v, rango, r, negro);
+  const pares = todos.filter(p => p.e >= ENERGIA_ACTIVA);
+  const energiaMedia = todos.length ? todos.reduce((s, p) => s + p.e, 0) / todos.length : 0;
   const eMax = Math.max(0, ...pares.map(p => p.e));
   const trazo = ultimoTrazo(suavizarTrayectoria(pares.map(p => p.cx)));
   const desplazamiento = Math.max(-1, Math.min(1, trazo));
   const direccion = Math.abs(desplazamiento) < DESPLAZAMIENTO_MINIMO ? 'ninguna' : desplazamiento < 0 ? 'izquierda' : 'derecha';
   // Al salir, el sujeto mueve cada vez menos píxeles: el último movimiento se busca con un umbral relativo al pico, no con el absoluto.
   const ultimo = todos.findLast(p => p.e >= Math.max(ENERGIA_RESTO, RESTO_RELATIVO * eMax));
-  const saleDeCuadro = ultimo !== undefined
+  // Salir es irse y que no quede nada moviéndose: en el último 15 % del tramo la energía media cae al ruido. Si el sujeto aún se
+  // mueve en el borde cuando llega el corte, ha llegado al borde, no ha salido.
+  const desdeCola = rango[0] + (1 - COLA_SALIDA) * (rango[1] - rango[0]);
+  const cola = todos.filter(p => p.f >= desdeCola);
+  const colaQuieta = cola.length > 0 && cola.reduce((s, p) => s + p.e, 0) / cola.length <= ENERGIA_COLA;
+  const saleDeCuadro = ultimo !== undefined && colaQuieta
     && ((direccion === 'izquierda' && ultimo.cx <= BORDE) || (direccion === 'derecha' && ultimo.cx >= 1 - BORDE));
+  const muestra = pares.length <= PARES_RIGIDEZ ? pares
+    : Array.from({ length: PARES_RIGIDEZ }, (_, i) => pares[Math.round((i * (pares.length - 1)) / (PARES_RIGIDEZ - 1))]!);
+  const rigideces = muestra.map(p => rigidezDePar(v, p.f, r)).sort((a, b) => a - b);
+  const rigidez = rigideces.length ? Math.round(rigideces[Math.floor((rigideces.length - 1) / 2)]! * 1000) / 1000 : null;
   return {
     direccion, saleDeCuadro,
     desplazamientoRel: Math.round(desplazamiento * 1000) / 1000,
     energiaMedia: Math.round(energiaMedia * 10000) / 10000,
+    rigidez, duplicado: null, duplicadoDe: null,
   };
+}
+
+export interface Duplicado { duplicado: { banda: string; distancia: number; espejo: boolean } | null; duplicadoDe: string | null }
+
+/**
+ * Sujeto reutilizado entre bandas del mismo tramo: distancia entre las trayectorias del centroide de la energía de dos bandas,
+ * = media |x_a(t) − x_b(t+τ)| sobre los pares activos en ambas, dividida entre el recorrido (rango de x). Admite espejo
+ * horizontal (x → 1 − x) y desfase τ de hasta ±3 pares (±0,24 s). Solo cuenta si hay ≥ 10 pares comunes y el sujeto recorre
+ * ≥ 0,25 del ancho: un centroide quieto en el centro (zoom, gesto en el sitio) se parece a cualquier otro sin ser el mismo sujeto.
+ * Si dos bandas quedan por debajo de UMBRAL_DUPLICADO, la posterior en el orden del máster es la duplicada.
+ */
+export function duplicadosDeTramo(v: VideoReducido, tramo: TramoAMedir, bandas: BandaAMedir[]): Map<string, Duplicado> {
+  const rango = fotogramasDeTramo(v.fps, v.n, tramo);
+  const trayectorias = bandas.map(b => {
+    const r = filas(v, b);
+    const negro = Array.from({ length: rango[1] - rango[0] + 1 }, (_, i) => mediaBanda(v, rango[0] + i, r) < NEGRO);
+    return paresDeMovimiento(v, rango, r, negro);
+  });
+  const salida = new Map<string, Duplicado>(bandas.map(b => [b.id, { duplicado: null, duplicadoDe: null }]));
+  for (let a = 0; a < bandas.length; a++) {
+    for (let b = a + 1; b < bandas.length; b++) {
+      const [ta, tb] = [trayectorias[a]!, trayectorias[b]!];
+      let mejor: { distancia: number; espejo: boolean } | null = null;
+      for (const espejo of [false, true]) {
+        for (let desfase = -DESFASE_DUPLICADO; desfase <= DESFASE_DUPLICADO; desfase++) {
+          const xa: number[] = [], xb: number[] = [];
+          for (let i = 0; i < ta.length; i++) {
+            const j = i + desfase;
+            if (j < 0 || j >= tb.length || ta[i]!.e < ENERGIA_ACTIVA || tb[j]!.e < ENERGIA_ACTIVA) continue;
+            xa.push(ta[i]!.cx);
+            xb.push(espejo ? 1 - tb[j]!.cx : tb[j]!.cx);
+          }
+          if (xa.length < MIN_PARES_DUPLICADO) continue;
+          const recorrido = Math.max(Math.max(...xa) - Math.min(...xa), Math.max(...xb) - Math.min(...xb));
+          if (recorrido < RECORRIDO_DUPLICADO) continue;
+          const distancia = xa.reduce((s, x, k) => s + Math.abs(x - xb[k]!), 0) / xa.length / recorrido;
+          if (!mejor || distancia < mejor.distancia) mejor = { distancia, espejo };
+        }
+      }
+      if (!mejor) continue;
+      const distancia = Math.round(mejor.distancia * 1000) / 1000;
+      for (const [yo, otra] of [[a, b], [b, a]] as const) {
+        const actual = salida.get(bandas[yo]!.id)!;
+        if (!actual.duplicado || distancia < actual.duplicado.distancia) actual.duplicado = { banda: bandas[otra]!.id, distancia, espejo: mejor.espejo };
+      }
+      const posterior = salida.get(bandas[b]!.id)!;
+      if (distancia < UMBRAL_DUPLICADO && posterior.duplicadoDe === null) posterior.duplicadoDe = bandas[a]!.id;
+    }
+  }
+  return salida;
 }
 
 /** Ejes de muestreo bilineal para una escala y un desplazamiento (coordenadas de la banda, centro fijo). */
@@ -561,11 +673,20 @@ export async function medirEvidenciaComparada(entrada: EntradaEvidenciaComparada
   const pares = analisis.tramos.flatMap((tr, i) => analisis.bandas.map((br, j) => ({ tr, br, tm: entrada.master.tramos[i], bm: entrada.master.bandas[j] })));
   const esperados = pares.flatMap(p => (p.bm ? [{ tramo: p.tr.id, banda: p.bm.id }] : []));
 
+  // Sujeto duplicado entre bandas: se mide por tramo, en la referencia (debe salir sin duplicados) y en el máster.
+  const bandasRef = analisis.bandas.map(b => ({ id: b.id, y: b.y, alto: b.alto }));
+  const dupRef = new Map(analisis.tramos.map(t => [t.id, duplicadosDeTramo(vr, { id: t.id, tIn: t.tIn, tOut: t.tOut }, bandasRef)]));
+  const dupMaster = new Map(entrada.master.tramos.map(t => [t.id, duplicadosDeTramo(vm, t, entrada.master.bandas)]));
+  const conDuplicado = (m: MedidaDeBanda, d: Duplicado | undefined): MedidaDeBanda =>
+    ({ ...m, movimiento: { ...m.movimiento, duplicado: d?.duplicado ?? null, duplicadoDe: d?.duplicadoDe ?? null } });
+
   const tramos: EvidenciaDeTramo[] = [];
   for (const { tr, br, tm, bm } of pares) {
     if (!tm || !bm) continue;
-    const referencia = medirBanda(vr, { id: tr.id, tIn: tr.tIn, tOut: tr.tOut }, { id: br.id, y: br.y, alto: br.alto });
-    const master = medirBanda(vm, tm, bm);
+    const referencia = conDuplicado(medirBanda(vr, { id: tr.id, tIn: tr.tIn, tOut: tr.tOut }, bandasRef.find(b => b.id === br.id)!), dupRef.get(tr.id)?.get(br.id));
+    const master = conDuplicado(medirBanda(vm, tm, bm), dupMaster.get(tm.id)?.get(bm.id));
+    const puntuacionMovimiento = puntuarMovimiento(referencia.movimiento, master.movimiento);
+    const accionReferencia = tr.porBanda.find(p => p.bandaId === br.id)?.queHaceElSujeto.verbo;
     const [f0, f1] = fotogramasDeTramo(vm.fps, vm.n, tm);
     const fotogramas = master.luz.muestras.map(m => Math.round(m.t * vm.fps)).filter(f => f >= f0 && f <= f1);
     const segmentId = entrada.master.segmento?.(tm.id, bm.id);
@@ -574,7 +695,9 @@ export async function medirEvidenciaComparada(entrada: EntradaEvidenciaComparada
       tiempo: { referencia: { tIn: tr.tIn, tOut: tr.tOut }, master: { tIn: tm.tIn, tOut: tm.tOut } },
       fotogramas: fotogramas.length ? fotogramas : [f0],
       referencia, master,
-      puntuacionMovimiento: puntuarMovimiento(referencia.movimiento, master.movimiento),
+      puntuacionMovimiento,
+      equivalente: esEquivalente(referencia, master, puntuacionMovimiento),
+      ...(accionReferencia ? { accionReferencia } : {}),
       luz: compararLuz(referencia.luz, master.luz),
     });
   }

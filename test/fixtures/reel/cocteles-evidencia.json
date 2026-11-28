@@ -70,8 +70,15 @@
           "movimiento": {
             "direccion": "izquierda",
             "desplazamientoRel": -0.347,
-            "saleDeCuadro": true,
-            "energiaMedia": 0.0268
+            "saleDeCuadro": false,
+            "energiaMedia": 0.0268,
+            "rigidez": 0.848,
+            "duplicado": {
+              "banda": "inferior",
+              "distancia": 0.071,
+              "espejo": false
+            },
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 10.33,
@@ -128,7 +135,14 @@
             "direccion": "izquierda",
             "desplazamientoRel": -0.374,
             "saleDeCuadro": true,
-            "energiaMedia": 0.0318
+            "energiaMedia": 0.0318,
+            "rigidez": 0.946,
+            "duplicado": {
+              "banda": "espresso-martini",
+              "distancia": 0.033,
+              "espejo": false
+            },
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 11.37,
@@ -180,7 +194,9 @@
             "fraccionNegra": 0
           }
         },
-        "puntuacionMovimiento": 9.8,
+        "puntuacionMovimiento": 6.8,
+        "equivalente": false,
+        "accionReferencia": "Arrastra la copa por el pie hasta el borde izquierdo",
         "luz": {
           "distanciaLuminancia": 0.064,
           "distanciaPaleta": 0.061,
@@ -211,8 +227,15 @@
           "movimiento": {
             "direccion": "derecha",
             "desplazamientoRel": 0.284,
-            "saleDeCuadro": true,
-            "energiaMedia": 0.0375
+            "saleDeCuadro": false,
+            "energiaMedia": 0.0375,
+            "rigidez": 0.905,
+            "duplicado": {
+              "banda": "superior",
+              "distancia": 0.11,
+              "espejo": true
+            },
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 10.76,
@@ -269,7 +292,14 @@
             "direccion": "derecha",
             "desplazamientoRel": 0.409,
             "saleDeCuadro": true,
-            "energiaMedia": 0.0387
+            "energiaMedia": 0.0387,
+            "rigidez": 0.919,
+            "duplicado": {
+              "banda": "espresso-martini",
+              "distancia": 0.043,
+              "espejo": true
+            },
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 12,
@@ -321,7 +351,9 @@
             "fraccionNegra": 0
           }
         },
-        "puntuacionMovimiento": 9.1,
+        "puntuacionMovimiento": 6.1,
+        "equivalente": false,
+        "accionReferencia": "Arrastra el vaso sin giro apreciable hasta el borde derecho",
         "luz": {
           "distanciaLuminancia": 0.106,
           "distanciaPaleta": 0.069,
@@ -353,7 +385,14 @@
             "direccion": "izquierda",
             "desplazamientoRel": -0.381,
             "saleDeCuadro": true,
-            "energiaMedia": 0.0342
+            "energiaMedia": 0.0342,
+            "rigidez": 0.898,
+            "duplicado": {
+              "banda": "superior",
+              "distancia": 0.071,
+              "espejo": false
+            },
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 11.71,
@@ -410,7 +449,14 @@
             "direccion": "izquierda",
             "desplazamientoRel": -0.402,
             "saleDeCuadro": true,
-            "energiaMedia": 0.0258
+            "energiaMedia": 0.0258,
+            "rigidez": 0.921,
+            "duplicado": {
+              "banda": "clover-club",
+              "distancia": 0.033,
+              "espejo": false
+            },
+            "duplicadoDe": "clover-club"
           },
           "videoReal": {
             "residuoLocal": 10.1,
@@ -462,7 +508,9 @@
             "fraccionNegra": 0
           }
         },
-        "puntuacionMovimiento": 9.8,
+        "puntuacionMovimiento": 2,
+        "equivalente": false,
+        "accionReferencia": "Arrastra la copa por el pie y la saca por la izquierda",
         "luz": {
           "distanciaLuminancia": 0.025,
           "distanciaPaleta": 0.047,
@@ -494,7 +542,10 @@
             "direccion": "ninguna",
             "desplazamientoRel": -0.147,
             "saleDeCuadro": false,
-            "energiaMedia": 0.0489
+            "energiaMedia": 0.0489,
+            "rigidez": 0.567,
+            "duplicado": null,
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 9.33,
@@ -551,7 +602,14 @@
             "direccion": "derecha",
             "desplazamientoRel": 0.237,
             "saleDeCuadro": false,
-            "energiaMedia": 0.1215
+            "energiaMedia": 0.1215,
+            "rigidez": 0.592,
+            "duplicado": {
+              "banda": "old-fashioned",
+              "distancia": 0.274,
+              "espejo": false
+            },
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 26.73,
@@ -604,6 +662,8 @@
           }
         },
         "puntuacionMovimiento": 3,
+        "equivalente": false,
+        "accionReferencia": "Deposita la rodaja y retira las puntas hacia arriba",
         "luz": {
           "distanciaLuminancia": 0.058,
           "distanciaPaleta": 0.071,
@@ -635,7 +695,10 @@
             "direccion": "ninguna",
             "desplazamientoRel": 0.049,
             "saleDeCuadro": false,
-            "energiaMedia": 0.0598
+            "energiaMedia": 0.0598,
+            "rigidez": 0.448,
+            "duplicado": null,
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 9.16,
@@ -692,7 +755,14 @@
             "direccion": "derecha",
             "desplazamientoRel": 0.242,
             "saleDeCuadro": false,
-            "energiaMedia": 0.0865
+            "energiaMedia": 0.0865,
+            "rigidez": 0.45,
+            "duplicado": {
+              "banda": "clover-club",
+              "distancia": 0.274,
+              "espejo": false
+            },
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 24.41,
@@ -745,6 +815,8 @@
           }
         },
         "puntuacionMovimiento": 3,
+        "equivalente": false,
+        "accionReferencia": "Vierte un hilo de líquido junto al cubo",
         "luz": {
           "distanciaLuminancia": 0.139,
           "distanciaPaleta": 0.086,
@@ -776,7 +848,10 @@
             "direccion": "ninguna",
             "desplazamientoRel": -0.02,
             "saleDeCuadro": false,
-            "energiaMedia": 0.0624
+            "energiaMedia": 0.0624,
+            "rigidez": 0.756,
+            "duplicado": null,
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 4.64,
@@ -833,7 +908,10 @@
             "direccion": "ninguna",
             "desplazamientoRel": -0.007,
             "saleDeCuadro": false,
-            "energiaMedia": 0.0087
+            "energiaMedia": 0.0087,
+            "rigidez": 0.521,
+            "duplicado": null,
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 1.37,
@@ -886,6 +964,8 @@
           }
         },
         "puntuacionMovimiento": 7.4,
+        "equivalente": false,
+        "accionReferencia": "Baja la pieza oscura con las pinzas hasta la espuma",
         "luz": {
           "distanciaLuminancia": 0.334,
           "distanciaPaleta": 0.062,
@@ -917,7 +997,10 @@
             "direccion": "ninguna",
             "desplazamientoRel": -0.031,
             "saleDeCuadro": false,
-            "energiaMedia": 0.01
+            "energiaMedia": 0.01,
+            "rigidez": 0.689,
+            "duplicado": null,
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 0.52,
@@ -974,7 +1057,14 @@
             "direccion": "izquierda",
             "desplazamientoRel": -0.229,
             "saleDeCuadro": false,
-            "energiaMedia": 0.0271
+            "energiaMedia": 0.0271,
+            "rigidez": 0.795,
+            "duplicado": {
+              "banda": "old-fashioned",
+              "distancia": 0.317,
+              "espejo": true
+            },
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 15.03,
@@ -1027,6 +1117,8 @@
           }
         },
         "puntuacionMovimiento": 3,
+        "equivalente": false,
+        "accionReferencia": "Mantiene la copa erguida y casi fija",
         "luz": {
           "distanciaLuminancia": 0.234,
           "distanciaPaleta": 0.063,
@@ -1058,7 +1150,10 @@
             "direccion": "ninguna",
             "desplazamientoRel": 0,
             "saleDeCuadro": false,
-            "energiaMedia": 0.0068
+            "energiaMedia": 0.0068,
+            "rigidez": 0.183,
+            "duplicado": null,
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 0.06,
@@ -1115,7 +1210,14 @@
             "direccion": "derecha",
             "desplazamientoRel": 0.367,
             "saleDeCuadro": false,
-            "energiaMedia": 0.0225
+            "energiaMedia": 0.0225,
+            "rigidez": 0.587,
+            "duplicado": {
+              "banda": "clover-club",
+              "distancia": 0.317,
+              "espejo": true
+            },
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 9.82,
@@ -1168,6 +1270,8 @@
           }
         },
         "puntuacionMovimiento": 3,
+        "equivalente": false,
+        "accionReferencia": "Acerca la guarnición vertical al borde del vaso",
         "luz": {
           "distanciaLuminancia": 0.126,
           "distanciaPaleta": 0.04,
@@ -1199,7 +1303,10 @@
             "direccion": "ninguna",
             "desplazamientoRel": -0.066,
             "saleDeCuadro": false,
-            "energiaMedia": 0.0095
+            "energiaMedia": 0.0095,
+            "rigidez": 0.675,
+            "duplicado": null,
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 1.23,
@@ -1256,7 +1363,10 @@
             "direccion": "ninguna",
             "desplazamientoRel": 0,
             "saleDeCuadro": false,
-            "energiaMedia": 0.0005
+            "energiaMedia": 0.0005,
+            "rigidez": null,
+            "duplicado": null,
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 0.15,
@@ -1309,6 +1419,8 @@
           }
         },
         "puntuacionMovimiento": 7.2,
+        "equivalente": false,
+        "accionReferencia": "Vierte espresso sobre la crema",
         "luz": {
           "distanciaLuminancia": 0.157,
           "distanciaPaleta": 0.101,
@@ -1669,8 +1781,15 @@
           "movimiento": {
             "direccion": "izquierda",
             "desplazamientoRel": -0.347,
-            "saleDeCuadro": true,
-            "energiaMedia": 0.0268
+            "saleDeCuadro": false,
+            "energiaMedia": 0.0268,
+            "rigidez": 0.848,
+            "duplicado": {
+              "banda": "inferior",
+              "distancia": 0.071,
+              "espejo": false
+            },
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 10.33,
@@ -1726,8 +1845,15 @@
           "movimiento": {
             "direccion": "izquierda",
             "desplazamientoRel": -0.335,
-            "saleDeCuadro": true,
-            "energiaMedia": 0.037
+            "saleDeCuadro": false,
+            "energiaMedia": 0.037,
+            "rigidez": 0.928,
+            "duplicado": {
+              "banda": "espresso-martini",
+              "distancia": 0.094,
+              "espejo": false
+            },
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 10.46,
@@ -1780,6 +1906,8 @@
           }
         },
         "puntuacionMovimiento": 9.9,
+        "equivalente": true,
+        "accionReferencia": "Arrastra la copa por el pie hasta el borde izquierdo",
         "luz": {
           "distanciaLuminancia": 0.052,
           "distanciaPaleta": 0.056,
@@ -1811,8 +1939,15 @@
           "movimiento": {
             "direccion": "derecha",
             "desplazamientoRel": 0.284,
-            "saleDeCuadro": true,
-            "energiaMedia": 0.0375
+            "saleDeCuadro": false,
+            "energiaMedia": 0.0375,
+            "rigidez": 0.905,
+            "duplicado": {
+              "banda": "superior",
+              "distancia": 0.11,
+              "espejo": true
+            },
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 10.76,
@@ -1869,7 +2004,14 @@
             "direccion": "derecha",
             "desplazamientoRel": 0.363,
             "saleDeCuadro": true,
-            "energiaMedia": 0.0383
+            "energiaMedia": 0.0383,
+            "rigidez": 0.911,
+            "duplicado": {
+              "banda": "clover-club",
+              "distancia": 0.113,
+              "espejo": true
+            },
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 14.4,
@@ -1921,7 +2063,9 @@
             "fraccionNegra": 0
           }
         },
-        "puntuacionMovimiento": 9.3,
+        "puntuacionMovimiento": 6.3,
+        "equivalente": false,
+        "accionReferencia": "Arrastra el vaso sin giro apreciable hasta el borde derecho",
         "luz": {
           "distanciaLuminancia": 0.102,
           "distanciaPaleta": 0.073,
@@ -1954,7 +2098,14 @@
             "direccion": "izquierda",
             "desplazamientoRel": -0.381,
             "saleDeCuadro": true,
-            "energiaMedia": 0.0342
+            "energiaMedia": 0.0342,
+            "rigidez": 0.898,
+            "duplicado": {
+              "banda": "superior",
+              "distancia": 0.071,
+              "espejo": false
+            },
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 11.71,
@@ -2010,8 +2161,15 @@
           "movimiento": {
             "direccion": "izquierda",
             "desplazamientoRel": -0.387,
-            "saleDeCuadro": true,
-            "energiaMedia": 0.0314
+            "saleDeCuadro": false,
+            "energiaMedia": 0.0314,
+            "rigidez": 0.919,
+            "duplicado": {
+              "banda": "clover-club",
+              "distancia": 0.094,
+              "espejo": false
+            },
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 9.18,
@@ -2063,7 +2221,9 @@
             "fraccionNegra": 0
           }
         },
-        "puntuacionMovimiento": 10,
+        "puntuacionMovimiento": 7,
+        "equivalente": false,
+        "accionReferencia": "Arrastra la copa por el pie y la saca por la izquierda",
         "luz": {
           "distanciaLuminancia": 0.019,
           "distanciaPaleta": 0.035,
@@ -2096,7 +2256,10 @@
             "direccion": "ninguna",
             "desplazamientoRel": -0.147,
             "saleDeCuadro": false,
-            "energiaMedia": 0.0489
+            "energiaMedia": 0.0489,
+            "rigidez": 0.567,
+            "duplicado": null,
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 9.33,
@@ -2153,7 +2316,10 @@
             "direccion": "ninguna",
             "desplazamientoRel": -0.103,
             "saleDeCuadro": false,
-            "energiaMedia": 0.0425
+            "energiaMedia": 0.0425,
+            "rigidez": 0.585,
+            "duplicado": null,
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 0.84,
@@ -2206,6 +2372,8 @@
           }
         },
         "puntuacionMovimiento": 9.6,
+        "equivalente": false,
+        "accionReferencia": "Deposita la rodaja y retira las puntas hacia arriba",
         "luz": {
           "distanciaLuminancia": 0.092,
           "distanciaPaleta": 0.056,
@@ -2238,7 +2406,10 @@
             "direccion": "ninguna",
             "desplazamientoRel": 0.049,
             "saleDeCuadro": false,
-            "energiaMedia": 0.0598
+            "energiaMedia": 0.0598,
+            "rigidez": 0.448,
+            "duplicado": null,
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 9.16,
@@ -2295,7 +2466,10 @@
             "direccion": "ninguna",
             "desplazamientoRel": 0.074,
             "saleDeCuadro": false,
-            "energiaMedia": 0.0537
+            "energiaMedia": 0.0537,
+            "rigidez": 0.559,
+            "duplicado": null,
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 0.6,
@@ -2348,6 +2522,8 @@
           }
         },
         "puntuacionMovimiento": 9.7,
+        "equivalente": false,
+        "accionReferencia": "Vierte un hilo de líquido junto al cubo",
         "luz": {
           "distanciaLuminancia": 0.157,
           "distanciaPaleta": 0.081,
@@ -2380,7 +2556,10 @@
             "direccion": "ninguna",
             "desplazamientoRel": -0.02,
             "saleDeCuadro": false,
-            "energiaMedia": 0.0624
+            "energiaMedia": 0.0624,
+            "rigidez": 0.756,
+            "duplicado": null,
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 4.64,
@@ -2437,7 +2616,10 @@
             "direccion": "ninguna",
             "desplazamientoRel": 0.026,
             "saleDeCuadro": false,
-            "energiaMedia": 0.0393
+            "energiaMedia": 0.0393,
+            "rigidez": 0.533,
+            "duplicado": null,
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 1.49,
@@ -2490,6 +2672,8 @@
           }
         },
         "puntuacionMovimiento": 8.9,
+        "equivalente": false,
+        "accionReferencia": "Baja la pieza oscura con las pinzas hasta la espuma",
         "luz": {
           "distanciaLuminancia": 0.236,
           "distanciaPaleta": 0.108,
@@ -2522,7 +2706,10 @@
             "direccion": "ninguna",
             "desplazamientoRel": -0.031,
             "saleDeCuadro": false,
-            "energiaMedia": 0.01
+            "energiaMedia": 0.01,
+            "rigidez": 0.689,
+            "duplicado": null,
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 0.52,
@@ -2579,7 +2766,14 @@
             "direccion": "izquierda",
             "desplazamientoRel": -0.172,
             "saleDeCuadro": false,
-            "energiaMedia": 0.0327
+            "energiaMedia": 0.0327,
+            "rigidez": 0.894,
+            "duplicado": {
+              "banda": "espresso-martini",
+              "distancia": 0.084,
+              "espejo": false
+            },
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 10.57,
@@ -2632,6 +2826,8 @@
           }
         },
         "puntuacionMovimiento": 3,
+        "equivalente": false,
+        "accionReferencia": "Mantiene la copa erguida y casi fija",
         "luz": {
           "distanciaLuminancia": 0.235,
           "distanciaPaleta": 0.059,
@@ -2664,7 +2860,10 @@
             "direccion": "ninguna",
             "desplazamientoRel": 0,
             "saleDeCuadro": false,
-            "energiaMedia": 0.0068
+            "energiaMedia": 0.0068,
+            "rigidez": 0.183,
+            "duplicado": null,
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 0.06,
@@ -2720,8 +2919,15 @@
           "movimiento": {
             "direccion": "derecha",
             "desplazamientoRel": 0.35,
-            "saleDeCuadro": true,
-            "energiaMedia": 0.034
+            "saleDeCuadro": false,
+            "energiaMedia": 0.034,
+            "rigidez": 0.928,
+            "duplicado": {
+              "banda": "clover-club",
+              "distancia": 0.113,
+              "espejo": true
+            },
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 14.53,
@@ -2773,7 +2979,9 @@
             "fraccionNegra": 0
           }
         },
-        "puntuacionMovimiento": 0,
+        "puntuacionMovimiento": 3,
+        "equivalente": false,
+        "accionReferencia": "Acerca la guarnición vertical al borde del vaso",
         "luz": {
           "distanciaLuminancia": 0.131,
           "distanciaPaleta": 0.037,
@@ -2806,7 +3014,10 @@
             "direccion": "ninguna",
             "desplazamientoRel": -0.066,
             "saleDeCuadro": false,
-            "energiaMedia": 0.0095
+            "energiaMedia": 0.0095,
+            "rigidez": 0.675,
+            "duplicado": null,
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 1.23,
@@ -2862,8 +3073,15 @@
           "movimiento": {
             "direccion": "izquierda",
             "desplazamientoRel": -0.331,
-            "saleDeCuadro": true,
-            "energiaMedia": 0.0247
+            "saleDeCuadro": false,
+            "energiaMedia": 0.0247,
+            "rigidez": 0.937,
+            "duplicado": {
+              "banda": "clover-club",
+              "distancia": 0.084,
+              "espejo": false
+            },
+            "duplicadoDe": null
           },
           "videoReal": {
             "residuoLocal": 12.43,
@@ -2915,7 +3133,9 @@
             "fraccionNegra": 0
           }
         },
-        "puntuacionMovimiento": 0,
+        "puntuacionMovimiento": 3,
+        "equivalente": false,
+        "accionReferencia": "Vierte espresso sobre la crema",
         "luz": {
           "distanciaLuminancia": 0.111,
           "distanciaPaleta": 0.084,

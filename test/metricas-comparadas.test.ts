@@ -4,8 +4,8 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
-import { medirBanda, medirTextoComparado, reducirVideo } from '../src/adaptadores/video/metricasComparadas.js';
-import { compararLuz, EvidenciaComparada, puntuarMovimiento } from '../src/dominio/reel/evidenciaComparada.js';
+import { duplicadosDeTramo, medirBanda, medirTextoComparado, reducirVideo } from '../src/adaptadores/video/metricasComparadas.js';
+import { compararLuz, EvidenciaComparada, puntuarMovimiento, UMBRAL_RIGIDEZ } from '../src/dominio/reel/evidenciaComparada.js';
 
 let dir = '';
 const ruta = (nombre: string) => join(dir, nombre);
@@ -33,6 +33,23 @@ before(() => {
     '-filter_complex', `[0]${rotulo}[f];[f][1]overlay=x='400-170*t':y=275:shortest=1`], ruta('rotulo-detras.mp4'));
   ffmpeg([...lavfi('color=c=0x806040:s=360x640:r=25:d=3'), ...lavfi('color=c=0x101010:s=80x80:r=25:d=3'),
     '-filter_complex', `[0][1]overlay=x='400-170*t':y=275:shortest=1,${rotulo}`], ruta('rotulo-delante.mp4'));
+  // Recorte rígido desplazado (4 px por fotograma) sobre un fondo con textura, frente al mismo recorte que se deforma (ruido temporal).
+  execFileSync('ffmpeg', ['-y', '-v', 'error', ...lavfi('testsrc2=s=360x640:r=1:d=1'), '-vf', 'boxblur=3', '-frames:v', '1', ruta('fondo.png')]);
+  execFileSync('ffmpeg', ['-y', '-v', 'error', ...lavfi('testsrc2=s=120x120:r=1:d=1'), '-frames:v', '1', ruta('sprite.png')]);
+  const imagenes = ['-loop', '1', '-i', ruta('fondo.png'), '-loop', '1', '-i', ruta('sprite.png')];
+  ffmpeg([...imagenes, '-filter_complex', "[0][1]overlay=x='300-100*t':y=260,fps=25", '-t', '3'], ruta('rigido.mp4'));
+  ffmpeg([...imagenes, '-filter_complex', "[1]format=yuv420p,noise=alls=90:allf=t[s];[0][s]overlay=x='300-100*t':y=260,fps=25", '-t', '3'], ruta('deforma.mp4'));
+  // Dos bandas con el mismo clip, con el clip en espejo, y con un movimiento propio que empieza 0,8 s más tarde.
+  ffmpeg([...lavfi('color=c=0x606060:s=360x320:r=25:d=3'), ...lavfi('color=c=white:s=60x60:r=25:d=3'),
+    '-filter_complex', "[0][1]overlay=x='300-120*t':y=130:shortest=1,split[a][b];[a][b]vstack"], ruta('duplicado.mp4'));
+  ffmpeg([...lavfi('color=c=0x606060:s=360x320:r=25:d=3'), ...lavfi('color=c=white:s=60x60:r=25:d=3'),
+    '-filter_complex', "[0][1]overlay=x='300-120*t':y=130:shortest=1,split[a][b];[b]hflip[c];[a][c]vstack"], ruta('espejo.mp4'));
+  ffmpeg([...lavfi('color=c=0x606060:s=360x320:r=25:d=3'), ...lavfi('color=c=white:s=60x60:r=25:d=3'),
+    ...lavfi('color=c=0x606060:s=360x320:r=25:d=3'), ...lavfi('color=c=white:s=60x60:r=25:d=3'),
+    '-filter_complex', "[0][1]overlay=x='300-120*t':y=130:shortest=1[a];[2][3]overlay=x='300-150*max(0\\,t-0.8)':y=130:shortest=1[b];[a][b]vstack"], ruta('propio.mp4'));
+  // Cuadrado que llega al borde justo al final del tramo, todavía moviéndose (no ha salido).
+  ffmpeg([...lavfi('color=c=0x606060:s=360x640:r=25:d=3'), ...lavfi('color=c=white:s=60x60:r=25:d=3'),
+    '-filter_complex', "[0][1]overlay=x='300-110*t':y=290:shortest=1"], ruta('al-borde.mp4'));
 });
 after(() => { if (dir) rmSync(dir, { recursive: true, force: true }); });
 
@@ -51,6 +68,39 @@ describe('movimiento del sujeto', () => {
     assert.ok(izq.energiaMedia > 0);
     assert.equal(puntuarMovimiento(izq, izq), 10);
     assert.ok(puntuarMovimiento(izq, der) < 6);
+  });
+});
+
+describe('sale de cuadro', () => {
+  test('llegar al borde moviéndose al final del tramo no es salir; salir y quedar quieto sí', async () => {
+    const borde = medirBanda(await reducirVideo(ruta('al-borde.mp4')), tramo(3), todo).movimiento;
+    const sale = medirBanda(await reducirVideo(ruta('izquierda.mp4')), tramo(3), todo).movimiento;
+    assert.equal(borde.direccion, 'izquierda');
+    assert.equal(borde.saleDeCuadro, false, JSON.stringify(borde));
+    assert.equal(sale.saleDeCuadro, true, JSON.stringify(sale));
+  });
+});
+
+describe('rigidez del sujeto', () => {
+  test('un recorte rígido desplazado es rígido; el mismo recorte deformándose no', async () => {
+    const rigido = medirBanda(await reducirVideo(ruta('rigido.mp4')), tramo(3), todo).movimiento;
+    const deforma = medirBanda(await reducirVideo(ruta('deforma.mp4')), tramo(3), todo).movimiento;
+    assert.ok(rigido.rigidez! >= UMBRAL_RIGIDEZ, JSON.stringify(rigido));
+    assert.ok(deforma.rigidez! < UMBRAL_RIGIDEZ, JSON.stringify(deforma));
+  });
+});
+
+describe('sujeto duplicado entre bandas', () => {
+  const bandas = [{ id: 'arriba', y: 0, alto: 320 }, { id: 'abajo', y: 320, alto: 320 }];
+  test('el mismo clip en dos bandas (también en espejo) se marca; un movimiento propio no', async () => {
+    const igual = duplicadosDeTramo(await reducirVideo(ruta('duplicado.mp4')), tramo(3), bandas);
+    const espejo = duplicadosDeTramo(await reducirVideo(ruta('espejo.mp4')), tramo(3), bandas);
+    const propio = duplicadosDeTramo(await reducirVideo(ruta('propio.mp4')), tramo(3), bandas);
+    assert.equal(igual.get('abajo')?.duplicadoDe, 'arriba', JSON.stringify([...igual]));
+    assert.equal(igual.get('arriba')?.duplicadoDe, null);
+    assert.equal(espejo.get('abajo')?.duplicadoDe, 'arriba', JSON.stringify([...espejo]));
+    assert.equal(espejo.get('abajo')?.duplicado?.espejo, true);
+    assert.equal(propio.get('abajo')?.duplicadoDe, null, JSON.stringify([...propio]));
   });
 });
 
@@ -112,12 +162,13 @@ describe('fixture real de cócteles', () => {
   const v2 = new URL('cocteles-v2.mp4', piloto);
   const ref = new URL('referencia/pin-511017888998079557.mp4', piloto);
 
-  test('el fixture es EvidenciaComparada válida para v2 y v3', () => {
+  test('el fixture es EvidenciaComparada válida para v2 y v3; la referencia no tiene sujetos duplicados', () => {
     const datos = JSON.parse(readFileSync(fixture, 'utf8')) as { v2: unknown; v3: unknown };
     for (const v of [datos.v2, datos.v3]) {
       const ev = EvidenciaComparada.parse(v);
       assert.equal(ev.tramos.length, 9);
       assert.equal(ev.rotulos.length > 0, true);
+      assert.ok(ev.tramos.every(t => t.referencia?.movimiento.duplicadoDe === null), 'en la referencia cada banda tiene su clip');
     }
   });
 

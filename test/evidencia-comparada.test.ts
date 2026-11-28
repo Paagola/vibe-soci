@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { CriticaComparada, PlanAnotado } from '../src/dominio/reel/criticaComparada.js';
 import {
-  aplicarTechos, compararLuz, EvidenciaComparada, type EvidenciaDeRotulo, type EvidenciaDeTramo, type MedidaDeBanda,
-  puntuarMovimiento, techosDeEvidencia,
+  aplicarTechos, claveDeTecho, compararLuz, esEquivalente, EvidenciaComparada, type EvidenciaDeRotulo, type EvidenciaDeTramo,
+  type MedidaDeBanda, puntuarMovimiento, techosDeEvidencia, UMBRAL_RIGIDEZ,
 } from '../src/dominio/reel/evidenciaComparada.js';
 
 const luzBase = (media: number, hex = '#806040'): MedidaDeBanda['luz'] => ({
@@ -13,21 +13,24 @@ const luzBase = (media: number, hex = '#806040'): MedidaDeBanda['luz'] => ({
 });
 
 const banda = (over: Partial<MedidaDeBanda> = {}): MedidaDeBanda => ({
-  movimiento: { direccion: 'izquierda', desplazamientoRel: -0.4, saleDeCuadro: true, energiaMedia: 0.04 },
+  movimiento: { direccion: 'izquierda', desplazamientoRel: -0.4, saleDeCuadro: true, energiaMedia: 0.04, rigidez: 0.85, duplicado: null, duplicadoDe: null },
   videoReal: { residuoLocal: 5, esVideoReal: true },
   luz: luzBase(80),
   ...over,
 });
 
 function tramo(over: Partial<EvidenciaDeTramo> = {}): EvidenciaDeTramo {
-  const referencia = over.referencia ?? banda();
-  const master = over.master ?? banda();
+  const referencia = over.referencia === undefined ? banda() : over.referencia;
+  const master = over.master === undefined ? banda() : over.master;
+  const puntuacion = referencia && master ? puntuarMovimiento(referencia.movimiento, master.movimiento) : null;
   return {
     tramo: 'arrastre', banda: 'clover-club', tramoMaster: 'apertura', bandaReferencia: 'superior', segmentId: 'clover-club.apertura',
     tiempo: { referencia: { tIn: 0, tOut: 5.03 }, master: { tIn: 0, tOut: 4.6 } },
     fotogramas: [11, 57, 103],
     referencia, master,
-    puntuacionMovimiento: referencia && master ? puntuarMovimiento(referencia.movimiento, master.movimiento) : null,
+    puntuacionMovimiento: puntuacion,
+    equivalente: referencia && master && puntuacion !== null ? esEquivalente(referencia, master, puntuacion) : false,
+    accionReferencia: 'Arrastra la copa por el pie hasta el borde izquierdo',
     luz: referencia && master ? compararLuz(referencia.luz, master.luz) : null,
     ...over,
   };
@@ -70,10 +73,31 @@ describe('puntuarMovimiento', () => {
     assert.ok(contraria < sinSalida && sinSalida < corta, `${contraria} ${sinSalida} ${corta}`);
     assert.ok(contraria < 6.5);
   });
+  test('recorte rígido frente a referencia no rígida ⇒ ≤ 5; duplicado ⇒ ≤ 2', () => {
+    const m = banda().movimiento;
+    assert.ok(puntuarMovimiento(m, { ...m, rigidez: UMBRAL_RIGIDEZ }) <= 5);
+    assert.equal(puntuarMovimiento({ ...m, rigidez: UMBRAL_RIGIDEZ }, { ...m, rigidez: UMBRAL_RIGIDEZ }), 10);
+    assert.ok(puntuarMovimiento(m, { ...m, duplicadoDe: 'clover-club', duplicado: { banda: 'clover-club', distancia: 0, espejo: false } }) <= 2);
+  });
+
   test('sin desplazamiento en ambos: la amplitud compara la energía', () => {
-    const quieto = { direccion: 'ninguna' as const, desplazamientoRel: 0.01, saleDeCuadro: false, energiaMedia: 0.01 };
+    const quieto = { direccion: 'ninguna' as const, desplazamientoRel: 0.01, saleDeCuadro: false, energiaMedia: 0.01, rigidez: null, duplicado: null, duplicadoDe: null };
     assert.equal(puntuarMovimiento(quieto, quieto), 10);
     assert.ok(puntuarMovimiento(quieto, { ...quieto, energiaMedia: 0.1 }) < 8.5);
+  });
+});
+
+describe('esEquivalente y claveDeTecho', () => {
+  test('equivalente = vídeo real y movimiento ≥ 8,5 cuando la referencia es vídeo o tiene acción', () => {
+    const real = banda();
+    const fija = banda({ videoReal: { residuoLocal: 0.2, esVideoReal: false } });
+    assert.equal(esEquivalente(real, real, 9), true);
+    assert.equal(esEquivalente(real, fija, 9), false);
+    assert.equal(esEquivalente(real, real, 8.4), false);
+  });
+  test('claveDeTecho: tramo de la referencia y banda del máster', () => {
+    assert.equal(claveDeTecho('elaboracion', 'old-fashioned'), claveDeTecho('elaboracion', 'old-fashioned'));
+    assert.notEqual(claveDeTecho('elaboracion', 'old-fashioned'), claveDeTecho('old-fashioned', 'elaboracion'));
   });
 });
 
@@ -93,7 +117,7 @@ describe('techosDeEvidencia', () => {
     assert.deepEqual(r.incidencias, []);
   });
 
-  test('imagen fija donde la referencia es vídeo ⇒ parecido ≤ 3, calidad ≤ 5, incidencia image_operator del segmento', () => {
+  test('no equivalente (imagen fija donde la referencia es vídeo) ⇒ parecido ≤ 3, calidad ≤ 5, incidencia image_operator con la acción', () => {
     const r = techosDeEvidencia(evidencia([tramo({ master: banda({ videoReal: { residuoLocal: 0.1, esVideoReal: false } }) })]), sinPlan);
     const t = techoDe(r);
     assert.ok(t.parecido <= 3 && t.calidad <= 5, JSON.stringify(t));
@@ -102,16 +126,51 @@ describe('techosDeEvidencia', () => {
     assert.equal(inc[0]!.gravedad, 'mayor');
     assert.equal(inc[0]!.capa, 'sujeto');
     assert.equal(inc[0]!.segmentId, 'clover-club.apertura');
-    assert.match(inc[0]!.reparacion, /generar clip Magi 2 real para clover-club\.apertura/i);
+    assert.match(inc[0]!.reparacion, /generar clip Magi 2 con la acción de la referencia/i);
+    assert.match(inc[0]!.reparacion, /Arrastra la copa por el pie/);
+    assert.match(inc[0]!.reparacion, /solo para clover-club\.apertura/i);
     assert.doesNotMatch(inc[0]!.reparacion, /reel entero/i);
     assert.deepEqual(inc[0]!.fotogramas, [11, 57, 103]);
   });
 
-  test('imagen fija donde la referencia tampoco es vídeo ⇒ sin techo por esa regla', () => {
-    const fija = banda({ videoReal: { residuoLocal: 0.1, esVideoReal: false } });
+  test('referencia quieta y no vídeo: equivale si el movimiento se parece, aunque el máster sea imagen fija', () => {
+    const quieto = { direccion: 'ninguna' as const, desplazamientoRel: 0, saleDeCuadro: false, energiaMedia: 0.001, rigidez: null, duplicado: null, duplicadoDe: null };
+    const fija = banda({ videoReal: { residuoLocal: 0.1, esVideoReal: false }, movimiento: quieto });
     const r = techosDeEvidencia(evidencia([tramo({ referencia: fija, master: fija })]), sinPlan);
     assert.equal(techoDe(r).parecido, 10);
     assert.equal(r.incidencias.length, 0);
+  });
+
+  test('vídeo real con acción distinta de la referencia ⇒ no equivalente: image_operator además de motion_director', () => {
+    const m = banda().movimiento;
+    const t = tramo({ master: banda({ movimiento: { ...m, direccion: 'derecha', desplazamientoRel: 0.4 } }) });
+    assert.equal(t.equivalente, false);
+    const r = techosDeEvidencia(evidencia([t]), sinPlan);
+    assert.ok(techoDe(r).parecido <= 3 && techoDe(r).calidad <= 5);
+    assert.equal(r.incidencias.filter(i => i.responsable === 'image_operator').length, 1);
+    assert.equal(r.incidencias.filter(i => i.responsable === 'motion_director').length, 1);
+  });
+
+  test('sujeto rígido (recorte animado) ⇒ incidencia motion_director «el sujeto no es un recorte animado»', () => {
+    const m = banda().movimiento;
+    const t = tramo({ master: banda({ movimiento: { ...m, rigidez: UMBRAL_RIGIDEZ + 0.01 } }) });
+    const r = techosDeEvidencia(evidencia([t]), sinPlan);
+    const inc = r.incidencias.filter(i => i.responsable === 'motion_director');
+    assert.equal(inc.length, 1);
+    assert.match(inc[0]!.reparacion, /el sujeto no es un recorte animado/);
+    assert.equal(inc[0]!.capa, 'sujeto');
+  });
+
+  test('sujeto duplicado de otra banda ⇒ movimiento ≤ 2 e incidencia mayor image_operator que nombra la banda de origen', () => {
+    const m = banda().movimiento;
+    const t = tramo({
+      banda: 'espresso-martini', segmentId: 'espresso-martini.apertura',
+      master: banda({ movimiento: { ...m, duplicado: { banda: 'clover-club', distancia: 0.01, espejo: false }, duplicadoDe: 'clover-club' } }),
+    });
+    assert.ok(t.puntuacionMovimiento! <= 2);
+    const r = techosDeEvidencia(evidencia([t]), sinPlan);
+    const inc = r.incidencias.filter(i => i.responsable === 'image_operator');
+    assert.ok(inc.some(i => /clover-club/.test(i.reparacion) && i.gravedad === 'mayor' && i.capa === 'sujeto'), JSON.stringify(inc));
   });
 
   test('movimiento < 8,5 ⇒ parecido ≤ puntuación; incidencia motion_director (mayor si < 6, menor si no)', () => {
