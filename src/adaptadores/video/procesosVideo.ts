@@ -18,6 +18,29 @@ export function ejecutarFFmpeg(ruta: string, salida: string[], opciones: { antes
   ], { timeout: 120_000, maxBuffer: 8 * 1024 * 1024, cwd: opciones.cwd });
 }
 
+/** Ejecuta `tarea` sobre cada elemento con como máximo `limite` en vuelo; conserva el orden y deja de lanzar tras el primer error. */
+export async function ejecutarConLimite<T, R>(
+  elementos: readonly T[], limite: number, tarea: (elemento: T, indice: number) => Promise<R>,
+): Promise<R[]> {
+  if (!Number.isInteger(limite) || limite < 1) throw new Error('El límite de concurrencia debe ser un entero positivo');
+  const resultados = new Array<R>(elementos.length);
+  let siguiente = 0;
+  let fallado = false;
+  const trabajador = async () => {
+    while (!fallado && siguiente < elementos.length) {
+      const indice = siguiente++;
+      try {
+        resultados[indice] = await tarea(elementos[indice]!, indice);
+      } catch (error) {
+        fallado = true;
+        throw error;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limite, elementos.length) }, trabajador));
+  return resultados;
+}
+
 const Pista = z.object({
   index: z.int().nonnegative(), codec_type: z.string().optional(), codec_name: z.string().optional(),
   width: z.int().optional(), height: z.int().optional(), avg_frame_rate: z.string().optional(),

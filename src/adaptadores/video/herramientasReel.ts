@@ -7,7 +7,7 @@ import {
   EntradaMedirSonoridad, MAX_FOTOGRAMAS, SalidaDetectarCortes, SalidaExtraerFotogramas,
   SalidaHojaDeFotogramas, SalidaMedirSonoridad,
 } from './esquemasHerramientasReel.js';
-import { ejecutarFFmpeg, limpiarTemporal, prepararDestino, rutaDeFichero, sondearVideo } from './procesosVideo.js';
+import { ejecutarConLimite, ejecutarFFmpeg, limpiarTemporal, prepararDestino, rutaDeFichero, sondearVideo } from './procesosVideo.js';
 
 export {
   EntradaDescargarReferencia, EntradaDetectarCortes, EntradaExtraerFotogramas, EntradaFfprobeAnalizar,
@@ -20,6 +20,9 @@ export async function ffprobeAnalizar(entrada: z.input<typeof EntradaFfprobeAnal
   const { rutaVideo } = EntradaFfprobeAnalizar.parse(entrada);
   return (await sondearVideo(rutaVideo)).metadata;
 }
+
+/** FFmpeg simultáneos al extraer fotogramas sueltos (cada uno ya usa varios hilos). */
+const CONCURRENCIA_FOTOGRAMAS = 4;
 
 export async function extraerFotogramas(entrada: z.input<typeof EntradaExtraerFotogramas>) {
   const solicitud = EntradaExtraerFotogramas.parse(entrada);
@@ -49,7 +52,8 @@ export async function extraerFotogramas(entrada: z.input<typeof EntradaExtraerFo
         '-frames:v', String(tiempos.length), 'fotograma-%03d.png',
       ], { cwd, antesEntrada: ['-noautorotate'] });
     } else {
-      for (const { tiempoSegundos, nombre } of fotogramas) {
+      // Cada FFmpeg escribe su propio nombre en el mismo cwd: es seguro lanzarlos con un pool pequeño.
+      await ejecutarConLimite(fotogramas, CONCURRENCIA_FOTOGRAMAS, async ({ tiempoSegundos, nombre }) => {
         const tiempo = tiempoSegundos.toFixed(6);
         const limite = (tiempoSegundos + 0.05).toFixed(6);
         // Conserva el último fotograma presentado en el instante, también si el tiempo cae después del último PTS.
@@ -58,7 +62,7 @@ export async function extraerFotogramas(entrada: z.input<typeof EntradaExtraerFo
         ], {
           cwd, antesEntrada: ['-noautorotate', '-copyts', '-start_at_zero', '-noaccurate_seek', '-ss', tiempo],
         });
-      }
+      });
     }
     const recibidos = fotogramas.map(({ tiempoSegundos, nombre }) => ({ tiempoSegundos, rutaImagen: join(cwd, nombre) }));
     await Promise.all(recibidos.map(async ({ rutaImagen }) => {

@@ -102,20 +102,23 @@ async function medirCorte(o: {
 }): Promise<Corte> {
   const carpeta = join(o.dir, o.nombre);
   await mkdir(join(carpeta, 'fotogramas'), { recursive: true });
-  const { medidas } = await medirMaster({ rutaMaster: o.ruta, rotulos: o.rotulosMaster, lector: new LectorSimulado(), carpetaTrabajo: carpeta });
-  const evidencia = await medirEvidenciaComparada({
-    referencia: { ruta: RUTAS.referencia, analisis: o.analisis },
-    master: { ruta: o.ruta, tramos: o.tramos, bandas: o.bandas, segmento: o.segmento },
-    rotulos: o.rotulosEvidencia,
-  });
-  const hoja = await generarHojaComparada({
-    rutaReferencia: RUTAS.referencia, rutaMaster: o.ruta, rutaSalida: join(carpeta, 'hoja-comparada.png'), puntos: PUNTOS_HOJA,
-    tramos: o.analisis.tramos.map((t, i) => ({ id: t.id, referencia: { tIn: t.tIn, tOut: t.tOut }, master: { tIn: o.tramos[i]!.tIn, tOut: o.tramos[i]!.tOut } })),
-    bandas: o.bandas.map((b, i) => ({ id: b.id, referencia: { y: o.analisis.bandas[i]!.y, alto: o.analisis.bandas[i]!.alto }, master: { y: b.y, alto: b.alto } })),
-  });
-  const preview = await generarPreviewMovil({ rutaMaster: o.ruta, rutaSalida: join(carpeta, 'preview-360.mp4'), rutaHoja: join(carpeta, 'preview-360.png') });
   const tiempos = o.tramos.map(t => (t.tIn + t.tOut) / 2);
-  const { fotogramas } = await extraerFotogramas({ rutaVideo: o.ruta, tiemposSegundos: tiempos, directorioSalida: join(carpeta, 'fotogramas') });
+  // Bloques independientes (cada uno escribe en rutas propias): en paralelo, sin cambiar lo que se mide.
+  const [{ medidas }, evidencia, hoja, preview, { fotogramas }] = await Promise.all([
+    medirMaster({ rutaMaster: o.ruta, rotulos: o.rotulosMaster, lector: new LectorSimulado(), carpetaTrabajo: carpeta }),
+    medirEvidenciaComparada({
+      referencia: { ruta: RUTAS.referencia, analisis: o.analisis },
+      master: { ruta: o.ruta, tramos: o.tramos, bandas: o.bandas, segmento: o.segmento },
+      rotulos: o.rotulosEvidencia,
+    }),
+    generarHojaComparada({
+      rutaReferencia: RUTAS.referencia, rutaMaster: o.ruta, rutaSalida: join(carpeta, 'hoja-comparada.png'), puntos: PUNTOS_HOJA,
+      tramos: o.analisis.tramos.map((t, i) => ({ id: t.id, referencia: { tIn: t.tIn, tOut: t.tOut }, master: { tIn: o.tramos[i]!.tIn, tOut: o.tramos[i]!.tOut } })),
+      bandas: o.bandas.map((b, i) => ({ id: b.id, referencia: { y: o.analisis.bandas[i]!.y, alto: o.analisis.bandas[i]!.alto }, master: { y: b.y, alto: b.alto } })),
+    }),
+    generarPreviewMovil({ rutaMaster: o.ruta, rutaSalida: join(carpeta, 'preview-360.mp4'), rutaHoja: join(carpeta, 'preview-360.png') }),
+    extraerFotogramas({ rutaVideo: o.ruta, tiemposSegundos: tiempos, directorioSalida: join(carpeta, 'fotogramas') }),
+  ]);
   assert.equal(hoja.celdas.length, o.tramos.length * o.bandas.length * PUNTOS_HOJA.length, 'celdas = tramos × bandas × puntos');
   return {
     nombre: o.nombre, ruta: o.ruta, manifiesto: o.manifiesto, medidas, evidencia,
