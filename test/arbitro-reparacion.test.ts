@@ -8,7 +8,7 @@ import {
 import type { EntradaCriticoEditorial, EntradaCriticoFidelidad, ResultadoCritico } from '../src/aplicacion/reel/criticosComparados.js';
 import { ModelRouter, PresupuestoDeModelos } from '../src/aplicacion/reel/modelRouter.js';
 import { huellaDelInventario } from '../src/dominio/inventario.js';
-import { AgentTask } from '../src/dominio/reel/contratos/agentes.js';
+import { AgentTask, PeticionAlProductor } from '../src/dominio/reel/contratos/agentes.js';
 import { TimelineManifest } from '../src/dominio/reel/contratos/montaje.js';
 import { claveIncidencia, deduplicarIncidencias, type Incidencia, type PlanAnotado } from '../src/dominio/reel/criticaComparada.js';
 import {
@@ -28,6 +28,9 @@ const manifiesto = TimelineManifest.parse(paquete.manifest);
 const evidenciaV3 = JSON.parse(readFileSync(new URL('./fixtures/reel/cocteles-evidencia.json', import.meta.url), 'utf8')).v3;
 const segmentoDe = (tramo: string, banda: string): string | undefined =>
   evidenciaV3.tramos.find((e: { tramo: string; banda: string }) => e.tramo === tramo && e.banda === banda)?.segmentId;
+// Inverso: tramo del máster + banda → tramo de la referencia.
+const tramoDeReferencia = (tramoMaster: string, banda: string): string | undefined =>
+  evidenciaV3.tramos.find((e: { tramoMaster: string; banda: string }) => e.tramoMaster === tramoMaster && e.banda === banda)?.tramo;
 
 const base: BaseDeTarea = { reelId: 'reel-cocteles', revisionHash: 'a'.repeat(64), prefijo: 'reparacion-r1' };
 const fecha = new Date('2026-11-27T12:00:00Z');
@@ -107,11 +110,37 @@ describe('reparacionLocalizada (dominio)', () => {
     for (const t of [rotulo!, lufs!, ...negros]) validarAlcance(t, manifiesto);
     assert.deepEqual(globales.map(g => g.regla), ['dimensiones']);
   });
+
+  test('fallo del validador con tramoDeReferencia ⇒ la incidencia lleva el tramo de la referencia y conserva el segmentId', () => {
+    const fallos = [{ regla: 'rotulo-ausente' as const, detalle: 'rótulo clover-club.apertura sin tinta visible en todo su intervalo', rotuloId: 'clover-club.apertura' }];
+    const { incidencias } = incidenciasDelValidador(fallos, manifiesto, tramoDeReferencia);
+    assert.equal(incidencias.length, 1);
+    const { incidencia, layerId } = incidencias[0]!;
+    assert.equal(incidencia.tramo, 'arrastre');
+    assert.equal(incidencia.banda, 'clover-club');
+    assert.equal(incidencia.segmentId, 'clover-club.apertura');
+    // El segmentId sigue mandando en resolverSegmento: la tarea es del segmento del máster.
+    assert.deepEqual(incidenciaATarea(incidencia, manifiesto, { ...base, layerId }).inputs, ['clover-club.apertura', 'rotulo-clover-club']);
+    // Sin mapeo (o sin tramo equivalente) se conserva el tramo del máster.
+    assert.equal(incidenciasDelValidador(fallos, manifiesto).incidencias[0]!.incidencia.tramo, 'apertura');
+    assert.equal(incidenciasDelValidador(fallos, manifiesto, () => undefined).incidencias[0]!.incidencia.tramo, 'apertura');
+  });
 });
 
 // ---- Aplicación: Neon simulado; ninguna llamada real ----
 
 const PROBLEMA = { issueId: 'sin-resolver', severity: 'critical', description: 'La copa del clover-club necesita otra toma.' } as const;
+
+/** Petición `gasto` válida para el Productor: estimado del router > 0 y un objetivo que nombra el problema sin resolver. */
+function assertPeticionDeGasto(peticion: PeticionAlProductor | undefined, taskId: string): asserts peticion is Extract<PeticionAlProductor, { tipo: 'gasto' }> {
+  assert.ok(peticion, 'hay petición de escalado');
+  assert.deepEqual(PeticionAlProductor.parse(peticion), peticion);
+  assert.equal(peticion.tipo, 'gasto');
+  assert.ok(peticion.tipo === 'gasto' && peticion.estimadoUsd > 0, `estimado ${JSON.stringify(peticion)}`);
+  assert.equal(peticion.taskId, taskId);
+  assert.ok(peticion.objetivo.includes(PROBLEMA.description), peticion.objetivo);
+  assert.match(peticion.objetivo, /Argon/);
+}
 
 function routerCon(neonGuion: ConstructorParameters<typeof ProveedorModeloSimulado>[1], hydrogenGuion: ConstructorParameters<typeof ProveedorModeloSimulado>[1] = []) {
   const hydrogen = new ProveedorModeloSimulado('gemini-4-hydrogen', hydrogenGuion);
@@ -184,6 +213,27 @@ describe('arbitrar (Neon simulado)', () => {
     assert.equal(r.incidencias.at(-1)!.origen, 'validador');
   });
 
+  test('tramoDeReferencia: la incidencia del validador cae en la celda del crítico y comparte su tarea', async () => {
+    const { router, presupuesto } = routerCon([{ rol: 'arbiter', salida: { reparaciones: [] } }]);
+    const delCritico = incRotulo({ tramo: 'arrastre', banda: 'clover-club', tiempo: 1, fotogramas: [25],
+      reparacion: 'El rótulo del clover-club no se lee sobre la copa: subir su opacidad.' });
+    const r = await arbitrar({ router, presupuesto }, entradaArbitraje([delCritico], {
+      tramoDeReferencia,
+      validacion: { valido: false, fallos: [{ regla: 'rotulo-ausente', detalle: 'rótulo clover-club.apertura sin tinta visible en todo su intervalo', rotuloId: 'clover-club.apertura' }] },
+    }));
+    const [critico, validador] = r.incidencias;
+    assert.equal(validador!.origen, 'validador');
+    assert.equal(validador!.tramo, 'arrastre');
+    assert.equal(validador!.segmentId, 'clover-club.apertura');
+    assert.deepEqual([validador!.tramo, validador!.banda], [critico!.tramo, critico!.banda]);
+    // Misma celda (tramo de la referencia, banda), mismo segmento, capa y rol ⇒ una sola tarea con las dos incidencias.
+    assert.equal(r.tareas.length, 1);
+    assert.deepEqual(r.tareas[0]!.inputs, ['clover-club.apertura', 'rotulo-clover-club']);
+    assert.deepEqual(r.incidenciasPorTarea[r.tareas[0]!.taskId], [0, 1]);
+    // Repetida en otra ronda, la incidencia del validador se deduplica con la misma clave que las del crítico.
+    assert.equal(deduplicarIncidencias([...r.incidencias, ...r.incidencias]).length, 2);
+  });
+
   test('problemaSinResolver sin autorización ⇒ ninguna llamada a Argon y escaladoPendiente', async () => {
     const { argon, router, presupuesto } = routerCon([{ rol: 'arbiter',
       salida: { reparaciones: [], problemaSinResolver: PROBLEMA.description },
@@ -195,6 +245,8 @@ describe('arbitrar (Neon simulado)', () => {
     assert.equal(r.problemaSinResolver, PROBLEMA.description);
     // Aun así, la incidencia mayor no cubierta conserva su tarea determinista.
     assert.deepEqual(r.tareas.map(t => t.inputs), [['old-fashioned.detalle', 'rotulo-old-fashioned']]);
+    // El escalado pendiente vuelve como petición de gasto al Productor, con el estimado del router y el problema.
+    assertPeticionDeGasto(r.peticionEscalado, 'arbitraje-r1');
   });
 
   test('problemaSinResolver con autorización ⇒ el router escala a Argon', async () => {
@@ -210,6 +262,7 @@ describe('arbitrar (Neon simulado)', () => {
     assert.equal(r.escalado, true);
     assert.equal(r.escaladoPendiente, false);
     assert.equal(r.modelo, 'gemini-4-argon');
+    assert.equal(r.peticionEscalado, undefined);
   });
 });
 
@@ -223,6 +276,7 @@ describe('arbitrar · completed con problemaSinResolver, fusión y fallo de Neon
     assert.equal(argon.llamadas.length, 0);
     assert.equal(r.modelo, 'gemini-4-neon');
     assert.equal(r.escaladoPendiente, true);
+    assertPeticionDeGasto(r.peticionEscalado, 'arbitraje-r1');
   });
 
   test('autorizador que niega ⇒ se le pregunta con encargo, problema y estimado; ninguna llamada a Argon', async () => {
@@ -238,6 +292,8 @@ describe('arbitrar · completed con problemaSinResolver, fusión y fallo de Neon
     assert.ok(preguntas[0]!.usd > 0);
     assert.equal(r.modelo, 'gemini-4-neon');
     assert.equal(r.escaladoPendiente, true);
+    assertPeticionDeGasto(r.peticionEscalado, 'arbitraje-r1');
+    assert.equal(r.peticionEscalado!.estimadoUsd, preguntas[0]!.usd);
   });
 
   test('autorizador que concede ⇒ el router escala a Argon sin repetir Neon', async () => {
@@ -249,6 +305,7 @@ describe('arbitrar · completed con problemaSinResolver, fusión y fallo de Neon
     assert.equal(r.modelo, 'gemini-4-argon');
     assert.equal(r.escalado, true);
     assert.equal(r.escaladoPendiente, false);
+    assert.equal(r.peticionEscalado, undefined);
   });
 
   test('incidencias con el mismo segmento, capa y rol ⇒ una sola tarea con los objetivos fusionados', async () => {
@@ -517,6 +574,53 @@ describe('ejecutarBucleDeCritica', () => {
     assert.equal(r.rondas.length, 1);
     assert.match(r.motivo, /crítico de fidelidad no completó: Hydrogen caído/);
     assert.ok(r.incidencias.some(i => i.reparacion === incCritico.reparacion));
+  });
+
+  test('las incidencias del validador del bucle llevan el tramo de la referencia de la evidencia de la ronda', async () => {
+    const medidas: Medidas = { ...medidasConformes, rotulos: [{ id: 'clover-club.apertura', caja: null, zonaSegura: { x: 120, y: 150, w: 840, h: 1390 } }] };
+    const { deps, entrada } = bucle(3, { medidas });
+    const r = await ejecutarBucleDeCritica(deps, entrada);
+    const delValidador = r.rondas[0]!.incidencias.filter(i => i.origen === 'validador');
+    assert.equal(delValidador.length, 1);
+    assert.equal(delValidador[0]!.tramo, 'arrastre');
+    assert.equal(delValidador[0]!.banda, 'clover-club');
+    assert.equal(delValidador[0]!.segmentId, 'clover-club.apertura');
+    assert.equal(r.arbitrajes[0]!.incidencias.find(i => i.origen === 'validador')!.tramo, 'arrastre');
+  });
+
+  test('escalado a Argon sin autorización y sin tareas ⇒ parada_humana con la petición de gasto (no revision_creativa)', async () => {
+    const sinIncidencias = { ...suspende, incidencias: [] };
+    const arbitro: Guion = [{ rol: 'arbiter', salida: { reparaciones: [], problemaSinResolver: PROBLEMA.description }, veces: 3 }];
+    const { sim, deps, entrada, reparaciones } = bucle(3, { suspenso: sinIncidencias, arbitro });
+    const r = await ejecutarBucleDeCritica(deps, entrada);
+    assert.ok(r.estado === 'parada_humana');
+    assert.equal(r.ronda, 1);
+    assert.equal(r.corte, 'cortes/corte-r1.mp4');
+    assertPeticionDeGasto(r.peticion, 'arbitraje-r1');
+    assert.deepEqual(r.peticion, r.arbitrajes[0]!.peticionEscalado);
+    assert.match(r.motivo, /Argon/);
+    assert.equal(reparaciones.length, 0);
+    assert.equal(sim.argon.llamadas.length, 0);
+  });
+
+  test('escalado a Argon pendiente con tareas ⇒ el bucle repara y sigue; la petición queda en el arbitraje', async () => {
+    const arbitro: Guion = [{ rol: 'arbiter', salida: { reparaciones: [], problemaSinResolver: PROBLEMA.description }, veces: 3 }];
+    const { deps, entrada, reparaciones } = bucle(1, { arbitro });
+    const r = await ejecutarBucleDeCritica(deps, entrada);
+    assert.equal(r.estado, 'aprobado');
+    assert.equal(reparaciones.length, 1);
+    assertPeticionDeGasto(r.arbitrajes[0]!.peticionEscalado, 'arbitraje-r1');
+  });
+
+  test('con autorizarArgon que concede ⇒ escalado a Argon y ninguna petición de gasto', async () => {
+    const sinIncidencias = { ...suspende, incidencias: [] };
+    const arbitro: Guion = [{ rol: 'arbiter', salida: { reparaciones: [], problemaSinResolver: PROBLEMA.description }, veces: 3 }];
+    const { sim, deps, entrada } = bucle(1, { suspenso: sinIncidencias, arbitro });
+    const r = await ejecutarBucleDeCritica({ ...deps, autorizarArgon: () => true }, entrada);
+    assert.equal(sim.argon.llamadas.length, 1);
+    assert.equal(r.arbitrajes[0]!.escalado, true);
+    assert.equal(r.arbitrajes[0]!.peticionEscalado, undefined);
+    assert.equal(r.estado, 'aprobado');
   });
 
   test('una ruta que no es Id se cita saneada en artefactoRef', async () => {

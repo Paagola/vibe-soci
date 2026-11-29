@@ -5,11 +5,13 @@
  * técnico y la referencia al máster, y propone reparaciones por incidencia. Cada propuesta pasa por `incidenciaATarea` +
  * `validarAlcance`; la que no los supera se sustituye por la tarea determinista de su incidencia y queda registrada. Las
  * incidencias mayores o del validador que el árbitro no cubre reciben también su tarea determinista. Argon solo entra si
- * el router escala con `autorizarArgon`; sin autorización, el resultado de Neon vuelve con `escaladoPendiente`.
+ * el router escala con `autorizarArgon`; sin autorización, el resultado de Neon vuelve con `escaladoPendiente` y una
+ * `peticionEscalado` de gasto (estimado del router) para el Productor.
  *
  * `ejecutarBucleDeCritica`: hasta `MAX_RONDAS` rondas de medir → validar → criticar → pase → decidir; tras la última sin
  * pase, parada humana `revision_creativa` con el corte de esa ronda, las incidencias acumuladas (sin repetir) y las
- * desviaciones aceptadas por anotación. Un crítico que no completa también para el bucle, con su motivo.
+ * desviaciones aceptadas por anotación. Un crítico que no completa también para el bucle, con su motivo. Un escalado a
+ * Argon pendiente sin tareas que ejecutar para con la petición `gasto` del arbitraje en lugar de `revision_creativa`.
  */
 import { z } from 'zod';
 import { AgentTask, PeticionAlProductor, RolDeAgente } from '../../dominio/reel/contratos/agentes.js';
@@ -19,8 +21,9 @@ import {
   criterioDePase, decidirBucle, deduplicarIncidencias, type DesviacionAceptada, desviacionesAceptadasDe, Incidencia, type RondaBucle,
 } from '../../dominio/reel/criticaComparada.js';
 import type { EvidenciaComparada } from '../../dominio/reel/evidenciaComparada.js';
+import { peticionDeGasto } from '../../dominio/reel/expediente.js';
 import {
-  type BaseDeTarea, incidenciaATarea, incidenciasDelValidador, ReparacionNoLocalizada, validarAlcance,
+  type BaseDeTarea, incidenciaATarea, incidenciasDelValidador, ReparacionNoLocalizada, type TramoDeReferencia, validarAlcance,
 } from '../../dominio/reel/reparacionLocalizada.js';
 import { perfilGeminiReel } from '../../dominio/reel/tarifasGemini.js';
 import { type Contrato, type Fallo, type Medidas, validarMaster } from '../../dominio/reel/validadorTecnico.js';
@@ -46,7 +49,7 @@ export type SalidaArbitro = z.infer<typeof SalidaArbitro>;
 export interface DependenciasArbitro {
   router: ModelRouter;
   presupuesto: PresupuestoDeModelos;
-  /** Autorización del Productor para escalar a Argon. Sin ella, Argon nunca se llama. */
+  /** Autorización del Productor para escalar a Argon. Sin ella, Argon nunca se llama y queda la petición de gasto. */
   autorizarArgon?: OpcionesDeEnrutamiento['autorizarArgon'];
 }
 
@@ -61,6 +64,8 @@ export interface EntradaArbitraje {
   ronda: number;
   /** Tramo de la referencia + banda del máster → segmentId (por defecto, `<banda>.<tramo>` o el tiempo). */
   segmentoDe?: BaseDeTarea['segmentoDe'];
+  /** Inverso: tramo del máster + banda → tramo de la referencia, para nombrar las incidencias del validador. */
+  tramoDeReferencia?: TramoDeReferencia;
 }
 
 export interface ResultadoArbitraje {
@@ -77,6 +82,11 @@ export interface ResultadoArbitraje {
   modelo: string | null;
   escalado: boolean;
   escaladoPendiente: boolean;
+  /**
+   * Con `escaladoPendiente` y el estimado del router: petición `gasto` al Productor para escalar el árbitro a Argon
+   * (`taskId` = el del arbitraje, que `autorizarArgon` recibe como encargo al reanudar).
+   */
+  peticionEscalado?: Extract<PeticionAlProductor, { tipo: 'gasto' }>;
   problemaSinResolver?: string;
   errorDelArbitro?: string;
 }
@@ -94,7 +104,7 @@ const mensaje = (e: unknown): string => (e instanceof Error ? e.message : String
 export async function arbitrar(deps: DependenciasArbitro, entrada: EntradaArbitraje): Promise<ResultadoArbitraje> {
   const manifiesto = TimelineManifest.parse(entrada.manifiesto);
   const { fidelidad, editorial } = entrada.criticas;
-  const delValidador = incidenciasDelValidador(entrada.validacion.fallos, manifiesto);
+  const delValidador = incidenciasDelValidador(entrada.validacion.fallos, manifiesto, entrada.tramoDeReferencia);
   const deCriticos = [...fidelidad.critica.incidencias, ...editorial.critica.incidencias];
   const incidencias = z.array(Incidencia).parse([...deCriticos, ...delValidador.incidencias.map(i => i.incidencia)]);
   const prefijo = `reparacion-r${entrada.ronda}`;
@@ -178,7 +188,12 @@ export async function arbitrar(deps: DependenciasArbitro, entrada: EntradaArbitr
   let modelo: string | null = null;
   let errorDelArbitro: string | undefined;
   const contexto = { privacidad: entrada.privacidad, datos };
-  const opciones = deps.autorizarArgon ? { autorizarArgon: deps.autorizarArgon } : {};
+  // Sin autorizador se deniega siempre: el router registra el escalado pendiente con su estimado y lo comunica aquí.
+  let estimadoEscalado: number | undefined;
+  const opciones: OpcionesDeEnrutamiento<SalidaArbitro> = {
+    autorizarArgon: deps.autorizarArgon ?? (() => false),
+    alPedirEscaladoArgon: (_problema, estimadoUsd) => { estimadoEscalado = estimadoUsd; },
+  };
   const recuperable = (error: unknown) => error instanceof FalloDeModelo || error instanceof PresupuestoDeModeloInsuficiente;
   try {
     const resultado = await deps.router.ejecutar(tarea, contexto, SalidaArbitro, deps.presupuesto, opciones);
@@ -186,9 +201,10 @@ export async function arbitrar(deps: DependenciasArbitro, entrada: EntradaArbitr
     modelo = resultado.usage.model;
     // El router solo escala resultados no completados. Si Neon declara el problema pero responde `completed`, se sintetiza
     // de forma explícita su resultado no completado y se entra en el camino de escalado del router (`escalarDesde`), con la
-    // misma política, presupuesto y `autorizarArgon(encargo, problema, estimado)`. Sin autorizador, no hay segunda llamada.
+    // misma política, presupuesto y `autorizarArgon(encargo, problema, estimado)`. Sin autorizador se deniega: no hay
+    // segunda llamada a ningún modelo, solo el estimado del escalado pendiente.
     const problema = salida.problemaSinResolver;
-    if (problema !== undefined && resultado.status === 'completed' && deps.autorizarArgon && perfilGeminiReel(modelo) !== 'argon') {
+    if (problema !== undefined && resultado.status === 'completed' && perfilGeminiReel(modelo) !== 'argon') {
       const noCompletado = {
         ...resultado, status: 'needs_correction' as const,
         issues: [{ issueId: 'problema-sin-resolver', severity: 'critical' as const, description: problema }, ...resultado.issues],
@@ -240,9 +256,16 @@ export async function arbitrar(deps: DependenciasArbitro, entrada: EntradaArbitr
   });
 
   const escalado = modelo !== null && perfilGeminiReel(modelo) === 'argon';
+  const escaladoPendiente = salida.problemaSinResolver !== undefined && !escalado;
+  const peticionEscalado: ResultadoArbitraje['peticionEscalado'] = escaladoPendiente && estimadoEscalado !== undefined ? {
+    ...peticionDeGasto(tarea, estimadoEscalado),
+    objetivo: `Autorizar el escalado del árbitro de reparación a Argon (ronda ${entrada.ronda}, máster ${entrada.rutaMaster}): `
+      + `problema sin resolver con reparaciones localizadas: ${salida.problemaSinResolver}`,
+  } : undefined;
+  if (peticionEscalado) PeticionAlProductor.parse(peticionEscalado);
   return {
-    tareas, incidenciasPorTarea, incidencias, sustituciones, sinTarea, modelo, escalado,
-    escaladoPendiente: salida.problemaSinResolver !== undefined && !escalado,
+    tareas, incidenciasPorTarea, incidencias, sustituciones, sinTarea, modelo, escalado, escaladoPendiente,
+    ...(peticionEscalado ? { peticionEscalado } : {}),
     ...(salida.problemaSinResolver !== undefined ? { problemaSinResolver: salida.problemaSinResolver } : {}),
     ...(errorDelArbitro !== undefined ? { errorDelArbitro } : {}),
   };
@@ -294,6 +317,9 @@ const emparejamiento = (evidencia: EvidenciaComparada): NonNullable<BaseDeTarea[
   const e = evidencia.tramos.find(t => t.tramo === tramo && t.banda === banda);
   return e ? e.segmentId ?? `${e.banda}.${e.tramoMaster}` : undefined;
 };
+/** Inverso del emparejamiento: tramo del máster + banda → tramo de la referencia. */
+const emparejamientoInverso = (evidencia: EvidenciaComparada): TramoDeReferencia => (tramoMaster, banda) =>
+  evidencia.tramos.find(t => t.tramoMaster === tramoMaster && t.banda === banda)?.tramo;
 
 /** `PeticionAlProductor.artefactoRef` exige un Id: una ruta absoluta se cita como `file:<ruta>`, saneada si hace falta. */
 function referenciaDeCorte(corte: string): string {
@@ -309,6 +335,7 @@ export async function ejecutarBucleDeCritica(deps: DependenciasBucle, entrada: E
   const arbitrajes: ResultadoArbitraje[] = [];
   const parada = (
     ronda: number, corte: string, acumuladas: Incidencia[], motivo: string, desviacionesAceptadas: DesviacionAceptada[],
+    peticion?: PeticionAlProductor,
   ): ResultadoBucle => {
     const incidencias = deduplicarIncidencias(acumuladas);
     const aceptadas = desviacionesAceptadas.length === 0 ? 'Desviaciones aceptadas en el corte: ninguna.'
@@ -316,7 +343,7 @@ export async function ejecutarBucleDeCritica(deps: DependenciasBucle, entrada: E
         + desviacionesAceptadas.map(d => `${d.tramo}/${d.banda} anula [${d.anula.join(', ')}]: ${d.motivo}`).join(' | ');
     return {
       estado: 'parada_humana', ronda, corte, rondas, arbitrajes, incidencias, motivo, desviacionesAceptadas,
-      peticion: PeticionAlProductor.parse({
+      peticion: peticion ?? PeticionAlProductor.parse({
         tipo: 'revision_creativa', artefactoRef: referenciaDeCorte(corte),
         objetivo: `Revisión creativa del corte ${corte}: ${motivo} ${incidencias.length} incidencia(s) acumulada(s) en ${rondas.length} ronda(s). `
           + `Último criterio: ${rondas.at(-1)?.criterio.motivos.join(' ') || 'sin motivos.'} ${aceptadas}`,
@@ -341,9 +368,10 @@ export async function ejecutarBucleDeCritica(deps: DependenciasBucle, entrada: E
       return parada(ronda, corte, rondas.flatMap(r => r.incidencias), motivo, desviacionesAceptadas);
     }
     const criterio = criterioDePase([criticas.fidelidad.critica, criticas.editorial.critica], validacion);
+    const tramoDeReferencia = emparejamientoInverso(entradas.fidelidad.evidencia);
     const incidencias = [
       ...criticas.fidelidad.critica.incidencias, ...criticas.editorial.critica.incidencias,
-      ...incidenciasDelValidador(validacion.fallos, manifiesto).incidencias.map(i => i.incidencia),
+      ...incidenciasDelValidador(validacion.fallos, manifiesto, tramoDeReferencia).incidencias.map(i => i.incidencia),
     ];
     rondas.push({ ronda, criterio, incidencias, corte, desviacionesAceptadas });
     const decision = decidirBucle(rondas);
@@ -354,9 +382,17 @@ export async function ejecutarBucleDeCritica(deps: DependenciasBucle, entrada: E
     }
     const arbitraje = await arbitrar(deps, {
       reelId: entrada.reelId, revisionHash: entrada.revisionHash, privacidad: entrada.privacidad, criticas, validacion, manifiesto,
-      rutaMaster: corte, ronda, segmentoDe: entrada.segmentoDe ?? emparejamiento(entradas.fidelidad.evidencia),
+      rutaMaster: corte, ronda, segmentoDe: entrada.segmentoDe ?? emparejamiento(entradas.fidelidad.evidencia), tramoDeReferencia,
     });
     arbitrajes.push(arbitraje);
+    // Escalado a Argon pendiente de autorización y nada localizado que reparar: lo decide el humano (petición de gasto).
+    // Con autorización, el Productor reanuda el bucle con `autorizarArgon` que concede el encargo `peticion.taskId`.
+    if (arbitraje.peticionEscalado && arbitraje.tareas.length === 0) {
+      return parada(ronda, corte, rondas.flatMap(r => r.incidencias),
+        `escalado del árbitro a Argon pendiente de autorización (${arbitraje.peticionEscalado.estimadoUsd.toFixed(4)} USD estimados): `
+          + `${arbitraje.problemaSinResolver}`,
+        desviacionesAceptadas, arbitraje.peticionEscalado);
+    }
     const nuevo = await deps.reparar(arbitraje.tareas, { ronda, rutaMaster: corte, sinTarea: arbitraje.sinTarea, arbitraje });
     // Sin tareas y con el mismo corte, otra ronda mediría exactamente lo mismo.
     if (arbitraje.tareas.length === 0 && nuevo === corte) {

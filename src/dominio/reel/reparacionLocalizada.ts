@@ -186,18 +186,26 @@ const REPARACION_ROTULO = {
     `Fijar la posición del rótulo ${capa} (${detalle}) o declarar el movimiento en su tipografía.`,
 } as const;
 
+/** Tramo del máster + banda del máster → tramo de la referencia (inverso del emparejamiento de la evidencia comparada). */
+export type TramoDeReferencia = (tramoMaster: string, banda: string) => string | undefined;
+
 /**
  * Convierte los fallos de `validarMaster` en incidencias de origen `validador`, cada una con su segmento o la capa de
- * audio. Los fallos de exportación (dimensiones, fps, duración, códecs) y los que no se localizan quedan en `globales`:
+ * audio. Con `tramoDeReferencia`, el tramo de cada incidencia es el de la referencia; sin él (o sin equivalente), el del
+ * máster. Los fallos de exportación (dimensiones, fps, duración, códecs) y los que no se localizan quedan en `globales`:
  * no admiten una tarea localizada y los resuelve el Productor en el render.
  */
 export function incidenciasDelValidador(
-  fallos: readonly Fallo[], manifiesto: TimelineManifest,
+  fallos: readonly Fallo[], manifiesto: TimelineManifest, tramoDeReferencia?: TramoDeReferencia,
 ): { incidencias: IncidenciaDelValidador[]; globales: Fallo[] } {
   const { fps, durationFrames } = manifiesto.format;
   const incidencias: IncidenciaDelValidador[] = [];
   const globales: Fallo[] = [];
-  const enSegmento = (s: Segmento) => ({ tramo: tramoDe(s), banda: bandaDe(s), segmentId: s.segmentId });
+  // El tramo de la incidencia es el de la referencia (el que usan techos, esperados y deduplicación); el segmentId conserva
+  // el segmento del máster para `resolverSegmento`.
+  const enSegmento = (s: Segmento) => ({
+    tramo: tramoDeReferencia?.(tramoDe(s), bandaDe(s)) ?? tramoDe(s), banda: bandaDe(s), segmentId: s.segmentId,
+  });
   const comun = { gravedad: 'mayor', origen: 'validador' } as const;
 
   for (const fallo of fallos) {

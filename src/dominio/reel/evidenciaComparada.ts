@@ -154,15 +154,42 @@ export const EvidenciaDeRotulo = z.strictObject({
 });
 export type EvidenciaDeRotulo = z.infer<typeof EvidenciaDeRotulo>;
 
+const CeldaDeRejilla = z.strictObject({ tramo: Id, banda: Id });
+export type CeldaDeRejilla = z.infer<typeof CeldaDeRejilla>;
+
 export const EvidenciaComparada = z.strictObject({
   referencia: z.strictObject({ ruta: Id }),
   master: z.strictObject({ ruta: Id, fps: z.number().positive() }),
-  /** Rejilla tramo × banda que debe tener evidencia; lo que falte queda UNVERIFIED. */
-  esperados: z.array(z.strictObject({ tramo: Id, banda: Id })).min(1),
+  /** Rejilla tramo × banda de la referencia que debe tener evidencia; lo que falte queda UNVERIFIED. */
+  esperados: z.array(CeldaDeRejilla).min(1),
+  /** Celdas esperadas sin tramo o banda equivalente en el máster (sin evidencia: techo 0, UNVERIFIED). */
+  faltantes: z.array(CeldaDeRejilla).optional(),
+  /** Celdas del máster (ids del máster) sin tramo o banda equivalente en la referencia: se informan, no se puntúan. */
+  sobrantes: z.array(CeldaDeRejilla).optional(),
   tramos: z.array(EvidenciaDeTramo),
   rotulos: z.array(EvidenciaDeRotulo),
 });
 export type EvidenciaComparada = z.infer<typeof EvidenciaComparada>;
+
+/**
+ * Rejilla esperada desde el análisis de la referencia: todas las celdas `tramos × bandas` de la referencia, emparejadas por
+ * orden con los tramos y bandas del máster. Cada celda esperada lleva el tramo de la referencia y la banda del máster (o la
+ * de la referencia si el máster no tiene banda equivalente). Las celdas sin tramo o banda del máster van a `faltantes`; los
+ * tramos o bandas del máster de más, a `sobrantes` (con los ids del máster).
+ */
+export function rejillaEsperada<TR extends { id: string }, BR extends { id: string }, TM extends { id: string }, BM extends { id: string }>(
+  referencia: { tramos: readonly TR[]; bandas: readonly BR[] },
+  master: { tramos: readonly TM[]; bandas: readonly BM[] },
+): {
+  pares: { tr: TR; br: BR; tm: TM | undefined; bm: BM | undefined }[];
+  esperados: CeldaDeRejilla[]; faltantes: CeldaDeRejilla[]; sobrantes: CeldaDeRejilla[];
+} {
+  const pares = referencia.tramos.flatMap((tr, i) => referencia.bandas.map((br, j) => ({ tr, br, tm: master.tramos[i], bm: master.bandas[j] })));
+  const celda = (p: (typeof pares)[number]): CeldaDeRejilla => ({ tramo: p.tr.id, banda: p.bm?.id ?? p.br.id });
+  const sobrantes = master.tramos.flatMap((tm, i) => master.bandas.flatMap((bm, j) =>
+    (i >= referencia.tramos.length || j >= referencia.bandas.length ? [{ tramo: tm.id, banda: bm.id }] : [])));
+  return { pares, esperados: pares.map(celda), faltantes: pares.filter(p => !p.tm || !p.bm).map(celda), sobrantes };
+}
 
 const redondear = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
 

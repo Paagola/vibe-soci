@@ -4,8 +4,11 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
-import { duplicadosDeTramo, medirBanda, medirTextoComparado, reducirVideo } from '../src/adaptadores/video/metricasComparadas.js';
-import { compararLuz, EvidenciaComparada, puntuarMovimiento, UMBRAL_RIGIDEZ } from '../src/dominio/reel/evidenciaComparada.js';
+import {
+  duplicadosDeTramo, medirBanda, medirEvidenciaComparada, medirTextoComparado, reducirVideo,
+} from '../src/adaptadores/video/metricasComparadas.js';
+import { AnalisisDeReferencia } from '../src/dominio/reel/contratos/referencia.js';
+import { compararLuz, EvidenciaComparada, puntuarMovimiento, techosDeEvidencia, UMBRAL_RIGIDEZ } from '../src/dominio/reel/evidenciaComparada.js';
 
 let dir = '';
 const ruta = (nombre: string) => join(dir, nombre);
@@ -188,5 +191,30 @@ describe('fixture real de cócteles', () => {
       medido.luz.muestras.forEach((m, i) => assert.ok(Math.abs(m.media - fijado.luz.muestras[i]!.media) <= 2));
     }
     assert.equal(guardado.master!.videoReal.esVideoReal, true, 'v2, detalle del Clover: recorte de un bruto Magi (movimiento local medido)');
+  });
+
+  test('máster con un tramo menos ⇒ esperados = tramos × bandas de la referencia; la celda faltante sin evidencia y en faltantes', { timeout: 60_000 }, async (t) => {
+    const v3 = new URL('cocteles-v3.mp4', piloto);
+    if (!existsSync(v3) || !existsSync(ref)) return t.skip('faltan los MP4 del piloto');
+    const analisis = AnalisisDeReferencia.parse(JSON.parse(readFileSync(new URL('referencia/analisis.json', piloto), 'utf8')));
+    const paquete = JSON.parse(readFileSync(new URL('montaje-v3/paquete-montaje.json', piloto), 'utf8')) as { bandas: { bandaId: string; y: number; alto: number }[] };
+    const bandas = paquete.bandas.map(b => ({ id: b.bandaId, y: b.y, alto: b.alto }));
+    // Solo apertura y detalle: el máster no tiene tramo equivalente al último de la referencia.
+    const tramos = [{ id: 'apertura', tIn: 0, tOut: 4.6 }, { id: 'detalle', tIn: 4.6, tOut: 6.8 }];
+    const ev = await medirEvidenciaComparada({
+      referencia: { ruta: ref.pathname, analisis }, master: { ruta: v3.pathname, tramos, bandas }, rotulos: [],
+    });
+    const ultimo = analisis.tramos.at(-1)!.id;
+    assert.equal(ev.esperados.length, analisis.tramos.length * analisis.bandas.length);
+    assert.deepEqual(ev.faltantes, bandas.map(b => ({ tramo: ultimo, banda: b.id })));
+    assert.deepEqual(ev.sobrantes, []);
+    assert.equal(ev.tramos.length, tramos.length * bandas.length);
+    assert.ok(ev.tramos.every(e => e.tramo !== ultimo));
+    const techos = techosDeEvidencia(ev, { desviacionesAnotadas: [] });
+    for (const f of ev.faltantes!) {
+      const techo = techos.techos.find(x => x.tramo === f.tramo && x.banda === f.banda)!;
+      assert.deepEqual([techo.calidad, techo.parecido], [0, 0]);
+      assert.ok(techo.motivos.some(m => m.includes('UNVERIFIED')));
+    }
   });
 });

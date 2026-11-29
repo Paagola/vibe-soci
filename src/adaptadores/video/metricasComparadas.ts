@@ -12,7 +12,7 @@ import type { TextoMedido } from '../../dominio/reel/contratos/tipografia.js';
 import { paletaDominante } from '../../dominio/diseno/color.js';
 import {
   compararLuz, ERROR_TIPOGRAFICO_MAX_PCT, esEquivalente, EvidenciaComparada, type EvidenciaDeCapas, type EvidenciaDeRotulo,
-  type EvidenciaDeTramo, type MedidaDeBanda, puntuarMovimiento, puntuarTrayectoria,
+  type EvidenciaDeTramo, type MedidaDeBanda, puntuarMovimiento, puntuarTrayectoria, rejillaEsperada,
 } from '../../dominio/reel/evidenciaComparada.js';
 import { MotorTexto } from '../compositor/MotorTexto.js';
 import { CatalogoTipografico } from '../compositor/tipografias.js';
@@ -641,7 +641,7 @@ export interface RotuloDelMaster {
 
 export interface EntradaEvidenciaComparada {
   referencia: { ruta: string; analisis: AnalisisDeReferencia };
-  /** Tramos y bandas del máster en el mismo orden que los de la referencia (se emparejan por orden). */
+  /** Tramos y bandas del máster en el mismo orden que los de la referencia (se emparejan por orden; ver `rejillaEsperada`). */
   master: { ruta: string; tramos: TramoAMedir[]; bandas: BandaAMedir[]; segmento?: (tramoMaster: string, bandaMaster: string) => string | undefined };
   rotulos: RotuloDelMaster[];
   anchoAnalisis?: number;
@@ -661,8 +661,8 @@ export async function medirEvidenciaComparada(entrada: EntradaEvidenciaComparada
   const { analisis } = entrada.referencia;
   const [vr, vm] = [await reducirVideo(entrada.referencia.ruta, entrada.anchoAnalisis), await reducirVideo(entrada.master.ruta, entrada.anchoAnalisis)];
   const escala = vm.ancho / vr.ancho;
-  const pares = analisis.tramos.flatMap((tr, i) => analisis.bandas.map((br, j) => ({ tr, br, tm: entrada.master.tramos[i], bm: entrada.master.bandas[j] })));
-  const esperados = pares.flatMap(p => (p.bm ? [{ tramo: p.tr.id, banda: p.bm.id }] : []));
+  // Rejilla completa de la referencia: una celda sin tramo o banda equivalente en el máster queda esperada y sin evidencia.
+  const { pares, esperados, faltantes, sobrantes } = rejillaEsperada(analisis, entrada.master);
 
   // Sujeto duplicado entre bandas: se mide por tramo, en la referencia (debe salir sin duplicados) y en el máster.
   const bandasRef = analisis.bandas.map(b => ({ id: b.id, y: b.y, alto: b.alto }));
@@ -744,6 +744,6 @@ export async function medirEvidenciaComparada(entrada: EntradaEvidenciaComparada
 
   return EvidenciaComparada.parse({
     referencia: { ruta: entrada.referencia.analisis.fuente.rutaLocal }, master: { ruta: entrada.master.ruta, fps: vm.fps },
-    esperados, tramos, rotulos,
+    esperados, faltantes, sobrantes, tramos, rotulos,
   });
 }
