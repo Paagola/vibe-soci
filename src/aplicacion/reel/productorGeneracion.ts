@@ -13,7 +13,7 @@ import sharp from 'sharp';
 import { ViaDeConfirmacion } from '../../dominio/brief.js';
 import { ErrorDeComanda, MENSAJE_SIN_VIA } from '../../dominio/reel/comanda.js';
 import { Texto } from '../../dominio/reel/contratos/comun.js';
-import { GeneracionDeReel, RegistroMagi, type ParadaGeneracion } from '../../dominio/reel/generacion.js';
+import { gastoMagiUsd, GeneracionDeReel, RegistroMagi, type ParadaGeneracion } from '../../dominio/reel/generacion.js';
 import { MENSAJE_HUELLA_OBSOLETA } from '../../dominio/reel/tableroDeActivos.js';
 import type { AlmacenExpedientesReel, SesionDeExpedienteReel } from '../../puertos/AlmacenExpedientesReel.js';
 import type { ColaMagi } from '../../puertos/ColaMagi.js';
@@ -88,6 +88,7 @@ export class ProductorGeneracionReel {
       if (solicitud.huella !== huellaAprobada) throw new ErrorDeComanda('REVISION_OBSOLETA', MENSAJE_HUELLA_OBSOLETA);
       gen.aprobaciones.push({
         parada: solicitud.parada, huella: huellaAprobada, persona: Texto.parse(persona), fecha: this.ahora().toISOString(), via: viaHumana.data,
+        ...(solicitud.peticion.tipo === 'gasto' ? { estimadoUsd: solicitud.peticion.estimadoUsd } : {}),
       });
       gen.solicitud = undefined;
       await sesion.guardar({ ...expediente, generacion: GeneracionDeReel.parse(gen) });
@@ -169,7 +170,8 @@ export class ProductorGeneracionReel {
     const anterior = gen.huellaPlan;
     const entradas = new Map(prep.planos.map(p => [p.planoId, huellaDeEntradaFoto(p)]));
     const fotogramas = gen.fotogramas.filter(f => f.huellaEntrada !== undefined && entradas.get(f.planoId) === f.huellaEntrada);
-    const fotogramasDescartados = gen.fotogramas.filter(f => !fotogramas.includes(f)).map(f => f.planoId);
+    const anteriores = gen.fotogramas;
+    const fotogramasDescartados = anteriores.filter(f => !fotogramas.includes(f));
     gen.revisionHash = prep.revisionHash;
     gen.fotogramas = fotogramas;
     const vigente = (v: RegistroMagi) => {
@@ -186,6 +188,12 @@ export class ProductorGeneracionReel {
         + ': termina o concilia ese envío con el plan anterior antes de cambiar sus planos.');
     }
     gen.videos = videos;
+    // Lo descartado pasa al historial con su gasto: lo cobrado sigue contando en el registro de gasto.
+    const historial = gen.descartados ?? { fotogramas: [], videos: [] };
+    gen.descartados = {
+      fotogramas: [...historial.fotogramas, ...fotogramasDescartados],
+      videos: [...historial.videos, ...descartados],
+    };
     gen.aprobaciones = [];
     gen.solicitud = undefined;
     gen.estado = 'en_proceso';
@@ -197,7 +205,10 @@ export class ProductorGeneracionReel {
       motivo: 'El plan de dirección cambió: se regeneran solo los planos cambiados y se vacían las aprobaciones de generación.',
       huellaAnterior: anterior, huellaPlan: prep.huellaPlan,
       conservados: { fotogramas: fotogramas.map(f => f.planoId), videos: videos.map(v => `${v.clase}:${v.planoId}`) },
-      descartados: { fotogramas: fotogramasDescartados, videos: descartados.map(v => `${v.clase}:${v.planoId}`) },
+      descartados: {
+        fotogramas: fotogramasDescartados.map(f => ({ planoId: f.planoId, costeUsd: f.costeUsd })),
+        videos: descartados.map(v => ({ clase: v.clase, planoId: v.planoId, estado: v.estado, gasto: v.gasto })),
+      },
     } as { tipo: string });
   }
 
@@ -252,7 +263,9 @@ export class ProductorGeneracionReel {
         + descartes.map(f => `${f.planoId} (${f.revision.motivos.join('; ')})`).join(' · '));
     }
     const riesgo = c.prep.mayorRiesgo;
-    const control = riesgo.magi ? await this.o.video.estimar(this.peticion(c, riesgo, 'control')) : 0;
+    // Un control conservado en un reinicio selectivo ya está cobrado: no se vuelve a cotizar.
+    const conservado = c.gen.videos.find(v => v.clase === 'control' && v.estado !== 'cotizado');
+    const control = riesgo.magi && !conservado ? await this.o.video.estimar(this.peticion(c, riesgo, 'control')) : 0;
     const dudosos = c.gen.fotogramas.filter(f => f.revision.final === 'REVISAR').length;
     c.gen.solicitud = {
       parada: 'fotogramas',
@@ -260,7 +273,9 @@ export class ProductorGeneracionReel {
       peticion: {
         tipo: 'revision_creativa', artefactoRef: `${c.reelId}/fotogramas`,
         objetivo: `Aprueba ${c.gen.fotogramas.length} fotogramas (${dudosos} para revisar)`
-          + (riesgo.magi ? ` y lanzar el control Magi de 4 s de ${riesgo.planoId}, cotizado en ${control} USD.` : '.'),
+          + (!riesgo.magi ? '.'
+            : conservado ? `; el control Magi de 4 s de ${riesgo.planoId} ya ${conservado.estado} y conservado, sin cargo nuevo.`
+            : ` y lanzar el control Magi de 4 s de ${riesgo.planoId}, cotizado en ${control} USD.`),
       },
     };
     await c.guardar();
@@ -325,13 +340,19 @@ export class ProductorGeneracionReel {
       c.gen.videos.push(await this.cotizar(c, plano, 'tanda'));
     }
     const tanda = c.gen.videos.filter(v => v.clase === 'tanda');
-    const total = Number(tanda.reduce((suma, v) => suma + v.gasto.estimadoUsd, 0).toFixed(4));
+    // Gasto nuevo: solo lo que falta por enviar. Lo conservado de un reinicio selectivo ya está cobrado.
+    const nuevos = tanda.filter(v => v.estado === 'cotizado');
+    const total = Number(nuevos.reduce((suma, v) => suma + v.gasto.estimadoUsd, 0).toFixed(4));
+    const conservados = tanda.filter(v => v.estado !== 'cotizado');
+    const cobrado = Number(gastoMagiUsd(conservados).toFixed(4));
     c.gen.solicitud = {
       parada: 'tanda',
       huella: huella(['tanda', c.gen.huellaPlan, tanda.map(v => [v.clave, v.gasto.estimadoUsd])]),
       peticion: {
         tipo: 'gasto', estimadoUsd: total,
-        objetivo: `Lanza la tanda Magi de ${tanda.length} planos (${tanda.reduce((s, v) => s + v.parametros.duracion, 0)} s pedidos).`,
+        objetivo: `Lanza la tanda Magi de ${nuevos.length} ${nuevos.length === 1 ? 'plano nuevo' : 'planos nuevos'}`
+          + ` (${nuevos.reduce((s, v) => s + v.parametros.duracion, 0)} s pedidos).`
+          + (conservados.length ? ` Se conservan ${conservados.length} de la tanda anterior, ${cobrado} USD ya cobrados.` : ''),
       },
     };
     await c.guardar();

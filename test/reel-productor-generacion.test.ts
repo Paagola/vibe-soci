@@ -12,11 +12,12 @@ import {
 import { GeneradorFotoReelSimulado } from '../src/adaptadores/simulado/reel/GeneradorFotoReelSimulado.js';
 import { analizadorBrutoSimulado, GeneradorVideoMagiSimulado } from '../src/adaptadores/simulado/reel/GeneradorVideoMagiSimulado.js';
 import { RevisorVisualReelSimulado } from '../src/adaptadores/simulado/reel/RevisorVisualReelSimulado.js';
+import { gastoDeGeneracion } from '../src/dominio/reel/generacion.js';
 import type { GeneradorVideo } from '../src/puertos/GeneradorVideo.js';
 
 const revisionHash = 'a'.repeat(64);
 
-async function taller(t: TestContext, opciones: { perderEnvio?: boolean; fallar?: boolean; esperar?: boolean; perderConsulta?: boolean } = {}) {
+async function taller(t: TestContext, opciones: { perderEnvio?: boolean; fallar?: boolean; esperar?: boolean; perderConsulta?: boolean; costeFoto?: number } = {}) {
   const carpeta = await mkdtemp(join(tmpdir(), 'fase6-productor-'));
   t.after(() => rm(carpeta, { recursive: true, force: true }));
   const real = join(carpeta, 'real.png');
@@ -32,7 +33,7 @@ async function taller(t: TestContext, opciones: { perderEnvio?: boolean; fallar?
       assert.ok(expediente.generacion?.videos.some(j => j.trabajo?.requestId === trabajo.requestId), 'ID persistido antes de GET');
     },
   });
-  const foto = new GeneradorFotoReelSimulado();
+  const foto = new GeneradorFotoReelSimulado({ costeUsd: opciones.costeFoto ?? 0 });
   const revisor = new RevisorVisualReelSimulado();
   const crearProductor = (proveedor: GeneradorVideo = video, extra: Partial<OpcionesProductorGeneracion> = {}) => new ProductorGeneracionReel({
     almacen, video: proveedor, colaMagi: new ColaMagiFicheros(carpeta), carpetaDatos: carpeta, facturacionGemini: true,
@@ -299,4 +300,46 @@ test('cada fotograma guarda el prompt efectivo enviado a Nano y cada Magi el suy
   const estado = await productor.avanzar(entrada);
   assert.deepEqual(estado.fotogramas.map(f => f.prompt), taller6.peticionesFoto.map(p => p.prompt));
   assert.equal(estado.videos[0]?.parametros.prompt, taller6.video.envios[0]?.peticion.prompt);
+});
+
+/** Reel completo, luego cambio de plato de p2 y vuelta a la parada de fotogramas. */
+async function reinicioTrasCompletar(t: TestContext) {
+  const taller6 = await taller(t, { costeFoto: 0.13 });
+  const entrada = await taller6.alta('reel-a');
+  const productor = taller6.crearProductor();
+  for (const parada of ['fotogramas', 'control', 'tanda']) await aprobar(productor, entrada, parada);
+  const antes = await productor.avanzar(entrada);
+  const nueva = await cambiarFotoDeP2(taller6, entrada);
+  return { taller6, productor, antes, nueva, reiniciado: await productor.avanzar(nueva) };
+}
+
+test('un reinicio selectivo guarda lo descartado con su gasto y el gasto por proveedor lo sigue contando', async t => {
+  const { productor, antes, nueva, reiniciado } = await reinicioTrasCompletar(t);
+  const p2Anterior = antes.videos.find(v => v.clase === 'tanda' && v.planoId === 'p2')!;
+  assert.deepEqual(reiniciado.descartados?.videos.map(v => [v.clase, v.planoId, v.gasto]), [['tanda', 'p2', p2Anterior.gasto]]);
+  assert.deepEqual(reiniciado.descartados?.fotogramas.map(f => [f.planoId, f.costeUsd]), [['p2', 0.13]]);
+  assert.deepEqual(gastoDeGeneracion(reiniciado), { geminiUsd: 0.39, higgsfieldUsd: 1.28 }, 'lo ya cobrado no desaparece');
+  for (const parada of ['fotogramas', 'control', 'tanda']) await aprobar(productor, nueva, parada);
+  const final = await productor.avanzar(nueva);
+  assert.equal(final.estado, 'completo');
+  assert.equal(final.descartados?.videos.length, 1);
+  assert.deepEqual(gastoDeGeneracion(final), { geminiUsd: 0.39, higgsfieldUsd: 1.76 });
+});
+
+test('tras un reinicio selectivo la parada de tanda pide solo el gasto nuevo y la aprobación lo guarda', async t => {
+  const { productor, antes, nueva, reiniciado } = await reinicioTrasCompletar(t);
+  assert.equal(antes.aprobaciones.find(a => a.parada === 'tanda')?.estimadoUsd, 0.96, 'la aprobación de tanda guarda el importe aprobado');
+  assert.doesNotMatch(reiniciado.solicitud?.peticion.objetivo ?? '', /cotizado en/, 'el control conservado no se vuelve a cotizar');
+  assert.match(reiniciado.solicitud?.peticion.objetivo ?? '', /control Magi de 4 s de p1 ya verificado y conservado/);
+  for (const parada of ['fotogramas', 'control']) await aprobar(productor, nueva, parada);
+  const tanda = await productor.avanzar(nueva);
+  assert.equal(tanda.solicitud?.parada, 'tanda');
+  const peticion = tanda.solicitud!.peticion;
+  assert.equal(peticion.tipo === 'gasto' && peticion.estimadoUsd, 0.48, 'solo se pide aprobar lo nuevo (p2)');
+  assert.match(peticion.objetivo, /1 plano nuevo \(6 s pedidos\)/);
+  assert.match(peticion.objetivo, /0\.48 USD ya cobrados/);
+  await productor.aprobar('reel-a', tanda.solicitud!.huella, 'productora', 'web');
+  const final = await productor.avanzar(nueva);
+  assert.equal(final.estado, 'completo');
+  assert.equal(final.aprobaciones.find(a => a.parada === 'tanda')?.estimadoUsd, 0.48);
 });

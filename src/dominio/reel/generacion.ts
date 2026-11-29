@@ -81,7 +81,14 @@ export const GeneracionDeReel = z.object({
   /** `via` es obligatoria en las aprobaciones nuevas; opcional solo para leer expedientes anteriores. */
   aprobaciones: z.array(z.object({
     parada: ParadaGeneracion, huella: Sha256, persona: Texto, fecha: z.iso.datetime(), via: ViaDeConfirmacion.optional(),
+    /** Parada de tanda: el gasto nuevo que la persona aprobó (con él se compara una tanda posterior). */
+    estimadoUsd: Importe.optional(),
   })),
+  /**
+   * Historial de lo descartado en un reinicio selectivo, con su gasto: lo cobrado sigue contando en el registro de
+   * gasto del paquete de entrega. Opcional para expedientes anteriores.
+   */
+  descartados: z.object({ fotogramas: z.array(RegistroFotograma), videos: z.array(RegistroMagi) }).optional(),
   motivo: Texto.optional(),
 });
 export type GeneracionDeReel = z.infer<typeof GeneracionDeReel>;
@@ -92,4 +99,17 @@ export function gastoMagiUsd(videos: readonly RegistroMagi[]): number {
     if (video.estado === 'cotizado') return total;
     return total + (video.gasto.debitadoUsd ?? video.gasto.estimadoUsd) - (video.gasto.reembolsadoUsd ?? 0);
   }, 0);
+}
+
+/**
+ * Gasto total cobrado por la generación, separado por proveedor: fotogramas Nano (Gemini) y vídeos Magi (Higgsfield),
+ * vigentes y descartados en reinicios selectivos.
+ */
+export function gastoDeGeneracion(gen: Pick<GeneracionDeReel, 'fotogramas' | 'videos' | 'descartados'>): { geminiUsd: number; higgsfieldUsd: number } {
+  const fotogramas = [...gen.fotogramas, ...(gen.descartados?.fotogramas ?? [])];
+  const redondear = (n: number) => Number(n.toFixed(4));
+  return {
+    geminiUsd: redondear(fotogramas.reduce((total, f) => total + f.costeUsd, 0)),
+    higgsfieldUsd: redondear(gastoMagiUsd([...gen.videos, ...(gen.descartados?.videos ?? [])])),
+  };
 }
