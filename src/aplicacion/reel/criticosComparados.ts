@@ -33,8 +33,8 @@ import {
 } from '../../dominio/reel/criticaComparada.js';
 import { aplicarTechos, claveDeTecho, distanciaDePaletas, EvidenciaComparada, techosDeEvidencia } from '../../dominio/reel/evidenciaComparada.js';
 import { FichaReferencia } from '../../dominio/referencia.js';
-import type { MedioDeModelo, PrivacidadDeModelo } from '../../puertos/ProveedorDeModelos.js';
-import type { ModelRouter, PresupuestoDeModelos } from './modelRouter.js';
+import { FalloDeModelo, type MedioDeModelo, type PrivacidadDeModelo } from '../../puertos/ProveedorDeModelos.js';
+import { type ModelRouter, PresupuestoDeModeloInsuficiente, type PresupuestoDeModelos } from './modelRouter.js';
 import { PERFILES_DE_GENERACION } from './perfilesDeGeneracion.js';
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -280,6 +280,14 @@ const OBJETIVOS = {
     + 'en un tramo y banda de esperados. No inventes métricas.',
 } as const;
 
+/** El crítico devolvió un resultado no completado: el bucle lo convierte en parada humana con este motivo. */
+export class CriticoNoCompletado extends Error {
+  constructor(readonly critico: CriticaComparada['critico'], readonly detalle: string, opciones?: { cause: unknown }) {
+    super(`El crítico de ${critico} no completó: ${detalle}`, opciones);
+    this.name = 'CriticoNoCompletado';
+  }
+}
+
 async function pasada(
   deps: DependenciasCriticos, critico: CriticaComparada['critico'], entrada: EntradaComun, datos: Record<string, unknown>, medios: MedioDeModelo[],
 ): Promise<ResultadoCritico> {
@@ -312,7 +320,7 @@ async function pasada(
         }
       },
     });
-  if (resultado.status !== 'completed') throw new Error(`El crítico de ${critico} no completó: ${resultado.issues[0]?.description ?? resultado.status}`);
+  if (resultado.status !== 'completed') throw new CriticoNoCompletado(critico, resultado.issues[0]?.description ?? resultado.status);
   const respuesta = RespuestaCriticoReel.parse(resultado.salida);
 
   const bandaReferencia = emparejamientoDeEvidencia(evidencia);
@@ -397,6 +405,16 @@ export async function criticarEditorial(deps: DependenciasCriticos, entrada: Ent
 export async function criticarPorSeparado(
   deps: DependenciasCriticos, entradas: { fidelidad: EntradaCriticoFidelidad; editorial: EntradaCriticoEditorial },
 ): Promise<{ fidelidad: ResultadoCritico; editorial: ResultadoCritico }> {
-  const [fidelidad, editorial] = await Promise.all([criticarFidelidad(deps, entradas.fidelidad), criticarEditorial(deps, entradas.editorial)]);
+  // Un fallo del modelo o del presupuesto en una pasada se etiqueta con su crítico (`CriticoNoCompletado`, con la causa).
+  const etiquetar = (critico: CriticaComparada['critico']) => (error: unknown): never => {
+    if (error instanceof FalloDeModelo || error instanceof PresupuestoDeModeloInsuficiente) {
+      throw new CriticoNoCompletado(critico, error.message, { cause: error });
+    }
+    throw error;
+  };
+  const [fidelidad, editorial] = await Promise.all([
+    criticarFidelidad(deps, entradas.fidelidad).catch(etiquetar('fidelidad')),
+    criticarEditorial(deps, entradas.editorial).catch(etiquetar('editorial')),
+  ]);
   return { fidelidad, editorial };
 }

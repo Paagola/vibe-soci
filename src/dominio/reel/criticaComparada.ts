@@ -42,14 +42,61 @@ export const Desviacion = z.strictObject({
 });
 export type Desviacion = z.infer<typeof Desviacion>;
 
+/**
+ * Reglas de comparación con la referencia que una desviación anotada puede anular en su celda (`techosDeEvidencia`):
+ * `luz` = regla 5 (luz/paleta); `movimiento` = regla 2 (movimiento, recorte rígido y sujeto duplicado); `video` = regla 1
+ * (sin vídeo real equivalente). Tipografía, capas, UNVERIFIED y el validador técnico no se pueden anular.
+ */
+export const ReglaAnulable = z.enum(['luz', 'movimiento', 'video']);
+export type ReglaAnulable = z.infer<typeof ReglaAnulable>;
+
+export const DesviacionAnotada = z.strictObject({
+  tramo: z.string().min(1), banda: z.string().min(1), descripcion: z.string().min(1),
+  /** Por qué se acepta la desviación: obligatorio. Una anotación sin motivo no es una decisión (ruling Fase 8, tarea 8). */
+  motivo: z.string().trim().min(1),
+  /** Qué reglas anula en su celda, explícitamente: una anotación no anula nada que no nombre. */
+  anula: z.array(ReglaAnulable).min(1),
+});
+export type DesviacionAnotada = z.infer<typeof DesviacionAnotada>;
+
 export const PlanAnotado = z.strictObject({
-  desviacionesAnotadas: z.array(z.strictObject({
-    tramo: z.string().min(1), banda: z.string().min(1), descripcion: z.string().min(1),
-    /** Por qué se acepta la desviación: obligatorio. Una anotación sin motivo no es una decisión (ruling Fase 8, tarea 8). */
-    motivo: z.string().trim().min(1),
-  })),
+  desviacionesAnotadas: z.array(DesviacionAnotada),
 });
 export type PlanAnotado = z.infer<typeof PlanAnotado>;
+
+/** Desviación que un corte supera por anotación: viaja en cada ronda, en el resultado del bucle y en la parada. */
+export const DesviacionAceptada = DesviacionAnotada.pick({ tramo: true, banda: true, motivo: true, anula: true });
+export type DesviacionAceptada = z.infer<typeof DesviacionAceptada>;
+
+/** Las anotaciones de uno o varios planes como desviaciones aceptadas, sin repetir (tramo, banda, motivo, anula). */
+export function desviacionesAceptadasDe(...planes: PlanAnotado[]): DesviacionAceptada[] {
+  const vistas = new Set<string>();
+  const salida: DesviacionAceptada[] = [];
+  for (const plan of planes) {
+    for (const { tramo, banda, motivo, anula } of PlanAnotado.parse(plan).desviacionesAnotadas) {
+      const k = JSON.stringify([tramo, banda, motivo, anula]);
+      if (vistas.has(k)) continue;
+      vistas.add(k);
+      salida.push({ tramo, banda, motivo, anula });
+    }
+  }
+  return salida;
+}
+
+/** Clave de igualdad de incidencias (la misma reparación del mismo rol, capa y origen en la misma celda). */
+export const claveIncidencia = (i: Incidencia): string =>
+  JSON.stringify([i.tramo, i.banda, i.responsable, i.capa ?? null, i.origen, i.reparacion]);
+
+/** Incidencias sin repetir por `claveIncidencia`, en el orden de su primera aparición. */
+export function deduplicarIncidencias(incidencias: readonly Incidencia[]): Incidencia[] {
+  const vistas = new Set<string>();
+  return incidencias.filter((i) => {
+    const k = claveIncidencia(i);
+    if (vistas.has(k)) return false;
+    vistas.add(k);
+    return true;
+  });
+}
 
 export function marcarDesviacionesNoAnotadas(desviaciones: Desviacion[], plan: PlanAnotado): Incidencia[] {
   return desviaciones.flatMap((d) => {
@@ -146,17 +193,19 @@ export const RondaBucle = z.strictObject({
   criterio: ResultadoPase,
   incidencias: z.array(Incidencia),
   corte: z.string().min(1),
+  /** Desviaciones que el plan de esa ronda acepta por anotación (vacío si el plan no anota nada). */
+  desviacionesAceptadas: z.array(DesviacionAceptada).default([]),
 });
 export type RondaBucle = z.infer<typeof RondaBucle>;
 export interface DecisionBucle {
   accion: 'continuar' | 'aprobado' | 'parada_humana';
   ronda: number;
-  parada?: { tipo: 'revision_creativa'; corte: string; incidencias: Incidencia[] };
+  parada?: { tipo: 'revision_creativa'; corte: string; incidencias: Incidencia[]; desviacionesAceptadas: DesviacionAceptada[] };
 }
 
 export const MAX_RONDAS = 3;
 
-export function decidirBucle(entrada: RondaBucle[]): DecisionBucle {
+export function decidirBucle(entrada: z.input<typeof RondaBucle>[]): DecisionBucle {
   const rondas = z.array(RondaBucle).parse(entrada);
   if (rondas.length === 0) throw new Error('decidirBucle: la lista de rondas está vacía.');
   if (rondas.length > MAX_RONDAS) throw new Error(`decidirBucle: se supera el máximo de ${MAX_RONDAS} rondas.`);
@@ -169,6 +218,10 @@ export function decidirBucle(entrada: RondaBucle[]): DecisionBucle {
   return {
     accion: 'parada_humana',
     ronda: ultima.ronda,
-    parada: { tipo: 'revision_creativa', corte: ultima.corte, incidencias: rondas.flatMap((r) => r.incidencias) },
+    parada: {
+      tipo: 'revision_creativa', corte: ultima.corte,
+      incidencias: deduplicarIncidencias(rondas.flatMap((r) => r.incidencias)),
+      desviacionesAceptadas: ultima.desviacionesAceptadas,
+    },
   };
 }

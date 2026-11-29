@@ -8,13 +8,16 @@
  * el router escala con `autorizarArgon`; sin autorización, el resultado de Neon vuelve con `escaladoPendiente`.
  *
  * `ejecutarBucleDeCritica`: hasta `MAX_RONDAS` rondas de medir → validar → criticar → pase → decidir; tras la última sin
- * pase, parada humana `revision_creativa` con el corte de esa ronda y las incidencias acumuladas.
+ * pase, parada humana `revision_creativa` con el corte de esa ronda, las incidencias acumuladas (sin repetir) y las
+ * desviaciones aceptadas por anotación. Un crítico que no completa también para el bucle, con su motivo.
  */
 import { z } from 'zod';
 import { AgentTask, PeticionAlProductor, RolDeAgente } from '../../dominio/reel/contratos/agentes.js';
 import { Id } from '../../dominio/reel/contratos/comun.js';
 import { TimelineManifest } from '../../dominio/reel/contratos/montaje.js';
-import { criterioDePase, decidirBucle, Incidencia, type RondaBucle } from '../../dominio/reel/criticaComparada.js';
+import {
+  criterioDePase, decidirBucle, deduplicarIncidencias, type DesviacionAceptada, desviacionesAceptadasDe, Incidencia, type RondaBucle,
+} from '../../dominio/reel/criticaComparada.js';
 import type { EvidenciaComparada } from '../../dominio/reel/evidenciaComparada.js';
 import {
   type BaseDeTarea, incidenciaATarea, incidenciasDelValidador, ReparacionNoLocalizada, validarAlcance,
@@ -23,7 +26,7 @@ import { perfilGeminiReel } from '../../dominio/reel/tarifasGemini.js';
 import { type Contrato, type Fallo, type Medidas, validarMaster } from '../../dominio/reel/validadorTecnico.js';
 import { FalloDeModelo, type PrivacidadDeModelo } from '../../puertos/ProveedorDeModelos.js';
 import {
-  criticarPorSeparado, type EntradaCriticoEditorial, type EntradaCriticoFidelidad, type ResultadoCritico,
+  criticarPorSeparado, CriticoNoCompletado, type EntradaCriticoEditorial, type EntradaCriticoFidelidad, type ResultadoCritico,
 } from './criticosComparados.js';
 import { type ModelRouter, type OpcionesDeEnrutamiento, PresupuestoDeModeloInsuficiente, type PresupuestoDeModelos } from './modelRouter.js';
 import { PERFILES_DE_GENERACION } from './perfilesDeGeneracion.js';
@@ -280,6 +283,8 @@ interface ResultadoBucleComun {
   corte: string;
   rondas: RondaBucle[];
   arbitrajes: ResultadoArbitraje[];
+  /** Desviaciones que el corte final supera por anotación del plan: decisiones que el humano tiene que ver. */
+  desviacionesAceptadas: DesviacionAceptada[];
 }
 export type ResultadoBucle =
   | (ResultadoBucleComun & { estado: 'aprobado' })
@@ -302,32 +307,50 @@ export async function ejecutarBucleDeCritica(deps: DependenciasBucle, entrada: E
   const manifiesto = TimelineManifest.parse(entrada.manifiesto);
   const rondas: RondaBucle[] = [];
   const arbitrajes: ResultadoArbitraje[] = [];
-  const parada = (ronda: number, corte: string, incidencias: Incidencia[], motivo: string): ResultadoBucle => ({
-    estado: 'parada_humana', ronda, corte, rondas, arbitrajes, incidencias, motivo,
-    peticion: PeticionAlProductor.parse({
-      tipo: 'revision_creativa', artefactoRef: referenciaDeCorte(corte),
-      objetivo: `Revisión creativa del corte ${corte}: ${motivo} ${incidencias.length} incidencia(s) acumulada(s) en ${rondas.length} ronda(s). `
-        + `Último criterio: ${rondas.at(-1)?.criterio.motivos.join(' ') || 'sin motivos.'}`,
-    }),
-  });
+  const parada = (
+    ronda: number, corte: string, acumuladas: Incidencia[], motivo: string, desviacionesAceptadas: DesviacionAceptada[],
+  ): ResultadoBucle => {
+    const incidencias = deduplicarIncidencias(acumuladas);
+    const aceptadas = desviacionesAceptadas.length === 0 ? 'Desviaciones aceptadas en el corte: ninguna.'
+      : `Desviaciones aceptadas en el corte (${desviacionesAceptadas.length}): `
+        + desviacionesAceptadas.map(d => `${d.tramo}/${d.banda} anula [${d.anula.join(', ')}]: ${d.motivo}`).join(' | ');
+    return {
+      estado: 'parada_humana', ronda, corte, rondas, arbitrajes, incidencias, motivo, desviacionesAceptadas,
+      peticion: PeticionAlProductor.parse({
+        tipo: 'revision_creativa', artefactoRef: referenciaDeCorte(corte),
+        objetivo: `Revisión creativa del corte ${corte}: ${motivo} ${incidencias.length} incidencia(s) acumulada(s) en ${rondas.length} ronda(s). `
+          + `Último criterio: ${rondas.at(-1)?.criterio.motivos.join(' ') || 'sin motivos.'} ${aceptadas}`,
+      }),
+    };
+  };
 
   let corte = entrada.rutaMaster;
   for (let ronda = 1; ; ronda++) {
     const medidas = await deps.medir(corte, ronda);
     const validacion = validarMaster(medidas, entrada.contrato);
     const entradas = await deps.prepararCriticos(corte, ronda, medidas);
-    const criticas = await criticarPorSeparado(deps, entradas);
+    const desviacionesAceptadas = desviacionesAceptadasDe(entradas.fidelidad.plan, entradas.editorial.plan);
+    let criticas: Awaited<ReturnType<typeof criticarPorSeparado>>;
+    try {
+      criticas = await criticarPorSeparado(deps, entradas);
+    } catch (error) {
+      // Un crítico que no completa (resultado no completado, fallo del modelo o presupuesto agotado) no es un pase ni un
+      // suspenso: el bucle se detiene y lo decide el humano.
+      if (!(error instanceof CriticoNoCompletado)) throw error;
+      const motivo = /[.!?]$/.test(error.message) ? error.message : `${error.message}.`;
+      return parada(ronda, corte, rondas.flatMap(r => r.incidencias), motivo, desviacionesAceptadas);
+    }
     const criterio = criterioDePase([criticas.fidelidad.critica, criticas.editorial.critica], validacion);
     const incidencias = [
       ...criticas.fidelidad.critica.incidencias, ...criticas.editorial.critica.incidencias,
       ...incidenciasDelValidador(validacion.fallos, manifiesto).incidencias.map(i => i.incidencia),
     ];
-    rondas.push({ ronda, criterio, incidencias, corte });
+    rondas.push({ ronda, criterio, incidencias, corte, desviacionesAceptadas });
     const decision = decidirBucle(rondas);
-    if (decision.accion === 'aprobado') return { estado: 'aprobado', ronda, corte, rondas, arbitrajes };
+    if (decision.accion === 'aprobado') return { estado: 'aprobado', ronda, corte, rondas, arbitrajes, desviacionesAceptadas };
     if (decision.accion === 'parada_humana') {
-      const { corte: ultimo, incidencias: acumuladas } = decision.parada!;
-      return parada(ronda, ultimo, acumuladas, `${ronda} rondas sin pase.`);
+      const { corte: ultimo, incidencias: acumuladas, desviacionesAceptadas: aceptadas } = decision.parada!;
+      return parada(ronda, ultimo, acumuladas, `${ronda} rondas sin pase.`, aceptadas);
     }
     const arbitraje = await arbitrar(deps, {
       reelId: entrada.reelId, revisionHash: entrada.revisionHash, privacidad: entrada.privacidad, criticas, validacion, manifiesto,
@@ -337,7 +360,7 @@ export async function ejecutarBucleDeCritica(deps: DependenciasBucle, entrada: E
     const nuevo = await deps.reparar(arbitraje.tareas, { ronda, rutaMaster: corte, sinTarea: arbitraje.sinTarea, arbitraje });
     // Sin tareas y con el mismo corte, otra ronda mediría exactamente lo mismo.
     if (arbitraje.tareas.length === 0 && nuevo === corte) {
-      return parada(ronda, corte, rondas.flatMap(r => r.incidencias), 'sin reparación posible: mismo corte.');
+      return parada(ronda, corte, rondas.flatMap(r => r.incidencias), 'sin reparación posible: mismo corte.', desviacionesAceptadas);
     }
     corte = nuevo;
   }

@@ -10,7 +10,7 @@ import { ModelRouter, PresupuestoDeModelos } from '../src/aplicacion/reel/modelR
 import { huellaDelInventario } from '../src/dominio/inventario.js';
 import { AgentTask } from '../src/dominio/reel/contratos/agentes.js';
 import { TimelineManifest } from '../src/dominio/reel/contratos/montaje.js';
-import type { Incidencia } from '../src/dominio/reel/criticaComparada.js';
+import { claveIncidencia, deduplicarIncidencias, type Incidencia, type PlanAnotado } from '../src/dominio/reel/criticaComparada.js';
 import {
   compararLuz, esEquivalente, EvidenciaComparada, type EvidenciaDeTramo, type MedidaDeBanda, puntuarMovimiento, puntuarTrayectoria,
 } from '../src/dominio/reel/evidenciaComparada.js';
@@ -323,10 +323,10 @@ const elementos = [{ nombre: 'Copa Clover Club', estado: 'servida', recuento: 1,
 const inventario = { estado: 'CONFIRMADO' as const, elementos, huella: huellaDelInventario(elementos), confirmadoEn: '2026-11-20', confirmadoPor: { via: 'web' as const } };
 const indice = [{ tramoId: 'arrastre', bandaId: 'clover-club', punto: 0.5, tReferencia: 2.5, tMaster: 2.3,
   referencia: { x: 0, y: 0, ancho: 240, alto: 120 }, master: { x: 240, y: 0, ancho: 240, alto: 120 } }];
-function entradasCriticos(corte: string): { fidelidad: EntradaCriticoFidelidad; editorial: EntradaCriticoEditorial } {
+function entradasCriticos(corte: string, plan: PlanAnotado = { desviacionesAnotadas: [] }): { fidelidad: EntradaCriticoFidelidad; editorial: EntradaCriticoEditorial } {
   const comun = {
     reelId: 'reel-cocteles', revisionHash: 'a'.repeat(64), privacidad: 'sintetico' as const, assetId: corte,
-    plan: { desviacionesAnotadas: [] }, desviaciones: [], hojaComparada: { png: Buffer.from('HOJA'), indice }, evidencia,
+    plan, desviaciones: [], hojaComparada: { png: Buffer.from('HOJA'), indice }, evidencia,
   };
   return {
     fidelidad: { ...comun, inventario, fotogramasMaster: [{ fotograma: 57, png: Buffer.from('F57') }] },
@@ -347,10 +347,13 @@ interface OpcionesBucle {
   medidas?: Medidas;
   /** Corte que devuelve `reparar` en la llamada n (desde 1). */
   corteTras?: (n: number, actual: string) => string;
+  plan?: PlanAnotado;
+  /** Guion de Hydrogen completo (sustituye al de suspensos/aprobados). */
+  hydrogen?: Guion;
 }
 function bucle(rondasQueSuspenden: number, o: OpcionesBucle = {}) {
   const suspenso = o.suspenso ?? suspende;
-  const hydrogen: Guion = [
+  const hydrogen: Guion = o.hydrogen ?? [
     { rol: 'visual_fidelity', salida: suspenso, veces: rondasQueSuspenden },
     { rol: 'editorial_social', salida: conLecturas(suspenso), veces: rondasQueSuspenden },
     { rol: 'visual_fidelity', salida: aprueba, veces: 3 },
@@ -363,7 +366,7 @@ function bucle(rondasQueSuspenden: number, o: OpcionesBucle = {}) {
   const deps: DependenciasBucle = {
     router: sim.router, presupuesto: sim.presupuesto,
     medir: async (ruta) => { medidos.push(ruta); return o.medidas ?? medidasConformes; },
-    prepararCriticos: async (ruta) => entradasCriticos(ruta),
+    prepararCriticos: async (ruta) => entradasCriticos(ruta, o.plan),
     reparar: async (tareas, contexto) => {
       reparaciones.push(tareas);
       contextos.push(contexto);
@@ -388,7 +391,11 @@ describe('ejecutarBucleDeCritica', () => {
     assert.equal(r.peticion.tipo, 'revision_creativa');
     assert.equal(r.peticion.tipo === 'revision_creativa' && r.peticion.artefactoRef, 'cortes/corte-r3.mp4');
     assert.equal(r.rondas.length, 3);
-    assert.deepEqual(r.incidencias, r.rondas.flatMap(x => x.incidencias));
+    // Las incidencias de la parada se deduplican (misma clave que aplicarTechos): la de cada ronda aparece una sola vez.
+    assert.deepEqual(r.incidencias, deduplicarIncidencias(r.rondas.flatMap(x => x.incidencias)));
+    assert.equal(r.incidencias.filter(i => i.reparacion === incCritico.reparacion).length, 1);
+    assert.equal(new Set(r.incidencias.map(claveIncidencia)).size, r.incidencias.length);
+    assert.equal(r.peticion.tipo === 'revision_creativa' && /1 incidencia\(s\) acumulada\(s\)/.test(r.peticion.objetivo), true, r.peticion.objetivo);
     for (const ronda of r.rondas) assert.ok(ronda.incidencias.some(i => i.reparacion === incCritico.reparacion), `ronda ${ronda.ronda}`);
     // Las reparaciones son localizadas: el segmento de la incidencia y su capa de sujeto.
     for (const tareas of reparaciones) {
@@ -454,6 +461,62 @@ describe('ejecutarBucleDeCritica', () => {
     assert.equal(sim.neon.llamadas.length, 1);
     assert.ok(r.arbitrajes[0]!.errorDelArbitro?.includes('Neon caído'));
     assert.ok(reparaciones[0]!.some(t => t.agentRole === 'motion_director' && t.inputs[0] === 'clover-club.apertura'));
+  });
+
+  const MOTIVO = 'Decisión del montaje: la luz de la barra del bruto Magi 2 se acepta en este corte.';
+  const planConLuz: PlanAnotado = { desviacionesAnotadas: [
+    { tramo: 'arrastre', banda: 'clover-club', descripcion: 'Luz de la barra.', motivo: MOTIVO, anula: ['luz'] },
+  ] };
+
+  test('desviaciones aceptadas: cada ronda y el resultado aprobado las devuelven', async () => {
+    const { deps, entrada } = bucle(1, { plan: planConLuz });
+    const r = await ejecutarBucleDeCritica(deps, entrada);
+    assert.equal(r.estado, 'aprobado');
+    const esperadas = [{ tramo: 'arrastre', banda: 'clover-club', motivo: MOTIVO, anula: ['luz'] }];
+    assert.deepEqual(r.desviacionesAceptadas, esperadas);
+    assert.deepEqual(r.rondas.map(x => x.desviacionesAceptadas), [esperadas, esperadas]);
+  });
+
+  test('desviaciones aceptadas: la parada las lista en el resultado y en el objetivo de la PeticionAlProductor', async () => {
+    const { deps, entrada } = bucle(3, { plan: planConLuz });
+    const r = await ejecutarBucleDeCritica(deps, entrada);
+    assert.ok(r.estado === 'parada_humana');
+    assert.deepEqual(r.desviacionesAceptadas, [{ tramo: 'arrastre', banda: 'clover-club', motivo: MOTIVO, anula: ['luz'] }]);
+    assert.match(r.peticion.objetivo, /Desviaciones aceptadas en el corte \(1\): arrastre\/clover-club anula \[luz\]/);
+    assert.ok(r.peticion.objetivo.includes(MOTIVO));
+    const sinPlan = await ejecutarBucleDeCritica(bucle(3).deps, bucle(3).entrada);
+    assert.ok(sinPlan.estado === 'parada_humana');
+    assert.deepEqual(sinPlan.desviacionesAceptadas, []);
+    assert.match(sinPlan.peticion.objetivo, /Desviaciones aceptadas en el corte: ninguna\./);
+  });
+
+  test('un crítico que no completa (status blocked) ⇒ parada_humana con motivo, sin lanzar', async () => {
+    const bloqueado = { rol: 'visual_fidelity' as const, salida: suspende, veces: 3,
+      resultado: { status: 'blocked' as const, issues: [{ issueId: 'hoja-ilegible', severity: 'critical' as const, description: 'La hoja comparada no se lee.' }] } };
+    const { deps, entrada, reparaciones, sim } = bucle(1, { hydrogen: [bloqueado, { rol: 'editorial_social', salida: conLecturas(suspende), veces: 3 }] });
+    const r = await ejecutarBucleDeCritica(deps, entrada);
+    assert.ok(r.estado === 'parada_humana');
+    assert.equal(r.ronda, 1);
+    assert.equal(r.corte, 'cortes/corte-r1.mp4');
+    assert.deepEqual(r.rondas, []);
+    assert.equal(reparaciones.length, 0);
+    assert.equal(sim.neon.llamadas.length, 0);
+    assert.match(r.motivo, /crítico de fidelidad no completó: La hoja comparada no se lee/);
+    assert.match(r.peticion.objetivo, /crítico de fidelidad no completó/);
+  });
+
+  test('un crítico que falla (FalloDeModelo) en la ronda 2 ⇒ parada_humana con las incidencias de la ronda 1', async () => {
+    const { deps, entrada } = bucle(1, { hydrogen: [
+      { rol: 'visual_fidelity', salida: suspende }, { rol: 'editorial_social', salida: conLecturas(suspende), veces: 3 },
+      { rol: 'visual_fidelity', error: 'Hydrogen caído.', veces: 4 },
+    ] });
+    const r = await ejecutarBucleDeCritica(deps, entrada);
+    assert.ok(r.estado === 'parada_humana');
+    assert.equal(r.ronda, 2);
+    assert.equal(r.corte, 'cortes/corte-r2.mp4');
+    assert.equal(r.rondas.length, 1);
+    assert.match(r.motivo, /crítico de fidelidad no completó: Hydrogen caído/);
+    assert.ok(r.incidencias.some(i => i.reparacion === incCritico.reparacion));
   });
 
   test('una ruta que no es Id se cita saneada en artefactoRef', async () => {

@@ -11,7 +11,9 @@
  */
 import { z } from 'zod';
 import { hexARgb, rgbAOklab } from '../diseno/color.js';
-import { type CriticaComparada, type Desviacion, Incidencia, marcarDesviacionesNoAnotadas, PlanAnotado } from './criticaComparada.js';
+import {
+  claveIncidencia, type CriticaComparada, type Desviacion, Incidencia, marcarDesviacionesNoAnotadas, PlanAnotado, type ReglaAnulable,
+} from './criticaComparada.js';
 
 const Id = z.string().min(1);
 const Segundos = z.number().nonnegative();
@@ -253,6 +255,7 @@ export interface Techo { tramo: string; banda: string; calidad: number; parecido
 export interface TechosDeEvidencia { techos: Techo[]; incidencias: Incidencia[] }
 
 const DESCRIPCION_LUZ = 'Luz y paleta del tramo distintas de la referencia (medida determinista).';
+const NOMBRE_REGLA: Record<ReglaAnulable, string> = { video: 'vídeo equivalente', movimiento: 'movimiento', luz: 'luz' };
 const coma = (n: number) => String(n).replace('.', ',');
 const tiempoDe = (i: { tIn: number; tOut: number }) => `${i.tIn.toFixed(2)}-${i.tOut.toFixed(2)}`;
 
@@ -261,7 +264,7 @@ const tiempoDe = (i: { tIn: number; tOut: number }) => `${i.tIn.toFixed(2)}-${i.
  * 1. Vídeo real equivalente: `equivalente` falso (imagen fija animada, o vídeo con otra acción, donde la referencia es vídeo o
  *    tiene acción) ⇒ parecido ≤ 3, calidad ≤ 5; incidencia mayor de `image_operator`, capa sujeto, para generar con Magi 2 la
  *    acción de la referencia solo en ese segmento (nunca el reel entero).
- * 2. Movimiento: `puntuacionMovimiento` < 8,5 ⇒ parecido ≤ puntuación; incidencia de `motion_director`, capa sujeto (mayor si < 6).
+ * 2. Movimiento: `puntuacionMovimiento` < 8,5 ⇒ parecido ≤ puntuación; incidencia mayor de `motion_director`, capa sujeto (desviación no anotada).
  *    Además, recorte rígido (ver `esRigido`) ⇒ incidencia mayor de `motion_director` («el sujeto no es un recorte animado»), y
  *    sujeto duplicado de otra banda ⇒ incidencia mayor de `image_operator`. Los topes de nota de ambos están en `puntuarMovimiento`.
  * 3. Tipografía: error de ancho de tinta > 3 % ⇒ calidad ≤ 6 en cada tramo/banda del rótulo; incidencia mayor de `editor`, capa
@@ -273,10 +276,10 @@ const tiempoDe = (i: { tIn: number; tOut: number }) => `${i.tIn.toFixed(2)}-${i.
  *    techo por esta regla; si no, parecido ≤ 5 e incidencia mayor vía `marcarDesviacionesNoAnotadas`.
  * 6. Un tramo/banda esperado sin evidencia medida ⇒ techo 0 con motivo UNVERIFIED (skill critica-de-fidelidad).
  *
- * Desviación anotada (ruling Fase 8, tarea 8): si el plan anota una desviación con motivo en un (tramo, banda), en esa celda
- * no se aplican las reglas que comparan con la referencia (1, 2 con rigidez y duplicado, y 5); el motivo queda en
- * `techo.motivos`. Las reglas 3, 4 y 6 se aplican siempre. Coste: el portón se supera anotando desviaciones con motivo, así
- * que las anotaciones son decisiones que el humano tiene que ver.
+ * Desviación anotada (ruling Fase 8, tarea 8): una anotación del plan en un (tramo, banda) anula en esa celda solo las reglas
+ * que nombra en `anula` (`video` = 1, `movimiento` = 2 con rigidez y duplicado, `luz` = 5); el motivo queda en `techo.motivos`.
+ * Las reglas 3, 4 y 6 se aplican siempre. Coste: el portón se supera anotando desviaciones con motivo, así que las anotaciones
+ * son decisiones que el humano tiene que ver.
  */
 export function techosDeEvidencia(entrada: EvidenciaComparada, planEntrada: PlanAnotado): TechosDeEvidencia {
   const evidencia = EvidenciaComparada.parse(entrada);
@@ -308,16 +311,16 @@ export function techosDeEvidencia(entrada: EvidenciaComparada, planEntrada: Plan
       ...(e.segmentId ? { segmentId: e.segmentId } : {}),
     };
 
-    const anotacion = plan.desviacionesAnotadas.find(a => a.tramo === e.tramo && a.banda === e.banda);
-    if (anotacion) {
-      t.motivos.push(`Desviación anotada en el plan («${anotacion.descripcion}»): ${anotacion.motivo} `
-        + 'Sin techos de comparación con la referencia (vídeo equivalente, movimiento, luz) en esta celda.');
-      continue;
+    const anotaciones = plan.desviacionesAnotadas.filter(a => a.tramo === e.tramo && a.banda === e.banda);
+    const anulada = (regla: ReglaAnulable) => anotaciones.some(a => a.anula.includes(regla));
+    for (const a of anotaciones) {
+      t.motivos.push(`Desviación anotada en el plan («${a.descripcion}»): ${a.motivo} `
+        + `Sin techos de ${a.anula.map(r => NOMBRE_REGLA[r]).join(', ')} en esta celda.`);
     }
 
     const [mr, mm] = [e.referencia.movimiento, e.master.movimiento];
-    const rigido = esRigido(mm) && !esRigido(mr);
-    if (!e.equivalente) {
+    const rigido = !anulada('movimiento') && esRigido(mm) && !esRigido(mr);
+    if (!e.equivalente && !anulada('video')) {
       const motivo = !e.master.videoReal.esVideoReal
         ? `imagen fija animada (residuo local ${coma(e.master.videoReal.residuoLocal)} %)`
         : e.master.movimiento.duplicadoDe !== null ? `el sujeto copiado de ${e.master.movimiento.duplicadoDe}`
@@ -337,31 +340,33 @@ export function techosDeEvidencia(entrada: EvidenciaComparada, planEntrada: Plan
         reparacion: `Clip con gesto real para ${destino}: el sujeto no es un recorte animado (rigidez ${coma(mm.rigidez ?? 0)}; la mano y el líquido deben moverse, no desplazarse en bloque).`,
       }));
     }
-    if (mm.duplicadoDe !== null && mr.duplicadoDe === null) {
+    if (!anulada('movimiento') && mm.duplicadoDe !== null && mr.duplicadoDe === null) {
       incidencias.push(Incidencia.parse({
         ...base, responsable: 'image_operator', capa: 'sujeto', gravedad: 'mayor', origen: 'validador',
         reparacion: `El sujeto de ${e.banda} reutiliza el de ${mm.duplicadoDe}${mm.duplicado?.espejo ? ' (en espejo)' : ''}: generar su propio clip Magi 2 para ${destino}.`,
       }));
     }
 
-    if (e.puntuacionMovimiento !== null && e.puntuacionMovimiento < UMBRAL_MOVIMIENTO) {
+    if (!anulada('movimiento') && e.puntuacionMovimiento !== null && e.puntuacionMovimiento < UMBRAL_MOVIMIENTO) {
       const [r, m] = [e.referencia.movimiento, e.master.movimiento];
       limitar(t, 'parecido', e.puntuacionMovimiento, `Movimiento del sujeto ${coma(e.puntuacionMovimiento)}/10 frente a la referencia.`);
       // Con recorte rígido la incidencia de movimiento es la de rigidez (más concreta): no se repite otra del mismo rol.
       if (!rigido) incidencias.push(Incidencia.parse({
         ...base, responsable: 'motion_director', capa: 'sujeto', origen: 'validador',
-        gravedad: e.puntuacionMovimiento < 6 ? 'mayor' : 'menor',
+        // Una desviación de movimiento no anotada es siempre mayor (spec: desviación no anotada = incidencia mayor).
+        gravedad: 'mayor',
         reparacion: `Rehacer el movimiento del sujeto en ${destino}: la referencia va hacia ${r.direccion}`
           + ` (desplazamiento ${coma(redondear(r.desplazamientoRel))} del ancho, ${r.saleDeCuadro ? 'sale' : 'no sale'} de cuadro);`
           + ` el máster va hacia ${m.direccion} (${coma(redondear(m.desplazamientoRel))}, ${m.saleDeCuadro ? 'sale' : 'no sale'}).`,
       }));
     }
 
-    if (e.luz?.supera) {
+    if (e.luz?.supera && !anulada('luz')) {
       const desviacion: Desviacion = {
         tramo: e.tramo, banda: e.banda, descripcion: DESCRIPCION_LUZ, tiempo: base.tiempo, fotogramas: base.fotogramas, anotada: false,
       };
-      const nuevas = marcarDesviacionesNoAnotadas([desviacion], plan);
+      // La anulación la decide `anula`; sin `luz` en ninguna anotación de la celda, la desviación de luz es no anotada.
+      const nuevas = marcarDesviacionesNoAnotadas([desviacion], { desviacionesAnotadas: [] });
       if (nuevas.length > 0) {
         limitar(t, 'parecido', 5, `Luz/paleta distinta de la referencia sin desviación anotada (luminancia ${coma(e.luz.distanciaLuminancia)}, paleta ${coma(e.luz.distanciaPaleta)}).`);
         incidencias.push(...nuevas.map(i => Incidencia.parse({ ...i, ...(e.segmentId ? { segmentId: e.segmentId } : {}) })));
@@ -423,8 +428,6 @@ export function techosDeEvidencia(entrada: EvidenciaComparada, planEntrada: Plan
   }
   return { techos: [...techos.values()], incidencias };
 }
-
-const claveIncidencia = (i: Incidencia) => JSON.stringify([i.tramo, i.banda, i.responsable, i.capa ?? null, i.origen, i.reparacion]);
 
 /**
  * La misma crítica con cada puntuación = min(nota del modelo, techo de evidencia). Una puntuación sin techo para su tramo/banda

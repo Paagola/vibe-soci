@@ -40,7 +40,9 @@ import type { AgentTask } from '../src/dominio/reel/contratos/agentes.js';
 import { TimelineManifest } from '../src/dominio/reel/contratos/montaje.js';
 import { PaqueteDeMontaje } from '../src/dominio/reel/contratos/paqueteMontaje.js';
 import { AnalisisDeReferencia } from '../src/dominio/reel/contratos/referencia.js';
-import { criterioDePase, decidirBucle, type Incidencia, PlanAnotado, UMBRAL } from '../src/dominio/reel/criticaComparada.js';
+import {
+  claveIncidencia, criterioDePase, decidirBucle, deduplicarIncidencias, type Incidencia, PlanAnotado, UMBRAL,
+} from '../src/dominio/reel/criticaComparada.js';
 import { type EvidenciaComparada, techosDeEvidencia } from '../src/dominio/reel/evidenciaComparada.js';
 import { validarAlcance } from '../src/dominio/reel/reparacionLocalizada.js';
 import { type Contrato, type Medidas, validarMaster } from '../src/dominio/reel/validadorTecnico.js';
@@ -341,7 +343,15 @@ describe('regresión real del piloto de cócteles (Hydrogen/Neon simulados, medi
     assert.equal(r.corte, v2.ruta);
     assert.equal(r.peticion.tipo, 'revision_creativa');
     assert.equal(r.peticion.tipo === 'revision_creativa' && r.peticion.artefactoRef, `file:${v2.ruta}`);
-    assert.deepEqual(r.incidencias, r.rondas.flatMap(x => x.incidencias));
+    // La parada no repite incidencias idénticas de las tres rondas (mismo v2 medido tres veces).
+    const acumuladas = r.rondas.flatMap(x => x.incidencias);
+    assert.deepEqual(r.incidencias, deduplicarIncidencias(acumuladas));
+    assert.equal(new Set(r.incidencias.map(claveIncidencia)).size, r.incidencias.length);
+    assert.ok(r.incidencias.length < acumuladas.length, `${r.incidencias.length} de ${acumuladas.length}`);
+    // El v2 no anota nada: la parada lo dice.
+    assert.deepEqual(r.desviacionesAceptadas, []);
+    assert.ok(r.rondas.every(x => x.desviacionesAceptadas.length === 0));
+    assert.match(r.peticion.objetivo, /Desviaciones aceptadas en el corte: ninguna\./);
     for (const f of [esNoEquivalente, esTipografica, esDeCapas, (i: Incidencia) => i.origen === 'desviacion_no_anotada']) {
       assert.ok(r.incidencias.some(f));
     }
@@ -355,7 +365,7 @@ describe('regresión real del piloto de cócteles (Hydrogen/Neon simulados, medi
     assert.equal(sim.hydrogen.llamadas.length, 6);
     assert.equal(sim.neon.llamadas.length, 2);
     assert.equal(sim.argon.llamadas.length, 0);
-    t.diagnostic(`bucle v2 · ${r.incidencias.length} incidencias acumuladas, ${tareas.length} AgentTask localizadas (${[...new Set(tareas.map(x => x.agentRole))].join(', ')})`);
+    t.diagnostic(`bucle v2 · ${r.incidencias.length} incidencias distintas (${acumuladas.length} sumando las 3 rondas), ${tareas.length} AgentTask localizadas (${[...new Set(tareas.map(x => x.agentRole))].join(', ')})`);
   });
 
   test('v3 real: técnica en verde salvo la zona segura del rótulo inferior; sin incidencias de tipografía ni de capas; tramos 2/3 sin anotar aparecen', async (t) => {
@@ -431,6 +441,10 @@ describe('regresión real del piloto de cócteles (Hydrogen/Neon simulados, medi
     }, { reelId: 'reel-cocteles', revisionHash: v3.revisionHash, privacidad: 'sintetico', rutaMaster: v3.ruta, manifiesto: v3.manifiesto, contrato: CONTRATO });
     assert.equal(bucle.estado, 'aprobado');
     assert.equal(bucle.ronda, 1);
+    // Las desviaciones que el corte supera por anotación vuelven en el resultado: decisiones que el humano tiene que ver.
+    const aceptadas = planes.corteConforme.desviacionesAnotadas.map(({ tramo, banda, motivo, anula }) => ({ tramo, banda, motivo, anula }));
+    assert.deepEqual(bucle.desviacionesAceptadas, aceptadas);
+    assert.deepEqual(bucle.rondas[0]!.desviacionesAceptadas, aceptadas);
     assert.equal(reparaciones, 0);
     assert.equal(sim.neon.llamadas.length, 0);
     t.diagnostic(`corte conforme · peor eje fidelidad ${coma(peorEje(r.fidelidad))}, editorial ${coma(peorEje(r.editorial))}; incidencias menores ${r.fidelidad.critica.incidencias.length}; ${anotadas.length} celdas anotadas`);

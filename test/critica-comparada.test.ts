@@ -26,7 +26,7 @@ const dev = { tramo: 't1', banda: 'b1', descripcion: 'zoom', tiempo: '00:03-00:0
 
 test('desviación anotada en el plan no genera incidencia', () => {
   const d = { ...dev, anotada: true };
-  assert.deepEqual(marcarDesviacionesNoAnotadas([d], { desviacionesAnotadas: [{ tramo: 't1', banda: 'b1', descripcion: 'zoom', motivo: 'Decisión de montaje.' }] }), []);
+  assert.deepEqual(marcarDesviacionesNoAnotadas([d], { desviacionesAnotadas: [{ tramo: 't1', banda: 'b1', descripcion: 'zoom', motivo: 'Decisión de montaje.', anula: ['luz'] }] }), []);
 });
 
 test('PlanAnotado: cada anotación exige un motivo no vacío', () => {
@@ -34,7 +34,15 @@ test('PlanAnotado: cada anotación exige un motivo no vacío', () => {
   assert.equal(PlanAnotado.safeParse({ desviacionesAnotadas: [a] }).success, false, 'sin motivo');
   assert.equal(PlanAnotado.safeParse({ desviacionesAnotadas: [{ ...a, motivo: '' }] }).success, false, 'motivo vacío');
   assert.equal(PlanAnotado.safeParse({ desviacionesAnotadas: [{ ...a, motivo: '   ' }] }).success, false, 'motivo en blanco');
-  assert.equal(PlanAnotado.safeParse({ desviacionesAnotadas: [{ ...a, motivo: 'Decisión de montaje.' }] }).success, true);
+  assert.equal(PlanAnotado.safeParse({ desviacionesAnotadas: [{ ...a, motivo: 'Decisión de montaje.' }] }).success, false, 'sin anula');
+  assert.equal(PlanAnotado.safeParse({ desviacionesAnotadas: [{ ...a, motivo: 'Decisión de montaje.', anula: ['luz'] }] }).success, true);
+});
+
+test('PlanAnotado: cada anotación declara qué reglas anula (al menos una, de luz/movimiento/video)', () => {
+  const a = { tramo: 't1', banda: 'b1', descripcion: 'zoom', motivo: 'Decisión de montaje.' };
+  assert.equal(PlanAnotado.safeParse({ desviacionesAnotadas: [{ ...a, anula: [] }] }).success, false, 'anula vacío');
+  assert.equal(PlanAnotado.safeParse({ desviacionesAnotadas: [{ ...a, anula: ['tipografia'] }] }).success, false, 'regla no anulable');
+  assert.equal(PlanAnotado.safeParse({ desviacionesAnotadas: [{ ...a, anula: ['video', 'movimiento', 'luz'] }] }).success, true);
 });
 
 test('anotada: true sin entrada en el plan genera incidencia mayor', () => {
@@ -53,13 +61,13 @@ test('la incidencia de desviación copia tiempo y fotogramas y asigna editor', (
 
 test('desviación no anotada genera incidencia mayor', () => {
   const d = { ...dev, anotada: false };
-  const r = marcarDesviacionesNoAnotadas([d], { desviacionesAnotadas: [{ tramo: 't1', banda: 'b1', descripcion: 'otra', motivo: 'Decisión de montaje.' }] });
+  const r = marcarDesviacionesNoAnotadas([d], { desviacionesAnotadas: [{ tramo: 't1', banda: 'b1', descripcion: 'otra', motivo: 'Decisión de montaje.', anula: ['luz'] }] });
   assert.equal(r.length, 1);
   assert.equal(r[0]!.gravedad, 'mayor');
   assert.equal(r[0]!.origen, 'desviacion_no_anotada');
   assert.equal(r[0]!.responsable, 'editor');
   assert.match(r[0]!.reparacion, /t1/);
-  const r2 = marcarDesviacionesNoAnotadas([d], { desviacionesAnotadas: [{ tramo: 't1', banda: 'b1', descripcion: 'zoom', motivo: 'Decisión de montaje.' }] });
+  const r2 = marcarDesviacionesNoAnotadas([d], { desviacionesAnotadas: [{ tramo: 't1', banda: 'b1', descripcion: 'zoom', motivo: 'Decisión de montaje.', anula: ['luz'] }] });
   assert.equal(r2.length, 0);
 });
 
@@ -161,4 +169,15 @@ test('parada humana tras 3 rondas fallidas con incidencias acumuladas', () => {
   assert.equal(r.parada?.tipo, 'revision_creativa');
   assert.equal(r.parada?.corte, 'c3');
   assert.deepEqual(r.parada?.incidencias.map((i) => i.tramo), ['a', 'b', 'c']);
+});
+
+test('parada humana: incidencias idénticas de varias rondas una sola vez; desviaciones aceptadas de la última ronda', () => {
+  const aceptada = { tramo: 'a', banda: 'b', motivo: 'Decisión de montaje.', anula: ['luz' as const] };
+  const r = decidirBucle([
+    { ronda: 1, criterio: falla, incidencias: [inc('a')], corte: 'c1' },
+    { ronda: 2, criterio: falla, incidencias: [inc('a'), inc('b')], corte: 'c2' },
+    { ronda: 3, criterio: falla, incidencias: [inc('a'), inc('b')], corte: 'c3', desviacionesAceptadas: [aceptada] },
+  ]);
+  assert.deepEqual(r.parada?.incidencias.map((i) => i.tramo), ['a', 'b']);
+  assert.deepEqual(r.parada?.desviacionesAceptadas, [aceptada]);
 });

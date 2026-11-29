@@ -183,7 +183,7 @@ describe('techosDeEvidencia', () => {
     assert.ok(inc.some(i => /clover-club/.test(i.reparacion) && i.gravedad === 'mayor' && i.capa === 'sujeto'), JSON.stringify(inc));
   });
 
-  test('movimiento < 8,5 ⇒ parecido ≤ puntuación; incidencia motion_director (mayor si < 6, menor si no)', () => {
+  test('movimiento < 8,5 ⇒ parecido ≤ puntuación; incidencia motion_director siempre mayor (desviación no anotada)', () => {
     const m = banda().movimiento;
     const contraria = tramo({ master: banda({ movimiento: { ...m, direccion: 'derecha', desplazamientoRel: 0.4 } }) });
     const r = techosDeEvidencia(evidencia([contraria]), sinPlan);
@@ -196,7 +196,7 @@ describe('techosDeEvidencia', () => {
     const corta = tramo({ master: banda({ movimiento: { ...m, saleDeCuadro: false, desplazamientoRel: -0.38 } }) });
     assert.ok(corta.puntuacionMovimiento! >= 6 && corta.puntuacionMovimiento! < 8.5, String(corta.puntuacionMovimiento));
     const r2 = techosDeEvidencia(evidencia([corta]), sinPlan);
-    assert.equal(r2.incidencias.find(i => i.responsable === 'motion_director')!.gravedad, 'menor');
+    assert.equal(r2.incidencias.find(i => i.responsable === 'motion_director')!.gravedad, 'mayor', 'entre 6 y 8,5 también es mayor');
   });
 
   test('error tipográfico > 3 % ⇒ calidad ≤ 6 en las bandas del rótulo; incidencia editor/texto con la fuente medida', () => {
@@ -269,7 +269,7 @@ describe('techosDeEvidencia', () => {
 
   test('luz distinta anotada en el plan ⇒ sin incidencia y sin techo de parecido por esa regla', () => {
     const oscura = tramo({ referencia: banda({ luz: luzBase(25, '#151010') }), master: banda({ luz: luzBase(150, '#c09060') }) });
-    const plan: PlanAnotado = { desviacionesAnotadas: [{ tramo: 'arrastre', banda: 'clover-club', descripcion: 'Tramo 2 distinto: zoom sobre foto Nano.', motivo: 'Decisión anotada del README.' }] };
+    const plan: PlanAnotado = { desviacionesAnotadas: [{ tramo: 'arrastre', banda: 'clover-club', descripcion: 'Tramo 2 distinto: zoom sobre foto Nano.', motivo: 'Decisión anotada del README.', anula: ['luz'] }] };
     const r = techosDeEvidencia(evidencia([oscura]), plan);
     assert.equal(techoDe(r).parecido, 10);
     assert.equal(r.incidencias.length, 0);
@@ -313,8 +313,8 @@ describe('techosDeEvidencia · desviación anotada (ruling tarea 8)', () => {
   });
   const MOTIVO = 'Decisión del README: el tramo se mantiene distinto del original hasta generar clips Magi 2 nuevos.';
   const plan: PlanAnotado = { desviacionesAnotadas: [
-    { tramo: 'arrastre', banda: 'clover-club', descripcion: 'Toma distinta de la referencia.', motivo: MOTIVO },
-    { tramo: 'servicio', banda: 'clover-club', descripcion: 'Tramo sin medir.', motivo: MOTIVO },
+    { tramo: 'arrastre', banda: 'clover-club', descripcion: 'Toma distinta de la referencia.', motivo: MOTIVO, anula: ['video', 'movimiento', 'luz'] },
+    { tramo: 'servicio', banda: 'clover-club', descripcion: 'Tramo sin medir.', motivo: MOTIVO, anula: ['video', 'movimiento', 'luz'] },
   ] };
   const reglasDeReferencia = (i: { responsable: string; capa?: string; origen: string }) =>
     i.responsable === 'image_operator' || i.responsable === 'motion_director' || i.origen === 'desviacion_no_anotada';
@@ -331,7 +331,7 @@ describe('techosDeEvidencia · desviación anotada (ruling tarea 8)', () => {
     }
   });
 
-  test('la anotación anula 1, 2 y 5 solo en su celda y deja el motivo en techo.motivos', () => {
+  test('la anotación con anula [video, movimiento, luz] anula 1, 2 y 5 solo en su celda y deja el motivo en techo.motivos', () => {
     const r = techosDeEvidencia(ev, plan);
     const anotada = r.incidencias.filter(i => i.banda === 'clover-club' && i.tramo === 'arrastre');
     assert.deepEqual(anotada.filter(reglasDeReferencia), []);
@@ -359,6 +359,38 @@ describe('techosDeEvidencia · desviación anotada (ruling tarea 8)', () => {
     assert.equal(sinMedir.calidad, 0);
     assert.equal(sinMedir.parecido, 0);
     assert.ok(sinMedir.motivos.some(x => x.includes('UNVERIFIED')));
+  });
+
+  const soloCelda = (anula: PlanAnotado['desviacionesAnotadas'][number]['anula']) => {
+    const r = techosDeEvidencia(ev, { desviacionesAnotadas: [{ tramo: 'arrastre', banda: 'clover-club', descripcion: 'Luz de la barra.', motivo: MOTIVO, anula }] });
+    return { r, inc: r.incidencias.filter(i => i.banda === 'clover-club' && i.tramo === 'arrastre') };
+  };
+
+  test('anotación con anula [luz]: anula la regla 5 pero no el movimiento (2) ni la equivalencia (1)', () => {
+    const { r, inc } = soloCelda(['luz']);
+    assert.ok(!inc.some(i => i.origen === 'desviacion_no_anotada'), 'regla 5 anulada');
+    assert.ok(inc.some(i => i.responsable === 'image_operator' && /Magi 2 con la acción/.test(i.reparacion)), 'regla 1 sigue');
+    assert.ok(inc.some(i => i.responsable === 'image_operator' && /reutiliza/.test(i.reparacion)), 'duplicado sigue');
+    assert.ok(inc.some(i => i.responsable === 'motion_director' && /rigidez/.test(i.reparacion)), 'rigidez sigue');
+    const t = techoDe(r, 'arrastre', 'clover-club');
+    assert.ok(t.parecido <= 3, JSON.stringify(t));
+    assert.ok(t.motivos.some(x => x.includes(MOTIVO) && /Sin techos de luz en esta celda/.test(x)), JSON.stringify(t.motivos));
+    assert.ok(!t.motivos.some(x => /^Luz\/paleta/.test(x)));
+  });
+
+  test('anotación con anula [movimiento]: anula rigidez, duplicado y movimiento; no la equivalencia ni la luz', () => {
+    const { inc } = soloCelda(['movimiento']);
+    assert.ok(!inc.some(i => i.responsable === 'motion_director'), 'movimiento y rigidez anulados');
+    assert.ok(!inc.some(i => /reutiliza/.test(i.reparacion)), 'duplicado anulado');
+    assert.ok(inc.some(i => i.responsable === 'image_operator' && /Magi 2 con la acción/.test(i.reparacion)), 'regla 1 sigue');
+    assert.ok(inc.some(i => i.origen === 'desviacion_no_anotada'), 'regla 5 sigue');
+  });
+
+  test('anotación con anula [video]: anula solo la no equivalencia', () => {
+    const { inc } = soloCelda(['video']);
+    assert.ok(!inc.some(i => /Magi 2 con la acción/.test(i.reparacion)), 'regla 1 anulada');
+    assert.ok(inc.some(i => i.responsable === 'motion_director' && /rigidez/.test(i.reparacion)), 'rigidez sigue');
+    assert.ok(inc.some(i => i.origen === 'desviacion_no_anotada'), 'regla 5 sigue');
   });
 });
 
