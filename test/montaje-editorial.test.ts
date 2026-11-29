@@ -26,7 +26,8 @@ const corte: RecetaEntrada = {
   montaje: { capas: [
     { tipo: 'texto', id: 'eco', texto: 'nombre', voz: 'titular', caja: { x: -.1, y: .42, w: 1.2, h: .3 }, decorativo: true, desenfoque: 16, opacidad: .4, sangrado: true, linea: 1, color: '@principal' },
     { tipo: 'foto', caja: { x: .2, y: .39, w: .72, h: .4 }, ventana: { forma: 'poligono', puntos: [{ x: 0, y: 0 }, { x: 1, y: .12 }, { x: .92, y: 1 }, { x: 0, y: .91 }] } },
-    { tipo: 'texto', id: 'primera', texto: 'nombre', linea: 0, voz: 'titular', caja: cabecera, color: '@blanco' },
+    { tipo: 'texto', id: 'primera', texto: 'nombre', linea: 0, voz: 'titular', caja: cabecera, color: '@blanco',
+      forma: { escalaX: 0.92, letras: [{ indice: 0, dy: 0.04, giro: -3 }] } },
     { tipo: 'texto', id: 'segunda', texto: 'nombre', linea: 1, voz: 'estudio-serif-editorial', caja: { ...cabecera, x: .27, y: .21 }, color: '@principal' },
     { tipo: 'linea', id: 'eje', desde: { x: .08, y: .34 }, hasta: { x: .92, y: .34 }, color: '@blanco' },
     { tipo: 'marco', id: 'cartela', caja: { x: .07, y: .82, w: .38, h: .072 }, color: '@blanco', grosor: 2, radio: 24 },
@@ -55,6 +56,9 @@ it('produce una tercera composición desde una receta editorial con dos voces, e
     assert.deepEqual(intencion.capas.map(c => c.id), ['fondo', 'eco', 'foto', 'primera', 'segunda', 'eje', 'cartela', 'firma']);
     assert.deepEqual(intencion.activos, { foto: 'corte-nuevo' });
     assert.ok(intencion.capas.some(c => c.tipo === 'texto' && c.id === 'eco' && c.decorativo && c.desenfoque === 16));
+    const primera = intencion.capas.find(c => c.id === 'primera');
+    assert.ok(primera?.tipo === 'texto' && primera.forma?.escalaX === 0.92);
+    assert.equal(primera.forma.letras[0]?.giro, -3);
     assert.ok(intencion.capas.some(c => c.tipo === 'imagen' && c.ventana?.forma === 'poligono'));
     assert.equal(intencion.relaciones.length, 3);
     assert.equal((await readdir(salida.capas)).filter(x => x.endsWith('.png')).length, 8);

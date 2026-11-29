@@ -762,20 +762,20 @@ export class ResolutorDiseno {
         }
         const menor = Math.min(...capa.lineas.map((l) => this.motor.alturaMayusculas(capa.estilo, l.tamano)));
         if (menor < ALTURA_MAYUSCULA_MINIMA) {
-          problemas.push({ gravedad: 'ERROR', capa: capa.id, tipo: 'TAMANO_MINIMO', mensaje: `«${capa.id}» tiene mayúsculas de ${menor.toFixed(1)} px; el mínimo para leerse en el móvil es ${ALTURA_MAYUSCULA_MINIMA}.` });
+          problemas.push({ gravedad: 'ERROR', capa: capa.id, tipo: 'TAMANO_MINIMO', alturaMayusculaPx: menor, mensaje: `«${capa.id}» tiene mayúsculas de ${menor.toFixed(1)} px; el mínimo para leerse en el móvil es ${ALTURA_MAYUSCULA_MINIMA}.` });
         }
       }
       if (capa.tipo === 'niveles' || capa.tipo === 'circulo-texto') {
         const altura = this.motor.alturaMayusculas(capa.estilo, capa.tamano);
         if (altura < ALTURA_MAYUSCULA_MINIMA) {
-          problemas.push({ gravedad: 'ERROR', capa: capa.id, tipo: 'TAMANO_MINIMO', mensaje: `«${capa.id}» tiene mayúsculas de ${altura.toFixed(1)} px; el mínimo es ${ALTURA_MAYUSCULA_MINIMA}.` });
+          problemas.push({ gravedad: 'ERROR', capa: capa.id, tipo: 'TAMANO_MINIMO', alturaMayusculaPx: altura, mensaje: `«${capa.id}» tiene mayúsculas de ${altura.toFixed(1)} px; el mínimo es ${ALTURA_MAYUSCULA_MINIMA}.` });
         }
       }
       if (capa.tipo === 'sello') {
         // El dato del sello tiene que leerse: su línea más pequeña cumple el mismo mínimo que cualquier texto.
         const menor = Math.min(...capa.lineas.map((l) => this.motor.alturaMayusculas(l.estilo, l.tamano)));
         if (menor < ALTURA_MAYUSCULA_MINIMA) {
-          problemas.push({ gravedad: 'ERROR', capa: capa.id, tipo: 'TAMANO_MINIMO', mensaje: `El texto de «${capa.id}» queda con mayúsculas de ${menor.toFixed(1)} px; el mínimo es ${ALTURA_MAYUSCULA_MINIMA}. Agranda el sello o acorta el texto.` });
+          problemas.push({ gravedad: 'ERROR', capa: capa.id, tipo: 'TAMANO_MINIMO', alturaMayusculaPx: menor, mensaje: `El texto de «${capa.id}» queda con mayúsculas de ${menor.toFixed(1)} px; el mínimo es ${ALTURA_MAYUSCULA_MINIMA}. Agranda el sello o acorta el texto.` });
         }
         if (!dentroDe(capa.caja, zona, 4)) {
           problemas.push({ gravedad: 'AVISO', capa: capa.id, tipo: 'ZONA_SEGURA', mensaje: `«${capa.id}» se sale de la zona segura: en 4:5 se cortará. Si es a propósito, comprueba que el dato se lee entero.` });
@@ -896,6 +896,7 @@ export class ResolutorDiseno {
             gravedad: 'AVISO',
             capa: a.id,
             tipo: 'SEPARACION',
+            separacion: { con: b.id, fraccionDeTinta: solape },
             mensaje: `«${a.id}» y «${b.id}» se montan (el ${pct(solape)} de las letras del más pequeño cae sobre el otro). Si es un cruce buscado, el texto de encima tiene que leerse entero; si no, sepáralos.`,
           });
         }
@@ -923,7 +924,8 @@ export class ResolutorDiseno {
         const minimo = SEPARACION_MINIMA_EN_CUERPOS * Math.min(arriba.cuerpo, abajo.cuerpo);
         if (hueco < minimo) {
           const que = hueco < 0 ? `se montan ${Math.round(-hueco)} px` : `quedan a ${Math.round(hueco)} px`;
-          problemas.push({ gravedad: 'AVISO', capa: abajo.c.id, tipo: 'SEPARACION', mensaje: `«${arriba.c.id}» y «${abajo.c.id}» ${que}: deja al menos ${Math.round(minimo)} px para que respiren.` });
+          problemas.push({ gravedad: 'AVISO', capa: abajo.c.id, tipo: 'SEPARACION', separacion: { con: arriba.c.id, huecoPx: hueco, minimoPx: minimo },
+            mensaje: `«${arriba.c.id}» y «${abajo.c.id}» ${que}: deja al menos ${Math.round(minimo)} px para que respiren.` });
         }
       }
     }

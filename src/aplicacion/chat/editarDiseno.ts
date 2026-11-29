@@ -11,6 +11,7 @@ import { nombreDeCapa, type Resuelto } from '../../dominio/diseno/resuelto.js';
 import { lienzoDe, rectDeCaja, type Rect } from '../../dominio/diseno/reticula.js';
 import type { ActivoDisponible, Compositor } from '../../puertos/Compositor.js';
 import type { AlmacenActivos } from '../../puertos/AlmacenActivos.js';
+import { choquesNuevos, esChoque, separarTexto } from './separarTexto.js';
 
 type Lamina = Pieza['diapositivas'][number];
 export interface EncargoEdicion {
@@ -148,10 +149,11 @@ function limites(r: Rect) {
 /** Desplaza solo las letras que el cambio ha sacado de su margen. El sangrado intencionado admite el borde del lienzo. */
 async function resolverEdicion(compositor: Compositor, base: Intencion, intencion: Intencion, activos: Record<string, ActivoDisponible>) {
   let resuelto = await compositor.resolver(intencion, activos);
-  if (!textosFueraDeMargen(resuelto).length) return resuelto;
+  const debeRevisar = textosFueraDeMargen(resuelto).length || resuelto.problemas.some((p) =>
+    p.tipo === 'TAMANO_MINIMO' || esChoque(p.separacion));
+  if (!debeRevisar) return resuelto;
   const original = await compositor.resolver(base, activos);
   const afectadas = textosFueraDeMargen(resuelto, original);
-  if (!afectadas.length) return resuelto;
   const { ancho, alto } = resuelto.lienzo;
   for (const { id, tinta, zona } of afectadas) {
     const capa = intencion.capas.find(c => c.id === id);
@@ -161,12 +163,26 @@ async function resolverEdicion(compositor: Compositor, base: Intencion, intencio
     const y = Math.max(zona.y, Math.min(tinta.y, zona.y + zona.h - tinta.h));
     capa.caja = { x: (caja.x + x - tinta.x) / ancho, y: (caja.y + y - tinta.y) / alto, w: caja.w / ancho, h: caja.h / alto };
   }
-  resuelto = await compositor.resolver(intencion, activos);
+  if (afectadas.length) resuelto = await compositor.resolver(intencion, activos);
+  const choques = choquesNuevos(resuelto, original);
+  if (choques.length && separarTexto(intencion, resuelto, original, choques)) {
+    const recolocado = await compositor.resolver(intencion, activos);
+    const nuevoError = recolocado.problemas.find((p) => p.gravedad === 'ERROR' && (p.tipo === 'SOLAPE' || p.tipo === 'CONTRASTE') &&
+      !resuelto.problemas.some((a) => a.tipo === p.tipo && a.capa === p.capa && a.mensaje === p.mensaje));
+    if (nuevoError) throw new Error(`He conservado la versión anterior. ${nuevoError.mensaje}`);
+    resuelto = recolocado;
+  }
   const pendientes = textosFueraDeMargen(resuelto, original);
   if (pendientes.length) {
     const medidas = pendientes.map(p => `«${p.id}» ocupa ${limites(p.tinta)} y el espacio disponible es ${limites(p.zona)}.`).join(' ');
     throw new Error(`He conservado la versión anterior porque el texto no cabe con estas medidas. ${medidas}`);
   }
+  const legibilidad = resuelto.problemas.find((p) => p.tipo === 'TAMANO_MINIMO' &&
+    !original.problemas.some((a) => a.tipo === p.tipo && a.capa === p.capa &&
+      (a.alturaMayusculaPx ?? Infinity) <= (p.alturaMayusculaPx ?? -Infinity) + .1));
+  const choque = choquesNuevos(resuelto, original)[0];
+  const problema = legibilidad ?? choque;
+  if (problema) throw new Error(`He conservado la versión anterior. ${problema.mensaje}`);
   return resuelto;
 }
 

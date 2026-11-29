@@ -29,6 +29,9 @@ const OFICIO = `OFICIO (lo que separa una pieza de agencia de una plantilla)
   post 3:4 (x entre .067 y .933, y entre .10 y .90). La foto ocupa una capa; sus vértices son relativos a su propia
   caja. Dibuja filetes o marcos donde alineen información. Reserva un claro de la foto en el encargo de cámara.
   Deja operaciones y elementos vacíos en este esqueleto. En composiciones de un solo gesto bastan los otros esqueletos.
+- En MONTAJE_EDITORIAL usa «forma» si hace falta dibujar un titular propio a partir de la voz elegida. Puedes estrechar
+  una línea, abrir el espaciado de otra o ajustar el pie, giro o escala de una o dos letras. Relaciona el gesto con la
+  idea y deja el resto del texto limpio. Reserva espacio real para márgenes y separación entre titulares, datos y firma.
 - Tensión de escala: algo muy grande junto a algo muy pequeño. Nada de tamaños medianos «por si acaso».
 - El texto y el producto se tocan con intención (el producto tapa letras, las letras rodean o señalan el producto, el
   producto cruza una frontera). Dos bloques apilados (titular arriba, foto abajo) es la plantilla que no queremos.
@@ -389,9 +392,10 @@ ${formato === 'carrusel' ? `EL CARRUSEL (lo pidió el cliente: nada de cinco rec
   plato en la mesa con gente, las manos que lo sirven, el local, el proceso. Ningún prompt repite encuadre.
 - Cada diapositiva con su maquetación: no repitas el esqueleto en dos seguidas y usa al menos tres distintos (las de
   «soloFoto» cuentan con su receta, aunque no se pinte).
-- Cuenta una historia que se desliza: portada fuerte que detiene el dedo, diapositivas centrales que aportan algo
-  distinto cada una, cierre tranquilo con la firma. Mismas voces y colores en toda la serie: se reconoce la marca, no
-  la plantilla.` : `EL POST
+- Cuenta una historia que se desliza: portada fuerte, páginas centrales que aportan algo distinto, cierre con firma.
+  Conserva la misma voz principal del titular, la paleta y la voz de la firma. Varía cortes de línea, tamaño y lugar
+  del bloque. Si una lámina tiene un dato solicitado, marca «papel: dato» y reserva un sitio para leerlo en el móvil. La lámina sin texto
+  debe aportar una imagen que cuenta algo por sí sola, como un corte o un gesto relevante.` : `EL POST
 - Elige si la pieza es fotográfica (una toma nueva que mejora la real: otro ángulo, mejor luz, la escena) o de diseño
   gráfico con una fotografía nueva. El mensaje principal se lee primero y los datos solicitados tienen su propio espacio.`}
 

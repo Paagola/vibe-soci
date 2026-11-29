@@ -8,7 +8,7 @@ import type { VisualCompuesto } from './pieza.js';
 
 /** El texto obtiene una zona propia cuando falla su encaje sobre la fotografía. Cada capa sigue siendo editable. */
 export async function componerFotografiaConTexto(
-  pintar: DepsEstudioDeArte['pintar'], entrada: EntradaEstudioDeArte, receta: Receta, cabecera: boolean,
+  pintar: DepsEstudioDeArte['pintar'], entrada: EntradaEstudioDeArte, receta: Receta, cabecera: boolean, conservarDatos = false,
 ): Promise<VisualCompuesto> {
   const { colores, estilos } = entrada.tokensMarca;
   const literal = (clave?: string) => receta.textos.find(t => t.clave === clave)?.texto.replace(/\s+/g, ' ').trim();
@@ -24,7 +24,7 @@ export async function componerFotografiaConTexto(
     return [...Object.values(colores), '#ffffff', '#000000'].sort((a, b) => contraste(fondo, b) - contraste(fondo, a))[0]!;
   };
   const voz = (nombre: string, base: string) => estilos[nombre] ?? VOCES_DE_ESTUDIO[nombre]?.estilo ?? estilos[base] ?? { fuente: 'archivo' };
-  const estiloTitular = estilos.titular ?? voz(receta.titular.voz, 'titular');
+  const estiloTitular = voz(receta.titular.voz, 'titular');
   const y = cabecera ? .103 : .705;
   const intencion = Intencion.parse({
     esquema: 'diseno/intencion@1', id: 'fotografia', titulo: titular, marca: entrada.local,
@@ -43,7 +43,7 @@ export async function componerFotografiaConTexto(
     ],
     relaciones: ['titular', 'firma', ...(apoyo ? ['apoyo'] : [])].map(texto => ({ tipo: 'contrasteMinimo', texto, ratio: 4.5 })),
   });
-  if (receta.esqueleto === 'MONTAJE_EDITORIAL') {
+  if (conservarDatos || receta.esqueleto === 'MONTAJE_EDITORIAL') {
     // Una hoja de horarios o de ingredientes puede reunir más datos que el titular, el apoyo y la firma.
     // Mantener cada literal en su propia capa permite reordenarlo después de la recuperación.
     const datos = receta.textos.filter(t => t.clave !== receta.titular.texto && t.clave !== receta.firma?.texto);
@@ -52,7 +52,10 @@ export async function componerFotografiaConTexto(
     const altoFila = Math.min(.083, .36 / Math.max(1, filas));
     const finFoto = .80 - altoFila * filas;
     intencion.textos = Object.fromEntries(receta.textos.map(t => [t.clave, t.texto]));
-    const claveFirma = receta.firma?.texto ?? 'firma-local';
+    let claveFirma = receta.firma?.texto ?? 'firma-local';
+    if (!receta.firma) {
+      while (Object.hasOwn(intencion.textos, claveFirma)) claveFirma += '-marca';
+    }
     intencion.textos[claveFirma] = firma;
     intencion.capas = [
       { tipo: 'relleno', id: 'fondo', color: fondo },
