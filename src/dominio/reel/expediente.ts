@@ -2,9 +2,10 @@ import { z } from 'zod';
 import { AgentResult, AgentTask, DecisionDelDirector, PeticionAlProductor, ReferenciaDeSkill } from './contratos/agentes.js';
 import { GeneracionDeReel } from './generacion.js';
 import { RegistroDeMontaje } from './registroMontaje.js';
-import { Sha256 } from './contratos/comun.js';
+import { PrivacidadDeReel, ReelId, Sha256 } from './contratos/comun.js';
+import { ComandaDeReel } from './comanda.js';
 
-export const ReelId = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/);
+export { ReelId };
 export type { PeticionAlProductor } from './contratos/agentes.js';
 
 export function peticionDeGasto(tarea: AgentTask, estimadoUsd: number): Extract<PeticionAlProductor, { tipo: 'gasto' }> {
@@ -37,10 +38,12 @@ const Orquestacion = z.object({
 export const ExpedienteDeReel = z.object({
   reelId: ReelId,
   revisionHash: Sha256,
-  privacidad: z.enum(['sintetico', 'anonimizado', 'real_cliente']),
+  privacidad: PrivacidadDeReel,
   contenido: z.json(),
   orquestacion: Orquestacion.prefault({}),
   generacion: GeneracionDeReel.optional(),
   montajes: z.array(RegistroDeMontaje).optional(),
+  /** Comanda del reel (Fase 9). Opcional: los expedientes anteriores no la tienen. */
+  comanda: ComandaDeReel.optional(),
 });
 export type ExpedienteDeReel = z.infer<typeof ExpedienteDeReel>;
