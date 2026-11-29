@@ -213,6 +213,65 @@ describe('arbitrar (Neon simulado)', () => {
   });
 });
 
+describe('arbitrar · completed con problemaSinResolver, fusión y fallo de Neon', () => {
+  const completadoConProblema = [{ rol: 'arbiter' as const, salida: { reparaciones: [], problemaSinResolver: PROBLEMA.description } }];
+
+  test('sin autorizador ⇒ una sola llamada (Neon), ninguna a Argon, escaladoPendiente', async () => {
+    const { neon, argon, router, presupuesto } = routerCon(completadoConProblema);
+    const r = await arbitrar({ router, presupuesto }, entradaArbitraje([incRotulo()]));
+    assert.equal(neon.llamadas.length, 1);
+    assert.equal(argon.llamadas.length, 0);
+    assert.equal(r.modelo, 'gemini-4-neon');
+    assert.equal(r.escaladoPendiente, true);
+  });
+
+  test('autorizador que niega ⇒ se le pregunta con encargo, problema y estimado; ninguna llamada a Argon', async () => {
+    const { neon, argon, router, presupuesto } = routerCon(completadoConProblema);
+    const preguntas: { taskId: string; problema: unknown; usd: number }[] = [];
+    const r = await arbitrar({ router, presupuesto, autorizarArgon: (t, problema, usd) => { preguntas.push({ taskId: t.taskId, problema, usd }); return false; } },
+      entradaArbitraje([incRotulo()]));
+    assert.equal(neon.llamadas.length, 1);
+    assert.equal(argon.llamadas.length, 0);
+    assert.equal(preguntas.length, 1);
+    assert.equal(preguntas[0]!.taskId, 'arbitraje-r1');
+    assert.deepEqual(preguntas[0]!.problema, { issueId: 'problema-sin-resolver', severity: 'critical', description: PROBLEMA.description });
+    assert.ok(preguntas[0]!.usd > 0);
+    assert.equal(r.modelo, 'gemini-4-neon');
+    assert.equal(r.escaladoPendiente, true);
+  });
+
+  test('autorizador que concede ⇒ el router escala a Argon sin repetir Neon', async () => {
+    const { neon, argon, router, presupuesto } = routerCon(completadoConProblema);
+    const r = await arbitrar({ router, presupuesto, autorizarArgon: () => true }, entradaArbitraje([incRotulo()]));
+    assert.equal(neon.llamadas.length, 1);
+    assert.equal(argon.llamadas.length, 1);
+    assert.equal(argon.llamadas[0]!.contexto.revision?.problema?.description, PROBLEMA.description);
+    assert.equal(r.modelo, 'gemini-4-argon');
+    assert.equal(r.escalado, true);
+    assert.equal(r.escaladoPendiente, false);
+  });
+
+  test('incidencias con el mismo segmento, capa y rol ⇒ una sola tarea con los objetivos fusionados', async () => {
+    const { router, presupuesto } = routerCon([{ rol: 'arbiter', salida: { reparaciones: [] } }]);
+    const otra = incRotulo({ reparacion: 'Igualar el cuerpo del rótulo al de la referencia (45 px).' });
+    const r = await arbitrar({ router, presupuesto }, entradaArbitraje([incRotulo(), otra]));
+    assert.equal(r.tareas.length, 1);
+    assert.match(r.tareas[0]!.objective, /Bajar el rótulo 12 px/);
+    assert.match(r.tareas[0]!.objective, /45 px/);
+    assert.deepEqual(r.incidenciasPorTarea[r.tareas[0]!.taskId], [0, 1]);
+    validarAlcance(r.tareas[0]!, manifiesto);
+  });
+
+  test('FalloDeModelo de Neon ⇒ tareas deterministas de todas las incidencias', async () => {
+    const { router, presupuesto } = routerCon([{ rol: 'arbiter', error: 'Neon devolvió un JSON roto.' }]);
+    const menor = incRotulo({ gravedad: 'menor', capa: 'fondo' });
+    const r = await arbitrar({ router, presupuesto }, entradaArbitraje([incRotulo(), menor]));
+    assert.equal(r.modelo, null);
+    assert.match(r.errorDelArbitro ?? '', /JSON roto/);
+    assert.deepEqual(r.tareas.map(t => t.inputs), [['old-fashioned.detalle', 'rotulo-old-fashioned'], ['old-fashioned.detalle', 'old-detalle']]);
+  });
+});
+
 // ---- Bucle: críticos Hydrogen simulados + árbitro Neon simulado ----
 
 const luz = (media: number): MedidaDeBanda['luz'] => ({
@@ -280,25 +339,40 @@ const medidasConformes: Medidas = {
 };
 const contrato: Contrato = { ancho: 1080, alto: 1920, fps: 25, duracionMinS: 11, duracionMaxS: 13, videoCodec: 'h264', audioCodec: 'aac' };
 
-function bucle(rondasQueSuspenden: number) {
-  const hydrogen: ConstructorParameters<typeof ProveedorModeloSimulado>[1] = [
-    { rol: 'visual_fidelity', salida: suspende, veces: rondasQueSuspenden },
-    { rol: 'editorial_social', salida: conLecturas(suspende), veces: rondasQueSuspenden },
+type Guion = ConstructorParameters<typeof ProveedorModeloSimulado>[1];
+interface OpcionesBucle {
+  /** Respuesta de los críticos que suspenden (por defecto, con una incidencia mayor localizable). */
+  suspenso?: typeof suspende;
+  arbitro?: Guion;
+  medidas?: Medidas;
+  /** Corte que devuelve `reparar` en la llamada n (desde 1). */
+  corteTras?: (n: number, actual: string) => string;
+}
+function bucle(rondasQueSuspenden: number, o: OpcionesBucle = {}) {
+  const suspenso = o.suspenso ?? suspende;
+  const hydrogen: Guion = [
+    { rol: 'visual_fidelity', salida: suspenso, veces: rondasQueSuspenden },
+    { rol: 'editorial_social', salida: conLecturas(suspenso), veces: rondasQueSuspenden },
     { rol: 'visual_fidelity', salida: aprueba, veces: 3 },
     { rol: 'editorial_social', salida: conLecturas(aprueba), veces: 3 },
   ];
-  const sim = routerCon([{ rol: 'arbiter', salida: { reparaciones: [] }, veces: 3 }], hydrogen);
+  const sim = routerCon(o.arbitro ?? [{ rol: 'arbiter', salida: { reparaciones: [] }, veces: 3 }], hydrogen);
   const reparaciones: AgentTask[][] = [];
+  const contextos: Parameters<DependenciasBucle['reparar']>[1][] = [];
   const medidos: string[] = [];
   const deps: DependenciasBucle = {
     router: sim.router, presupuesto: sim.presupuesto,
-    medir: async (ruta) => { medidos.push(ruta); return medidasConformes; },
+    medir: async (ruta) => { medidos.push(ruta); return o.medidas ?? medidasConformes; },
     prepararCriticos: async (ruta) => entradasCriticos(ruta),
-    reparar: async (tareas) => { reparaciones.push(tareas); return `cortes/corte-r${reparaciones.length + 1}.mp4`; },
+    reparar: async (tareas, contexto) => {
+      reparaciones.push(tareas);
+      contextos.push(contexto);
+      return o.corteTras ? o.corteTras(reparaciones.length, contexto.rutaMaster) : `cortes/corte-r${reparaciones.length + 1}.mp4`;
+    },
   };
   const entrada = { reelId: 'reel-cocteles', revisionHash: 'a'.repeat(64), privacidad: 'sintetico' as const,
     rutaMaster: 'cortes/corte-r1.mp4', manifiesto, contrato };
-  return { sim, deps, entrada, reparaciones, medidos };
+  return { sim, deps, entrada, reparaciones, medidos, contextos };
 }
 
 describe('ejecutarBucleDeCritica', () => {
@@ -336,5 +410,57 @@ describe('ejecutarBucleDeCritica', () => {
     assert.equal(medidos.length, 2);
     assert.equal(sim.hydrogen.llamadas.length, 4);
     assert.equal(sim.neon.llamadas.length, 1);
+  });
+
+  test('sin tareas: se llama a reparar con los fallos globales y, si devuelve otro corte, el bucle sigue', async () => {
+    const sinIncidencias = { ...suspende, incidencias: [] };
+    const { deps, entrada, reparaciones, contextos } = bucle(1, {
+      suspenso: sinIncidencias, medidas: { ...medidasConformes, ancho: 720, alto: 1280 },
+    });
+    const r = await ejecutarBucleDeCritica(deps, entrada);
+    assert.equal(reparaciones.length, 2);
+    assert.deepEqual(reparaciones[0], []);
+    assert.deepEqual(contextos[0]!.sinTarea.map(x => x.regla), ['dimensiones']);
+    // El validador sigue fallando (720x1280) en cada corte: no hay pase, pero sí 3 rondas.
+    assert.equal(r.estado, 'parada_humana');
+    assert.equal(r.ronda, 3);
+  });
+
+  test('sin tareas y reparar devuelve el mismo corte ⇒ parada revision_creativa «sin reparación posible: mismo corte»', async () => {
+    const sinIncidencias = { ...suspende, incidencias: [] };
+    const { deps, entrada, reparaciones, medidos } = bucle(3, { suspenso: sinIncidencias, corteTras: (_n, actual) => actual });
+    const r = await ejecutarBucleDeCritica(deps, entrada);
+    assert.ok(r.estado === 'parada_humana');
+    assert.equal(r.ronda, 1);
+    assert.equal(reparaciones.length, 1);
+    assert.deepEqual(medidos, ['cortes/corte-r1.mp4']);
+    assert.match(r.peticion.objetivo, /sin reparación posible: mismo corte/);
+    assert.equal(r.peticion.tipo === 'revision_creativa' && r.peticion.artefactoRef, 'cortes/corte-r1.mp4');
+  });
+
+  test('con tareas y el mismo corte devuelto, el bucle llega a la ronda 3', async () => {
+    const { deps, entrada, reparaciones } = bucle(3, { corteTras: (_n, actual) => actual });
+    const r = await ejecutarBucleDeCritica(deps, entrada);
+    assert.equal(r.estado, 'parada_humana');
+    assert.equal(r.ronda, 3);
+    assert.equal(reparaciones.length, 2);
+  });
+
+  test('Neon falla en cada ronda ⇒ el bucle no se cae y repara con tareas deterministas', async () => {
+    const { sim, deps, entrada, reparaciones } = bucle(1, { arbitro: [{ rol: 'arbiter', error: 'Neon caído.', veces: 3 }] });
+    const r = await ejecutarBucleDeCritica(deps, entrada);
+    assert.equal(r.estado, 'aprobado');
+    assert.equal(r.ronda, 2);
+    assert.equal(sim.neon.llamadas.length, 1);
+    assert.ok(r.arbitrajes[0]!.errorDelArbitro?.includes('Neon caído'));
+    assert.ok(reparaciones[0]!.some(t => t.agentRole === 'motion_director' && t.inputs[0] === 'clover-club.apertura'));
+  });
+
+  test('una ruta que no es Id se cita saneada en artefactoRef', async () => {
+    const sinIncidencias = { ...suspende, incidencias: [] };
+    const { deps, entrada } = bucle(3, { suspenso: sinIncidencias, corteTras: (_n, actual) => actual });
+    const r = await ejecutarBucleDeCritica(deps, { ...entrada, rutaMaster: '/tmp/mis cortes/corte final.mp4' });
+    assert.ok(r.estado === 'parada_humana');
+    assert.equal(r.peticion.tipo === 'revision_creativa' && r.peticion.artefactoRef, 'file:/tmp/mis-cortes/corte-final.mp4');
   });
 });

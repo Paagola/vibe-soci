@@ -18,6 +18,12 @@ export interface OpcionesDeEnrutamiento<T = unknown> {
   confianzaAnterior?: number;
   autorizarArgon?: (encargo: AgentTask, problema: Incidencia, estimadoUsd: number) => boolean | Promise<boolean>;
   alPedirEscaladoArgon?: (problema: Incidencia, estimadoUsd: number) => void;
+  /**
+   * Resultado no completado (con issue) ya obtenido de Neon: no se repite la llamada y se entra directamente en el camino de
+   * escalado a Argon, con las mismas reglas (política `maxEscalation: 'argon'`, presupuesto y `autorizarArgon`). Su `salida`
+   * se valida con el esquema de la llamada.
+   */
+  escalarDesde?: AgentResult & { salida: unknown };
 }
 
 export interface ConfiguracionModelRouter {
@@ -188,38 +194,45 @@ export class ModelRouter {
       return hecho;
     };
 
-    const esDirector = tarea.agentRole === 'director';
-    const preferido = esDirector ? this.director : primerPerfil(tarea, opciones);
-    const limiteHydrogen = tarea.modelPolicy.maxEscalation === 'hydrogen';
-    let perfil = limiteHydrogen || !this.config.facturacion
-      || (preferido === 'neon' && estimar('neon', this.ahora()) > restante()) ? 'hydrogen' : preferido;
-
-    if (perfil === 'hydrogen' && (esDirector || preferido === 'neon' || (opciones.tipoTarea === 'direccion_creativa' && limiteHydrogen))) {
-      const motivo = limiteHydrogen ? 'Política del encargo limitada a Hydrogen'
-        : preferido === 'hydrogen' ? 'Director Hydrogen configurado'
-        : !this.config.facturacion ? 'Neon requiere facturación' : 'Presupuesto insuficiente para Neon';
-      presupuesto.registrar({ ...id, tipo: 'modo_economico', modelo: this.modelos.hydrogen, motivo, restanteUsd: restante() });
-    }
-
     let revision = contexto.revision;
     let anterior: Intento<T>;
-    try {
-      anterior = await intentar(perfil, revision);
-    } catch (error) {
-      if (perfil !== 'neon' || !(error instanceof PresupuestoDeModeloInsuficiente)) throw error;
-      perfil = 'hydrogen';
-      presupuesto.registrar({ ...id, tipo: 'modo_economico', modelo: this.modelos.hydrogen,
-        motivo: 'Presupuesto insuficiente para Neon con la entrada medida', restanteUsd: restante() });
-      anterior = await intentar(perfil, revision);
-    }
-    if (perfil === 'hydrogen') {
-      if ('resultado' in anterior && anterior.resultado.status === 'completed') return anterior.resultado;
-      revision = revisionDe(tarea, anterior, revision);
-      anterior = await intentar('hydrogen', revision);
-      if ('resultado' in anterior && anterior.resultado.status === 'completed') return anterior.resultado;
-      if (esDirector || !this.config.facturacion || limiteHydrogen) return devolver(anterior);
-      revision = revisionDe(tarea, anterior, revision);
-      anterior = await intentar('neon', revision);
+    if (opciones.escalarDesde) {
+      if (opciones.escalarDesde.status === 'completed' || opciones.escalarDesde.issues.length === 0) {
+        throw new Error('escalarDesde requiere un resultado no completado con al menos una issue.');
+      }
+      anterior = { resultado: { ...opciones.escalarDesde, salida: esquema.parse(opciones.escalarDesde.salida) } };
+    } else {
+      const esDirector = tarea.agentRole === 'director';
+      const preferido = esDirector ? this.director : primerPerfil(tarea, opciones);
+      const limiteHydrogen = tarea.modelPolicy.maxEscalation === 'hydrogen';
+      let perfil = limiteHydrogen || !this.config.facturacion
+        || (preferido === 'neon' && estimar('neon', this.ahora()) > restante()) ? 'hydrogen' : preferido;
+
+      if (perfil === 'hydrogen' && (esDirector || preferido === 'neon' || (opciones.tipoTarea === 'direccion_creativa' && limiteHydrogen))) {
+        const motivo = limiteHydrogen ? 'Política del encargo limitada a Hydrogen'
+          : preferido === 'hydrogen' ? 'Director Hydrogen configurado'
+          : !this.config.facturacion ? 'Neon requiere facturación' : 'Presupuesto insuficiente para Neon';
+        presupuesto.registrar({ ...id, tipo: 'modo_economico', modelo: this.modelos.hydrogen, motivo, restanteUsd: restante() });
+      }
+
+      try {
+        anterior = await intentar(perfil, revision);
+      } catch (error) {
+        if (perfil !== 'neon' || !(error instanceof PresupuestoDeModeloInsuficiente)) throw error;
+        perfil = 'hydrogen';
+        presupuesto.registrar({ ...id, tipo: 'modo_economico', modelo: this.modelos.hydrogen,
+          motivo: 'Presupuesto insuficiente para Neon con la entrada medida', restanteUsd: restante() });
+        anterior = await intentar(perfil, revision);
+      }
+      if (perfil === 'hydrogen') {
+        if ('resultado' in anterior && anterior.resultado.status === 'completed') return anterior.resultado;
+        revision = revisionDe(tarea, anterior, revision);
+        anterior = await intentar('hydrogen', revision);
+        if ('resultado' in anterior && anterior.resultado.status === 'completed') return anterior.resultado;
+        if (esDirector || !this.config.facturacion || limiteHydrogen) return devolver(anterior);
+        revision = revisionDe(tarea, anterior, revision);
+        anterior = await intentar('neon', revision);
+      }
     }
 
     if ('error' in anterior || anterior.resultado.status === 'completed' || tarea.modelPolicy.maxEscalation !== 'argon') {
