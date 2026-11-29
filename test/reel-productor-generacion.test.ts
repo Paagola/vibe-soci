@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
@@ -9,86 +9,38 @@ import { ColaMagiFicheros } from '../src/adaptadores/ficheros/ColaMagiFicheros.j
 import {
   ProductorGeneracionReel, type EntradaGeneracionReel, type OpcionesProductorGeneracion,
 } from '../src/aplicacion/reel/productorGeneracion.js';
-import type { PeticionFoto } from '../src/puertos/Foto.js';
-import type { GeneradorVideo, TrabajoVideo } from '../src/puertos/GeneradorVideo.js';
+import { GeneradorFotoReelSimulado } from '../src/adaptadores/simulado/reel/GeneradorFotoReelSimulado.js';
+import { analizadorBrutoSimulado, GeneradorVideoMagiSimulado } from '../src/adaptadores/simulado/reel/GeneradorVideoMagiSimulado.js';
+import { RevisorVisualReelSimulado } from '../src/adaptadores/simulado/reel/RevisorVisualReelSimulado.js';
+import type { GeneradorVideo } from '../src/puertos/GeneradorVideo.js';
 
 const revisionHash = 'a'.repeat(64);
-const cuentaId = 'cuenta-taller';
-const espera = { estado: 'pendiente' } as const;
-const listo = { estado: 'completado', urlVideo: 'https://cdn.test/raw.mp4', debitadoUsd: 0.32 } as const;
-const timeout = () => new DOMException('Respuesta perdida', 'TimeoutError');
 
-async function taller(t: TestContext, { perderEnvio = false, fallar = false, esperar = false, perderConsulta = false } = {}) {
+async function taller(t: TestContext, opciones: { perderEnvio?: boolean; fallar?: boolean; esperar?: boolean; perderConsulta?: boolean } = {}) {
   const carpeta = await mkdtemp(join(tmpdir(), 'fase6-productor-'));
   t.after(() => rm(carpeta, { recursive: true, force: true }));
   const real = join(carpeta, 'real.png');
-  const foto = await sharp({ create: { width: 16, height: 28, channels: 3, background: 'red' } }).png().toBuffer();
-  await writeFile(real, foto);
+  await sharp({ create: { width: 16, height: 28, channels: 3, background: 'red' } }).png().toFile(real);
   const almacen = new AlmacenExpedientesReelFicheros(carpeta);
-  const trabajos = new Map<string, TrabajoVideo>();
-  const eventos: string[] = [];
-  const peticionesFoto: PeticionFoto[] = [];
-  let consultas = 0;
   let reelActual = 'reel-a';
-  const video: GeneradorVideo = {
-    cuentaId,
-    estimar: async peticion => peticion.duracion * 0.08,
-    async enviar(peticion, clave) {
-      assert.equal(peticion.aspecto, '9:16');
-      assert.equal(peticion.audio, false);
-      assert.ok(!trabajos.has(clave), 'no debe reenviar el mismo trabajo');
-      const requestId = String(trabajos.size + 1);
-      const trabajo = { requestId, urlEstado: 'https://api.higgsfield.ai/requests/' + requestId + '/status' };
-      trabajos.set(clave, trabajo);
-      eventos.push('cargo');
-      if (perderEnvio && requestId === '1') throw timeout();
-      return trabajo;
-    },
-    async recuperar(clave) {
-      eventos.push('recuperar');
-      return trabajos.get(clave);
-    },
-    async consultar(trabajo) {
-      eventos.push('consulta');
+  const video = new GeneradorVideoMagiSimulado({
+    cuentaId: 'cuenta-taller',
+    perderEnvio: opciones.perderEnvio, perderConsulta: opciones.perderConsulta, esperar: opciones.esperar,
+    ...(opciones.fallar ? { fallar: '2' } : {}),
+    async alConsultar(trabajo) {
       const expediente = await almacen.leer(reelActual);
       assert.ok(expediente.generacion?.videos.some(j => j.trabajo?.requestId === trabajo.requestId), 'ID persistido antes de GET');
-      consultas++;
-      if (perderConsulta && consultas === 1) throw timeout();
-      if (esperar) return espera;
-      if (fallar && trabajo.requestId === '2') return { estado: 'fallido', motivo: 'Fallo remoto', debitadoUsd: 0.48, reembolsadoUsd: 0.48 };
-      return listo;
     },
-    async descargar() { return Buffer.from('doble de vídeo'); },
-  };
+  });
+  const foto = new GeneradorFotoReelSimulado();
+  const revisor = new RevisorVisualReelSimulado();
   const crearProductor = (proveedor: GeneradorVideo = video, extra: Partial<OpcionesProductorGeneracion> = {}) => new ProductorGeneracionReel({
     almacen, video: proveedor, colaMagi: new ColaMagiFicheros(carpeta), carpetaDatos: carpeta, facturacionGemini: true,
-    foto: {
-      nombre: 'doble Nano', disponible: () => ({ ok: true }), estimarUsd: async () => 0.15,
-      async generar(peticion) {
-        assert.equal(peticion.tamano, '2K');
-        peticionesFoto.push(peticion);
-        eventos.push('foto');
-        return { bytes: foto, modelo: 'gemini-3-pro-image', tier: 'SIMULADO', costeUsd: 0, detalle: 'doble' };
-      },
-    },
-    revisor: {
-      nombre: 'doble visual',
-      comprobarElementos: async () => ({
-        elementos: [{ nombre: 'Copa', esperado: 1, visto: 1, presente: true, nota: '' }],
-        anatomia: [], anadidos: [], textoNuevo: [], cambiados: [], copiadoDeReferencia: [], seguro: true,
-      }),
-      compararToma: async () => ({
-        alturaReal: 'plana', alturaNueva: 'plana', mismoLado: false, mismaDistancia: false,
-        mismoPuntoDeVista: false, mismaDistribucion: false, explicacion: '',
-      }),
-      contarAnatomia: async () => ({ piezas: [{ nombre: 'Copa', esperado: 1, cabezas: null, colas: null, cuerpos: 1, nota: '' }], seguro: true }),
-    },
-    analizarBruto: async () => ({
-      direccion: { aprobada: true, motivo: 'doble' },
-      fotogramas: { inicio: real, contacto: real, salida: real },
-    }),
-    ...extra,
+    foto, revisor, analizarBruto: analizadorBrutoSimulado(), ...extra,
   });
+  /** Cargos Magi (envíos) y fotogramas Nano pedidos hasta ahora. */
+  const cargos = () => video.llamadas.enviar;
+  const fotos = () => foto.llamadas.generar;
 
   async function alta(reelId: string, privacidad: 'sintetico' | 'real_cliente' = 'sintetico'): Promise<EntradaGeneracionReel> {
     await almacen.guardar({ reelId, revisionHash, privacidad, contenido: {} });
@@ -123,7 +75,7 @@ async function taller(t: TestContext, { perderEnvio = false, fallar = false, esp
   }
 
   return {
-    almacen, crearProductor, video, alta, eventos, trabajos, peticionesFoto, carpeta,
+    almacen, crearProductor, video, foto, revisor, alta, cargos, fotos, trabajos: video.trabajos, peticionesFoto: foto.peticiones, carpeta,
     usarReel: (reelId: string) => { reelActual = reelId; },
   };
 }
@@ -132,8 +84,19 @@ async function aprobar(productor: ProductorGeneracionReel, entrada: EntradaGener
   const estado = await productor.avanzar(entrada);
   assert.equal(estado.solicitud?.parada, parada);
   const huella = estado.solicitud!.huella;
-  await assert.rejects(productor.aprobar(entrada.plan.reelId, 'b'.repeat(64), 'productora'), /vigente/);
-  await productor.aprobar(entrada.plan.reelId, huella, 'productora');
+  await assert.rejects(productor.aprobar(entrada.plan.reelId, 'b'.repeat(64), 'productora', 'terminal'), /La comanda ha cambiado/);
+  await productor.aprobar(entrada.plan.reelId, huella, 'productora', 'terminal');
+}
+
+/** Cambio de plato del plano p2: otra foto real (otro archivo y SHA-256). El plano p1 no cambia. */
+async function cambiarFotoDeP2(taller6: Awaited<ReturnType<typeof taller>>, entrada: EntradaGeneracionReel): Promise<EntradaGeneracionReel> {
+  const ruta = join(taller6.carpeta, 'real-p2.png');
+  await sharp({ create: { width: 16, height: 28, channels: 3, background: 'blue' } }).png().toFile(ruta);
+  return {
+    ...entrada,
+    activos: { ...entrada.activos, realP2: { ruta, etiqueta: 'Copa real nueva' } },
+    planos: entrada.planos.map(p => p.planoId === 'p2' ? { ...p, referenciaReal: 'realP2' } : p),
+  };
 }
 
 test('Productor reanuda envío y consulta tras pérdidas sin duplicar el cargo ni saltar aprobaciones', async t => {
@@ -141,7 +104,7 @@ test('Productor reanuda envío y consulta tras pérdidas sin duplicar el cargo n
   const entrada = await taller6.alta('reel-a');
   const productor = taller6.crearProductor();
   await aprobar(productor, entrada, 'fotogramas');
-  assert.deepEqual(taller6.eventos, ['foto', 'foto']);
+  assert.deepEqual([taller6.fotos(), taller6.cargos()], [2, 0]);
   const primerIntocable = await productor.avanzar(entrada);
   assert.equal(primerIntocable.videos[0]?.trabajo?.requestId, '1');
   const reanudado = taller6.crearProductor();
@@ -152,8 +115,9 @@ test('Productor reanuda envío y consulta tras pérdidas sin duplicar el cargo n
   const final = await reanudado.avanzar(entrada);
   assert.equal(final.estado, 'completo');
   assert.equal(final.videos.length, 3);
-  assert.equal(taller6.eventos.filter(x => x === 'cargo').length, 3);
+  assert.equal(taller6.cargos(), 3);
   assert.equal((await reanudado.brutosParaMontaje('reel-a')).length, 2);
+  assert.ok(taller6.video.envios.every(e => e.peticion.aspecto === '9:16' && e.peticion.audio === false));
 });
 
 test('un fallo remoto registra importes separados y bloquea el resto de la tanda y el montaje', async t => {
@@ -191,7 +155,7 @@ test('con datos reales de cliente y sin GEMINI_FACTURACION=si no se genera ningu
   const estado = await taller6.crearProductor(taller6.video, { facturacionGemini: false }).avanzar(entrada);
   assert.equal(estado.estado, 'bloqueado');
   assert.match(estado.motivo ?? '', /GEMINI_FACTURACION=si/);
-  assert.deepEqual(taller6.eventos, []);
+  assert.deepEqual([taller6.fotos(), taller6.cargos()], [0, 0]);
   // Con facturación activada, el mismo expediente real sí genera (tras desbloquearlo con un expediente nuevo).
   const otra = await taller6.alta('reel-b', 'real_cliente');
   const conFacturacion = await taller6.crearProductor().avanzar(otra);
@@ -211,15 +175,18 @@ test('cada fotograma guarda original y normalizado 1080 × 1920 con SHA-256, ref
     assert.equal((await sharp(fotograma.original.ruta).metadata()).width, 16, 'el original se conserva tal cual');
     assert.equal(fotograma.revision.final, 'PASA');
   }
-  assert.deepEqual(taller6.peticionesFoto.map(p => [p.aspectRatio, p.reel?.planoId, p.referencias.map(r => r.papel)]),
-    [['9:16', 'p1', ['foto_real']], ['9:16', 'p2', ['foto_real']]]);
+  assert.deepEqual(taller6.peticionesFoto.map(p => [p.aspectRatio, p.tamano, p.reel?.planoId, p.referencias.map(r => r.papel)]),
+    [['9:16', '2K', 'p1', ['foto_real']], ['9:16', '2K', 'p2', ['foto_real']]]);
   assert.equal(estado.solicitud?.peticion.tipo, 'revision_creativa');
   assert.match(estado.solicitud?.peticion.objetivo ?? '', /control Magi de 4 s de p1, cotizado en 0.32 USD/);
 });
 
 test('sin recuperación por clave, un envío perdido pide conciliación y no se reenvía', async t => {
   const taller6 = await taller(t, { perderEnvio: true });
-  const { recuperar: _sinRecuperar, ...sinRecuperar } = taller6.video;
+  const v = taller6.video;
+  const sinRecuperar: GeneradorVideo = {
+    cuentaId: v.cuentaId, estimar: p => v.estimar(p), enviar: (p, clave) => v.enviar(p, clave), consultar: tr => v.consultar(tr), descargar: u => v.descargar(u),
+  };
   const entrada = await taller6.alta('reel-a');
   const productor = taller6.crearProductor(sinRecuperar);
   await aprobar(productor, entrada, 'fotogramas');
@@ -229,13 +196,13 @@ test('sin recuperación por clave, un envío perdido pide conciliación y no se 
   assert.equal(perdido.videos[0]?.estado, 'enviando');
   await productor.avanzar(entrada);
   await taller6.crearProductor(sinRecuperar).avanzar(entrada);
-  assert.equal(taller6.eventos.filter(x => x === 'cargo').length, 1, 'ningún reenvío a ciegas');
-  await assert.rejects(productor.aprobar('reel-a', perdido.solicitud!.huella, 'productora'), /vigente/);
+  assert.equal(taller6.cargos(), 1, 'ningún reenvío a ciegas');
+  await assert.rejects(productor.aprobar('reel-a', perdido.solicitud!.huella, 'productora', 'terminal'), /vigente/);
   const trabajo = [...taller6.trabajos.values()][0]!;
   await productor.conciliar('reel-a', perdido.solicitud!.huella, { trabajo }, 'productora');
   const control = await productor.avanzar(entrada);
   assert.equal(control.solicitud?.parada, 'control');
-  assert.equal(taller6.eventos.filter(x => x === 'cargo').length, 1);
+  assert.equal(taller6.cargos(), 1);
   assert.deepEqual(control.videos[0]?.gasto, { estimadoUsd: 0.32, debitadoUsd: 0.32 });
 });
 
@@ -258,4 +225,78 @@ test('un bruto que no sale por el lado declarado queda rechazado y bloquea la ta
   await aprobar(segundo, otra, 'fotogramas');
   taller6.usarReel('reel-b');
   assert.equal((await segundo.avanzar(otra)).solicitud?.parada, 'control');
+});
+
+test('cambiar un plato regenera solo sus planos: los demás conservan fotograma, bruto, SHA-256 y gasto', async t => {
+  const taller6 = await taller(t);
+  const entrada = await taller6.alta('reel-a');
+  const productor = taller6.crearProductor();
+  for (const parada of ['fotogramas', 'control', 'tanda']) await aprobar(productor, entrada, parada);
+  const antes = await productor.avanzar(entrada);
+  assert.equal(antes.estado, 'completo');
+  assert.deepEqual([taller6.fotos(), taller6.cargos()], [2, 3]);
+  const nueva = await cambiarFotoDeP2(taller6, entrada);
+
+  const reiniciado = await productor.avanzar(nueva);
+  assert.equal(reiniciado.solicitud?.parada, 'fotogramas', 'las aprobaciones son por huella: se vuelve a la parada de fotogramas');
+  assert.deepEqual(reiniciado.aprobaciones, []);
+  assert.equal(taller6.fotos(), 3, 'solo una llamada Nano más, la de p2');
+  const fotograma = (g: typeof antes, id: string) => g.fotogramas.find(f => f.planoId === id)!;
+  assert.deepEqual(fotograma(reiniciado, 'p1'), fotograma(antes, 'p1'));
+  assert.notEqual(fotograma(reiniciado, 'p2').original.sha256, fotograma(antes, 'p2').original.sha256);
+  assert.equal(fotograma(reiniciado, 'p2').prompt, 'Genera la copa');
+
+  for (const parada of ['fotogramas', 'control', 'tanda']) await aprobar(productor, nueva, parada);
+  const final = await productor.avanzar(nueva);
+  assert.equal(final.estado, 'completo');
+  assert.equal(taller6.cargos(), 4, 'solo un cargo Magi más, la tanda de p2; el control de p1 y su tanda se conservan');
+  const video = (g: typeof antes, clase: string, id: string) => g.videos.find(v => v.clase === clase && v.planoId === id)!;
+  for (const [clase, id] of [['control', 'p1'], ['tanda', 'p1']] as const) {
+    assert.deepEqual(video(final, clase, id), video(antes, clase, id));
+  }
+  assert.notEqual(video(final, 'tanda', 'p2').clave, video(antes, 'tanda', 'p2').clave);
+  assert.notEqual(video(final, 'tanda', 'p2').bruto?.sha256, video(antes, 'tanda', 'p2').bruto?.sha256);
+  assert.equal(final.videos.length, 3);
+  assert.equal((await productor.brutosParaMontaje('reel-a')).length, 2);
+});
+
+test('el plan no se reinicia si se descartaría un Magi en curso; uno del plano intacto se conserva', async t => {
+  const taller6 = await taller(t, { esperar: true });
+  const entrada = await taller6.alta('reel-a');
+  const productor = taller6.crearProductor();
+  await aprobar(productor, entrada, 'fotogramas');
+  assert.equal((await productor.avanzar(entrada)).videos[0]?.estado, 'remoto');
+  // p1 es el plano de mayor riesgo: cambiar su plato descartaría el control en curso (ya cobrado).
+  const cambiaP1 = { ...entrada, planos: entrada.planos.map(p => p.planoId === 'p1' ? { ...p, exigirOtraToma: true } : p) };
+  await assert.rejects(productor.avanzar(cambiaP1), /en curso/);
+  const conservado = await productor.avanzar(await cambiarFotoDeP2(taller6, entrada));
+  assert.equal(conservado.videos[0]?.estado, 'remoto');
+  assert.equal(conservado.solicitud?.parada, 'fotogramas');
+  assert.deepEqual([taller6.fotos(), taller6.cargos()], [3, 1]);
+});
+
+test('aprobar exige una vía humana y la guarda; una huella obsoleta usa el texto del Productor', async t => {
+  const taller6 = await taller(t);
+  const entrada = await taller6.alta('reel-a');
+  const productor = taller6.crearProductor();
+  const estado = await productor.avanzar(entrada);
+  const huella = estado.solicitud!.huella;
+  for (const via of [undefined, 'script', 'productor']) {
+    await assert.rejects(productor.aprobar('reel-a', huella, 'productora', via as never), /sin vía de usuario/);
+  }
+  await assert.rejects(productor.aprobar('reel-a', 'b'.repeat(64), 'productora', 'web'), {
+    message: 'La comanda ha cambiado. Revisa la versión vigente antes de decidir.',
+  });
+  const aprobado = await productor.aprobar('reel-a', huella, 'productora', 'web');
+  assert.deepEqual(aprobado.aprobaciones.map(a => [a.parada, a.persona, a.via]), [['fotogramas', 'productora', 'web']]);
+});
+
+test('cada fotograma guarda el prompt efectivo enviado a Nano y cada Magi el suyo', async t => {
+  const taller6 = await taller(t);
+  const entrada = await taller6.alta('reel-a');
+  const productor = taller6.crearProductor();
+  await aprobar(productor, entrada, 'fotogramas');
+  const estado = await productor.avanzar(entrada);
+  assert.deepEqual(estado.fotogramas.map(f => f.prompt), taller6.peticionesFoto.map(p => p.prompt));
+  assert.equal(estado.videos[0]?.parametros.prompt, taller6.video.envios[0]?.peticion.prompt);
 });

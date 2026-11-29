@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ViaDeConfirmacion } from '../brief.js';
 import { RevisionAutomatica } from '../comprobacionSalida.js';
 import { PeticionAlProductor } from './contratos/agentes.js';
 import { Id, Sha256, Texto } from './contratos/comun.js';
@@ -33,6 +34,10 @@ const RegistroFotograma = z.object({
   modelo: Texto,
   costeUsd: Importe,
   revision: RevisionAutomatica,
+  /** Prompt efectivo enviado a Nano Banana Pro (paquete de entrega). Opcional para expedientes anteriores. */
+  prompt: Texto.optional(),
+  /** Huella de lo que produjo el fotograma (contrato, prompt, referencias, foto real, elementos y banda): decide si se conserva al cambiar el plan. */
+  huellaEntrada: Sha256.optional(),
 });
 export type RegistroFotograma = z.infer<typeof RegistroFotograma>;
 
@@ -73,7 +78,10 @@ export const GeneracionDeReel = z.object({
   fotoEnCurso: Id.optional(),
   videos: z.array(RegistroMagi),
   solicitud: SolicitudGeneracion.optional(),
-  aprobaciones: z.array(z.object({ parada: ParadaGeneracion, huella: Sha256, persona: Texto, fecha: z.iso.datetime() })),
+  /** `via` es obligatoria en las aprobaciones nuevas; opcional solo para leer expedientes anteriores. */
+  aprobaciones: z.array(z.object({
+    parada: ParadaGeneracion, huella: Sha256, persona: Texto, fecha: z.iso.datetime(), via: ViaDeConfirmacion.optional(),
+  })),
   motivo: Texto.optional(),
 });
 export type GeneracionDeReel = z.infer<typeof GeneracionDeReel>;

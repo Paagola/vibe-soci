@@ -4,6 +4,7 @@
  *
  *   tsx --env-file=.env src/herramientas/generacionReel.ts avanzar <entrada.json> [--confirmar] [--intentos 40]
  *   tsx --env-file=.env src/herramientas/generacionReel.ts aprobar <reelId> <huella> --persona <nombre>
+ *       (solo desde una terminal interactiva: las paradas las aprueba una persona, no un script)
  *   tsx --env-file=.env src/herramientas/generacionReel.ts conciliar <reelId> <huella> --persona <nombre>
  *       (--request-id <id> --status-url <url> | --sin-trabajo | --regenerar-fotograma)
  *
@@ -22,6 +23,7 @@ import { RevisorVisualGemini } from '../adaptadores/gemini/RevisorVisualGemini.j
 import { registradorDeUso } from '../adaptadores/gemini/registroUso.js';
 import { ClienteHiggsfield } from '../adaptadores/higgsfield/ClienteHiggsfield.js';
 import { GeneradorVideoMagi, TARIFA_MAGI_USD_POR_SEGUNDO } from '../adaptadores/higgsfield/GeneradorVideoMagi.js';
+import { viaDeLaTerminal } from '../aplicacion/post/ganchos.js';
 import { prepararGeneracion, type EntradaGeneracionReel } from '../aplicacion/reel/prepararGeneracion.js';
 import { ProductorGeneracionReel, type Conciliacion } from '../aplicacion/reel/productorGeneracion.js';
 
@@ -88,7 +90,12 @@ async function principal(): Promise<void> {
   if (orden === 'avanzar' && a) return avanzar(a);
   if (!values.persona || !a || !b) throw new Error('Uso: ver la cabecera de src/herramientas/generacionReel.ts');
   if (orden === 'aprobar') {
-    await productor().aprobar(a, b, values.persona);
+    // Como `npm run post` con el productor encendido: sin TTY no hay vía humana y la aprobación se rechaza.
+    const via = viaDeLaTerminal({
+      productor: true, confirmaORechaza: true, interactiva: Boolean(process.stdin.isTTY && process.stdout.isTTY),
+    });
+    if (!via) throw new Error('La aprobación solo vale desde una terminal interactiva o desde la web.');
+    await productor().aprobar(a, b, values.persona, via);
     console.log(`Aprobado ${b.slice(0, 12)}… por ${values.persona}.`);
     return;
   }
