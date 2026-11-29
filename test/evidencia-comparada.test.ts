@@ -269,7 +269,7 @@ describe('techosDeEvidencia', () => {
 
   test('luz distinta anotada en el plan ⇒ sin incidencia y sin techo de parecido por esa regla', () => {
     const oscura = tramo({ referencia: banda({ luz: luzBase(25, '#151010') }), master: banda({ luz: luzBase(150, '#c09060') }) });
-    const plan: PlanAnotado = { desviacionesAnotadas: [{ tramo: 'arrastre', banda: 'clover-club', descripcion: 'Tramo 2 distinto: zoom sobre foto Nano.' }] };
+    const plan: PlanAnotado = { desviacionesAnotadas: [{ tramo: 'arrastre', banda: 'clover-club', descripcion: 'Tramo 2 distinto: zoom sobre foto Nano.', motivo: 'Decisión anotada del README.' }] };
     const r = techosDeEvidencia(evidencia([oscura]), plan);
     assert.equal(techoDe(r).parecido, 10);
     assert.equal(r.incidencias.length, 0);
@@ -286,6 +286,79 @@ describe('techosDeEvidencia', () => {
     assert.ok(t.motivos.some(m => m.includes('UNVERIFIED')));
     const sinMedida = techosDeEvidencia(evidencia([tramo({ master: null, puntuacionMovimiento: null, luz: null })]), sinPlan);
     assert.equal(techoDe(sinMedida).parecido, 0);
+  });
+});
+
+describe('techosDeEvidencia · desviación anotada (ruling tarea 8)', () => {
+  // Dos celdas con el mismo máster defectuoso en todo: imagen fija, otra dirección, recorte rígido, sujeto duplicado, luz
+  // distinta, tipografía con 21 % de error y rótulo delante. Solo la de clover-club está anotada en el plan.
+  const ref = banda({ luz: luzBase(25, '#151010') });
+  const m = banda().movimiento;
+  const malo = banda({
+    videoReal: { residuoLocal: 0.2, esVideoReal: false },
+    movimiento: { ...m, direccion: 'derecha', desplazamientoRel: 0.4, saleDeCuadro: false, rigidez: 0.99,
+      duplicado: { banda: 'espresso-martini', distancia: 0.01, espejo: false }, duplicadoDe: 'espresso-martini' },
+    luz: luzBase(150, '#c09060'),
+  });
+  const celda = (b: string, bandaReferencia: string) =>
+    tramo({ banda: b, bandaReferencia, segmentId: `${b}.apertura`, referencia: ref, master: malo });
+  const rotuloMalo = (b: string) => rotulo({
+    id: `${b}.apertura`, banda: b, segmentId: `${b}.apertura`,
+    tipografia: { ...rotulo().tipografia, errorAnchoPct: 21, conforme: false },
+    capas: [{ tramo: 'arrastre', banda: b, segmentId: `${b}.apertura`, tiempo: '1.20-2.40', fotogramas: [30, 32, 34], fraccionVisibleMin: 1, rotuloDelante: true, referenciaDelante: false }],
+  });
+  const ev = EvidenciaComparada.parse({
+    ...evidencia([celda('clover-club', 'superior'), celda('old-fashioned', 'central')], [rotuloMalo('clover-club'), rotuloMalo('old-fashioned')]),
+    esperados: [{ tramo: 'arrastre', banda: 'clover-club' }, { tramo: 'arrastre', banda: 'old-fashioned' }, { tramo: 'servicio', banda: 'clover-club' }],
+  });
+  const MOTIVO = 'Decisión del README: el tramo se mantiene distinto del original hasta generar clips Magi 2 nuevos.';
+  const plan: PlanAnotado = { desviacionesAnotadas: [
+    { tramo: 'arrastre', banda: 'clover-club', descripcion: 'Toma distinta de la referencia.', motivo: MOTIVO },
+    { tramo: 'servicio', banda: 'clover-club', descripcion: 'Tramo sin medir.', motivo: MOTIVO },
+  ] };
+  const reglasDeReferencia = (i: { responsable: string; capa?: string; origen: string }) =>
+    i.responsable === 'image_operator' || i.responsable === 'motion_director' || i.origen === 'desviacion_no_anotada';
+
+  test('sin plan, las dos celdas reciben las reglas 1, 2 y 5 (control)', () => {
+    const r = techosDeEvidencia(ev, sinPlan);
+    for (const b of ['clover-club', 'old-fashioned']) {
+      const inc = r.incidencias.filter(i => i.banda === b && i.tramo === 'arrastre');
+      assert.ok(inc.some(i => i.responsable === 'image_operator' && /Magi 2 con la acción/.test(i.reparacion)), `${b}: regla 1`);
+      assert.ok(inc.some(i => i.responsable === 'image_operator' && /reutiliza/.test(i.reparacion)), `${b}: duplicado`);
+      assert.ok(inc.some(i => i.responsable === 'motion_director' && /rigidez/.test(i.reparacion)), `${b}: rigidez`);
+      assert.ok(inc.some(i => i.origen === 'desviacion_no_anotada'), `${b}: regla 5`);
+      assert.ok(techoDe(r, 'arrastre', b).parecido <= 3);
+    }
+  });
+
+  test('la anotación anula 1, 2 y 5 solo en su celda y deja el motivo en techo.motivos', () => {
+    const r = techosDeEvidencia(ev, plan);
+    const anotada = r.incidencias.filter(i => i.banda === 'clover-club' && i.tramo === 'arrastre');
+    assert.deepEqual(anotada.filter(reglasDeReferencia), []);
+    const t = techoDe(r, 'arrastre', 'clover-club');
+    assert.ok(t.motivos.some(x => x.includes(MOTIVO)), JSON.stringify(t.motivos));
+    assert.ok(t.motivos.every(x => !/Sin vídeo real|Movimiento del sujeto|Luz\/paleta/.test(x)), JSON.stringify(t.motivos));
+    // La otra celda, con el mismo máster y sin anotación, conserva todo.
+    const otra = r.incidencias.filter(i => i.banda === 'old-fashioned');
+    assert.ok(otra.some(i => i.responsable === 'image_operator' && /Magi 2 con la acción/.test(i.reparacion)));
+    assert.ok(otra.some(i => i.responsable === 'image_operator' && /reutiliza/.test(i.reparacion)));
+    assert.ok(otra.some(i => i.responsable === 'motion_director'));
+    assert.ok(otra.some(i => i.origen === 'desviacion_no_anotada'));
+    assert.ok(techoDe(r, 'arrastre', 'old-fashioned').parecido <= 3);
+  });
+
+  test('la anotación no anula tipografía (3), capas (4) ni UNVERIFIED (6)', () => {
+    const r = techosDeEvidencia(ev, plan);
+    const anotada = r.incidencias.filter(i => i.banda === 'clover-club' && i.tramo === 'arrastre');
+    assert.ok(anotada.some(i => i.responsable === 'editor' && i.capa === 'texto' && /error 21 %/.test(i.reparacion)), 'regla 3');
+    assert.ok(anotada.some(i => i.responsable === 'editor' && i.capa === 'texto' && /Separar capas/.test(i.reparacion)), 'regla 4');
+    const t = techoDe(r, 'arrastre', 'clover-club');
+    assert.equal(t.calidad, 5, 'capas ⇒ calidad ≤ 5; tipografía ⇒ ≤ 6');
+    assert.equal(t.parecido, 5, 'capas ⇒ parecido ≤ 5');
+    const sinMedir = techoDe(r, 'servicio', 'clover-club');
+    assert.equal(sinMedir.calidad, 0);
+    assert.equal(sinMedir.parecido, 0);
+    assert.ok(sinMedir.motivos.some(x => x.includes('UNVERIFIED')));
   });
 });
 

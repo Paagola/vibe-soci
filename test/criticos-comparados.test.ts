@@ -172,7 +172,7 @@ describe('críticos comparados (Hydrogen, contextos aislados)', () => {
     const instantanea = (c: { datos: unknown; medios?: unknown; revision?: unknown }) => JSON.stringify({ d: c.datos, m: c.medios, r: c.revision });
     const capturas: Record<string, string> = {};
     const compartido = {
-      indice: structuredClone(indice), evidencia: evidencia(), plan: { desviacionesAnotadas: [] as { tramo: string; banda: string; descripcion: string }[] },
+      indice: structuredClone(indice), evidencia: evidencia(), plan: { desviacionesAnotadas: [] as { tramo: string; banda: string; descripcion: string; motivo: string }[] },
       desviaciones: [] as EntradaCriticoFidelidad['desviaciones'], hoja: png('HOJA-COMPARADA'),
     };
     const base = { ...comun(compartido.evidencia), plan: compartido.plan, desviaciones: compartido.desviaciones,
@@ -183,7 +183,7 @@ describe('críticos comparados (Hydrogen, contextos aislados)', () => {
       compartido.indice[0]!.tramoId = `MUTADO-${etiqueta}`;
       compartido.evidencia.esperados[0]!.banda = `MUTADO-${etiqueta}`;
       compartido.evidencia.tramos[0]!.fotogramas.push(999);
-      compartido.plan.desviacionesAnotadas.push({ tramo: 'arrastre', banda: 'clover-club', descripcion: `MUTADO-${etiqueta}` });
+      compartido.plan.desviacionesAnotadas.push({ tramo: 'arrastre', banda: 'clover-club', descripcion: `MUTADO-${etiqueta}`, motivo: `MUTADO-${etiqueta}` });
       compartido.hoja.fill(0x4d);
       fid.inventario.elementos[0]!.nombre = `MUTADO-${etiqueta}`;
       fid.fotogramasMaster[0]!.png.fill(0x4d);

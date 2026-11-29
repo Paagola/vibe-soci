@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  aIssueDeRevision, criterioDePase, decidirBucle, marcarDesviacionesNoAnotadas,
+  aIssueDeRevision, criterioDePase, decidirBucle, marcarDesviacionesNoAnotadas, PlanAnotado,
   type CriticaComparada, type Incidencia,
 } from '../src/dominio/reel/criticaComparada.js';
 import { VisualReviewReport } from '../src/dominio/reel/contratos/revision.js';
@@ -26,7 +26,15 @@ const dev = { tramo: 't1', banda: 'b1', descripcion: 'zoom', tiempo: '00:03-00:0
 
 test('desviación anotada en el plan no genera incidencia', () => {
   const d = { ...dev, anotada: true };
-  assert.deepEqual(marcarDesviacionesNoAnotadas([d], { desviacionesAnotadas: [{ tramo: 't1', banda: 'b1', descripcion: 'zoom' }] }), []);
+  assert.deepEqual(marcarDesviacionesNoAnotadas([d], { desviacionesAnotadas: [{ tramo: 't1', banda: 'b1', descripcion: 'zoom', motivo: 'Decisión de montaje.' }] }), []);
+});
+
+test('PlanAnotado: cada anotación exige un motivo no vacío', () => {
+  const a = { tramo: 't1', banda: 'b1', descripcion: 'zoom' };
+  assert.equal(PlanAnotado.safeParse({ desviacionesAnotadas: [a] }).success, false, 'sin motivo');
+  assert.equal(PlanAnotado.safeParse({ desviacionesAnotadas: [{ ...a, motivo: '' }] }).success, false, 'motivo vacío');
+  assert.equal(PlanAnotado.safeParse({ desviacionesAnotadas: [{ ...a, motivo: '   ' }] }).success, false, 'motivo en blanco');
+  assert.equal(PlanAnotado.safeParse({ desviacionesAnotadas: [{ ...a, motivo: 'Decisión de montaje.' }] }).success, true);
 });
 
 test('anotada: true sin entrada en el plan genera incidencia mayor', () => {
@@ -45,13 +53,13 @@ test('la incidencia de desviación copia tiempo y fotogramas y asigna editor', (
 
 test('desviación no anotada genera incidencia mayor', () => {
   const d = { ...dev, anotada: false };
-  const r = marcarDesviacionesNoAnotadas([d], { desviacionesAnotadas: [{ tramo: 't1', banda: 'b1', descripcion: 'otra' }] });
+  const r = marcarDesviacionesNoAnotadas([d], { desviacionesAnotadas: [{ tramo: 't1', banda: 'b1', descripcion: 'otra', motivo: 'Decisión de montaje.' }] });
   assert.equal(r.length, 1);
   assert.equal(r[0]!.gravedad, 'mayor');
   assert.equal(r[0]!.origen, 'desviacion_no_anotada');
   assert.equal(r[0]!.responsable, 'editor');
   assert.match(r[0]!.reparacion, /t1/);
-  const r2 = marcarDesviacionesNoAnotadas([d], { desviacionesAnotadas: [{ tramo: 't1', banda: 'b1', descripcion: 'zoom' }] });
+  const r2 = marcarDesviacionesNoAnotadas([d], { desviacionesAnotadas: [{ tramo: 't1', banda: 'b1', descripcion: 'zoom', motivo: 'Decisión de montaje.' }] });
   assert.equal(r2.length, 0);
 });
 

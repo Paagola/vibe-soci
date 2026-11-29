@@ -131,3 +131,57 @@ Herramientas activadas en `recursos/reel/herramientas.json` y en `crearRegistroD
   - Los rótulos coinciden al píxel con los PNG del piloto: misma caja de alfa y diferencia media inferior a 0,5/255.
 - `npm run typecheck`: código 0.
 - `npm test`: 847 tests, 842 pasan, 1 omitido y fallan los 4 preexistentes de `test/forma-letra.test.ts` (`caja`, `eje-ancho`, `fijo`, `papel`).
+
+# Fase 8 · Crítica comparada y reparación localizada
+
+Fecha: 29 de noviembre de 2026. Rama `feat/reel-fase8`.
+
+## Piezas y reutilización
+
+| Pieza | Ruta | Reutiliza |
+| --- | --- | --- |
+| Validador técnico | `src/dominio/reel/validadorTecnico.ts: validarMaster`, `ZONA_SEGURA_9x16`, `zonaSeguraPara` | Reglas de `critica-editorial` (zona segura, regla 6) |
+| Mediciones del máster | `src/adaptadores/video/medicionesMaster.ts: medirMaster`, `rotulosDesdePaquete` | `verificadorFFmpeg` (sondeo, `loudnorm`), `ejecutarFFmpeg`, puerto `LectorDeTexto`, `coincideLectura` de `src/dominio/tipografia` |
+| Hoja comparada y preview | `src/adaptadores/video/hojaComparada.ts: generarHojaComparada`, `generarPreviewMovil` | `extraerFotogramas`, `hojaDeFotogramas`, Sharp |
+| Críticas, pase y bucle (dominio) | `src/dominio/reel/criticaComparada.ts: Incidencia`, `PlanAnotado`, `marcarDesviacionesNoAnotadas`, `criterioDePase`, `decidirBucle` | `VisualReviewReport`, `RolDeAgente` de los contratos de Fase 1 |
+| Evidencia determinista | `src/dominio/reel/evidenciaComparada.ts: techosDeEvidencia`, `aplicarTechos`; `src/adaptadores/video/metricasComparadas.ts: medirEvidenciaComparada`; `npm run reel:evidencia-cocteles` | `paletaDominante`, `rgbAOklab` (`src/dominio/diseno/color.ts`), `MotorTexto`, `CatalogoTipografico`, `mascaraDeColor` de `medicionesMaster`, `AnalisisDeReferencia` |
+| Dos críticos Hydrogen aislados | `src/aplicacion/reel/criticosComparados.ts: criticarPorSeparado`, `criticarFidelidad`, `criticarEditorial` | **`src/dominio/arte/rubrica.ts`**: `Critica` (las seis dimensiones de oficio más `referencia`), `DIMENSIONES` y `DIMENSION_REFERENCIA` (descripciones que viajan al modelo como rúbrica), `nota` (calidad de oficio) y `Puntuacion` (nivel 0–4 de los ejes temporales). `FichaReferencia` de `src/dominio/referencia.ts`. `ModelRouter` y `PERFILES_DE_GENERACION` |
+| Árbitro Neon y reparación localizada | `src/aplicacion/reel/arbitroDeReparacion.ts: arbitrar`, `ejecutarBucleDeCritica`; `src/dominio/reel/reparacionLocalizada.ts: incidenciaATarea`, `validarAlcance`, `incidenciasDelValidador` | `AgentTask`, `HERRAMIENTAS_POR_ROL`, `PeticionAlProductor`, `ModelRouter` (opción aditiva `escalarDesde` para Argon con autorización) |
+| Regresión del piloto | `test/regresion-cocteles.test.ts`; fixtures `test/fixtures/reel/cocteles-v2-rotulos.json`, `cocteles-v2-manifiesto.json`, `cocteles-planes.json`, `cocteles-evidencia.json` | Todo lo anterior, sobre los MP4 del piloto |
+
+La rúbrica de posts no se duplica: el crítico de reels puntúa cada tramo/banda con la misma `Critica` y añade cuatro ejes temporales. La calidad es 0,7 · `nota(rúbrica sin referencia)`/10 + 0,3 · media de ritmo, aparición de capas y continuidad de luz. El parecido es 0,4 · referencia + 0,3 · parecido del tramo + 0,3 · `compararFichas`. No se tocaron `referencia.ts`, `luzFotografica.ts`, `inventario.ts`, `cotejo.ts`, `promptFiel.ts`, `comprobacionSalida.ts`, `src/dominio/tipografia`, `src/dominio/marca` ni `src/aplicacion/productor`. El estado de las skills en `recursos/reel/skills/indice.json` no cambia.
+
+## Decisiones justificadas
+
+- **Techos de evidencia.** La nota final de cada crítico es min(modelo, techo medido). Las reglas son: (1) tramo/banda sin vídeo real equivalente ⇒ parecido ≤ 3 y calidad ≤ 5; (2) movimiento < 8,5 ⇒ parecido ≤ puntuación, con topes por recorte rígido y sujeto duplicado; (3) error de ancho de tinta > 3 % ⇒ calidad ≤ 6; (4) rótulo delante del sujeto donde la referencia no lo pone ⇒ calidad y parecido ≤ 5; (5) luz/paleta fuera de umbral sin anotar ⇒ parecido ≤ 5; (6) celda sin evidencia ⇒ 0, UNVERIFIED. Motivo: en el piloto los revisores internos dieron 8,8/10 al v2 y el usuario 0–7. El modelo no puede subir una celda por encima de lo que se mide.
+- **Zona segura 150/380/120.** `ZONA_SEGURA_9x16 = {x 0, y 150, w 960, h 1390}` a 1080 × 1920 (150 px arriba, 380 abajo, 120 a la derecha), escalada con `zonaSeguraPara`. El rótulo inferior del v3 (base ≈ 1691) queda fuera, y se reporta en sus tres segmentos (enmienda E3).
+- **Desviación anotada (ruling de la tarea 8).** `PlanAnotado.desviacionesAnotadas[]` exige `motivo` no vacío. Una anotación en un (tramo, banda) anula en esa celda las reglas que comparan con la referencia (1, 2 y 5) y deja su motivo en `techo.motivos`. Ese motivo llega a `VisualReviewReport.parecidoConReferencia[].motivo` de los dos críticos. Tipografía (3), capas (4), UNVERIFIED (6) y el validador técnico se aplican siempre. **Coste:** el portón se supera anotando desviaciones con motivo. Por eso las anotaciones son decisiones que el humano tiene que ver en la parada y en la entrega. Hoy viajan en los informes de crítica. Falta llevarlas al expediente (`ExpedienteDeReel`) y a la `PeticionAlProductor`, y queda pendiente.
+- **v3 y tramos 2/3.** El README reconoce que el v3 mantiene los tramos 2 y 3 distintos del original (zoom sobre foto Nano y arrastre invertido). La evidencia lo confirma: detalles no equivalentes (residuo local 0,6–1,5 %, imagen fija) y cierres con otra trayectoria. El resultado honesto es que el v3 tal cual **no es conforme**, ni siquiera anotando lo que reconoce el README, porque quedan la salida de cuadro y la luz de la apertura old-fashioned, y la salida de la apertura espresso-martini.
+- **Corte conforme.** Son las mediciones reales del v3 con dos cambios declarados en el test: el plan `corteConforme`, que anota con motivo las ocho celdas que se desvían, y la caja del rótulo inferior desplazada dentro de la zona segura. No es una medición. Prueba que el portón es superable, y solo con decisiones anotadas: la celda sin anotar (arrastre/clover-club) pasa por su propia medida (movimiento 9,9, luz dentro de umbral).
+- **Hydrogen y Neon simulados en los tests.** Ningún test llama a Gemini ni a Higgsfield. Los críticos y el árbitro se simulan con `ProveedorModeloSimulado`. En la regresión, los críticos son generosos: niveles 4/4/3/4/4/3 + referencia 4, ejes temporales 4/3/4/3 y ficha del máster igual a la de la referencia, es decir calidad 9,19 y parecido 9,25 en todas las celdas, sin incidencias. Sin techos aprobarían el v2. Todo lo demás es real: FFprobe, FFmpeg y Sharp sobre `cocteles-v2.mp4`, `cocteles-v3.mp4` y el pin de referencia. El OCR es `LectorSimulado`, que solo afecta a `detalleRotulos.coincide`.
+- **v2 sin paquete.** Sus rótulos salen de la posición documentada (x 142/481/142, base a 431 px de cada banda de 640) y sus segmentos se nombran `<banda>.<tramo>` en un `TimelineManifest` de fixture (fotogramas 0–125 / 126–163 / 164–299), para que el árbitro resuelva cada incidencia a un segmento.
+
+## Resultados reales: v2, v3 y corte conforme
+
+Medidos por `test/regresion-cocteles.test.ts` (críticos generosos simulados, plan indicado).
+
+| | v2 (plan sin anotar) | v3 (plan sin anotar) | v3 (solo tramos 2/3 anotados, README) | Corte conforme |
+| --- | --- | --- | --- | --- |
+| Validador técnico | 3 × `rotulo-fuera-de-zona` (espresso-martini); −15,01 LUFS, −4,09 dBTP | 3 × `rotulo-fuera-de-zona` (espresso-martini); −15,0 LUFS, −4,08 dBTP; sin negros ni saltos de texto | igual que v3 | válido (rótulo inferior en zona, cambio declarado) |
+| Peor eje (fidelidad / editorial) | 2 / 2 | 3 / 3 | 5 / 5 | 9,19 / 9,19 |
+| Movimiento apertura (clover / old / espresso) | 6,8 / 6,1 / 2 (usuario 7 / 3 / 0) | 9,9 / 6,3 / 7 | 9,9 / 6,3 / 7 | anotado salvo clover 9,9 |
+| Vídeo equivalente | solo apertura clover y old | las tres aperturas | las tres aperturas | — (tramos 2/3 anotados) |
+| Error de ancho tipográfico | 21,25 / 23,68 / 22,09 % | 0,28 / 0,62 / 0,69 % | igual | igual |
+| Rótulo delante (sin la referencia delante) | clover-club elaboración y servicio | ninguno | ninguno | ninguno |
+| Incidencias (crítico de fidelidad) | 35: 7 no equivalencia, 1 duplicado, 9 movimiento, 9 tipografía, 2 capas, 7 desviación no anotada | 18 | mayores solo en arrastre (old-fashioned) | 0 |
+| `criterioDePase` | **suspende** | **suspende** | **suspende** | **aprueba** |
+| Bucle | 3 rondas, `parada_humana` `revision_creativa` con el v2, 219 incidencias acumuladas, 64 `AgentTask` localizadas, 0 globales, 0 llamadas a Argon | — | — | `aprobado` en la ronda 1, sin reparaciones ni llamadas a Neon |
+
+Las cinco quejas del usuario sobre el v2 aparecen como incidencias medidas: (1) no equivalencia en los seis tramos/bandas de elaboración y servicio; (2) movimiento < 8,5 en las tres bandas de la apertura; (3) tipografía con > 3 % de error en los tres rótulos; (4) rótulo delante de la copa; (5) desviación no anotada mayor en los tramos 2 y 3. La separación del old-fashioned (6,1 medido frente al 3 del usuario) sigue sin medir el giro del vaso: la rigidez no separa el v2 del v3 (tarea 5).
+
+## Verificación de cierre
+
+- `npx tsx --test test/regresion-cocteles.test.ts`: 5/5 en unos 117 s en solitario. La medición real compartida de v2 y v3 tarda unos 116 s, con v2 y v3 en paralelo. Si faltan los MP4 del piloto, la prueba se omite de forma explícita.
+- Tests nuevos de la regla de anotación: en `test/evidencia-comparada.test.ts`, la anotación anula 1/2/5 solo en su celda y no anula 3/4/6; en `test/critica-comparada.test.ts`, `PlanAnotado` exige `motivo`. Se escribieron primero y fallaron antes del cambio.
+- `npm run typecheck`: código 0, sin errores.
+- `npm test`: 977 tests, 972 pasan, 1 omitido y fallan los 4 preexistentes de `test/forma-letra.test.ts` (`eje-ancho`, `caja`, `fijo`, `papel`: «los mismos píxeles y los mismos SVG que antes de la Fase B»). 3 min 12 s en total.

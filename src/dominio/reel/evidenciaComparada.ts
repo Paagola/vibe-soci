@@ -11,7 +11,7 @@
  */
 import { z } from 'zod';
 import { hexARgb, rgbAOklab } from '../diseno/color.js';
-import { type CriticaComparada, type Desviacion, Incidencia, marcarDesviacionesNoAnotadas, type PlanAnotado } from './criticaComparada.js';
+import { type CriticaComparada, type Desviacion, Incidencia, marcarDesviacionesNoAnotadas, PlanAnotado } from './criticaComparada.js';
 
 const Id = z.string().min(1);
 const Segundos = z.number().nonnegative();
@@ -272,9 +272,15 @@ const tiempoDe = (i: { tIn: number; tOut: number }) => `${i.tIn.toFixed(2)}-${i.
  * 5. Luz/paleta por encima de `UMBRAL_LUZ` ⇒ desviación detectada. Si el plan anota una desviación en ese tramo/banda, no hay
  *    techo por esta regla; si no, parecido ≤ 5 e incidencia mayor vía `marcarDesviacionesNoAnotadas`.
  * 6. Un tramo/banda esperado sin evidencia medida ⇒ techo 0 con motivo UNVERIFIED (skill critica-de-fidelidad).
+ *
+ * Desviación anotada (ruling Fase 8, tarea 8): si el plan anota una desviación con motivo en un (tramo, banda), en esa celda
+ * no se aplican las reglas que comparan con la referencia (1, 2 con rigidez y duplicado, y 5); el motivo queda en
+ * `techo.motivos`. Las reglas 3, 4 y 6 se aplican siempre. Coste: el portón se supera anotando desviaciones con motivo, así
+ * que las anotaciones son decisiones que el humano tiene que ver.
  */
-export function techosDeEvidencia(entrada: EvidenciaComparada, plan: PlanAnotado): TechosDeEvidencia {
+export function techosDeEvidencia(entrada: EvidenciaComparada, planEntrada: PlanAnotado): TechosDeEvidencia {
   const evidencia = EvidenciaComparada.parse(entrada);
+  const plan = PlanAnotado.parse(planEntrada);
   const techos = new Map<string, Techo>();
   const clave = claveDeTecho;
   for (const { tramo, banda } of evidencia.esperados) {
@@ -301,6 +307,13 @@ export function techosDeEvidencia(entrada: EvidenciaComparada, plan: PlanAnotado
       tiempo: tiempoDe(e.tiempo.master), fotogramas: e.fotogramas, tramo: e.tramo, banda: e.banda,
       ...(e.segmentId ? { segmentId: e.segmentId } : {}),
     };
+
+    const anotacion = plan.desviacionesAnotadas.find(a => a.tramo === e.tramo && a.banda === e.banda);
+    if (anotacion) {
+      t.motivos.push(`Desviación anotada en el plan («${anotacion.descripcion}»): ${anotacion.motivo} `
+        + 'Sin techos de comparación con la referencia (vídeo equivalente, movimiento, luz) en esta celda.');
+      continue;
+    }
 
     const [mr, mm] = [e.referencia.movimiento, e.master.movimiento];
     const rigido = esRigido(mm) && !esRigido(mr);
@@ -345,10 +358,8 @@ export function techosDeEvidencia(entrada: EvidenciaComparada, plan: PlanAnotado
     }
 
     if (e.luz?.supera) {
-      const anotacion = plan.desviacionesAnotadas.find(a => a.tramo === e.tramo && a.banda === e.banda);
       const desviacion: Desviacion = {
-        tramo: e.tramo, banda: e.banda, descripcion: anotacion?.descripcion ?? DESCRIPCION_LUZ,
-        tiempo: base.tiempo, fotogramas: base.fotogramas, anotada: anotacion !== undefined,
+        tramo: e.tramo, banda: e.banda, descripcion: DESCRIPCION_LUZ, tiempo: base.tiempo, fotogramas: base.fotogramas, anotada: false,
       };
       const nuevas = marcarDesviacionesNoAnotadas([desviacion], plan);
       if (nuevas.length > 0) {

@@ -45,6 +45,8 @@ export type Desviacion = z.infer<typeof Desviacion>;
 export const PlanAnotado = z.strictObject({
   desviacionesAnotadas: z.array(z.strictObject({
     tramo: z.string().min(1), banda: z.string().min(1), descripcion: z.string().min(1),
+    /** Por qué se acepta la desviación: obligatorio. Una anotación sin motivo no es una decisión (ruling Fase 8, tarea 8). */
+    motivo: z.string().trim().min(1),
   })),
 });
 export type PlanAnotado = z.infer<typeof PlanAnotado>;
