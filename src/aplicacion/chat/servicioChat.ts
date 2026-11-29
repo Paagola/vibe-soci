@@ -74,7 +74,7 @@ export interface DepsChat {
   /** Maqueta un visual con su receta (y repara si hace falta, según el esfuerzo). */
   componer(entrada: EntradaEstudioDeArte, receta: Receta, esfuerzo: Esfuerzo): Promise<VisualCompuesto>;
   leerTextoMovil?(png: string): Promise<string[]>;
-  componerFotografiaConTexto?(entrada: EntradaEstudioDeArte, receta: Receta, cabecera: boolean): Promise<VisualCompuesto>;
+  componerFotografiaConTexto?(entrada: EntradaEstudioDeArte, receta: Receta, cabecera: boolean, conservarDatos?: boolean): Promise<VisualCompuesto>;
   editarDiseno?: EditorDeDiseno;
   comprobarFotosEdicion?(local: string, laminas: Pieza['diapositivas'], referencias: string[]): Promise<void>;
   usdPorFoto: number;
@@ -874,7 +874,10 @@ El encargo orienta la pieza. Solo el cliente y su foto confirman los hechos. Con
         plan = await this.planificarConReintentos(encargo, { formato, diapositivas: n, indicaciones: a.indicaciones, ...(base?.plan ? { base: { plan: base.plan, rehacer } } : {}), ...(p.concepto ? { concepto: p.concepto } : {}) }, devolver);
         // Valida exactamente la secuencia que podrá aprobar el cliente, con las láminas conservadas ya en su sitio.
         if (base?.plan && rehacer.length) plan.diapositivas = plan.diapositivas.map((d, i) => rehacer.includes(i + 1) ? d : base.plan!.diapositivas[i] ?? d);
-        const problemas = problemasDePieza(plan, formato, n);
+        const heredadas = base?.plan && rehacer.length
+          ? plan.diapositivas.map((_, i) => i + 1).filter((numero) => !rehacer.includes(numero))
+          : [];
+        const problemas = problemasDePieza(plan, formato, n, heredadas);
         const hechos = await this.hechosDeLaPieza(fuentes.hechos);
         for (const [i, d] of plan.diapositivas.entries()) problemas.push(...problemasDeTextos(d.visual.receta.textos, hechos, { titularCreativo: true, creativo: { maxPalabras: 4, maxTextos: 2 } }).map((x) => `Diapositiva ${i + 1}: ${x}`));
         if (!problemas.length) break;
@@ -1313,7 +1316,7 @@ El encargo orienta la pieza. Solo el cliente y su foto confirman los hechos. Con
               } else if (v.veredicto === 'REPETIR') decidir(n, `La segunda foto tampoco es perfecta (${v.motivo}); sigo con ella.`);
               const solas = plan.diapositivas.filter((x) => x.soloFoto).length + sinTexto.size;
               const tope = pieza.formato === 'carrusel' ? plan.diapositivas.length - 2 : 0;
-              if (v.sinTexto && !protegida && !d.soloFoto && solas < tope) {
+              if (v.sinTexto && !protegida && d.papel !== 'dato' && !d.soloFoto && solas < tope) {
                 sinTexto.add(n);
                 decidir(n, `Va sin texto: la foto se sostiene sola. ${v.motivo}`);
                 await mesa({ id: 'director', rol: 'director', n, accion: `La ${n} va sin texto: la foto se sostiene sola` });
@@ -1391,7 +1394,8 @@ El encargo orienta la pieza. Solo el cliente y su foto confirman los hechos. Con
           await this.paso(conversacion, piezaId, texto, 'error');
           return { n, problemas: ['sin foto'], decisiones: decisiones.get(n) ?? [], capas: [] };
         }
-        if (d.soloFoto || sinTexto.has(n)) {
+        const conservaDatos = d.papel === 'dato';
+        if (!conservaDatos && (d.soloFoto || sinTexto.has(n))) {
           if (d.soloFoto) decidir(n, 'Foto sola, como pedía el plan.');
           await mesa({ id: maquetador, rol: 'maquetador', n, accion: `Encuadra la ${n} a sangre, sin texto` });
           const sola = { n, ...(await guardar(n, foto.ruta, true)), problemas: [], foto: foto.activo.id, soloFoto: true, decisiones: decisiones.get(n) ?? [] };
@@ -1406,7 +1410,7 @@ El encargo orienta la pieza. Solo el cliente y su foto confirman los hechos. Con
         let hecho = await this.d.componer({ ...entradaBase, foto, salida: this.rutaArchivo(conversacion, `${carpeta}/d${n}`), evitarEsqueletos, ...(llevaAcabado(n, esfuerzo) ? { enriquecer: true } : {}) }, d.visual.receta, esfuerzo);
         for (const x of hecho.decisiones ?? []) decidir(n, x);
         const pequeno = hecho.problemas.find((x) => x.startsWith('PRODUCTO_PEQUEÑO'));
-        if ((!hecho.png || pequeno) && d.visual.foto === 'generada' && d.visual.receta.esqueleto !== 'FOTO_A_SANGRE') {
+        if ((!hecho.png || pequeno) && !conservaDatos && d.visual.foto === 'generada' && d.visual.receta.esqueleto !== 'FOTO_A_SANGRE') {
           // Antes de la foto sola (o de un producto diminuto): la foto a sangre con solo el titular y la firma, en el aire
           // real de la foto. Así se decidió a mano en Torre de Vega (23/11) y ahora lo hace el sistema.
           const r = d.visual.receta;
@@ -1422,7 +1426,7 @@ El encargo orienta la pieza. Solo el cliente y su foto confirman los hechos. Con
           }
         }
         const cierre = pieza.formato === 'carrusel' && n === plan.diapositivas.length;
-        const textoObligatorio = pieza.formato === 'post' || n === 1 || cierre;
+        const textoObligatorio = pieza.formato === 'post' || n === 1 || cierre || conservaDatos;
         const textoIlegible = async (visual: VisualCompuesto, zonaPropia = false) => {
           const receta = d.visual.receta;
           const titulo = receta.textos.find(t => t.clave === receta.titular.texto)?.texto;
@@ -1431,14 +1435,15 @@ El encargo orienta la pieza. Solo el cliente y su foto confirman los hechos. Con
           if (!visual.movil || !this.d.leerTextoMovil) return false;
           await mesa({ id: revisor, rol: 'revisor', n, accion: `Lee el texto de la ${n} a tamaño de móvil`, zona: { x: 0.05, y: 0.04, w: 0.9, h: 0.36 } });
           const lineas = await this.d.leerTextoMovil(visual.movil).finally(() => mesa({ id: revisor, rol: 'revisor' }));
-          if (!lineas.length) return false;
-          return Boolean(titulo && (zonaPropia || visual.receta.esqueleto !== 'COLUMNA') && !seLee(titulo, lineas)) ||
+          if (!lineas.length) return conservaDatos;
+          const faltaDato = conservaDatos && receta.textos.some(t => t.fuente !== 'CREATIVO' && !seLee(t.texto, lineas, { cifrasExactas: true }));
+          return faltaDato || Boolean(titulo && (zonaPropia || visual.receta.esqueleto !== 'COLUMNA') && !seLee(titulo, lineas)) ||
             (cierre && !seLee(firma, lineas));
         };
         if (textoObligatorio && (!hecho.png || hecho.problemas.some(p => /^(PRODUCTO_PEQUEÑO|LEGIBILIDAD)/.test(p)) || await textoIlegible(hecho))) {
           if (this.d.componerFotografiaConTexto) {
             await mesa({ id: maquetador, rol: 'maquetador', n, accion: `Busca una zona propia para el texto de la ${n}`, zona: { x: 0.06, y: 0.62, w: 0.88, h: 0.32 } });
-            hecho = await this.d.componerFotografiaConTexto({ ...entradaBase, foto, salida: this.rutaArchivo(conversacion, `${carpeta}/d${n}-texto`) }, d.visual.receta, n === 1);
+            hecho = await this.d.componerFotografiaConTexto({ ...entradaBase, foto, salida: this.rutaArchivo(conversacion, `${carpeta}/d${n}-texto`) }, d.visual.receta, n === 1, conservaDatos);
             if (hecho.png && await textoIlegible(hecho, true)) {
               hecho = { ...hecho, png: undefined, problemas: [...hecho.problemas, 'El texto aprobado no se lee a tamaño móvil.'] };
             }

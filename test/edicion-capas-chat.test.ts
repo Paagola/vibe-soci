@@ -7,6 +7,8 @@ import sharp from 'sharp';
 import { CompositorSharp } from '../src/adaptadores/compositor/CompositorSharp.js';
 import { MotorTexto } from '../src/adaptadores/compositor/MotorTexto.js';
 import { CatalogoTipografico } from '../src/adaptadores/compositor/tipografias.js';
+import { ClienteGemini } from '../src/adaptadores/gemini/ClienteGemini.js';
+import { EstudioArteGemini } from '../src/adaptadores/gemini/EstudioArteGemini.js';
 import { crearEditorDeDiseno } from '../src/aplicacion/chat/editarDiseno.js';
 import { RAIZ } from '../src/config.js';
 import { EdicionDeCapas } from '../src/dominio/diseno/edicionChat.js';
@@ -15,6 +17,80 @@ import type { Resuelto } from '../src/dominio/diseno/resuelto.js';
 import { dentroDe } from '../src/dominio/diseno/reticula.js';
 import type { AlmacenActivos } from '../src/puertos/AlmacenActivos.js';
 import type { ActivoDisponible } from '../src/puertos/Compositor.js';
+
+it('Gemini corrige el peso del sello y distingue giro libre de rotación de lectura al retocar capas', async (t) => {
+  const carpeta = await mkdtemp(join(tmpdir(), 'edicion-gemini-'));
+  t.after(() => rm(carpeta, { recursive: true, force: true }));
+  const png = join(carpeta, 'lamina.png');
+  await sharp({ create: { width: 40, height: 50, channels: 3, background: '#f1e4d3' } }).png().toFile(png);
+  const base = Intencion.parse({
+    esquema: 'diseno/intencion@1', id: 'prueba', titulo: 'Obrador', marca: 'marca', activos: { foto: 'toma' },
+    tokens: { estilos: { titular: { fuente: 'anybody', color: '#231308' } } },
+    capas: [
+      { id: 'foto', tipo: 'imagen', activo: 'foto', caja: { x: 0, y: 0, w: 1, h: 1 } },
+      { id: 'titular', tipo: 'texto', texto: 'Fermentación', estilo: 'titular', caja: { x: .1, y: .2, w: .8, h: .2 } },
+      { id: 'sello', tipo: 'sello', centro: { x: .3, y: .6 }, radio: .17, fondo: '#f1e4d3', color: '#231308', lineas: [{ texto: '48 horas', estilo: 'titular', peso: 0.65 }] },
+    ],
+  });
+  const casos = [
+    { id: 'sello', mal: { lineas: [{ texto: '48 horas', estilo: 'titular', peso: 1.7 }] }, bien: { lineas: [{ texto: '48 horas', estilo: 'titular', peso: 1 }] }, error: /lineas.0.peso/ },
+    { id: 'titular', mal: { rotacion: -8 }, bien: { giro: -8 }, error: /rotacion/ },
+  ];
+  for (const caso of casos) {
+    const intentos: string[] = [];
+    const cliente = new ClienteGemini('prueba', ['prueba'], { fetch: async (_url, opciones) => {
+      intentos.push(String(opciones?.body));
+      const respuesta = { capas: [{ id: caso.id, campos: intentos.length === 1 ? caso.mal : caso.bien }] };
+      return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(respuesta) }] } }] });
+    } });
+    const editor = new EstudioArteGemini(cliente, ['prueba']);
+    const parche = await editor.editarCapas({ pedido: 'Recompón el dato de 48 horas', intencion: base, png, fuentes: ['anybody'], conChips: false });
+    assert.equal(intentos.length, 2);
+    assert.match(intentos[1]!, caso.error);
+    assert.deepEqual(parche.capas[0]?.campos, caso.bien);
+  }
+});
+
+it('recoloca el texto editado si invade otro y conserva el titular y la foto', async (t) => {
+  const carpeta = await mkdtemp(join(tmpdir(), 'aire-tipografico-'));
+  t.after(() => rm(carpeta, { recursive: true, force: true }));
+  const ruta = (archivo: string) => join(carpeta, archivo);
+  const foto = ruta('foto.png');
+  await sharp({ create: { width: 1080, height: 1440, channels: 3, background: '#f1e4d3' } }).png().toFile(foto);
+  const disponible = {
+    ruta: foto, activo: { id: 'toma', tipo: 'GENERADO', ancho: 1080, alto: 1440, uso: 'SOLO_PRUEBA_COMPOSICION', sha256: 'f'.repeat(64), alteraciones: [] },
+  } as unknown as ActivoDisponible;
+  const base = Intencion.parse({
+    esquema: 'diseno/intencion@1', id: 'obrador', titulo: 'Obrador', marca: 'local', activos: { foto: 'toma' },
+    tokens: { estilos: { titular: { fuente: 'anybody', color: '#231308' } } },
+    capas: [
+      { id: 'foto', tipo: 'imagen', activo: 'foto', caja: { x: 0, y: 0, w: 1, h: 1 } },
+      { id: 'titular', tipo: 'texto', texto: 'FERMENTACIÓN', estilo: 'titular', tamano: 86, caja: { x: .1, y: .32, w: .8, h: .15 } },
+      { id: 'horas', tipo: 'texto', texto: '48 HORAS', estilo: 'titular', tamano: 64, caja: { x: .1, y: .6, w: .8, h: .15 } },
+    ],
+  });
+  await writeFile(ruta('intencion.json'), JSON.stringify(base));
+  const catalogo = new CatalogoTipografico(join(RAIZ, 'recursos/tipografias'));
+  const compositor = new CompositorSharp(new MotorTexto(catalogo), catalogo);
+  const editar = crearEditorDeDiseno({
+    compositor, activos: { obtener: async () => disponible } as unknown as AlmacenActivos,
+    fuentes: catalogo.familias(), chip: async () => { throw new Error('Debe reutilizar la fotografía.'); },
+    dirigir: async () => EdicionDeCapas.parse({ capas: [{ id: 'horas', campos: { caja: { y: .323 } } }] }),
+  });
+  const anterior = await compositor.resolver(base, { foto: disponible });
+  const render = await compositor.renderizar(anterior, { foto: disponible });
+  await writeFile(ruta('diseno.png'), render.png);
+  const r = await editar({
+    lamina: { n: 4, foto: 'toma', png: 'diseno.png', intencion: 'intencion.json', capas: [], decisiones: [], problemas: [] },
+    ruta, local: 'local', tokens: base.tokens, carpeta: 'edicion', pedido: 'Acerca las horas al titular', conChips: false,
+  });
+  const editada: Resuelto = JSON.parse(await readFile(ruta(r.lamina.intencion!.replace('intencion.json', 'resuelto.json')), 'utf8'));
+  assert.equal(editada.problemas.some(p => p.tipo === 'SEPARACION'), false);
+  assert.equal(JSON.stringify(editada.capas.find(c => c.id === 'titular')), JSON.stringify(anterior.capas.find(c => c.id === 'titular')));
+  const horas = editada.capas.find(c => c.id === 'horas');
+  assert.ok(horas?.tipo === 'texto' && dentroDe(horas.caja, editada.zonaSegura));
+  assert.equal(r.lamina.foto, 'toma');
+});
 
 it('edita el render real, conserva los píxeles de fondo y el acabado, y añade una sola imagen como capa editable', async () => {
   const carpeta = await mkdtemp(join(tmpdir(), 'edicion-capas-'));

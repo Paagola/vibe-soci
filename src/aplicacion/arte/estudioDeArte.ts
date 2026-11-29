@@ -597,8 +597,13 @@ function distanciaEnTexto(p: string, t: string): number {
  * Si un texto se lee en las líneas del OCR: cada palabra con contenido aparece, con una letra de error por cada cinco.
  * El OCR a veces pega palabras («ALCELTRO» por «AL CENTRO»): se busca también dentro del texto leído sin espacios.
  */
-export function seLee(texto: string, lineas: string[]): boolean {
-  const leidas = norm(lineas.join(' ')).split(' ').filter(Boolean);
+export function seLee(texto: string, lineas: string[], { cifrasExactas = false } = {}): boolean {
+  const lectura = norm(lineas.join(' '));
+  const leidas = lectura.split(' ').filter(Boolean);
+  if (cifrasExactas) {
+    const numerosLeidos = new Set(lectura.match(/\d+/g) ?? []);
+    if (!leidas.length || (texto.match(/\d+/g) ?? []).some((numero) => !numerosLeidos.has(numero))) return false;
+  }
   const seguido = leidas.join('');
   return norm(texto)
     .split(' ')

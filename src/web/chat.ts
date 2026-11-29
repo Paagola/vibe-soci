@@ -149,8 +149,8 @@ export async function crearServicioChat(config: Config, estudio?: Estudio, avisa
       return r ? `Neutralicé la dominante amarilla de la foto (blancos R−B ${r.antes} → ${r.despues}): los blancos tiraban a crema.` : undefined;
     },
     leerTextoMovil: async png => (await leerCartel(png, [])).lineas,
-    componerFotografiaConTexto: (entrada, receta, cabecera) => componerFotografiaConTexto(
-      crearPintor({ compositor, activos, procesador, tokensMarca: entrada.tokensMarca, lienzo: entrada.lienzo }), entrada, receta, cabecera),
+    componerFotografiaConTexto: (entrada, receta, cabecera, conservarDatos) => componerFotografiaConTexto(
+      crearPintor({ compositor, activos, procesador, tokensMarca: entrada.tokensMarca, lienzo: entrada.lienzo }), entrada, receta, cabecera, conservarDatos),
     componer: (entrada, receta, esfuerzo) =>
       componerVisual(
         {
