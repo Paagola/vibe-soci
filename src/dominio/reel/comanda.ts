@@ -127,9 +127,13 @@ export const ComandaDeReel = z.strictObject({
 export type ComandaDeReel = z.infer<typeof ComandaDeReel>;
 
 /** Comanda nueva: la mezcla vigente arranca siendo la mezcla inicial de la entrada. */
-export function crearComanda(entrada: z.input<typeof ComandaDeEntrada>): ComandaDeReel {
+/** Comanda nueva: la mezcla inicial pasa por el mismo cotejo de rótulos y el mismo catálogo que sus cambios. */
+export function crearComanda(entrada: z.input<typeof ComandaDeEntrada>, catalogo: CatalogoDeEfectos = CATALOGO_DE_EFECTOS): ComandaDeReel {
   const e = ComandaDeEntrada.parse(entrada);
-  return ComandaDeReel.parse({ entrada: e, mezcla: e.mezcla });
+  const comanda = ComandaDeReel.parse({ entrada: e, mezcla: e.mezcla });
+  for (const r of comanda.mezcla.rotulos) cotejarRotulo(comanda, r);
+  for (const efecto of comanda.mezcla.efectos) validarEfecto(efecto, catalogo);
+  return comanda;
 }
 
 // --- Errores y eventos ---
@@ -224,6 +228,12 @@ function exigirAnteriores(comanda: ComandaDeReel, parada: ParadaDeComanda, huell
   const falta = anteriores(parada).find((p) => !aprobacionVigente(comanda, p, huellas));
   if (falta) throw new ErrorDeComanda('FUERA_DE_PASO', `La parada ${parada} necesita antes la aprobación vigente de ${falta}.`);
   if (aprobacionVigente(comanda, parada, huellas)) throw new ErrorDeComanda('FUERA_DE_PASO', `La parada ${parada} ya está aprobada.`);
+  if (parada !== 'master') return;
+  // La parada 4 enseña un render concreto: sin máster o informe vigentes no hay nada que aprobar.
+  if (!comanda.master || comanda.master.obsoleto) throw new ErrorDeComanda('FUERA_DE_PASO', 'La parada master necesita un máster vigente: falta o está obsoleto.');
+  if (!comanda.informeCriticos || comanda.informeCriticos.obsoleto) {
+    throw new ErrorDeComanda('FUERA_DE_PASO', 'La parada master necesita un informe de críticos vigente: falta o está obsoleto.');
+  }
 }
 
 const PASO_DE_PARADA = {
@@ -287,15 +297,14 @@ const ORDEN_DE_PASOS = PasoDeComanda.options;
 const retroceder = (paso: PasoDeComanda, destino: PasoDeComanda): PasoDeComanda =>
   paso !== 'bloqueado' && ORDEN_DE_PASOS.indexOf(paso) > ORDEN_DE_PASOS.indexOf(destino) ? destino : paso;
 
-/** Quita las aprobaciones de las paradas dadas y marca obsoletos máster, informe de críticos y entrega. */
+/** Quita la aprobación y la huella mostrada de las paradas dadas (hay que volver a enseñarlas) y marca obsoletos máster, informe y entrega. */
 function invalidarDesde(comanda: ComandaDeReel, paradas: readonly ParadaDeComanda[], motivo: string, fecha: string): ResultadoDeComanda {
   const eventos: EventoDeComanda[] = [];
   const nuevasParadas = { ...comanda.paradas };
   for (const p of paradas) {
-    const a = comanda.paradas[p].aprobacion;
-    if (!a) continue;
-    const { aprobacion: _quitada, ...resto } = comanda.paradas[p];
+    const { aprobacion: a, huellaMostrada: _mostrada, ...resto } = comanda.paradas[p];
     nuevasParadas[p] = resto;
+    if (!a) continue;
     eventos.push({ tipo: 'aprobacion_invalidada', quien: 'productor', registro: 'DECISION', parada: p, huella: a.huella, persona: a.persona, motivo });
   }
   const marcar = (r: ComandaDeReel['master'], tipo: 'master_obsoleto' | 'informe_obsoleto' | 'entrega_obsoleta') => {
@@ -384,6 +393,19 @@ function hechosConfirmados(comanda: ComandaDeReel) {
   return { nota, marca: marca ?? local, elementos: platos.filter((p) => p.inventario.estado === 'CONFIRMADO').flatMap((p) => p.inventario.elementos) };
 }
 
+function cotejarRotulo(comanda: ComandaDeReel, rotulo: z.infer<typeof RotuloDeMezcla>) {
+  const problemas = cotejarTextos([rotulo.texto], hechosConfirmados(comanda));
+  if (problemas.length) throw new ErrorDeComanda('RECLAMO_NO_CONFIRMADO', problemas.join(' '));
+}
+
+function validarEfecto(efecto: EffectRecipe, catalogo: CatalogoDeEfectos) {
+  try {
+    resolverEfecto(efecto, catalogo);
+  } catch (e) {
+    throw new ErrorDeComanda('EFECTO_NO_VALIDO', e instanceof Error ? e.message : String(e));
+  }
+}
+
 /** Cambio de rótulo, audio o efecto: solo caduca el máster y su crítica; conserva fotogramas, brutos y paradas 1-3. */
 export function aplicarCambioDeMezcla(
   comanda: ComandaDeReel, cambio: CambioDeMezcla, fecha: string, catalogo: CatalogoDeEfectos = CATALOGO_DE_EFECTOS,
@@ -393,8 +415,7 @@ export function aplicarCambioDeMezcla(
   let mezcla: Mezcla;
   let detalle: string;
   if (c.tipo === 'rotulo') {
-    const problemas = cotejarTextos([c.rotulo.texto], hechosConfirmados(comanda));
-    if (problemas.length) throw new ErrorDeComanda('RECLAMO_NO_CONFIRMADO', problemas.join(' '));
+    cotejarRotulo(comanda, c.rotulo);
     const existe = comanda.mezcla.rotulos.some((r) => r.rotuloId === c.rotulo.rotuloId);
     const rotulos = existe ? comanda.mezcla.rotulos.map((r) => (r.rotuloId === c.rotulo.rotuloId ? c.rotulo : r)) : [...comanda.mezcla.rotulos, c.rotulo];
     mezcla = { ...comanda.mezcla, rotulos };
@@ -403,11 +424,7 @@ export function aplicarCambioDeMezcla(
     mezcla = { ...comanda.mezcla, audio: c.audio };
     detalle = `audio ${c.audio?.pistaId ?? 'sin pista'}`;
   } else {
-    try {
-      resolverEfecto(c.efecto, catalogo);
-    } catch (e) {
-      throw new ErrorDeComanda('EFECTO_NO_VALIDO', e instanceof Error ? e.message : String(e));
-    }
+    validarEfecto(c.efecto, catalogo);
     if (c.indice !== undefined && c.indice >= comanda.mezcla.efectos.length) {
       throw new ErrorDeComanda('DATOS_NO_VALIDOS', `No hay efecto en la posición ${c.indice} de la mezcla.`);
     }

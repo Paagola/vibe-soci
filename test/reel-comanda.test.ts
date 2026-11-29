@@ -25,7 +25,7 @@ const confirmado = (elementos: ElementoDelInventario[]) => ({
   estado: 'CONFIRMADO' as const, elementos, huella: huellaDelInventario(elementos), confirmadoEn: F, confirmadoPor: { via: 'web' as const },
 });
 
-function nueva(): ComandaDeReel {
+function nueva(mezcla: Record<string, unknown> = { rotulos: [{ rotuloId: 'r1', texto: 'Chuletón a la brasa' }], audio: { pistaId: 'pista-1' }, efectos: [] }): ComandaDeReel {
   return crearComanda({
     reelId: 'reel-1', privacidad: 'sintetico', local: 'torre-de-vega', marca: 'Torre de Vega',
     nota: 'Chuletón a la brasa con pimientos asados y tarta de queso.',
@@ -34,7 +34,7 @@ function nueva(): ComandaDeReel {
       { platoId: 'chuleton', nombre: 'Chuletón', inventario: confirmado(chuleton), foto: 'fotos/chuleton.jpg' },
       { platoId: 'postre', nombre: 'Tarta de queso', inventario: confirmado([{ nombre: 'tarta de queso', estado: 'horneada', recuento: 1, origen: 'NOTA' }]) },
     ],
-    mezcla: { rotulos: [{ rotuloId: 'r1', texto: 'Chuletón a la brasa' }], audio: { pistaId: 'pista-1' }, efectos: [] },
+    mezcla,
   });
 }
 
@@ -213,7 +213,7 @@ describe('comanda del reel: invalidación selectiva', () => {
       activo('f-chu', 1, 'chuleton', 'fotograma_nano'), activo('b-chu', 2, 'chuleton', 'bruto_magi', ['f-chu']),
       activo('f-pos', 3, 'postre', 'fotograma_nano'), activo('b-pos', 4, 'postre', 'bruto_magi', ['f-pos']),
     ]) c = { ...c, tablero: registrarActivo(c.tablero, e, F).tablero };
-    return conMaster(aprobarHasta(c, 'master'));
+    return aprobarHasta(conMaster(c), 'master');
   }
 
   it('cambio de plato: caducan las cuatro huellas, sus fotogramas y brutos, el máster y todas las aprobaciones', () => {
@@ -317,6 +317,55 @@ describe('comanda del reel: invalidación selectiva', () => {
     assert.notEqual(h2.master, h1.master);
     assert.equal(h2.control_tanda, h1.control_tanda);
     codigo(() => aplicarCambioDeMezcla(r1.comanda, { tipo: 'efecto', indice: 4, efecto: efecto({}) }, F2), 'DATOS_NO_VALIDOS');
+  });
+});
+
+describe('comanda del reel: parada del máster y mezcla inicial', () => {
+  const tres = () => aprobarHasta(nueva(), 'control_tanda');
+
+  it('sin máster o sin informe vigentes, la parada 4 está fuera de paso', () => {
+    const c = tres();
+    codigo(() => mostrarParada(c, 'master', hs(c), undefined, F), 'FUERA_DE_PASO', /máster/);
+    const soloMaster = ComandaDeReel.parse({ ...c, master: { ruta: 'm.mp4', sha256: sha(7) } });
+    codigo(() => mostrarParada(soloMaster, 'master', hs(soloMaster), undefined, F), 'FUERA_DE_PASO', /informe/);
+  });
+
+  it('caso 1: tras un cambio de mezcla, el máster obsoleto no se puede mostrar ni aprobar aunque su sha dé una huella válida', () => {
+    const c = conMaster(tres());
+    const mostrada = mostrarParada(c, 'master', hs(c), undefined, F).comanda;
+    const r = aplicarCambioDeMezcla(mostrada, { tipo: 'audio', audio: { pistaId: 'pista-2' } }, F2);
+    assert.equal(r.comanda.paradas.master.huellaMostrada, undefined);
+    const h = hs(r.comanda);
+    codigo(() => mostrarParada(r.comanda, 'master', h, undefined, F2), 'FUERA_DE_PASO', /máster/);
+    const forzada = { ...r.comanda, paradas: { ...r.comanda.paradas, master: { ...r.comanda.paradas.master, huellaMostrada: h.master } } };
+    codigo(() => aprobarParada(forzada, 'master', decision(h, 'master'), h), 'FUERA_DE_PASO', /máster/);
+  });
+
+  it('caso 2: cambiar la mezcla y volver a la anterior no resucita la parada mostrada', () => {
+    const c = conMaster(tres());
+    const mostrada = mostrarParada(c, 'master', hs(c), undefined, F).comanda;
+    const ida = aplicarCambioDeMezcla(mostrada, { tipo: 'audio', audio: { pistaId: 'pista-2' } }, F2).comanda;
+    const vuelta = aplicarCambioDeMezcla(ida, { tipo: 'audio', audio: { pistaId: 'pista-1' } }, F2).comanda;
+    const h = hs(vuelta);
+    assert.equal(h.master, hs(mostrada).master);
+    assert.equal(vuelta.paradas.master.huellaMostrada, undefined);
+    assert.equal(siguientePasoDeComanda(vuelta, h), 'montaje');
+    codigo(() => aprobarParada(vuelta, 'master', decision(h, 'master'), h), 'FUERA_DE_PASO');
+  });
+
+  it('un cambio de plato borra la huella mostrada de las cuatro paradas', () => {
+    const c = aprobarHasta(conMaster(nueva()), 'master');
+    const r = aplicarCambioDePlato(c, 'postre', { nombre: 'Tarta de queso al horno' }, F2);
+    for (const p of PARADAS_DE_COMANDA) assert.equal(r.comanda.paradas[p].huellaMostrada, undefined, p);
+  });
+
+  it('la mezcla inicial pasa por el mismo cotejo de rótulos y el mismo catálogo de efectos', () => {
+    codigo(() => nueva({ rotulos: [{ rotuloId: 'r1', texto: 'El mejor chuletón de Madrid' }] }), 'RECLAMO_NO_CONFIRMADO', /afirmación comercial/);
+    const fuera = {
+      effectId: 'glitch-gratis', version: '9', params: {}, frameIn: 0, frameOut: 10, easing: 'lineal', region: 'lienzo_completo',
+      layerPriority: 0, license: 'x', purpose: 'x', fallback: { effectId: 'xfade', version: '1.0.0' }, previewRef: 'p',
+    };
+    codigo(() => nueva({ efectos: [fuera] }), 'EFECTO_NO_VALIDO', /lista blanca/);
   });
 });
 
