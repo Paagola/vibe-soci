@@ -50,12 +50,15 @@ const dentro = (c: Caja, z: Caja): boolean =>
 
 const normalizarCodec = (c: string): string => c.toLowerCase().replace(/[^a-z0-9]/g, '');
 
+/** Tolerancia de fps: 29,97 declarado y 30000/1001 medido son el mismo ritmo. */
+export const TOLERANCIA_FPS = 0.01;
+
 export function validarMaster(medidas: Medidas, contrato: Contrato): { valido: boolean; fallos: Fallo[] } {
   const fallos: Fallo[] = [];
   if (medidas.ancho !== contrato.ancho || medidas.alto !== contrato.alto) {
     fallos.push({ regla: 'dimensiones', detalle: `${medidas.ancho}x${medidas.alto} en lugar de ${contrato.ancho}x${contrato.alto}` });
   }
-  if (medidas.fps !== contrato.fps) {
+  if (Math.abs(medidas.fps - contrato.fps) > TOLERANCIA_FPS) {
     fallos.push({ regla: 'fps', detalle: `${medidas.fps} fps en lugar de ${contrato.fps}` });
   }
   if (medidas.duracionS < contrato.duracionMinS || medidas.duracionS > contrato.duracionMaxS) {

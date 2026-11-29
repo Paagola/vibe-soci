@@ -18,6 +18,7 @@ import { MotorTexto } from '../compositor/MotorTexto.js';
 import { CatalogoTipografico } from '../compositor/tipografias.js';
 import { fotogramasCrudos } from './ffmpegMontaje.js';
 import { mascaraDeColor } from './medicionesMaster.js';
+import { muestrearFotogramas } from './seleccionFotogramas.js';
 import { sondearVideo } from './procesosVideo.js';
 
 /** Ancho de análisis: a 180 px un reel de 12 s ocupa ~60 MB en RGB y cada medida tarda segundos. */
@@ -545,19 +546,9 @@ function plantillaDeTinta(mascaras: Uint8Array[], ancho: number) {
   return { plantilla, caja: { x: x0, y: y0, ancho: x1 - x0 + 1, alto: y1 - y0 + 1, base }, completos };
 }
 
-/**
- * Recortes RGB de `cuantos` fotogramas desde `desde` cada `paso`. `verificadorFFmpeg.muestrear` enumera los fotogramas en una
- * expresión `eq(n,…)+…` que FFmpeg no admite con más de ~100 términos; aquí la selección es una progresión.
- */
-async function muestrearCada(ruta: string, desde: number, cuantos: number, paso: number, region: TextoAComparar['region']): Promise<Uint8Array[]> {
-  const hasta = desde + (cuantos - 1) * paso;
-  const filtro = `select='between(n\\,${desde}\\,${hasta})*not(mod(n-${desde}\\,${paso}))',format=rgb24,crop=${region.ancho}:${region.alto}:${region.x}:${region.y}:exact=1`;
-  const datos = await fotogramasCrudos({ ruta }, filtro, 'rgb24', ['-fps_mode', 'passthrough']);
-  const tamano = region.ancho * region.alto * 3;
-  const n = Math.floor(datos.length / tamano);
-  if (n !== cuantos) throw new Error(`Se esperaban ${cuantos} fotogramas del rótulo y FFmpeg devolvió ${n} (${ruta}).`);
-  return Array.from({ length: n }, (_, i) => new Uint8Array(datos.buffer, datos.byteOffset + i * tamano, tamano));
-}
+/** Recortes RGB de `cuantos` fotogramas desde `desde` cada `paso` (selección por progresión, compartida con el verificador). */
+const muestrearCada = (ruta: string, desde: number, cuantos: number, paso: number, region: TextoAComparar['region']): Promise<Uint8Array[]> =>
+  muestrearFotogramas(ruta, Array.from({ length: cuantos }, (_, i) => desde + i * paso), region);
 
 /** Caja de tinta del rótulo frente a la de la referencia escalada, y orden de capas rótulo/sujeto por tramo. */
 export async function medirTextoComparado(e: TextoAComparar): Promise<TextoComparado> {

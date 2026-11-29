@@ -188,8 +188,10 @@ const union = (cajas: Caja[]): Caja => {
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 };
 
-async function bloquesNegros(ruta: string, fundidos: readonly { inicioS: number; finS: number }[]): Promise<Medidas['bloquesNegros']> {
-  const { stderr } = await ejecutarFFmpeg(ruta, ['-loglevel', 'info', '-an', '-vf', 'blackdetect=d=0.04:pic_th=0.98', '-f', 'null', '-']);
+/** Negros de al menos un fotograma: la duración mínima es medio fotograma del máster (un único fotograma negro a 30 fps dura 0,033 s). */
+async function bloquesNegros(ruta: string, fps: number, fundidos: readonly { inicioS: number; finS: number }[]): Promise<Medidas['bloquesNegros']> {
+  const d = (0.5 / fps).toFixed(4);
+  const { stderr } = await ejecutarFFmpeg(ruta, ['-loglevel', 'info', '-an', '-vf', `blackdetect=d=${d}:pic_th=0.98`, '-f', 'null', '-']);
   const bloques: Medidas['bloquesNegros'] = [];
   for (const m of stderr.matchAll(/black_start:(\S+)\s+black_end:(\S+)/g)) {
     const inicioS = Number(m[1]); const finS = Number(m[2]);
@@ -262,7 +264,7 @@ async function medirRotulo(
 export async function medirMaster(entrada: EntradaMedirMaster): Promise<{ medidas: Medidas; detalleRotulos: DetalleRotulo[] }> {
   const sonda = await verificadorFFmpeg.sondear(entrada.rutaMaster);
   const sonoridad = await verificadorFFmpeg.medirSonoridad(entrada.rutaMaster);
-  const negros = await bloquesNegros(entrada.rutaMaster, entrada.fundidosDeclarados ?? []);
+  const negros = await bloquesNegros(entrada.rutaMaster, sonda.fps, entrada.fundidosDeclarados ?? []);
   const zonaSegura = zonaSeguraPara(sonda.ancho, sonda.alto);
   const rotulos: Medidas['rotulos'] = [];
   const saltosDeTexto: Medidas['saltosDeTexto'] = [];

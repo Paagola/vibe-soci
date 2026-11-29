@@ -23,6 +23,12 @@ test('falla por dimensiones distintas de 1080x1920', () => {
 test('falla por fps distinto del esperado', () => {
   assert.deepEqual(reglas({ ...base(), fps: 24 }), ['fps']);
 });
+test('fps con tolerancia de ±0,01: 29,97 equivale a 30000/1001; 29,95 no', () => {
+  const ntsc: Contrato = { ...contrato, fps: 30000 / 1001 };
+  assert.deepEqual(validarMaster({ ...base(), fps: 29.97 }, ntsc).fallos, []);
+  assert.deepEqual(validarMaster({ ...base(), fps: 30000 / 1001 }, { ...contrato, fps: 29.97 }).fallos, []);
+  assert.deepEqual(validarMaster({ ...base(), fps: 29.95 }, ntsc).fallos.map(f => f.regla), ['fps']);
+});
 test('falla por duración fuera de rango', () => {
   assert.deepEqual(reglas({ ...base(), duracionS: 50 }), ['duracion']);
   assert.deepEqual(reglas({ ...base(), duracionS: 10 }), ['duracion']);

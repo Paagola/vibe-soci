@@ -174,6 +174,39 @@ describe('medirMaster sintético', () => {
       assert.equal(b.medidas.bloquesNegros[0]!.declarado, true);
     });
   });
+
+  test('un único fotograma negro a 30 fps: se detecta como bloque', async () => {
+    await conCarpeta(async (dir) => {
+      const ruta = join(dir, 'un-negro.mp4');
+      execFileSync('ffmpeg', [
+        '-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=gray:s=540x960:r=30:d=2', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=2',
+        '-vf', "drawbox=x=0:y=0:w=540:h=960:color=black:t=fill:enable='eq(n,30)',format=yuv420p", '-c:v', 'libx264', '-preset', 'ultrafast',
+        '-c:a', 'aac', '-shortest', ruta,
+      ]);
+      const { medidas } = await medirMaster({ rutaMaster: ruta, rotulos: [], lector: new LectorSimulado(), carpetaTrabajo: dir });
+      assert.equal(medidas.fps, 30);
+      assert.equal(medidas.bloquesNegros.length, 1, JSON.stringify(medidas.bloquesNegros));
+      assert.ok(Math.abs(medidas.bloquesNegros[0]!.inicioS - 1) <= 0.05, JSON.stringify(medidas.bloquesNegros));
+    });
+  });
+
+  test('rótulo largo de 650 fotogramas (más de 200 muestras): se mide sin error', { timeout: 120_000 }, async () => {
+    await conCarpeta(async (dir) => {
+      const ruta = join(dir, 'largo.mp4');
+      execFileSync('ffmpeg', [
+        '-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=gray:s=540x960:r=25:d=26', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=26',
+        '-vf', 'drawbox=x=50:y=400:w=200:h=40:color=white:t=fill,format=yuv420p', '-c:v', 'libx264', '-preset', 'ultrafast',
+        '-c:a', 'aac', '-shortest', ruta,
+      ]);
+      const r = rotulo({ frameIn: 0, frameOut: 650, region: { x: 0, y: 350, ancho: 400, alto: 150 } });
+      const { medidas, detalleRotulos } = await medirMaster({ rutaMaster: ruta, rotulos: [r], lector: new LectorSimulado(), carpetaTrabajo: dir });
+      assert.ok(detalleRotulos[0]!.muestras.length >= 200, String(detalleRotulos[0]!.muestras.length));
+      assert.ok(detalleRotulos[0]!.muestras.every(m => m.caja !== null), 'todas las muestras tienen tinta');
+      assert.deepEqual(medidas.saltosDeTexto, []);
+      const c = medidas.rotulos[0]!.caja!;
+      assert.ok(Math.abs(c.x - 50) <= 2 && Math.abs(c.y - 400) <= 2 && Math.abs(c.w - 200) <= 3, JSON.stringify(c));
+    });
+  });
 });
 
 describe('medirMaster sobre cocteles-v3 real', () => {
