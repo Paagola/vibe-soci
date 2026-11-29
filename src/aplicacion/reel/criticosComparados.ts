@@ -9,13 +9,18 @@
  *   El 70/30 respeta que la rúbrica de oficio es la base (seis dimensiones de posts) y lo temporal la corrige.
  * - parecido (0–10) = 0,4 · referencia·10/4 + 0,3 · parecidoPorTramo·10/4 + 0,3 · compararFichas(ref, máster)·10.
  *   Si falta la ficha del máster o la de la referencia, ese término no cuenta (los pesos restantes se renormalizan a 4/7 y
- *   3/7) y se anota en `anotaciones` del desglose y en el motivo del informe.
+ *   3/7) y se anota en `anotaciones` del desglose y en el motivo del informe. Los dos críticos piden `fichaMaster` (el
+ *   editorial también tiene la hoja comparada), así que el término cuenta igual en ambos cuando la devuelven.
+ *
+ * El editorial hace dos lecturas (`LecturasEditoriales`): en silencio, solo con la hoja del preview, y con sonido, sumando
+ * el audio medido; cada incidencia suya dice a cuál pertenece. Las incidencias del modelo deben caer en `esperados`.
  *
  * Después, nota final = min(modelo, techo de evidencia) (`aplicarTechos(…, techosDeEvidencia(…))`), y se añaden las
  * incidencias de evidencia y las de desviaciones no anotadas (`marcarDesviacionesNoAnotadas`).
  *
  * Aislamiento: cada pasada construye su contexto solo desde su propia entrada; no hay estado compartido entre ellas y el
- * informe de una nunca entra en la otra. Llamadas a modelo solo por `ModelRouter.ejecutar`, perfil Hydrogen.
+ * informe de una nunca entra en la otra. Los datos se copian en profundidad (`structuredClone`) y los medios se codifican a
+ * base64 al construir el contexto, así que mutar después las entradas no altera lo enviado. Llamadas a modelo solo por `ModelRouter.ejecutar`, perfil Hydrogen.
  */
 import { z } from 'zod';
 import type { SalidaHojaComparada } from '../../adaptadores/video/hojaComparada.js';
@@ -54,10 +59,23 @@ export const CeldaDeCritica = z.strictObject({
 });
 export type CeldaDeCritica = z.infer<typeof CeldaDeCritica>;
 
+/** Las dos lecturas del crítico editorial: en silencio (solo la hoja del preview) y con sonido (más el audio medido). */
+export const LecturasEditoriales = z.strictObject({
+  enSilencio: z.string().min(8).max(400).describe('Lo que se entiende viendo solo la hoja del preview a 360 px, sin sonido.'),
+  conSonido: z.string().min(8).max(400).describe('Lo que cambia al sumar el audio (LUFS, dBTP, silencios).'),
+  /** A qué lectura pertenece cada incidencia, en el mismo orden que `incidencias`. */
+  porIncidencia: z.array(z.enum(['en_silencio', 'con_sonido', 'ambas'])),
+});
+export type LecturasEditoriales = z.infer<typeof LecturasEditoriales>;
+
 export const RespuestaCriticoReel = z.strictObject({
   porTramo: z.array(CeldaDeCritica).min(1),
   incidencias: z.array(Incidencia),
-}).superRefine(({ porTramo, incidencias }, ctx) => {
+  lecturas: LecturasEditoriales.optional().describe('Obligatorio en el crítico editorial.'),
+}).superRefine(({ porTramo, incidencias, lecturas }, ctx) => {
+  if (lecturas && lecturas.porIncidencia.length !== incidencias.length) {
+    ctx.addIssue({ code: 'custom', path: ['lecturas', 'porIncidencia'], message: 'Una lectura por incidencia, en el mismo orden.' });
+  }
   const vistas = new Set<string>();
   for (const [i, c] of porTramo.entries()) {
     const k = claveDeTecho(c.tramo, c.banda);
@@ -76,6 +94,11 @@ export const RespuestaCriticoReel = z.strictObject({
   }
 });
 export type RespuestaCriticoReel = z.infer<typeof RespuestaCriticoReel>;
+
+/** La del editorial exige sus dos lecturas. */
+export const RespuestaCriticoEditorial = RespuestaCriticoReel.superRefine(({ lecturas }, ctx) => {
+  if (!lecturas) ctx.addIssue({ code: 'custom', path: ['lecturas'], message: 'El crítico editorial debe dar las lecturas en silencio y con sonido.' });
+});
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Conversión determinista
@@ -231,6 +254,8 @@ export interface ResultadoCritico {
   critica: CriticaComparada;
   informe: VisualReviewReport;
   desglose: DesgloseDePuntuacion[];
+  /** Solo en el editorial: lectura en silencio, con sonido y a cuál pertenece cada incidencia del modelo. */
+  lecturas?: LecturasEditoriales;
 }
 
 const png = (bytes: Bytes): MedioDeModelo => ({ mimeType: 'image/png', data: Buffer.from(bytes).toString('base64') });
@@ -245,10 +270,14 @@ const RUBRICA = {
 const OBJETIVOS = {
   fidelidad: 'Crítico de fidelidad: compara el máster con la referencia en la hoja lado a lado. Una crítica de la rúbrica por tramo de la '
     + 'referencia y banda del máster (las de evidencia.esperados), con la dimensión referencia y los ejes temporales; fichaMaster si '
-    + 'puedes. Cada incidencia con tiempo, fotogramas, responsable y reparación. Una desviación no anotada en el plan es mayor.',
+    + 'puedes. Cada incidencia con tiempo, fotogramas, responsable y reparación, en un tramo y banda de evidencia.esperados. Una '
+    + 'desviación no anotada en el plan es mayor.',
   editorial: 'Crítico editorial/social: juzga el reel en móvil (preview a 360 px), con sonido y en silencio: gancho ≤ 3 s, cambio visual '
     + 'cada 2–4 s, cierre de 3 s, zonas seguras (150 px arriba, 380 abajo, 120 a la derecha). Una crítica por tramo y banda '
-    + '(las de esperados). Cada incidencia con tiempo, fotogramas, responsable y reparación. No inventes métricas.',
+    + '(las de esperados), con la dimensión referencia y los ejes temporales; fichaMaster del fotograma del máster en la hoja comparada si '
+    + 'puedes. Haz dos lecturas y devuélvelas en lecturas: enSilencio (solo la hoja del preview) y conSonido (sumando datos.audio); '
+    + 'lecturas.porIncidencia dice a cuál pertenece cada incidencia. Cada incidencia con tiempo, fotogramas, responsable y reparación, '
+    + 'en un tramo y banda de esperados. No inventes métricas.',
 } as const;
 
 async function pasada(
@@ -267,8 +296,8 @@ async function pasada(
     generacion: { ...PERFILES_DE_GENERACION.planos, ...(entrada.maxOutputTokens ? { maxOutputTokens: entrada.maxOutputTokens } : {}) },
   });
   const esperados = new Set(evidencia.esperados.map(e => claveDeTecho(e.tramo, e.banda)));
-  const resultado = await deps.router.ejecutar(tarea, { privacidad: entrada.privacidad, datos: { rubrica: RUBRICA, ...datos }, medios },
-    RespuestaCriticoReel, deps.presupuesto, {
+  const resultado = await deps.router.ejecutar(tarea, { privacidad: entrada.privacidad, datos: { rubrica: structuredClone(RUBRICA), ...datos }, medios },
+    critico === 'editorial' ? RespuestaCriticoEditorial : RespuestaCriticoReel, deps.presupuesto, {
       validarSalida: (salida) => {
         const claves = salida.porTramo.map(c => claveDeTecho(c.tramo, c.banda));
         const faltan = [...esperados].filter(k => !claves.includes(k));
@@ -276,6 +305,10 @@ async function pasada(
         if (faltan.length || sobran.length) {
           const leer = (k: string) => k.replace('\u0000', '/');
           throw new Error(`La crítica debe cubrir exactamente evidencia.esperados: faltan [${faltan.map(leer).join(', ')}], sobran [${sobran.map(leer).join(', ')}].`);
+        }
+        const ajenas = salida.incidencias.filter(i => !esperados.has(claveDeTecho(i.tramo, i.banda)));
+        if (ajenas.length) {
+          throw new Error(`Incidencias fuera de evidencia.esperados: [${ajenas.map(i => `${i.tramo}/${i.banda}`).join(', ')}].`);
         }
       },
     });
@@ -288,7 +321,10 @@ async function pasada(
   const conDesviaciones = { ...base, incidencias: [...base.incidencias, ...marcarDesviacionesNoAnotadas(desviaciones, plan)] };
   const techos = techosDeEvidencia(evidencia, plan);
   const critica = CriticaComparada.parse(aplicarTechos(conDesviaciones, techos));
-  return { critica, desglose, informe: informeDe(critica, desglose, techos, entrada, resultado.usage.model, rol) };
+  return {
+    critica, desglose, informe: informeDe(critica, desglose, techos, entrada, resultado.usage.model, rol),
+    ...(critico === 'editorial' && respuesta.lecturas ? { lecturas: respuesta.lecturas } : {}),
+  };
 }
 
 function informeDe(
@@ -338,7 +374,7 @@ export async function criticarFidelidad(deps: DependenciasCriticos, entrada: Ent
     plan: structuredClone(entrada.plan),
     desviaciones: structuredClone(entrada.desviaciones),
     indiceHoja: structuredClone(entrada.hojaComparada.indice),
-    evidencia: resumirEvidencia(EvidenciaComparada.parse(entrada.evidencia)),
+    evidencia: structuredClone(resumirEvidencia(EvidenciaComparada.parse(entrada.evidencia))),
   };
   const medios = [png(entrada.hojaComparada.png), ...entrada.fotogramasMaster.map(f => png(f.png))];
   return pasada(deps, 'fidelidad', entrada, datos, medios);

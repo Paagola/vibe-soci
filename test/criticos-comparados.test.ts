@@ -15,7 +15,7 @@ import {
   puntuarMovimiento, puntuarTrayectoria,
 } from '../src/dominio/reel/evidenciaComparada.js';
 import type { FichaReferencia } from '../src/dominio/referencia.js';
-import { FalloDeModelo } from '../src/puertos/ProveedorDeModelos.js';
+import { type ContextoDeModelo, FalloDeModelo, type ProveedorDeModelos } from '../src/puertos/ProveedorDeModelos.js';
 
 const analisis = AnalisisDeReferencia.parse(JSON.parse(readFileSync(
   new URL('../diseno/reel/piloto-cocteles/referencia/analisis.json', import.meta.url), 'utf8')));
@@ -86,6 +86,10 @@ const incidencia = (reparacion: string) => ({
   tramo: 'arrastre', banda: 'clover-club', origen: 'critico',
 });
 const respuesta = (incidencias: unknown[] = [], celdas = [celda('clover-club'), celda('old-fashioned')]) => ({ porTramo: celdas, incidencias });
+const respuestaEd = (incidencias: unknown[] = []) => ({
+  ...respuesta(incidencias),
+  lecturas: { enSilencio: 'Se entiende sin sonido: copa, nombre y precio.', conSonido: 'El golpe del hielo marca el corte.', porIncidencia: incidencias.map(() => 'ambas') },
+});
 
 // ---- Entradas ----
 const elementos = [{ nombre: 'Copa Clover Club', estado: 'servida', recuento: 1, origen: 'FOTO' as const }];
@@ -116,14 +120,27 @@ function montar(guion: ConstructorParameters<typeof ProveedorModeloSimulado>[1])
 }
 const b64 = (b: Buffer) => b.toString('base64');
 
+/** Ni en `datos`/`revision` ni en ningún medio: el marcador en claro, su base64, el medio de fidelidad en base64, ni en los bytes decodificados. */
+function assertSinMarcador(contexto: ContextoDeModelo, medioDeFidelidad: Buffer) {
+  const prohibidos = [MARCADOR, b64(Buffer.from(MARCADOR)), b64(medioDeFidelidad)];
+  const datos = JSON.stringify({ datos: contexto.datos, revision: contexto.revision });
+  for (const x of prohibidos) assert.ok(!datos.includes(x), `datos contiene ${x}`);
+  for (const [i, m] of (contexto.medios ?? []).entries()) {
+    for (const x of prohibidos) assert.ok(!m.data.includes(x), `medios[${i}].data contiene ${x}`);
+    assert.ok(!Buffer.from(m.data, 'base64').includes(MARCADOR), `medios[${i}] decodificado contiene el marcador`);
+  }
+}
+
 describe('críticos comparados (Hydrogen, contextos aislados)', () => {
-  test('aislamiento: el informe de fidelidad nunca entra en el contexto editorial; editorial sin inventario y con preview', async () => {
+  test('aislamiento: el marcador de fidelidad (en un medio y en su informe) no llega al editorial ni en claro ni en base64', async () => {
     const { hydrogen, vacio, deps } = montar([
       { rol: 'visual_fidelity', salida: respuesta([incidencia(`Revisar el borde (${MARCADOR}).`)]) },
-      { rol: 'editorial_social', salida: respuesta() },
+      { rol: 'editorial_social', salida: respuestaEd() },
     ]);
-    const fidelidad = await criticarFidelidad(deps, entradaFidelidad());
-    assert.ok(JSON.stringify(fidelidad).includes(MARCADOR));
+    const fotogramaConMarcador = png(`PNG-FALSO-${MARCADOR}-FIN`);
+    const fidelidad = await criticarFidelidad(deps, entradaFidelidad({ fotogramasMaster: [{ fotograma: 57, png: fotogramaConMarcador }] }));
+    assert.ok(fidelidad.critica.incidencias.some(i => i.reparacion.includes(MARCADOR)));
+    assert.ok(fidelidad.informe.issues.some(i => i.suggestedRepair.includes(MARCADOR)));
     await criticarEditorial(deps, entradaEditorial());
 
     assert.equal(hydrogen.llamadas.length, 2);
@@ -132,26 +149,113 @@ describe('críticos comparados (Hydrogen, contextos aislados)', () => {
     assert.equal(primera!.tarea.agentRole, 'visual_fidelity');
     assert.equal(segunda!.tarea.agentRole, 'editorial_social');
     assert.equal(segunda!.tarea.modelPolicy.preferred, 'hydrogen');
-    const editorial = JSON.stringify({ datos: segunda!.contexto.datos, medios: segunda!.contexto.medios, revision: segunda!.contexto.revision });
-    assert.ok(!editorial.includes(MARCADOR));
+    // Control: en la primera pasada el marcador sí viaja (en base64, dentro del medio).
+    assert.ok(primera!.contexto.medios!.some(m => Buffer.from(m.data, 'base64').includes(MARCADOR)));
+    assertSinMarcador(segunda!.contexto, fotogramaConMarcador);
+
+    const editorial = JSON.stringify(segunda!.contexto.datos);
     assert.ok(!editorial.includes('Copa Clover Club'));
     assert.ok(!('inventario' in (segunda!.contexto.datos as object)));
     const medios = segunda!.contexto.medios!.map(m => m.data);
-    assert.ok(medios.includes(b64(png('HOJA-PREVIEW-360'))));
-    assert.ok(medios.includes(b64(png('HOJA-COMPARADA'))));
+    assert.deepEqual(medios, [b64(png('HOJA-PREVIEW-360')), b64(png('HOJA-COMPARADA'))]);
     const datosEd = segunda!.contexto.datos as { audio: unknown };
     assert.deepEqual(datosEd.audio, { lufs: -14.6, dbtp: -1.4, silencios: [] });
 
     const datosFid = primera!.contexto.datos as Record<string, unknown>;
     assert.ok('inventario' in datosFid && 'evidencia' in datosFid && 'indiceHoja' in datosFid && 'plan' in datosFid);
-    const mediosFid = primera!.contexto.medios!.map(m => m.data);
-    assert.deepEqual(mediosFid, [b64(png('HOJA-COMPARADA')), b64(png('FOTOGRAMA-57'))]);
+    assert.deepEqual(primera!.contexto.medios!.map(m => m.data), [b64(png('HOJA-COMPARADA')), b64(fotogramaConMarcador)]);
+  });
+
+  test('copias profundas: mutar las entradas compartidas durante y después de las pasadas no cambia los contextos capturados', { timeout: 5000 }, async () => {
+    let liberar!: () => void;
+    const editorialCapturado = new Promise<void>(r => { liberar = r; });
+    const instantanea = (c: { datos: unknown; medios?: unknown; revision?: unknown }) => JSON.stringify({ d: c.datos, m: c.medios, r: c.revision });
+    const capturas: Record<string, string> = {};
+    const compartido = {
+      indice: structuredClone(indice), evidencia: evidencia(), plan: { desviacionesAnotadas: [] as { tramo: string; banda: string; descripcion: string }[] },
+      desviaciones: [] as EntradaCriticoFidelidad['desviaciones'], hoja: png('HOJA-COMPARADA'),
+    };
+    const base = { ...comun(compartido.evidencia), plan: compartido.plan, desviaciones: compartido.desviaciones,
+      hojaComparada: { png: compartido.hoja, indice: compartido.indice } };
+    const fid: EntradaCriticoFidelidad = { ...base, inventario: structuredClone(inventario), fotogramasMaster: [{ fotograma: 57, png: png('FOTOGRAMA-57') }] };
+    const ed: EntradaCriticoEditorial = { ...base, previewHoja: png('HOJA-PREVIEW-360'), audio: { lufs: -14.6, dbtp: -1.4, silencios: [{ inicioS: 1, finS: 2 }] } };
+    const mutar = (etiqueta: string) => {
+      compartido.indice[0]!.tramoId = `MUTADO-${etiqueta}`;
+      compartido.evidencia.esperados[0]!.banda = `MUTADO-${etiqueta}`;
+      compartido.evidencia.tramos[0]!.fotogramas.push(999);
+      compartido.plan.desviacionesAnotadas.push({ tramo: 'arrastre', banda: 'clover-club', descripcion: `MUTADO-${etiqueta}` });
+      compartido.hoja.fill(0x4d);
+      fid.inventario.elementos[0]!.nombre = `MUTADO-${etiqueta}`;
+      fid.fotogramasMaster[0]!.png.fill(0x4d);
+      ed.audio.silencios!.push({ inicioS: 9, finS: 9.5 });
+      ed.previewHoja.fill(0x4d);
+    };
+    const { hydrogen, deps } = montar([
+      { rol: 'visual_fidelity', salida: respuesta(), esperar: async () => {
+        capturas.fidelidad = instantanea(hydrogen.llamadas.find(l => l.tarea.agentRole === 'visual_fidelity')!.contexto);
+        await editorialCapturado;
+        mutar('durante');
+      } },
+      { rol: 'editorial_social', salida: respuestaEd(), esperar: async () => {
+        capturas.editorial = instantanea(hydrogen.llamadas.find(l => l.tarea.agentRole === 'editorial_social')!.contexto);
+        liberar();
+      } },
+    ]);
+    await criticarPorSeparado(deps, { fidelidad: fid, editorial: ed });
+    mutar('despues');
+    for (const rol of ['visual_fidelity', 'editorial_social'] as const) {
+      const ahora = instantanea(hydrogen.llamadas.find(l => l.tarea.agentRole === rol)!.contexto);
+      assert.equal(ahora, capturas[rol === 'visual_fidelity' ? 'fidelidad' : 'editorial']);
+      assert.ok(!ahora.includes('MUTADO') && !ahora.includes('999'));
+    }
+  });
+
+  test('proveedores separados por crítico: cada uno recibe solo su pasada y el editorial nunca ve el marcador', async () => {
+    const fotograma = png(`PNG-FALSO-${MARCADOR}`);
+    const provFid = new ProveedorModeloSimulado('gemini-4-hydrogen', [{ rol: 'visual_fidelity', salida: respuesta([incidencia(`Borde (${MARCADOR}).`)]) }]);
+    const provEd = new ProveedorModeloSimulado('gemini-4-hydrogen', [{ rol: 'editorial_social', salida: respuestaEd() }]);
+    const porRol: ProveedorDeModelos = {
+      ejecutar: (tarea, contexto, esquema) => (tarea.agentRole === 'visual_fidelity' ? provFid : provEd).ejecutar(tarea, contexto, esquema),
+    };
+    const vacio = new ProveedorModeloSimulado('gemini-4-neon', []);
+    const deps = { router: new ModelRouter({ hydrogen: porRol, neon: vacio, argon: vacio }, { facturacion: false, ahora: () => fecha }),
+      presupuesto: new PresupuestoDeModelos(1) };
+    const { fidelidad } = await criticarPorSeparado(deps, {
+      fidelidad: entradaFidelidad({ fotogramasMaster: [{ fotograma: 57, png: fotograma }] }), editorial: entradaEditorial(),
+    });
+    assert.ok(fidelidad.informe.issues.some(i => i.suggestedRepair.includes(MARCADOR)));
+    assert.deepEqual(provFid.llamadas.map(l => l.tarea.agentRole), ['visual_fidelity']);
+    assert.deepEqual(provEd.llamadas.map(l => l.tarea.agentRole), ['editorial_social']);
+    assert.ok('inventario' in (provFid.llamadas[0]!.contexto.datos as object));
+    assert.ok(!('inventario' in (provEd.llamadas[0]!.contexto.datos as object)));
+    assertSinMarcador(provEd.llamadas[0]!.contexto, fotograma);
+    assert.equal(vacio.llamadas.length, 0);
+  });
+
+  test('editorial: exige las dos lecturas y una lectura por incidencia', async () => {
+    const { lecturas: _, ...sinLecturas } = respuestaEd();
+    const { deps } = montar([{ rol: 'editorial_social', salida: sinLecturas, veces: 2 }]);
+    await assert.rejects(criticarEditorial(deps, entradaEditorial()), (e: unknown) => e instanceof FalloDeModelo && /lecturas/.test(e.message));
+    const mal = { ...respuestaEd([incidencia('Subir el rótulo de la zona segura.')]), lecturas: { ...respuestaEd().lecturas, porIncidencia: [] } };
+    assert.equal(RespuestaCriticoReel.safeParse(mal).success, false);
+
+    const bien = respuestaEd([incidencia('Subir el rótulo de la zona segura.')]);
+    bien.lecturas.porIncidencia = ['en_silencio'];
+    const { deps: deps2 } = montar([{ rol: 'editorial_social', salida: bien }]);
+    const { lecturas } = await criticarEditorial(deps2, entradaEditorial());
+    assert.deepEqual(lecturas?.porIncidencia, ['en_silencio']);
+  });
+
+  test('una incidencia del modelo fuera de esperados se rechaza', async () => {
+    const ajena = { ...incidencia('Algo en otra banda.'), banda: 'espresso-martini' };
+    const { deps } = montar([{ rol: 'visual_fidelity', salida: respuesta([ajena]), veces: 2 }]);
+    await assert.rejects(criticarFidelidad(deps, entradaFidelidad()), (e: unknown) => e instanceof FalloDeModelo && /esperados/.test(e.message));
   });
 
   test('criticarPorSeparado corre las dos pasadas sin compartir estado', async () => {
     const { hydrogen, deps } = montar([
       { rol: 'visual_fidelity', salida: respuesta([incidencia(`Borde (${MARCADOR}).`)]) },
-      { rol: 'editorial_social', salida: respuesta() },
+      { rol: 'editorial_social', salida: respuestaEd() },
     ]);
     const { fidelidad, editorial } = await criticarPorSeparado(deps, { fidelidad: entradaFidelidad(), editorial: entradaEditorial() });
     assert.equal(fidelidad.critica.critico, 'fidelidad');
@@ -199,7 +303,7 @@ describe('críticos comparados (Hydrogen, contextos aislados)', () => {
   });
 
   test('desviación no anotada ⇒ incidencia mayor en la crítica final', async () => {
-    const { deps } = montar([{ rol: 'editorial_social', salida: respuesta() }]);
+    const { deps } = montar([{ rol: 'editorial_social', salida: respuestaEd() }]);
     const { critica } = await criticarEditorial(deps, entradaEditorial({
       desviaciones: [{ tramo: 'arrastre', banda: 'clover-club', descripcion: 'Fondo cambiado a mármol', tiempo: '0.00-4.60', fotogramas: [11], anotada: false }],
     }));
@@ -227,7 +331,7 @@ describe('críticos comparados (Hydrogen, contextos aislados)', () => {
   test('los informes producidos parsean con VisualReviewReport (una entrada por tramo/banda)', async () => {
     const { deps } = montar([
       { rol: 'visual_fidelity', salida: respuesta([incidencia('Limpiar el borde del recorte.')]) },
-      { rol: 'editorial_social', salida: respuesta() },
+      { rol: 'editorial_social', salida: respuestaEd() },
     ]);
     const { fidelidad, editorial } = await criticarPorSeparado(deps, {
       fidelidad: entradaFidelidad({ evidencia: evidencia([rotuloDelante()]) }), editorial: entradaEditorial(),
