@@ -247,6 +247,42 @@
     "disponibilidad": "implementada"
   },
   {
+    "id": "ffmpeg.hojaComparada",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "visual_fidelity",
+      "editorial_social",
+      "arbiter"
+    ],
+    "firmaEntrada": "EntradaHojaComparada",
+    "firmaSalida": "SalidaHojaComparada",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase. LGPL-2.1-or-later para el código base. Binario local con GPL y --enable-version3: GPL-3.0-or-later, en los términos de su compilación.",
+    "usoComercial": "si",
+    "version": "9.0.2",
+    "fuente": "https://ffmpeg.org/legal.html",
+    "transporte": "local",
+    "disponibilidad": "implementada"
+  },
+  {
+    "id": "ffmpeg.previewMovil",
+    "tipo": "C",
+    "rolesPermitidos": [
+      "visual_fidelity",
+      "editorial_social",
+      "arbiter"
+    ],
+    "firmaEntrada": "EntradaPreviewMovil",
+    "firmaSalida": "SalidaPreviewMovil",
+    "gasta": false,
+    "licencia": "Código interno SOCIETY / El Pase. LGPL-2.1-or-later para el código base. Binario local con GPL y --enable-version3: GPL-3.0-or-later, en los términos de su compilación.",
+    "usoComercial": "si",
+    "version": "9.0.2",
+    "fuente": "https://ffmpeg.org/legal.html",
+    "transporte": "local",
+    "disponibilidad": "implementada"
+  },
+  {
     "id": "ffmpeg.loudnorm",
     "tipo": "C",
     "rolesPermitidos": [

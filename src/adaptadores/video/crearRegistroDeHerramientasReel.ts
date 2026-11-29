@@ -3,6 +3,9 @@ import { emparejarFuente, EntradaEmparejarFuente, SalidaEmparejarFuente } from '
 import { EntradaLeerCatalogo, leerCatalogo, SalidaLeerCatalogo } from '../../dominio/reel/catalogoDeEfectos.js';
 import { EntradaMedirTexto, medirTexto, SalidaMedirTexto } from '../imagen/medirTexto.js';
 import {
+  EntradaHojaComparada, EntradaPreviewMovil, generarHojaComparada, generarPreviewMovil, SalidaHojaComparada, SalidaPreviewMovil,
+} from './hojaComparada.js';
+import {
   detectarSilenciosHerramienta, EntradaDetectarSilencios, EntradaMezclar, mezclarHerramienta, SalidaDetectarSilencios, SalidaMezclar,
 } from './herramientasMontaje.js';
 import {
@@ -19,6 +22,8 @@ export function crearRegistroDeHerramientasReel(): RegistroDeHerramientas {
     ['ffmpeg.muestrear', validarFirma(EntradaExtraerFotogramas, SalidaExtraerFotogramas, extraerFotogramas)],
     ['ffmpeg.detectarCortes', validarFirma(EntradaDetectarCortes, SalidaDetectarCortes, detectarCortes)],
     ['ffmpeg.hojaFotogramas', validarFirma(EntradaHojaDeFotogramas, SalidaHojaDeFotogramas, hojaDeFotogramas)],
+    ['ffmpeg.hojaComparada', validarFirma(EntradaHojaComparada, SalidaHojaComparada, generarHojaComparada)],
+    ['ffmpeg.previewMovil', validarFirma(EntradaPreviewMovil, SalidaPreviewMovil, generarPreviewMovil)],
     ['ffmpeg.loudnorm', validarFirma(EntradaMedirSonoridad, SalidaMedirSonoridad, medirSonoridad)],
     ['medirTexto', validarFirma(EntradaMedirTexto, SalidaMedirTexto, medirTexto)],
     ['emparejarFuente', validarFirma(EntradaEmparejarFuente, SalidaEmparejarFuente, emparejarFuente)],

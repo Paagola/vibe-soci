@@ -1,0 +1,164 @@
+{
+  "descripcion": "Planes anotados del piloto de cócteles para test/regresion-cocteles.test.ts. Cada entrada de desviacionesAnotadas es un PlanAnotado válido (motivo obligatorio y `anula` explícito: una anotación solo anula en su celda las reglas que nombra, luz = regla 5, movimiento = regla 2 con rigidez y duplicado, video = regla 1 de no equivalencia). v2 y v3SinAnotar no anotan nada. v3TramosDosYTres anota solo la desviación que el README reconoce (tramos 2 y 3, con su texto literal). corteConforme anota además cada desviación medida restante del v3 (apertura old-fashioned y espresso-martini, según test/fixtures/reel/cocteles-evidencia.json); estas dos anotaciones las declara el test para construir un corte conforme hipotético: no son decisiones del usuario. Qué anula cada anotación y por qué (lo dice su motivo): tramo 2 (elaboracion) anula video y luz, porque el motivo reconoce el «zoom sobre foto Nano» (no hay vídeo equivalente: hace falta generar clips Magi 2 con la acción) y pide «nuevos fotogramas oscuros» (la luz no es la de la referencia); su movimiento medido (8,9–9,7) pasa por sí mismo y no se anula. Tramo 3 (servicio) anula video, movimiento y luz: además de lo anterior, el motivo reconoce el «arrastre invertido» (trayectoria contraria, movimiento 3/10). Apertura old-fashioned anula movimiento y luz: el motivo acepta que copa y mano salen completas del cuadro y «la luz de la barra del bruto Magi 2». Apertura espresso-martini anula solo movimiento: el motivo acepta el corte anticipado «a costa de la salida completa»; su luz está dentro de umbral y su vídeo es equivalente.",
+  "planes": {
+    "v2": {
+      "desviacionesAnotadas": []
+    },
+    "v3SinAnotar": {
+      "desviacionesAnotadas": []
+    },
+    "v3TramosDosYTres": {
+      "desviacionesAnotadas": [
+        {
+          "tramo": "elaboracion",
+          "banda": "clover-club",
+          "descripcion": "Tramo 2 distinto del original: empuje de cámara sobre foto Nano donde la referencia muestra el gesto del bartender en primer plano oscuro.",
+          "motivo": "El tercer montaje usa vídeo en todas las tomas y la tipografía medida, pero los tramos 2 y 3 siguen sin parecerse al original (zoom sobre foto Nano y arrastre invertido). Para cerrarlo hace falta generar con Magi 2 nuevos fotogramas oscuros por bebida y clips con la acción de guarnición y de vertido, en tomas de 1,5 y 5,5 s. Queda pendiente y registrado como la siguiente iteración.",
+          "anula": [
+            "video",
+            "luz"
+          ]
+        },
+        {
+          "tramo": "elaboracion",
+          "banda": "old-fashioned",
+          "descripcion": "Tramo 2 distinto del original: empuje de cámara sobre foto Nano donde la referencia muestra el gesto del bartender en primer plano oscuro.",
+          "motivo": "El tercer montaje usa vídeo en todas las tomas y la tipografía medida, pero los tramos 2 y 3 siguen sin parecerse al original (zoom sobre foto Nano y arrastre invertido). Para cerrarlo hace falta generar con Magi 2 nuevos fotogramas oscuros por bebida y clips con la acción de guarnición y de vertido, en tomas de 1,5 y 5,5 s. Queda pendiente y registrado como la siguiente iteración.",
+          "anula": [
+            "video",
+            "luz"
+          ]
+        },
+        {
+          "tramo": "elaboracion",
+          "banda": "espresso-martini",
+          "descripcion": "Tramo 2 distinto del original: empuje de cámara sobre foto Nano donde la referencia muestra el gesto del bartender en primer plano oscuro.",
+          "motivo": "El tercer montaje usa vídeo en todas las tomas y la tipografía medida, pero los tramos 2 y 3 siguen sin parecerse al original (zoom sobre foto Nano y arrastre invertido). Para cerrarlo hace falta generar con Magi 2 nuevos fotogramas oscuros por bebida y clips con la acción de guarnición y de vertido, en tomas de 1,5 y 5,5 s. Queda pendiente y registrado como la siguiente iteración.",
+          "anula": [
+            "video",
+            "luz"
+          ]
+        },
+        {
+          "tramo": "servicio",
+          "banda": "clover-club",
+          "descripcion": "Tramo 3 distinto del original: arrastre invertido con el fondo cálido del tramo 1 donde la referencia cambia a fondo negro con bokeh y acciones de servicio.",
+          "motivo": "El tercer montaje usa vídeo en todas las tomas y la tipografía medida, pero los tramos 2 y 3 siguen sin parecerse al original (zoom sobre foto Nano y arrastre invertido). Para cerrarlo hace falta generar con Magi 2 nuevos fotogramas oscuros por bebida y clips con la acción de guarnición y de vertido, en tomas de 1,5 y 5,5 s. Queda pendiente y registrado como la siguiente iteración.",
+          "anula": [
+            "video",
+            "movimiento",
+            "luz"
+          ]
+        },
+        {
+          "tramo": "servicio",
+          "banda": "old-fashioned",
+          "descripcion": "Tramo 3 distinto del original: arrastre invertido con el fondo cálido del tramo 1 donde la referencia cambia a fondo negro con bokeh y acciones de servicio.",
+          "motivo": "El tercer montaje usa vídeo en todas las tomas y la tipografía medida, pero los tramos 2 y 3 siguen sin parecerse al original (zoom sobre foto Nano y arrastre invertido). Para cerrarlo hace falta generar con Magi 2 nuevos fotogramas oscuros por bebida y clips con la acción de guarnición y de vertido, en tomas de 1,5 y 5,5 s. Queda pendiente y registrado como la siguiente iteración.",
+          "anula": [
+            "video",
+            "movimiento",
+            "luz"
+          ]
+        },
+        {
+          "tramo": "servicio",
+          "banda": "espresso-martini",
+          "descripcion": "Tramo 3 distinto del original: arrastre invertido con el fondo cálido del tramo 1 donde la referencia cambia a fondo negro con bokeh y acciones de servicio.",
+          "motivo": "El tercer montaje usa vídeo en todas las tomas y la tipografía medida, pero los tramos 2 y 3 siguen sin parecerse al original (zoom sobre foto Nano y arrastre invertido). Para cerrarlo hace falta generar con Magi 2 nuevos fotogramas oscuros por bebida y clips con la acción de guarnición y de vertido, en tomas de 1,5 y 5,5 s. Queda pendiente y registrado como la siguiente iteración.",
+          "anula": [
+            "video",
+            "movimiento",
+            "luz"
+          ]
+        }
+      ]
+    },
+    "corteConforme": {
+      "desviacionesAnotadas": [
+        {
+          "tramo": "elaboracion",
+          "banda": "clover-club",
+          "descripcion": "Tramo 2 distinto del original: empuje de cámara sobre foto Nano donde la referencia muestra el gesto del bartender en primer plano oscuro.",
+          "motivo": "El tercer montaje usa vídeo en todas las tomas y la tipografía medida, pero los tramos 2 y 3 siguen sin parecerse al original (zoom sobre foto Nano y arrastre invertido). Para cerrarlo hace falta generar con Magi 2 nuevos fotogramas oscuros por bebida y clips con la acción de guarnición y de vertido, en tomas de 1,5 y 5,5 s. Queda pendiente y registrado como la siguiente iteración.",
+          "anula": [
+            "video",
+            "luz"
+          ]
+        },
+        {
+          "tramo": "elaboracion",
+          "banda": "old-fashioned",
+          "descripcion": "Tramo 2 distinto del original: empuje de cámara sobre foto Nano donde la referencia muestra el gesto del bartender en primer plano oscuro.",
+          "motivo": "El tercer montaje usa vídeo en todas las tomas y la tipografía medida, pero los tramos 2 y 3 siguen sin parecerse al original (zoom sobre foto Nano y arrastre invertido). Para cerrarlo hace falta generar con Magi 2 nuevos fotogramas oscuros por bebida y clips con la acción de guarnición y de vertido, en tomas de 1,5 y 5,5 s. Queda pendiente y registrado como la siguiente iteración.",
+          "anula": [
+            "video",
+            "luz"
+          ]
+        },
+        {
+          "tramo": "elaboracion",
+          "banda": "espresso-martini",
+          "descripcion": "Tramo 2 distinto del original: empuje de cámara sobre foto Nano donde la referencia muestra el gesto del bartender en primer plano oscuro.",
+          "motivo": "El tercer montaje usa vídeo en todas las tomas y la tipografía medida, pero los tramos 2 y 3 siguen sin parecerse al original (zoom sobre foto Nano y arrastre invertido). Para cerrarlo hace falta generar con Magi 2 nuevos fotogramas oscuros por bebida y clips con la acción de guarnición y de vertido, en tomas de 1,5 y 5,5 s. Queda pendiente y registrado como la siguiente iteración.",
+          "anula": [
+            "video",
+            "luz"
+          ]
+        },
+        {
+          "tramo": "servicio",
+          "banda": "clover-club",
+          "descripcion": "Tramo 3 distinto del original: arrastre invertido con el fondo cálido del tramo 1 donde la referencia cambia a fondo negro con bokeh y acciones de servicio.",
+          "motivo": "El tercer montaje usa vídeo en todas las tomas y la tipografía medida, pero los tramos 2 y 3 siguen sin parecerse al original (zoom sobre foto Nano y arrastre invertido). Para cerrarlo hace falta generar con Magi 2 nuevos fotogramas oscuros por bebida y clips con la acción de guarnición y de vertido, en tomas de 1,5 y 5,5 s. Queda pendiente y registrado como la siguiente iteración.",
+          "anula": [
+            "video",
+            "movimiento",
+            "luz"
+          ]
+        },
+        {
+          "tramo": "servicio",
+          "banda": "old-fashioned",
+          "descripcion": "Tramo 3 distinto del original: arrastre invertido con el fondo cálido del tramo 1 donde la referencia cambia a fondo negro con bokeh y acciones de servicio.",
+          "motivo": "El tercer montaje usa vídeo en todas las tomas y la tipografía medida, pero los tramos 2 y 3 siguen sin parecerse al original (zoom sobre foto Nano y arrastre invertido). Para cerrarlo hace falta generar con Magi 2 nuevos fotogramas oscuros por bebida y clips con la acción de guarnición y de vertido, en tomas de 1,5 y 5,5 s. Queda pendiente y registrado como la siguiente iteración.",
+          "anula": [
+            "video",
+            "movimiento",
+            "luz"
+          ]
+        },
+        {
+          "tramo": "servicio",
+          "banda": "espresso-martini",
+          "descripcion": "Tramo 3 distinto del original: arrastre invertido con el fondo cálido del tramo 1 donde la referencia cambia a fondo negro con bokeh y acciones de servicio.",
+          "motivo": "El tercer montaje usa vídeo en todas las tomas y la tipografía medida, pero los tramos 2 y 3 siguen sin parecerse al original (zoom sobre foto Nano y arrastre invertido). Para cerrarlo hace falta generar con Magi 2 nuevos fotogramas oscuros por bebida y clips con la acción de guarnición y de vertido, en tomas de 1,5 y 5,5 s. Queda pendiente y registrado como la siguiente iteración.",
+          "anula": [
+            "video",
+            "movimiento",
+            "luz"
+          ]
+        },
+        {
+          "tramo": "arrastre",
+          "banda": "old-fashioned",
+          "descripcion": "Apertura central: el Old Fashioned sale entero del cuadro (la referencia deja el vaso medio fuera) y la banda es más oscura que la referencia (ΔL 0,10).",
+          "motivo": "Corrección 2 del tercer montaje (README): copa y mano salen completas del cuadro hacia el segundo 3,5. La referencia deja fragmentos del vaso central en el borde (analisis.json, decisión «conservar» del arrastre). La luz de la barra del bruto Magi 2 se acepta en este corte.",
+          "anula": [
+            "movimiento",
+            "luz"
+          ]
+        },
+        {
+          "tramo": "arrastre",
+          "banda": "espresso-martini",
+          "descripcion": "Apertura inferior: el Espresso Martini sigue en el borde cuando llega el corte, donde la referencia ya ha salido.",
+          "motivo": "El corte del tercer montaje cae a 4,6 s (paquete-montaje.json), antes del 5,03 s de la referencia: se acepta el corte anticipado del v3 a costa de la salida completa.",
+          "anula": [
+            "movimiento"
+          ]
+        }
+      ]
+    }
+  }
+}

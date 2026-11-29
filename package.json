@@ -27,6 +27,7 @@
     "lote": "tsx --env-file-if-exists=.env src/herramientas/lote.ts",
     "reel:generar": "tsx --env-file-if-exists=.env src/herramientas/generacionReel.ts",
     "reel:montar": "tsx src/herramientas/montajeReel.ts",
+    "reel:evidencia-cocteles": "tsx src/herramientas/medirEvidenciaCocteles.ts",
     "web:dev": "vite --config web/vite.config.ts",
     "web:build": "vite build --config web/vite.config.ts",
     "web:typecheck": "tsc --noEmit -p web/tsconfig.json"

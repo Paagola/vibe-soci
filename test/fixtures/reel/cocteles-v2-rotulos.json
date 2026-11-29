@@ -1,0 +1,79 @@
+{
+  "descripcion": "Rótulos del cocteles-v2.mp4 (sin paquete de montaje). Posición medida en el README («Segundo montaje»): Lato Regular 40 px, x = 142 / 481 / 142, línea de base a 431 px del inicio de cada banda de 640 px. La región de búsqueda es la de src/herramientas/medirEvidenciaCocteles.ts (cuerpo de búsqueda 45 px, la tipografía medida en la referencia). Tramos del máster: fotogramas 0–125 / 126–163 / 164–299 a 25 fps (cortes 5,04 / 6,56 s), intervalos semiabiertos. El texto se descubre al paso del primer término en la apertura y conserva su lugar hasta el final.",
+  "fps": 25,
+  "bandas": [
+    {
+      "id": "clover-club",
+      "y": 0,
+      "alto": 640
+    },
+    {
+      "id": "old-fashioned",
+      "y": 640,
+      "alto": 640
+    },
+    {
+      "id": "espresso-martini",
+      "y": 1280,
+      "alto": 640
+    }
+  ],
+  "tramos": [
+    {
+      "id": "apertura",
+      "frameIn": 0,
+      "frameOut": 126
+    },
+    {
+      "id": "detalle",
+      "frameIn": 126,
+      "frameOut": 164
+    },
+    {
+      "id": "cierre",
+      "frameIn": 164,
+      "frameOut": 300
+    }
+  ],
+  "rotulos": [
+    {
+      "banda": "clover-club",
+      "texto": "Clover Club",
+      "color": "#FFFFFF",
+      "xMedido": 142,
+      "lineaDeBase": 431,
+      "region": {
+        "x": 122,
+        "y": 377,
+        "ancho": 958,
+        "alto": 90
+      }
+    },
+    {
+      "banda": "old-fashioned",
+      "texto": "Old Fashioned",
+      "color": "#FFFFFF",
+      "xMedido": 481,
+      "lineaDeBase": 1071,
+      "region": {
+        "x": 461,
+        "y": 1017,
+        "ancho": 619,
+        "alto": 90
+      }
+    },
+    {
+      "banda": "espresso-martini",
+      "texto": "Espresso Martini",
+      "color": "#FFFFFF",
+      "xMedido": 142,
+      "lineaDeBase": 1711,
+      "region": {
+        "x": 122,
+        "y": 1657,
+        "ancho": 958,
+        "alto": 90
+      }
+    }
+  ]
+}

@@ -1,0 +1,327 @@
+{
+  "timelineId": "cocteles-v2",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 25,
+    "durationFrames": 300
+  },
+  "segments": [
+    {
+      "segmentId": "clover-club.apertura",
+      "shotId": "clover-club",
+      "sourceAssetId": "clover-club-apertura",
+      "sourceInFrame": 0,
+      "sourceOutFrame": 126,
+      "timelineInFrame": 0,
+      "timelineOutFrame": 126,
+      "bandaId": "clover-club",
+      "speed": 1,
+      "transitionIn": {
+        "id": "cut",
+        "durationFrames": 0
+      },
+      "layers": {
+        "fondo": "clover-club-fondo-limpio",
+        "texto": [
+          "rotulo-clover-club"
+        ],
+        "sujeto": {
+          "assetRef": "clover-club-recorte",
+          "mascaraRef": "clover-club-recorte-mate"
+        }
+      },
+      "textoAnclado": [
+        {
+          "layerId": "rotulo-clover-club",
+          "texto": "Clover Club",
+          "typographyRef": "rotulo-v2-lato-40",
+          "bandaId": "clover-club",
+          "frameIn": 0,
+          "frameOut": 126
+        }
+      ],
+      "approvalRef": "piloto-cocteles:v2:clover-club.apertura"
+    },
+    {
+      "segmentId": "clover-club.detalle",
+      "shotId": "clover-club",
+      "sourceAssetId": "clover-club-macro",
+      "sourceInFrame": 0,
+      "sourceOutFrame": 38,
+      "timelineInFrame": 126,
+      "timelineOutFrame": 164,
+      "bandaId": "clover-club",
+      "speed": 1,
+      "transitionIn": {
+        "id": "cut",
+        "durationFrames": 0
+      },
+      "layers": {
+        "fondo": "clover-club-macro",
+        "texto": [
+          "rotulo-clover-club"
+        ],
+        "sujeto": null
+      },
+      "textoAnclado": [
+        {
+          "layerId": "rotulo-clover-club",
+          "texto": "Clover Club",
+          "typographyRef": "rotulo-v2-lato-40",
+          "bandaId": "clover-club",
+          "frameIn": 126,
+          "frameOut": 164
+        }
+      ],
+      "approvalRef": "piloto-cocteles:v2:clover-club.detalle"
+    },
+    {
+      "segmentId": "clover-club.cierre",
+      "shotId": "clover-club",
+      "sourceAssetId": "clover-club-salida",
+      "sourceInFrame": 0,
+      "sourceOutFrame": 136,
+      "timelineInFrame": 164,
+      "timelineOutFrame": 300,
+      "bandaId": "clover-club",
+      "speed": 1,
+      "reverse": true,
+      "transitionIn": {
+        "id": "cut",
+        "durationFrames": 0
+      },
+      "layers": {
+        "fondo": "clover-club-salida",
+        "texto": [
+          "rotulo-clover-club"
+        ],
+        "sujeto": null
+      },
+      "textoAnclado": [
+        {
+          "layerId": "rotulo-clover-club",
+          "texto": "Clover Club",
+          "typographyRef": "rotulo-v2-lato-40",
+          "bandaId": "clover-club",
+          "frameIn": 164,
+          "frameOut": 300
+        }
+      ],
+      "approvalRef": "piloto-cocteles:v2:clover-club.cierre"
+    },
+    {
+      "segmentId": "old-fashioned.apertura",
+      "shotId": "old-fashioned",
+      "sourceAssetId": "old-fashioned-apertura",
+      "sourceInFrame": 0,
+      "sourceOutFrame": 126,
+      "timelineInFrame": 0,
+      "timelineOutFrame": 126,
+      "bandaId": "old-fashioned",
+      "speed": 1,
+      "transitionIn": {
+        "id": "cut",
+        "durationFrames": 0
+      },
+      "layers": {
+        "fondo": "old-fashioned-fondo-limpio",
+        "texto": [
+          "rotulo-old-fashioned"
+        ],
+        "sujeto": {
+          "assetRef": "old-fashioned-recorte",
+          "mascaraRef": "old-fashioned-recorte-mate"
+        }
+      },
+      "textoAnclado": [
+        {
+          "layerId": "rotulo-old-fashioned",
+          "texto": "Old Fashioned",
+          "typographyRef": "rotulo-v2-lato-40",
+          "bandaId": "old-fashioned",
+          "frameIn": 0,
+          "frameOut": 126
+        }
+      ],
+      "approvalRef": "piloto-cocteles:v2:old-fashioned.apertura"
+    },
+    {
+      "segmentId": "old-fashioned.detalle",
+      "shotId": "old-fashioned",
+      "sourceAssetId": "old-fashioned-macro",
+      "sourceInFrame": 0,
+      "sourceOutFrame": 38,
+      "timelineInFrame": 126,
+      "timelineOutFrame": 164,
+      "bandaId": "old-fashioned",
+      "speed": 1,
+      "transitionIn": {
+        "id": "cut",
+        "durationFrames": 0
+      },
+      "layers": {
+        "fondo": "old-fashioned-macro",
+        "texto": [
+          "rotulo-old-fashioned"
+        ],
+        "sujeto": null
+      },
+      "textoAnclado": [
+        {
+          "layerId": "rotulo-old-fashioned",
+          "texto": "Old Fashioned",
+          "typographyRef": "rotulo-v2-lato-40",
+          "bandaId": "old-fashioned",
+          "frameIn": 126,
+          "frameOut": 164
+        }
+      ],
+      "approvalRef": "piloto-cocteles:v2:old-fashioned.detalle"
+    },
+    {
+      "segmentId": "old-fashioned.cierre",
+      "shotId": "old-fashioned",
+      "sourceAssetId": "old-fashioned-salida",
+      "sourceInFrame": 0,
+      "sourceOutFrame": 136,
+      "timelineInFrame": 164,
+      "timelineOutFrame": 300,
+      "bandaId": "old-fashioned",
+      "speed": 1,
+      "reverse": true,
+      "transitionIn": {
+        "id": "cut",
+        "durationFrames": 0
+      },
+      "layers": {
+        "fondo": "old-fashioned-salida",
+        "texto": [
+          "rotulo-old-fashioned"
+        ],
+        "sujeto": null
+      },
+      "textoAnclado": [
+        {
+          "layerId": "rotulo-old-fashioned",
+          "texto": "Old Fashioned",
+          "typographyRef": "rotulo-v2-lato-40",
+          "bandaId": "old-fashioned",
+          "frameIn": 164,
+          "frameOut": 300
+        }
+      ],
+      "approvalRef": "piloto-cocteles:v2:old-fashioned.cierre"
+    },
+    {
+      "segmentId": "espresso-martini.apertura",
+      "shotId": "espresso-martini",
+      "sourceAssetId": "espresso-martini-apertura",
+      "sourceInFrame": 0,
+      "sourceOutFrame": 126,
+      "timelineInFrame": 0,
+      "timelineOutFrame": 126,
+      "bandaId": "espresso-martini",
+      "speed": 1,
+      "transitionIn": {
+        "id": "cut",
+        "durationFrames": 0
+      },
+      "layers": {
+        "fondo": "espresso-martini-fondo-limpio",
+        "texto": [
+          "rotulo-espresso-martini"
+        ],
+        "sujeto": {
+          "assetRef": "espresso-martini-recorte",
+          "mascaraRef": "espresso-martini-recorte-mate"
+        }
+      },
+      "textoAnclado": [
+        {
+          "layerId": "rotulo-espresso-martini",
+          "texto": "Espresso Martini",
+          "typographyRef": "rotulo-v2-lato-40",
+          "bandaId": "espresso-martini",
+          "frameIn": 0,
+          "frameOut": 126
+        }
+      ],
+      "approvalRef": "piloto-cocteles:v2:espresso-martini.apertura"
+    },
+    {
+      "segmentId": "espresso-martini.detalle",
+      "shotId": "espresso-martini",
+      "sourceAssetId": "espresso-martini-macro",
+      "sourceInFrame": 0,
+      "sourceOutFrame": 38,
+      "timelineInFrame": 126,
+      "timelineOutFrame": 164,
+      "bandaId": "espresso-martini",
+      "speed": 1,
+      "transitionIn": {
+        "id": "cut",
+        "durationFrames": 0
+      },
+      "layers": {
+        "fondo": "espresso-martini-macro",
+        "texto": [
+          "rotulo-espresso-martini"
+        ],
+        "sujeto": null
+      },
+      "textoAnclado": [
+        {
+          "layerId": "rotulo-espresso-martini",
+          "texto": "Espresso Martini",
+          "typographyRef": "rotulo-v2-lato-40",
+          "bandaId": "espresso-martini",
+          "frameIn": 126,
+          "frameOut": 164
+        }
+      ],
+      "approvalRef": "piloto-cocteles:v2:espresso-martini.detalle"
+    },
+    {
+      "segmentId": "espresso-martini.cierre",
+      "shotId": "espresso-martini",
+      "sourceAssetId": "espresso-martini-salida",
+      "sourceInFrame": 0,
+      "sourceOutFrame": 136,
+      "timelineInFrame": 164,
+      "timelineOutFrame": 300,
+      "bandaId": "espresso-martini",
+      "speed": 1,
+      "reverse": true,
+      "transitionIn": {
+        "id": "cut",
+        "durationFrames": 0
+      },
+      "layers": {
+        "fondo": "espresso-martini-salida",
+        "texto": [
+          "rotulo-espresso-martini"
+        ],
+        "sujeto": null
+      },
+      "textoAnclado": [
+        {
+          "layerId": "rotulo-espresso-martini",
+          "texto": "Espresso Martini",
+          "typographyRef": "rotulo-v2-lato-40",
+          "bandaId": "espresso-martini",
+          "frameIn": 164,
+          "frameOut": 300
+        }
+      ],
+      "approvalRef": "piloto-cocteles:v2:espresso-martini.cierre"
+    }
+  ],
+  "audioTracks": [
+    "sonido"
+  ],
+  "graphics": [
+    "pregunta"
+  ],
+  "renderProfile": "master"
+}
