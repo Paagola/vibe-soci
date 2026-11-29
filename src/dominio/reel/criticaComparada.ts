@@ -78,7 +78,8 @@ function segundosDe(texto: string): number {
   return partes.reduce((acc, p) => acc * 60 + Number(p), 0);
 }
 
-function rangoDeTiempo(tiempo: Incidencia['tiempo']): [number, number] {
+/** Intervalo en segundos de `Incidencia.tiempo` (número, «s», «s-s» o «mm:ss-mm:ss»). */
+export function rangoDeTiempo(tiempo: Incidencia['tiempo']): [number, number] {
   if (typeof tiempo === 'number') return [tiempo, tiempo];
   const [a, b] = tiempo.split('-');
   const desde = segundosDe(a ?? '');

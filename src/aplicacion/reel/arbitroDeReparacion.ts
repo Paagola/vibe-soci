@@ -1,0 +1,296 @@
+/**
+ * Árbitro Neon de reparación y bucle de crítica (Fase 8, tarea 7).
+ *
+ * `arbitrar`: Neon (`agentRole: 'arbiter'`, vía `ModelRouter`) lee los dos informes de crítica, los fallos del validador
+ * técnico y la referencia al máster, y propone reparaciones por incidencia. Cada propuesta pasa por `incidenciaATarea` +
+ * `validarAlcance`; la que no los supera se sustituye por la tarea determinista de su incidencia y queda registrada. Las
+ * incidencias mayores o del validador que el árbitro no cubre reciben también su tarea determinista. Argon solo entra si
+ * el router escala con `autorizarArgon`; sin autorización, el resultado de Neon vuelve con `escaladoPendiente`.
+ *
+ * `ejecutarBucleDeCritica`: hasta `MAX_RONDAS` rondas de medir → validar → criticar → pase → decidir; tras la última sin
+ * pase, parada humana `revision_creativa` con el corte de esa ronda y las incidencias acumuladas.
+ */
+import { z } from 'zod';
+import { AgentTask, PeticionAlProductor, RolDeAgente } from '../../dominio/reel/contratos/agentes.js';
+import { Id } from '../../dominio/reel/contratos/comun.js';
+import { TimelineManifest } from '../../dominio/reel/contratos/montaje.js';
+import { criterioDePase, decidirBucle, Incidencia, type RondaBucle } from '../../dominio/reel/criticaComparada.js';
+import type { EvidenciaComparada } from '../../dominio/reel/evidenciaComparada.js';
+import {
+  type BaseDeTarea, incidenciaATarea, incidenciasDelValidador, ReparacionNoLocalizada, validarAlcance,
+} from '../../dominio/reel/reparacionLocalizada.js';
+import { perfilGeminiReel } from '../../dominio/reel/tarifasGemini.js';
+import { type Contrato, type Fallo, type Medidas, validarMaster } from '../../dominio/reel/validadorTecnico.js';
+import { FalloDeModelo, type PrivacidadDeModelo } from '../../puertos/ProveedorDeModelos.js';
+import {
+  criticarPorSeparado, type EntradaCriticoEditorial, type EntradaCriticoFidelidad, type ResultadoCritico,
+} from './criticosComparados.js';
+import { type ModelRouter, type OpcionesDeEnrutamiento, PresupuestoDeModeloInsuficiente, type PresupuestoDeModelos } from './modelRouter.js';
+import { PERFILES_DE_GENERACION } from './perfilesDeGeneracion.js';
+
+export const SalidaArbitro = z.strictObject({
+  reparaciones: z.array(z.strictObject({
+    incidenciaIndice: z.int().nonnegative(),
+    segmentId: z.string().min(1),
+    capa: Incidencia.shape.capa,
+    agentRole: RolDeAgente,
+    objective: z.string().trim().min(1),
+  })),
+  problemaSinResolver: z.string().trim().min(1).optional(),
+});
+export type SalidaArbitro = z.infer<typeof SalidaArbitro>;
+
+export interface DependenciasArbitro {
+  router: ModelRouter;
+  presupuesto: PresupuestoDeModelos;
+  /** Autorización del Productor para escalar a Argon. Sin ella, Argon nunca se llama. */
+  autorizarArgon?: OpcionesDeEnrutamiento['autorizarArgon'];
+}
+
+export interface EntradaArbitraje {
+  reelId: string;
+  revisionHash: string;
+  privacidad: PrivacidadDeModelo;
+  criticas: { fidelidad: ResultadoCritico; editorial: ResultadoCritico };
+  validacion: { valido: boolean; fallos: Fallo[] };
+  manifiesto: TimelineManifest;
+  rutaMaster: string;
+  ronda: number;
+  /** Tramo de la referencia + banda del máster → segmentId (por defecto, `<banda>.<tramo>` o el tiempo). */
+  segmentoDe?: BaseDeTarea['segmentoDe'];
+}
+
+export interface ResultadoArbitraje {
+  tareas: AgentTask[];
+  /** Incidencias de los dos críticos y, tras ellas, las derivadas del validador técnico (los índices del árbitro). */
+  incidencias: Incidencia[];
+  /** Propuestas del árbitro rechazadas por `validarAlcance` (o inválidas) y sustituidas por la tarea determinista. */
+  sustituciones: { incidenciaIndice: number; motivo: string; propuesta: SalidaArbitro['reparaciones'][number] }[];
+  /** Lo que no recibe tarea: fallos de exportación globales, incidencias no localizables y menores que el árbitro descarta. */
+  sinTarea: { incidenciaIndice?: number; regla?: Fallo['regla']; motivo: string }[];
+  /** Modelo que respondió; null si el árbitro falló y solo hay tareas deterministas. */
+  modelo: string | null;
+  escalado: boolean;
+  escaladoPendiente: boolean;
+  problemaSinResolver?: string;
+  errorDelArbitro?: string;
+}
+
+const OBJETIVO_ARBITRO = 'Árbitro de reparación: lee los dos informes de crítica (fidelidad y editorial), las incidencias numeradas, '
+  + 'los fallos del validador técnico y la referencia al máster. Para cada incidencia que deba repararse propone una reparación '
+  + 'acotada a UN segmento del montaje (segmentId de datos.segmentos) y, si procede, a una capa (fondo, texto, sujeto, audio), con '
+  + 'el rol responsable y un objetivo concreto que cite tiempo y fotogramas. Prohibido pedir regenerar o rehacer el reel o el vídeo '
+  + 'entero. Si queda un problema que no se resuelve con reparaciones localizadas, descríbelo en problemaSinResolver y devuelve '
+  + 'status needs_correction con una issue que lo explique.';
+
+const comoId = (s: string): string => s.replace(/[^a-zA-Z0-9_.:/-]/g, '-').replace(/^[^a-zA-Z0-9]+/, '') || 'x';
+const mensaje = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+
+export async function arbitrar(deps: DependenciasArbitro, entrada: EntradaArbitraje): Promise<ResultadoArbitraje> {
+  const manifiesto = TimelineManifest.parse(entrada.manifiesto);
+  const { fidelidad, editorial } = entrada.criticas;
+  const delValidador = incidenciasDelValidador(entrada.validacion.fallos, manifiesto);
+  const deCriticos = [...fidelidad.critica.incidencias, ...editorial.critica.incidencias];
+  const incidencias = z.array(Incidencia).parse([...deCriticos, ...delValidador.incidencias.map(i => i.incidencia)]);
+  const prefijo = `reparacion-r${entrada.ronda}`;
+  const baseDe = (indice: number, reparacion?: string): BaseDeTarea => ({
+    reelId: entrada.reelId, revisionHash: entrada.revisionHash, prefijo, indice,
+    ...(entrada.segmentoDe ? { segmentoDe: entrada.segmentoDe } : {}),
+    layerId: indice >= deCriticos.length ? delValidador.incidencias[indice - deCriticos.length]?.layerId : undefined,
+    ...(reparacion !== undefined ? { reparacion } : {}),
+  });
+
+  const tareas: AgentTask[] = [];
+  const cubiertas = new Set<number>();
+  const sustituciones: ResultadoArbitraje['sustituciones'] = [];
+  const sinTarea: ResultadoArbitraje['sinTarea'] = delValidador.globales.map(f => ({
+    regla: f.regla, motivo: `Fallo de exportación o no localizable (${f.detalle}): lo corrige el Productor en el render, sin tarea de agente.`,
+  }));
+  const anadir = (tarea: AgentTask, indice: number) => {
+    if (!tareas.some(t => t.taskId === tarea.taskId)) tareas.push(tarea);
+    cubiertas.add(indice);
+  };
+  const localizada = (incidencia: Incidencia, base: BaseDeTarea): AgentTask => {
+    const tarea = incidenciaATarea(incidencia, manifiesto, base);
+    validarAlcance(tarea, manifiesto);
+    return tarea;
+  };
+  const determinista = (indice: number) => {
+    if (cubiertas.has(indice)) return;
+    try {
+      anadir(localizada(incidencias[indice]!, baseDe(indice)), indice);
+    } catch (error) {
+      if (!(error instanceof ReparacionNoLocalizada)) throw error;
+      cubiertas.add(indice);
+      sinTarea.push({ incidenciaIndice: indice, motivo: error.message });
+    }
+  };
+
+  // Neon arbitra; el router decide el escalado a Argon (solo con autorización y presupuesto).
+  const tarea = AgentTask.parse({
+    taskId: `arbitraje-r${entrada.ronda}`, reelId: entrada.reelId, revisionHash: entrada.revisionHash, agentRole: 'arbiter',
+    objective: OBJETIVO_ARBITRO,
+    inputs: [comoId(fidelidad.informe.reviewId), comoId(editorial.informe.reviewId), comoId(manifiesto.timelineId)],
+    allowedTools: [], allowedEffects: [], outputSchema: 'SalidaArbitro',
+    modelPolicy: { preferred: 'neon', maxEscalation: 'argon' },
+    budget: { maxToolCalls: 0, maxRenderSeconds: 0 },
+    generacion: PERFILES_DE_GENERACION.decision,
+  });
+  const datos = {
+    ronda: entrada.ronda,
+    master: { ruta: entrada.rutaMaster },
+    informes: { fidelidad: structuredClone(fidelidad.informe), editorial: structuredClone(editorial.informe) },
+    ...(editorial.lecturas ? { lecturasEditoriales: structuredClone(editorial.lecturas) } : {}),
+    incidencias: incidencias.map((incidencia, indice) => ({ indice, ...structuredClone(incidencia) })),
+    fallosDelValidador: structuredClone(entrada.validacion.fallos),
+    segmentos: manifiesto.segments.map(s => ({
+      segmentId: s.segmentId, bandaId: s.bandaId, timelineInFrame: s.timelineInFrame, timelineOutFrame: s.timelineOutFrame,
+      layers: structuredClone(s.layers), rotulos: s.textoAnclado.map(t => t.layerId),
+    })),
+    pistasDeAudio: [...manifiesto.audioTracks],
+  };
+
+  let salida: SalidaArbitro = { reparaciones: [] };
+  let modelo: string | null = null;
+  let errorDelArbitro: string | undefined;
+  try {
+    const resultado = await deps.router.ejecutar(tarea, { privacidad: entrada.privacidad, datos }, SalidaArbitro, deps.presupuesto,
+      deps.autorizarArgon ? { autorizarArgon: deps.autorizarArgon } : {});
+    salida = SalidaArbitro.parse(resultado.salida);
+    modelo = resultado.usage.model;
+  } catch (error) {
+    if (!(error instanceof FalloDeModelo || error instanceof PresupuestoDeModeloInsuficiente)) throw error;
+    errorDelArbitro = mensaje(error);
+  }
+
+  for (const propuesta of salida.reparaciones) {
+    const indice = propuesta.incidenciaIndice;
+    const incidencia = incidencias[indice];
+    const sustituir = (motivo: string) => {
+      sustituciones.push({ incidenciaIndice: indice, motivo, propuesta });
+      if (incidencia) determinista(indice);
+    };
+    if (!incidencia) { sustituir(`Índice ${indice} fuera de las ${incidencias.length} incidencias.`); continue; }
+    if (!manifiesto.segments.some(s => s.segmentId === propuesta.segmentId)) {
+      sustituir(`El segmento ${propuesta.segmentId} no existe en ${manifiesto.timelineId}.`);
+      continue;
+    }
+    const propia: Incidencia = {
+      ...incidencia, segmentId: propuesta.segmentId, responsable: propuesta.agentRole,
+      ...(propuesta.capa !== undefined ? { capa: propuesta.capa } : {}),
+    };
+    try {
+      anadir(localizada(propia, baseDe(indice, propuesta.objective)), indice);
+    } catch (error) {
+      if (!(error instanceof ReparacionNoLocalizada)) throw error;
+      sustituir(error.message);
+    }
+  }
+
+  // Lo que el árbitro no cubre: las mayores y las del validador reciben su tarea determinista; las menores quedan anotadas.
+  incidencias.forEach((incidencia, indice) => {
+    if (cubiertas.has(indice)) return;
+    if (incidencia.gravedad === 'mayor' || incidencia.origen === 'validador' || errorDelArbitro !== undefined) determinista(indice);
+    else sinTarea.push({ incidenciaIndice: indice, motivo: 'Incidencia menor que el árbitro no incluyó en las reparaciones.' });
+  });
+
+  const escalado = modelo !== null && perfilGeminiReel(modelo) === 'argon';
+  return {
+    tareas, incidencias, sustituciones, sinTarea, modelo, escalado,
+    escaladoPendiente: salida.problemaSinResolver !== undefined && !escalado,
+    ...(salida.problemaSinResolver !== undefined ? { problemaSinResolver: salida.problemaSinResolver } : {}),
+    ...(errorDelArbitro !== undefined ? { errorDelArbitro } : {}),
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Bucle de crítica
+
+export interface DependenciasBucle extends DependenciasArbitro {
+  /** Mediciones técnicas del corte (p. ej., `medirMaster`). */
+  medir: (rutaMaster: string, ronda: number) => Promise<Medidas>;
+  /** Entradas de los dos críticos para ese corte (hoja comparada, preview, evidencia…). */
+  prepararCriticos: (rutaMaster: string, ronda: number, medidas: Medidas) =>
+    Promise<{ fidelidad: EntradaCriticoFidelidad; editorial: EntradaCriticoEditorial }>;
+  /** Ejecuta las tareas de reparación localizadas y devuelve la ruta del nuevo corte. */
+  reparar: (tareas: AgentTask[], contexto: { ronda: number; rutaMaster: string; arbitraje: ResultadoArbitraje }) => Promise<string>;
+}
+
+export interface EntradaBucle {
+  reelId: string;
+  revisionHash: string;
+  privacidad: PrivacidadDeModelo;
+  /** Corte de la ronda 1. */
+  rutaMaster: string;
+  manifiesto: TimelineManifest;
+  contrato: Contrato;
+  /** Por defecto, el emparejamiento de la evidencia comparada de cada ronda. */
+  segmentoDe?: BaseDeTarea['segmentoDe'];
+}
+
+interface ResultadoBucleComun {
+  ronda: number;
+  corte: string;
+  rondas: RondaBucle[];
+  arbitrajes: ResultadoArbitraje[];
+}
+export type ResultadoBucle =
+  | (ResultadoBucleComun & { estado: 'aprobado' })
+  | (ResultadoBucleComun & { estado: 'parada_humana'; peticion: PeticionAlProductor; incidencias: Incidencia[]; motivo: string });
+
+const emparejamiento = (evidencia: EvidenciaComparada): NonNullable<BaseDeTarea['segmentoDe']> => (tramo, banda) => {
+  const e = evidencia.tramos.find(t => t.tramo === tramo && t.banda === banda);
+  return e ? e.segmentId ?? `${e.banda}.${e.tramoMaster}` : undefined;
+};
+
+/** `PeticionAlProductor.artefactoRef` exige un Id: una ruta absoluta se cita como `file:<ruta>`. */
+function referenciaDeCorte(corte: string): string {
+  for (const candidato of [corte, `file:${corte}`]) {
+    if (Id.safeParse(candidato).success) return candidato;
+  }
+  throw new Error(`La ruta del corte no se puede citar como artefacto: ${corte}`);
+}
+
+export async function ejecutarBucleDeCritica(deps: DependenciasBucle, entrada: EntradaBucle): Promise<ResultadoBucle> {
+  const manifiesto = TimelineManifest.parse(entrada.manifiesto);
+  const rondas: RondaBucle[] = [];
+  const arbitrajes: ResultadoArbitraje[] = [];
+  const parada = (ronda: number, corte: string, incidencias: Incidencia[], motivo: string): ResultadoBucle => ({
+    estado: 'parada_humana', ronda, corte, rondas, arbitrajes, incidencias, motivo,
+    peticion: PeticionAlProductor.parse({
+      tipo: 'revision_creativa', artefactoRef: referenciaDeCorte(corte),
+      objetivo: `Revisión creativa del corte ${corte}: ${motivo} ${incidencias.length} incidencia(s) acumulada(s) en ${rondas.length} ronda(s). `
+        + `Último criterio: ${rondas.at(-1)?.criterio.motivos.join(' ') || 'sin motivos.'}`,
+    }),
+  });
+
+  let corte = entrada.rutaMaster;
+  for (let ronda = 1; ; ronda++) {
+    const medidas = await deps.medir(corte, ronda);
+    const validacion = validarMaster(medidas, entrada.contrato);
+    const entradas = await deps.prepararCriticos(corte, ronda, medidas);
+    const criticas = await criticarPorSeparado(deps, entradas);
+    const criterio = criterioDePase([criticas.fidelidad.critica, criticas.editorial.critica], validacion);
+    const incidencias = [
+      ...criticas.fidelidad.critica.incidencias, ...criticas.editorial.critica.incidencias,
+      ...incidenciasDelValidador(validacion.fallos, manifiesto).incidencias.map(i => i.incidencia),
+    ];
+    rondas.push({ ronda, criterio, incidencias, corte });
+    const decision = decidirBucle(rondas);
+    if (decision.accion === 'aprobado') return { estado: 'aprobado', ronda, corte, rondas, arbitrajes };
+    if (decision.accion === 'parada_humana') {
+      const { corte: ultimo, incidencias: acumuladas } = decision.parada!;
+      return parada(ronda, ultimo, acumuladas, `${ronda} rondas sin pase.`);
+    }
+    const arbitraje = await arbitrar(deps, {
+      reelId: entrada.reelId, revisionHash: entrada.revisionHash, privacidad: entrada.privacidad, criticas, validacion, manifiesto,
+      rutaMaster: corte, ronda, segmentoDe: entrada.segmentoDe ?? emparejamiento(entradas.fidelidad.evidencia),
+    });
+    arbitrajes.push(arbitraje);
+    // Sin reparaciones localizadas, otra ronda volvería a medir el mismo corte: se para antes.
+    if (arbitraje.tareas.length === 0) {
+      return parada(ronda, corte, rondas.flatMap(r => r.incidencias), 'el árbitro no produjo reparaciones localizadas.');
+    }
+    corte = await deps.reparar(arbitraje.tareas, { ronda, rutaMaster: corte, arbitraje });
+  }
+}
