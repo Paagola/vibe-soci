@@ -181,7 +181,7 @@ Las cinco quejas del usuario sobre el v2 aparecen como incidencias medidas: (1) 
 
 ## Verificación de cierre
 
-- `npx tsx --test test/regresion-cocteles.test.ts`: 5/5 en unos 117 s en solitario. La medición real compartida de v2 y v3 tarda unos 116 s, con v2 y v3 en paralelo. Si faltan los MP4 del piloto, la prueba se omite de forma explícita.
-- Tests nuevos de la regla de anotación: en `test/evidencia-comparada.test.ts`, la anotación anula 1/2/5 solo en su celda y no anula 3/4/6; en `test/critica-comparada.test.ts`, `PlanAnotado` exige `motivo`. Se escribieron primero y fallaron antes del cambio.
-- `npm run typecheck`: código 0, sin errores.
-- `npm test`: 977 tests, 972 pasan, 1 omitido y fallan los 4 preexistentes de `test/forma-letra.test.ts` (`eje-ancho`, `caja`, `fijo`, `papel`: «los mismos píxeles y los mismos SVG que antes de la Fase B»). 3 min 12 s en total.
+- `npx tsx --test test/regresion-cocteles.test.ts`: 5/5 en unos 117 s en solitario. La medición real compartida de v2 y v3 tarda unos 116 s, con v2 y v3 en paralelo. Dentro de `npm test`, compitiendo con el resto de la suite, la misma medición tardó 516,6 s. Si faltan los MP4 del piloto, la prueba se omite de forma explícita.
+- Tests de la regla de anotación (revisión final): `PlanAnotado.desviacionesAnotadas[]` exige `motivo` y `anula` (`luz` | `movimiento` | `video`, al menos uno). En `test/evidencia-comparada.test.ts`, cada anotación anula solo las reglas que nombra (5, 2 o 1) y solo en su celda, y nunca las 3/4/6.
+- `npm run typecheck`: código 0, sin errores (29 de noviembre, tras la tanda de la revisión final).
+- `npm test`: 993 tests, 988 pasan, 1 omitido (`director/direccion-reel/SKILL.md`, skill sin procedencia de la auditoría 3b) y fallan los 4 preexistentes de `test/forma-letra.test.ts` (`eje-ancho`, `caja`, `fijo`, `papel`: «los mismos píxeles y los mismos SVG que antes de la Fase B»). 698,7 s en total.
