@@ -15,17 +15,11 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { leerConfig } from '../config.js';
-import { AlmacenExpedientesReelFicheros } from '../adaptadores/ficheros/AlmacenExpedientesReelFicheros.js';
-import { ColaMagiFicheros } from '../adaptadores/ficheros/ColaMagiFicheros.js';
-import { ClienteGemini } from '../adaptadores/gemini/ClienteGemini.js';
-import { GeneradorFotoGemini } from '../adaptadores/gemini/GeneradorFotoGemini.js';
-import { RevisorVisualGemini } from '../adaptadores/gemini/RevisorVisualGemini.js';
-import { registradorDeUso } from '../adaptadores/gemini/registroUso.js';
-import { ClienteHiggsfield } from '../adaptadores/higgsfield/ClienteHiggsfield.js';
-import { GeneradorVideoMagi, TARIFA_MAGI_USD_POR_SEGUNDO } from '../adaptadores/higgsfield/GeneradorVideoMagi.js';
+import { TARIFA_MAGI_USD_POR_SEGUNDO } from '../adaptadores/higgsfield/GeneradorVideoMagi.js';
+import { crearGeneracionReelReal } from '../contenedorReel.js';
 import { viaDeLaTerminal } from '../aplicacion/post/ganchos.js';
 import { prepararGeneracion, type EntradaGeneracionReel } from '../aplicacion/reel/prepararGeneracion.js';
-import { ProductorGeneracionReel, type Conciliacion } from '../aplicacion/reel/productorGeneracion.js';
+import type { Conciliacion, ProductorGeneracionReel } from '../aplicacion/reel/productorGeneracion.js';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -37,25 +31,7 @@ const { values, positionals } = parseArgs({
 });
 
 function productor(): ProductorGeneracionReel {
-  const config = leerConfig();
-  if (!config.geminiApiKey) throw new Error('Falta GEMINI_API_KEY en .env');
-  if (!config.hfKey) throw new Error('Falta HF_KEY en .env (KEY_ID:KEY_SECRET)');
-  const modelos = [config.geminiModelo, ...(config.geminiModeloRespaldo ? [config.geminiModeloRespaldo] : [])];
-  const clienteRevisor = new ClienteGemini(config.geminiApiKey, modelos, {
-    avisar: console.warn, alUsar: registradorDeUso(config.carpetaDatos, 'reel-comprobacion-salida', config.geminiFacturacion),
-  });
-  return new ProductorGeneracionReel({
-    almacen: new AlmacenExpedientesReelFicheros(config.carpetaDatos),
-    foto: new GeneradorFotoGemini({
-      apiKey: config.geminiApiKey, modelo: config.geminiModeloImagen, facturacion: config.geminiFacturacion,
-      topeUsd: config.geminiTopeUsd, carpetaDatos: config.carpetaDatos, origen: 'reel:generacion',
-    }),
-    revisor: new RevisorVisualGemini(clienteRevisor, modelos),
-    video: new GeneradorVideoMagi(new ClienteHiggsfield(config.hfKey), config.hfKey),
-    colaMagi: new ColaMagiFicheros(config.carpetaDatos),
-    carpetaDatos: config.carpetaDatos,
-    facturacionGemini: config.geminiFacturacion,
-  });
+  return crearGeneracionReelReal(leerConfig());
 }
 
 async function avanzar(ruta: string): Promise<void> {

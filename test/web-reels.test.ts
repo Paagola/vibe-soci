@@ -1,0 +1,308 @@
+/**
+ * Fase 9 · interfaz · tarea 1 · La comanda del reel por la web: rutas `/api/reels` sobre el Productor real con las
+ * etapas simuladas (sin red ni gasto), contra un servidor en un puerto aleatorio y carpetas temporales. Cada decisión
+ * humana lleva `via: 'web'` puesta por el servidor; el progreso llega por SSE; los medios solo salen del expediente.
+ */
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import type { Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, before, describe, it } from 'node:test';
+import sharp from 'sharp';
+import { RAIZ, type Config } from '../src/config.js';
+import { crearEtapasRealesDelReel } from '../src/contenedorReel.js';
+import { huellaDelInventario } from '../src/dominio/inventario.js';
+import { crearEstudio } from '../src/web/estudio.js';
+import { crearApp } from '../src/web/servidor.js';
+
+const PLATOS = [
+  { platoId: 'old-fashioned', nombre: 'Old Fashioned', color: 'orange' },
+  { platoId: 'espresso-martini', nombre: 'Espresso Martini', color: 'brown' },
+  { platoId: 'clover-club', nombre: 'Clover Club', color: 'pink' },
+] as const;
+const REFERENCIA = 'diseno/reel/piloto-cocteles/referencia/pin-511017888998079557.mp4';
+const PARADAS = ['concepto', 'fotogramas', 'control_tanda', 'master'] as const;
+
+type Vista = Record<string, any>;
+
+function configDe(carpeta: string, extra: Partial<Config> = {}): Config {
+  return {
+    geminiModelo: 'x', geminiFacturacion: false, geminiTopeUsd: 1, geminiModeloImagen: 'gemini-3-pro-image',
+    hfModelo: 'marketing-studio/image', hfResolucion: '2k', limiteImagenesDia: 40,
+    carpetaDatos: join(carpeta, 'datos'), carpetaDatosSimulado: join(carpeta, 'datos-simulado'),
+    carpetaBiblioteca: join(carpeta, 'biblioteca'), zonaHoraria: 'Europe/Madrid', ...extra,
+  } as Config;
+}
+
+describe('API web · comanda del reel (simulado)', () => {
+  let carpeta: string;
+  let servidor: Server;
+  let base: string;
+  const platos: unknown[] = [];
+
+  const pedir = async (metodo: string, ruta: string, cuerpo?: unknown) => {
+    const r = await fetch(`${base}${ruta}`, {
+      method: metodo,
+      headers: cuerpo === undefined ? {} : { 'Content-Type': 'application/json' },
+      body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+    });
+    return { status: r.status, datos: (await r.json().catch(() => ({}))) as Record<string, any> };
+  };
+  const vista = async (id: string): Promise<Vista> => {
+    const r = await pedir('GET', `/api/reels/${id}`);
+    assert.equal(r.status, 200, JSON.stringify(r.datos));
+    return r.datos.vista;
+  };
+  /** Avanza en segundo plano (202) y espera a que el trabajo termine. */
+  const avanzar = async (id: string, cuerpo: Record<string, unknown> = {}): Promise<Vista> => {
+    const r = await pedir('POST', `/api/reels/${id}/avanzar`, cuerpo);
+    assert.equal(r.status, 202, JSON.stringify(r.datos));
+    for (;;) {
+      const v = await vista(id);
+      if (!v.trabajo.avanzando) {
+        assert.equal(v.trabajo.error, undefined, JSON.stringify(v.trabajo.error));
+        return v;
+      }
+      await new Promise(res => setTimeout(res, 20));
+    }
+  };
+  const decidir = (id: string, cuerpo: Record<string, unknown>) => pedir('POST', `/api/reels/${id}/decisiones`, cuerpo);
+  const entrada = (reelId: string) => ({
+    reelId, privacidad: 'sintetico', local: 'hara', marca: 'Hará',
+    nota: 'Tres cócteles de la carta: Old Fashioned, Espresso Martini y Clover Club.',
+    referencia: { ruta: REFERENCIA, duracionS: 12.1 },
+    platos, mezcla: { rotulos: [{ rotuloId: 'r1', texto: 'Old Fashioned' }], audio: null, efectos: [] },
+  });
+  const esInventario = (v: Vista) => v.paradaPendiente?.parada === 'concepto' && v.paradaPendiente.contenido.fase === 'inventario';
+  /** La decisión que una persona toma en la web ante la parada pendiente (sin `via`: la pone el servidor). */
+  const decisionAnte = (v: Vista) => {
+    const p = v.paradaPendiente;
+    if (esInventario(v)) return { tipo: 'confirmar_inventario', revision: p.huella, persona: 'Ana' };
+    const conceptoId = p.parada === 'concepto' ? p.contenido.lote.conceptos[1].id : undefined;
+    return { tipo: 'aprobar', parada: p.parada, revision: p.huella, persona: 'Ana', ...(conceptoId ? { conceptoId } : {}) };
+  };
+  const carpetaDelReel = (id: string) => join(carpeta, 'datos-simulado', 'reels', id);
+  const bitacora = (id: string) => readFileSync(join(carpetaDelReel(id), 'bitacora.jsonl'), 'utf8')
+    .split('\n').filter(Boolean).map(l => JSON.parse(l) as Record<string, unknown>);
+
+  before(async () => {
+    carpeta = await mkdtemp(join(tmpdir(), 'estudio-web-reels-'));
+    const fotos = join(carpeta, 'datos-simulado', 'fotos');
+    await mkdir(fotos, { recursive: true });
+    for (const p of PLATOS) {
+      const foto = join(fotos, `${p.platoId}.png`);
+      await sharp({ create: { width: 24, height: 40, channels: 3, background: p.color } }).png().toFile(foto);
+      const elementos = [{ nombre: p.nombre, estado: 'servido en copa', recuento: 1, origen: 'NOTA' as const }];
+      platos.push({ platoId: p.platoId, nombre: p.nombre, foto, inventario: { estado: 'PROPUESTO', elementos, huella: huellaDelInventario(elementos) } });
+    }
+    const estudio = crearEstudio(configDe(carpeta), { simuladoAlArrancar: true, carpetaPlantillas: join(RAIZ, 'plantillas') });
+    servidor = crearApp(estudio).listen(0, '127.0.0.1');
+    await new Promise(r => servidor.once('listening', r));
+    base = `http://127.0.0.1:${(servidor.address() as AddressInfo).port}`;
+  });
+
+  after(async () => {
+    servidor.closeAllConnections();
+    await new Promise(r => servidor.close(r));
+    await rm(carpeta, { recursive: true, force: true });
+  });
+
+  it('flujo completo por la web hasta entregado, con via web en confirmar_inventario y en cada aprobación', async () => {
+    const creada = await pedir('POST', '/api/reels', entrada('reel-web'));
+    assert.equal(creada.status, 201, JSON.stringify(creada.datos));
+    assert.equal(creada.datos.reelId, 'reel-web');
+    assert.equal(creada.datos.vista.paso, 'analisis');
+    // La misma comanda otra vez reanuda (no crea otra).
+    assert.equal((await pedir('POST', '/api/reels', entrada('reel-web'))).status, 200);
+
+    const mostradas: string[] = [];
+    let v: Vista = creada.datos.vista;
+    for (let i = 0; i < 12; i++) {
+      v = await avanzar('reel-web');
+      if (v.paso === 'entregado') break;
+      assert.ok(v.paradaPendiente, `se detuvo sin parada en ${v.paso}: ${v.bloqueo?.motivo ?? ''}`);
+      mostradas.push(esInventario(v) ? 'inventario' : v.paradaPendiente.parada);
+      const r = await decidir('reel-web', decisionAnte(v));
+      assert.equal(r.status, 200, JSON.stringify(r.datos));
+    }
+    assert.equal(v.paso, 'entregado');
+    assert.deepEqual(mostradas, ['inventario', ...PARADAS]);
+    for (const p of PARADAS) {
+      assert.equal(v.paradas[p].estado, 'aprobada', p);
+      assert.equal(v.paradas[p].aprobacion.via, 'web', p);
+      assert.equal(v.paradas[p].aprobacion.persona, 'Ana', p);
+    }
+    const confirmaciones = bitacora('reel-web').filter(e => e.tipo === 'inventario_confirmado');
+    assert.equal(confirmaciones.length, PLATOS.length);
+    assert.ok(confirmaciones.every(e => e.via === 'web' && e.persona === 'Ana'));
+
+    // Gasto por proveedor, tablero y medios de cada nodo.
+    assert.ok(v.gasto.gemini.totalUsd >= 0 && v.gasto.higgsfield.magiUsd > 0);
+    assert.ok(v.tablero.length > 0);
+    assert.match(v.medios.referencia, /^\/api\/reels\/reel-web\/fuente\?ruta=/);
+    assert.equal(v.medios.platos.length, PLATOS.length);
+    assert.equal(v.medios.fotogramas.length, PLATOS.length);
+    assert.ok(v.medios.videos.some((x: Vista) => x.clase === 'control') && v.medios.videos.some((x: Vista) => x.clase === 'tanda'));
+    assert.equal(v.medios.master.version, 1);
+    assert.ok(v.medios.capas.length > 0);
+    assert.ok(v.medios.portada);
+    assert.equal(v.medios.entrega.version, 1);
+    assert.ok(v.tablero.every((a: Vista) => v.medios.porRuta[a.ruta]), 'cada activo del tablero tiene su URL');
+
+    const master = await fetch(`${base}${v.medios.master.url}`);
+    assert.equal(master.status, 200);
+    assert.match(master.headers.get('content-type') ?? '', /video\/mp4/);
+    await master.arrayBuffer();
+
+    const entrega = await pedir('GET', '/api/reels/reel-web/entrega');
+    assert.equal(entrega.status, 200);
+    assert.equal(entrega.datos.paquete.version, 1);
+    assert.ok(entrega.datos.paquete.archivos.some((a: Vista) => a.tipo === 'portada'));
+
+    const lista = await pedir('GET', '/api/reels');
+    assert.deepEqual(lista.datos.reels.map((r: Vista) => [r.reelId, r.paso]), [['reel-web', 'entregado']]);
+    assert.ok(lista.datos.reels[0].fecha);
+  });
+
+  it('una edición de rótulo tras la parada 4 solo caduca la parada 4', async () => {
+    const r = await decidir('reel-web', {
+      tipo: 'cambiar_mezcla', cambio: { tipo: 'rotulo', rotulo: { rotuloId: 'r1', texto: 'Espresso Martini' } }, persona: 'Ana',
+    });
+    assert.equal(r.status, 200, JSON.stringify(r.datos));
+    assert.deepEqual(PARADAS.map(p => r.datos.vista.paradas[p].estado), ['aprobada', 'aprobada', 'aprobada', 'sin_mostrar']);
+    const v = await avanzar('reel-web');
+    assert.equal(v.paso, 'parada_master');
+    assert.equal(v.paradaPendiente.parada, 'master');
+    assert.equal(v.medios.master.version, 2);
+    assert.equal(v.medios.entrega, undefined, 'la entrega v1 ya no es la vigente');
+  });
+
+  it('409 con huella vieja, 409 fuera de paso, 400 si el cuerpo trae su propia vía y 404 si el reel no existe', async () => {
+    assert.equal((await pedir('POST', '/api/reels', entrada('reel-409'))).status, 201);
+    const v = await avanzar('reel-409');
+    assert.ok(esInventario(v));
+
+    const vieja = await decidir('reel-409', { tipo: 'confirmar_inventario', revision: 'f'.repeat(64), persona: 'Ana' });
+    assert.equal(vieja.status, 409);
+    assert.equal(vieja.datos.error.code, 'REVISION_OBSOLETA');
+
+    const fuera = await decidir('reel-409', {
+      tipo: 'aprobar', parada: 'concepto', revision: v.paradaPendiente.huella, persona: 'Ana', conceptoId: 'demostracion',
+    });
+    assert.equal(fuera.status, 409);
+    assert.equal(fuera.datos.error.code, 'FUERA_DE_PASO');
+
+    const otraParada = await decidir('reel-409', { tipo: 'aprobar', parada: 'master', revision: v.paradaPendiente.huella, persona: 'Ana' });
+    assert.equal(otraParada.status, 409);
+
+    const conVia = await decidir('reel-409', { tipo: 'confirmar_inventario', revision: v.paradaPendiente.huella, persona: 'Ana', via: 'terminal' });
+    assert.equal(conVia.status, 400);
+    const sinPersona = await decidir('reel-409', { tipo: 'confirmar_inventario', revision: v.paradaPendiente.huella });
+    assert.equal(sinPersona.status, 400);
+
+    assert.equal((await pedir('GET', '/api/reels/no-existe')).status, 404);
+    assert.equal((await pedir('GET', '/api/reels/no-existe/entrega')).status, 404);
+    assert.equal((await pedir('GET', '/api/reels/reel-409/entrega')).status, 404, 'sin paquete todavía');
+  });
+
+  it('SSE: snapshot al conectar, event: agente al avanzar y snapshot tras una decisión', async () => {
+    assert.equal((await pedir('POST', '/api/reels', entrada('reel-sse'))).status, 201);
+    const control = new AbortController();
+    const r = await fetch(`${base}/api/reels/reel-sse/eventos`, { signal: control.signal });
+    assert.equal(r.status, 200);
+    assert.match(r.headers.get('content-type') ?? '', /text\/event-stream/);
+    const lector = r.body!.getReader();
+    const decodificador = new TextDecoder();
+    let pendiente = '';
+    const eventos: { evento: string; datos: Vista }[] = [];
+    /** Lee bloques SSE hasta que `condicion` se cumple con alguno nuevo. */
+    const hasta = async (condicion: (e: { evento: string; datos: Vista }) => boolean) => {
+      for (;;) {
+        const hallado = eventos.find(condicion);
+        if (hallado) return hallado;
+        const { value, done } = await lector.read();
+        assert.ok(!done, 'el flujo SSE se cerró');
+        pendiente += decodificador.decode(value, { stream: true });
+        let corte: number;
+        while ((corte = pendiente.indexOf('\n\n')) >= 0) {
+          const bloque = pendiente.slice(0, corte);
+          pendiente = pendiente.slice(corte + 2);
+          if (bloque.startsWith(':')) continue;
+          const evento = /^event: (.+)$/m.exec(bloque)?.[1] ?? 'message';
+          const datos = bloque.split('\n').filter(l => l.startsWith('data: ')).map(l => l.slice(6)).join('\n');
+          eventos.push({ evento, datos: JSON.parse(datos) as Vista });
+        }
+      }
+    };
+    try {
+      const inicial = await hasta(e => e.evento === 'message');
+      assert.equal(inicial.datos.reelId, 'reel-sse');
+      assert.equal(inicial.datos.paso, 'analisis');
+      assert.ok(inicial.datos.medios, 'el snapshot es la vista proyectada, con medios');
+
+      assert.equal((await pedir('POST', '/api/reels/reel-sse/avanzar', {})).status, 202);
+      const agente = await hasta(e => e.evento === 'agente');
+      assert.equal(typeof agente.datos.rol, 'string');
+      assert.equal(typeof agente.datos.accion, 'string');
+      assert.equal(typeof agente.datos.desde, 'string');
+      const enParada = await hasta(e => e.evento === 'message' && esInventario(e.datos) && !e.datos.trabajo.avanzando);
+
+      const antes = eventos.length;
+      const d = await decidir('reel-sse', { tipo: 'confirmar_inventario', revision: enParada.datos.paradaPendiente.huella, persona: 'Ana' });
+      assert.equal(d.status, 200, JSON.stringify(d.datos));
+      const trasDecidir = await hasta(e => eventos.indexOf(e) >= antes && e.evento === 'message' && !e.datos.paradaPendiente);
+      assert.equal(trasDecidir.datos.reelId, 'reel-sse');
+    } finally {
+      control.abort();
+    }
+  });
+
+  it('medios: sirve un fotograma del expediente y la referencia; rechaza ../, rutas absolutas y archivos no citados', async () => {
+    const v = await vista('reel-web');
+    const fotograma = await fetch(`${base}${v.medios.fotogramas[0].url}`);
+    assert.equal(fotograma.status, 200);
+    assert.match(fotograma.headers.get('content-type') ?? '', /image\/png/);
+    await fotograma.arrayBuffer();
+
+    const referencia = await fetch(`${base}${v.medios.referencia}`);
+    assert.equal(referencia.status, 200);
+    await referencia.arrayBuffer();
+
+    for (const ruta of [
+      '/api/reels/reel-web/medios/..%2Freel-409%2Fexpediente.json',
+      '/api/reels/reel-web/medios/%2e%2e/%2e%2e/fotos/old-fashioned.png',
+      '/api/reels/reel-web/medios/%2Fetc%2Fhosts',
+      '/api/reels/reel-web/medios/expediente.json',
+      '/api/reels/reel-web/medios/bitacora.jsonl',
+      `/api/reels/reel-web/fuente?ruta=${encodeURIComponent('package.json')}`,
+      `/api/reels/reel-web/fuente?ruta=${encodeURIComponent('/etc/hosts')}`,
+      `/api/reels/reel-web/fuente?ruta=${encodeURIComponent('../' + REFERENCIA)}`,
+    ]) {
+      const r = await fetch(`${base}${ruta}`);
+      assert.equal(r.status, 404, ruta);
+      await r.arrayBuffer();
+    }
+  });
+});
+
+describe('Estudio · cableado real del reel', () => {
+  it('construye las etapas reales (Gemini, Magi, FFmpeg, entrega) sin llamar a nada', async t => {
+    const carpeta = await mkdtemp(join(tmpdir(), 'estudio-reel-real-'));
+    t.after(() => rm(carpeta, { recursive: true, force: true }));
+    const config = configDe(carpeta, { geminiApiKey: 'clave-falsa', hfKey: 'id:secreto' } as Partial<Config>);
+    const llamadas: unknown[] = [];
+    const original = globalThis.fetch;
+    globalThis.fetch = (async (...a: unknown[]) => { llamadas.push(a); throw new Error('sin red en las pruebas'); }) as typeof fetch;
+    try {
+      const etapas = crearEtapasRealesDelReel(config, { marcaDelLocal: async () => { throw new Error('no se usa'); } });
+      for (const etapa of ['analisis', 'direccion', 'generacion', 'montaje', 'critica', 'entrega'] as const) assert.ok(etapas[etapa], etapa);
+      assert.equal(typeof etapas.modelosUsd, 'number');
+    } finally {
+      globalThis.fetch = original;
+    }
+    assert.deepEqual(llamadas, []);
+  });
+});
