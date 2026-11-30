@@ -56,7 +56,15 @@ export function resolverRotulos(
 
     const base = original && desdeLaMedida(original, original.bandaId ? [original.bandaId] : bandas);
     const propuesta = rotulo.spec ?? base;
-    if (!propuesta) throw new Error(`El rótulo nuevo ${rotulo.id} requiere una TypographySpec.`);
+    if (!propuesta) {
+      // El mensaje vuelve al modelo en la corrección: debe decir exactamente qué añadir y dónde.
+      const fuente = fuentes.find(f => f.id === fuenteDeMarca) ?? fuentes[0];
+      throw new Error(`El rótulo nuevo ${rotulo.id} requiere una TypographySpec. La referencia no tiene medida para él, así que`
+        + ` añade en «tipografias» la entrada { id: "${rotulo.id}", spec } con spec completa: familia y archivo de una fuente`
+        + ` del catálogo${fuente ? ` (p. ej. familia "${fuente.familia}", archivo "${fuente.archivo}")` : ''}, peso, cuerpoPx,`
+        + ` color HEX, posicionPorBanda con una posición { bandaId, x, lineaDeBase } para cada banda de sus planos`
+        + ` (${bandas.join(', ')}), aparicion y salida. Si el rótulo no es necesario, quítalo de la escaleta y de capas.texto.`);
+    }
     if (propuesta.peso !== undefined && propuesta.ejes?.wght !== undefined && propuesta.peso !== propuesta.ejes.wght) {
       throw new Error(`La tipografía de ${rotulo.id} declara valores incompatibles de peso y wght.`);
     }
