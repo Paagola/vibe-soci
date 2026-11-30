@@ -9,6 +9,9 @@ PROMPTS A EJECUTAR
 
 - Revisar herramientas de reels · diseno/reel/construccion/skills/README.md#investigación-de-herramientas-externas-29112026
 
+- PROMPT PREPARADO (Codex) · Reels originales, inspirados y no copiados: diseno/reel/reels-originales/README.md
+  Junta las dos ideas de abajo, los tipos de reel (solo comida, UGC, proceso, ambiente, oferta) y la integración de HeyGen Avatar 6 + ElevenLabs. Fases R0–R6. Sustituye a la Fase 9 pausada (tareas 8–10 pasan a R6).
+
 - Nueva idea · Crear reels originales sin pedir un vídeo de referencia en cada encargo. El manager puede decir «Quiero un reel de 20 segundos sobre este plato» y el director propone el gancho, la escaleta y el montaje.
   - Antes de activar esta opción, producir dos reels que el cliente apruebe y extraer de ellos sus preferencias estéticas. Combinar esas preferencias con los datos confirmados del local y del plato.
   - Distinguir la línea estética del local, como la luz, el color o la tipografía, de los recursos de una pieza concreta. Si al cliente le gusta el montaje en tres bandas del reel de cócteles, guardarlo como recurso opcional. Elegirlo cuando ayude a contar la idea y variar la estructura, los planos y el ritmo entre reels.
