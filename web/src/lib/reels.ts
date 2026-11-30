@@ -47,6 +47,30 @@ export interface OyentesDelReel {
   conexion?: (estado: 'abierta' | 'reconectando') => void;
 }
 
+export interface SubidaDeReel { id: string; nombre: string; clase: 'video' | 'foto' | 'audio'; bytes: number; ruta: string; duracionS?: number }
+
+/**
+ * Sube un archivo del formulario «Nuevo reel» (vídeo de referencia, foto de plato, audio) como cuerpo crudo: va a disco
+ * a trozos en el servidor, sin base64 ni JSON. XHR para poder mostrar el progreso (0–1).
+ */
+export function subirAlReel(archivo: File, progreso?: (p: number) => void): Promise<SubidaDeReel> {
+  return new Promise((ok, mal) => {
+    const x = new XMLHttpRequest();
+    x.open('POST', '/api/reels/subidas');
+    x.setRequestHeader('Content-Type', 'application/octet-stream');
+    x.setRequestHeader('X-Nombre-Archivo', encodeURIComponent(archivo.name));
+    x.upload.onprogress = (e) => e.lengthComputable && progreso?.(e.loaded / e.total);
+    x.onerror = () => mal(new ErrorDeReel('No se pudo subir el archivo (conexión cortada).', 0));
+    x.onload = () => {
+      let cuerpo: { subida?: SubidaDeReel; error?: { code?: string; message?: string } } = {};
+      try { cuerpo = JSON.parse(x.responseText); } catch { /* cuerpo vacío */ }
+      if (x.status === 201 && cuerpo.subida) ok(cuerpo.subida);
+      else mal(new ErrorDeReel(cuerpo.error?.message ?? `Error ${x.status}`, x.status, cuerpo.error?.code));
+    };
+    x.send(archivo);
+  });
+}
+
 const base = (id: string) => `/api/reels/${encodeURIComponent(id)}`;
 
 export const reels = {

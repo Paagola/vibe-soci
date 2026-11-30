@@ -10,7 +10,7 @@
  */
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Markdown from 'react-markdown';
-import { CalendarDays, Camera, ClipboardList, GalleryHorizontalEnd, Sparkles, Square, Wand2 } from 'lucide-react';
+import { CalendarDays, Camera, Clapperboard, ClipboardList, GalleryHorizontalEnd, Sparkles, Square, Wand2 } from 'lucide-react';
 import { ChatCampana } from '@/components/chat/campana';
 import { PanelAgencia } from '@/components/agencia';
 import { PromptInput } from '@/components/ui/ai-chat-input';
@@ -24,6 +24,7 @@ import { TarjetaHerramienta } from '@/components/chat/herramienta';
 import { Historial, Recorrido } from '@/components/chat/lateral';
 import { AgenteTrabajando } from '@/components/chat/society';
 import { MesaDeEdicion } from '@/components/chat/mesa';
+import { TarjetaNuevoReel } from '@/components/chat/nuevo-reel';
 import { TarjetaHechos, TarjetaPlan, TarjetaProgreso, VisorPieza } from '@/components/chat/tarjetas';
 import { aBase64, api, type Bloque, type Conversacion, type Esfuerzo, type Formato, type Herramienta, type Local, type Mensaje, type ResumenConversacion } from '@/lib/api';
 import { cn } from '@/lib/utils';
@@ -68,6 +69,8 @@ export default function App() {
   const [enviando, setEnviando] = useState(false);
   const [texto, setTexto] = useState('');
   const [portada, setPortada] = useState(!idDeLaRuta());
+  /** La tarjeta «Nuevo reel» abierta en el chat (fase 9, interfaz, tarea 3). */
+  const [reelNuevo, setReelNuevo] = useState(false);
   const historialMovil = useRef<HTMLDialogElement>(null);
   const fin = useRef<HTMLDivElement>(null);
   /** Los mensajes que ya estaban al abrir la conversación: solo los nuevos entran como una hoja que cae. */
@@ -86,6 +89,7 @@ export default function App() {
       historialMovil.current?.close();
       verActividad(false);
       setChatCampana(false);
+      setReelNuevo(false);
       if (!id) {
         setConversacion(undefined);
         setPortada(true);
@@ -243,17 +247,22 @@ export default function App() {
 
         <input ref={foto} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => void subirFotos(e.target.files)} />
 
-        {actividad ? <Suspense fallback={<p role="status" className="p-6">Cargando panel…</p>}><PanelEstudio gestionar={gestionar} revision={revision} /></Suspense> : chatCampana ? <ChatCampana key={localChatCampana ?? 'chat-campana'} localInicial={localChatCampana} alCrear={() => refrescarPanel(n => n + 1)} /> : portada ? (
+        {actividad ? <Suspense fallback={<p role="status" className="p-6">Cargando panel…</p>}><PanelEstudio gestionar={gestionar} revision={revision} /></Suspense> : chatCampana ? <ChatCampana key={localChatCampana ?? 'chat-campana'} localInicial={localChatCampana} alCrear={() => refrescarPanel(n => n + 1)} /> : reelNuevo ? (
+          <main className="min-h-0 flex-1 overflow-y-auto">
+            <div className="mx-auto max-w-3xl px-4 pb-10 pt-6"><TarjetaNuevoReel locales={locales} cerrar={() => setReelNuevo(false)} /></div>
+          </main>
+        ) : portada ? (
           <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
             <div className="min-h-60 flex-1">
               <MorphOrb onSubmit={preguntarDesdeElOrbe} minThinkMs={1800} onAnswered={() => setTimeout(() => setPortada(false), 2200)} onContinue={() => setPortada(false)} />
             </div>
             <div className="shrink-0 px-4 pb-6 sm:pb-8">
-              <div className="mx-auto grid max-w-4xl gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="mx-auto grid max-w-5xl gap-3 sm:grid-cols-2 lg:grid-cols-5">
                 <Inicio icono={<CalendarDays className="size-5" />} titulo="Campañas del local" texto="Cuéntanos qué quieres conseguir y recibe un calendario de publicaciones." onClick={() => nuevaCampana()} />
                 <Inicio icono={<Camera className="size-5" />} titulo="Empieza con una foto" texto="Sube la foto del plato: el director la mira y te propone su ficha." onClick={() => foto.current?.click()} />
                 <Inicio icono={<Sparkles className="size-5" />} titulo="Post o carrusel" texto="Cada diapositiva con su foto y su diseño. Ves el plan y el coste antes." onClick={() => abrirPorId('pieza')} />
                 <Inicio icono={<ClipboardList className="size-5" />} titulo="Encargo paso a paso" texto="Editorial, cartel, por capas o director F3, con todas sus paradas." onClick={() => abrirPorId('encargo')} />
+                <Inicio icono={<Clapperboard className="size-5" />} titulo="Nuevo reel" texto="Sube un vídeo de referencia y tus platos: el lienzo muestra cada paso y sus paradas." onClick={() => setReelNuevo(true)} />
               </div>
               {error && <p className="mt-2 text-center text-sm text-destructive">{error}</p>}
             </div>

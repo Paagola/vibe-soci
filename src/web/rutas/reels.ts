@@ -30,10 +30,13 @@ import type { ReelDelModo } from '../../contenedorReel.js';
 import { CambioDeMezcla, CambioDePlato, ComandaDeEntrada, ErrorDeComanda, ParadaDeComanda } from '../../dominio/reel/comanda.js';
 import { ReelId, type ExpedienteDeReel } from '../../dominio/reel/expediente.js';
 import { validar } from '../../dominio/validacion.js';
+import { ElementoDelInventario } from '../../dominio/brief.js';
+import { huellaDelInventario } from '../../dominio/inventario.js';
 import { ExpedienteOcupado } from '../../puertos/AlmacenExpedientesReel.js';
 import { decididoDelReel, proyectarPeticiones, type DecididoDelReel } from '../decididoDeReel.js';
 import { describirError, ErrorHttp } from '../errores.js';
 import type { Estudio } from '../estudio.js';
+import { guardarSubidaDeReel } from '../subidasDeReel.js';
 import { citasDelReel, mediosDelReel, resolverFuente, resolverMedio, type MediosDelReel } from '../mediosDeReel.js';
 
 /** Avance en segundo plano de un reel (uno a la vez por reel). */
@@ -82,6 +85,24 @@ async function comoHttp<T>(tarea: () => Promise<T>): Promise<T> {
     if (error instanceof ExpedienteOcupado) throw new ErrorHttp(409, 'TRABAJO_EN_CURSO', error.message);
     throw error;
   }
+}
+
+/**
+ * El formulario «Nuevo reel» manda los inventarios PROPUESTOS sin `huella`: la calcula el servidor con
+ * `huellaDelInventario` (el cliente no duplica el dominio). Una huella presente no se toca (y el dominio la valida).
+ */
+export function completarHuellasDeInventario(cuerpo: unknown): unknown {
+  if (!cuerpo || typeof cuerpo !== 'object' || !Array.isArray((cuerpo as { platos?: unknown }).platos)) return cuerpo;
+  const c = cuerpo as { platos: unknown[] };
+  return {
+    ...c,
+    platos: c.platos.map((p) => {
+      const inv = (p as { inventario?: Record<string, unknown> } | null)?.inventario;
+      if (!inv || typeof inv !== 'object' || inv.huella !== undefined) return p;
+      const elementos = z.array(ElementoDelInventario).min(1).safeParse(inv.elementos);
+      return elementos.success ? { ...(p as object), inventario: { ...inv, huella: huellaDelInventario(elementos.data) } } : p;
+    }),
+  };
 }
 
 export function rutasDeReels(estudio: Estudio): Router {
@@ -140,8 +161,17 @@ export function rutasDeReels(estudio: Estudio): Router {
     res.json({ reels, simulado: modo.simulado });
   });
 
+  // Subida del formulario «Nuevo reel» (vídeo de referencia, fotos, audio): el cuerpo crudo va a disco a trozos.
+  rutas.post('/subidas', async (req, res) => {
+    const nombre = decodeURIComponent(req.get('x-nombre-archivo') ?? '');
+    if (!nombre) throw new ErrorHttp(400, 'SUBIDA_NO_VALIDA', 'Falta el nombre del archivo (cabecera X-Nombre-Archivo).');
+    const longitud = req.get('content-length');
+    const subida = await guardarSubidaDeReel(join(estudio.reels().carpetaDatos, 'subidas-reel'), nombre, req, longitud ? Number(longitud) : undefined);
+    res.status(201).json({ subida });
+  });
+
   rutas.post('/', async (req, res) => {
-    const entrada = validar(ComandaDeEntrada, req.body, 'La comanda del reel no es válida.');
+    const entrada = validar(ComandaDeEntrada, completarHuellasDeInventario(req.body), 'La comanda del reel no es válida.');
     const modo = estudio.reels();
     const existia = Boolean(await modo.almacen.leer(entrada.reelId).catch(() => undefined));
     const vista = await comoHttp(() => modo.productor.crearComanda(entrada));
