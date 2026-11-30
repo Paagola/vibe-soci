@@ -323,6 +323,20 @@ describe('críticos comparados (Hydrogen, contextos aislados)', () => {
     await assert.rejects(criticarFidelidad(deps, entradaFidelidad()), FalloDeModelo);
   });
 
+  test('una celda faltante del máster (rejilla de la referencia) se exige puntuar y queda en 0 UNVERIFIED', async () => {
+    const faltante = { tramo: 'servicio', banda: 'clover-club' };
+    const ev = EvidenciaComparada.parse({ ...evidencia(), esperados: [...evidencia().esperados, faltante], faltantes: [faltante] });
+    const sinLaFaltante = montar([{ rol: 'visual_fidelity', salida: respuesta(), veces: 2 }]);
+    await assert.rejects(criticarFidelidad(sinLaFaltante.deps, entradaFidelidad(comun(ev))),
+      (e: unknown) => e instanceof FalloDeModelo && /faltan \[servicio\/clover-club\]/.test(e.message));
+    const celdas = [celda('clover-club'), celda('old-fashioned'), { ...celda('clover-club'), tramo: 'servicio' }];
+    const completa = montar([{ rol: 'visual_fidelity', salida: respuesta([], celdas) }]);
+    const r = await criticarFidelidad(completa.deps, entradaFidelidad(comun(ev)));
+    const puntuacion = (tramo: string) => r.critica.puntuaciones.find(x => x.tramo === tramo && x.banda === 'clover-club')!;
+    assert.deepEqual([puntuacion('servicio').calidad, puntuacion('servicio').parecido], [0, 0]);
+    assert.ok(puntuacion('arrastre').calidad > 0, 'la celda medida conserva su nota');
+  });
+
   test('el inventario debe estar confirmado para el crítico de fidelidad', async () => {
     const { deps } = montar([{ rol: 'visual_fidelity', salida: respuesta() }]);
     const { confirmadoEn: _a, confirmadoPor: _b, ...resto } = inventario;

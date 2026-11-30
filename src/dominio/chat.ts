@@ -91,7 +91,7 @@ export const Esfuerzo = z.enum(['rapido', 'normal', 'maximo']);
 export type Esfuerzo = z.infer<typeof Esfuerzo>;
 
 /** Lo que el código ve en un plan antes de gastar nada. */
-export function problemasDePieza(plan: PlanDePieza, formato: Formato, n: number): string[] {
+export function problemasDePieza(plan: PlanDePieza, formato: Formato, n: number, heredadas: readonly number[] = []): string[] {
   const p: string[] = [];
   const d = plan.diapositivas;
   if (d.length !== n) p.push(`Hacen falta ${n} diapositiva(s) y hay ${d.length}.`);
@@ -106,8 +106,16 @@ export function problemasDePieza(plan: PlanDePieza, formato: Formato, n: number)
   for (const [i, x] of d.entries()) {
     if (x.visual.foto === 'generada' && !x.visual.generar) p.push(`Diapositiva ${i + 1}: foto «generada» sin «generar».`);
     if (x.visual.foto === 'real') p.push(`Diapositiva ${i + 1}: la foto subida solo sirve de referencia. Planifica una toma nueva con «foto: generada» y «generar».`);
+    if (x.papel === 'dato' && x.soloFoto && !heredadas.includes(i + 1)) p.push(`Diapositiva ${i + 1}: reserva una zona legible para el dato.`);
   }
   if (formato === 'carrusel') {
+    const titulares = d.flatMap((x, i) => x.soloFoto ? [] : [{ n: i + 1, voz: x.visual.receta.titular.voz }]);
+    const referencia = titulares.find((t) => heredadas.includes(t.n)) ?? titulares[0];
+    for (const t of titulares) {
+      if (referencia && t.voz !== referencia.voz && !heredadas.includes(t.n)) {
+        p.push(`Diapositiva ${t.n}: conserva la voz «${referencia.voz}» del titular de la ${referencia.n}. Varía la escala, las líneas o la posición.`);
+      }
+    }
     // Lo que el cliente pidió: cada diapositiva aporta una foto distinta, no recortes de la misma.
     for (let i = 1; i < d.length; i++) {
       if (d[i]!.visual.receta.esqueleto === d[i - 1]!.visual.receta.esqueleto) p.push(`Las diapositivas ${i} y ${i + 1} repiten el esqueleto ${d[i]!.visual.receta.esqueleto}: cada una con otra maquetación.`);

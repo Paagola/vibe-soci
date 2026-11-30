@@ -2,11 +2,16 @@ import { appendFileSync } from 'node:fs';
 import { mkdir, open, readFile, unlink } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { z } from 'zod';
+import type { LlamadaDeModeloRegistrada } from '../../dominio/reel/entrega.js';
 import { ExpedienteDeReel, ReelId } from '../../dominio/reel/expediente.js';
-import type { AlmacenExpedientesReel, SesionDeExpedienteReel } from '../../puertos/AlmacenExpedientesReel.js';
+import { ExpedienteOcupado, type AlmacenExpedientesReel, type SesionDeExpedienteReel } from '../../puertos/AlmacenExpedientesReel.js';
 import { escribirJson, leerJson } from './json.js';
 
 const Evento = z.object({ tipo: z.string(), cargoUsd: z.number().nonnegative().optional() });
+const LlamadaModelo = z.object({
+  tipo: z.literal('llamada_modelo'), agente: z.string().min(1), taskId: z.string().min(1).optional(), modelo: z.string().min(1),
+  cargoUsd: z.number().nonnegative(),
+});
 
 export class AlmacenExpedientesReelFicheros implements AlmacenExpedientesReel {
   constructor(private readonly carpetaDatos = 'datos') {}
@@ -32,7 +37,7 @@ export class AlmacenExpedientesReelFicheros implements AlmacenExpedientesReel {
     const bitacora = join(carpeta, 'bitacora.jsonl');
     await mkdir(carpeta, { recursive: true });
     const bloqueo = await open(rutaBloqueo, 'wx').catch((error: NodeJS.ErrnoException) => {
-      if (error.code === 'EEXIST') throw new Error(`El expediente de ${reelId} tiene una sesión de escritura abierta.`);
+      if (error.code === 'EEXIST') throw new ExpedienteOcupado(reelId);
       throw error;
     });
     try {
@@ -45,6 +50,7 @@ export class AlmacenExpedientesReelFicheros implements AlmacenExpedientesReel {
         },
         registrar: evento => appendFileSync(bitacora, `${JSON.stringify({ ...evento, fecha: new Date().toISOString() })}\n`),
         gastoRegistradoUsd: () => gastoDeLaBitacora(bitacora),
+        llamadasDeModelo: () => llamadasDeLaBitacora(bitacora),
       });
     } finally {
       await bloqueo.close().finally(() => unlink(rutaBloqueo));
@@ -52,12 +58,25 @@ export class AlmacenExpedientesReelFicheros implements AlmacenExpedientesReel {
   }
 }
 
-async function gastoDeLaBitacora(ruta: string): Promise<number> {
+async function lineasDeLaBitacora(ruta: string): Promise<string[]> {
   const contenido = await readFile(ruta, 'utf8').catch((error: NodeJS.ErrnoException) => {
     if (error.code === 'ENOENT') return '';
     throw error;
   });
-  return contenido.split('\n').filter(Boolean).reduce((gasto, linea) => {
+  return contenido.split('\n').filter(Boolean);
+}
+
+async function llamadasDeLaBitacora(ruta: string): Promise<LlamadaDeModeloRegistrada[]> {
+  return (await lineasDeLaBitacora(ruta)).flatMap(linea => {
+    const evento = JSON.parse(linea) as { tipo?: unknown };
+    if (evento.tipo !== 'llamada_modelo') return [];
+    const { agente, taskId, modelo, cargoUsd } = LlamadaModelo.parse(evento);
+    return [{ agente, ...(taskId ? { taskId } : {}), modelo, usd: cargoUsd }];
+  });
+}
+
+async function gastoDeLaBitacora(ruta: string): Promise<number> {
+  return (await lineasDeLaBitacora(ruta)).reduce((gasto, linea) => {
     const evento = Evento.parse(JSON.parse(linea));
     if (evento.tipo !== 'llamada_modelo') return gasto;
     return gasto + z.number().nonnegative().parse(evento.cargoUsd);

@@ -17,6 +17,7 @@ export const MontajeEditorial = z.object({
       ajuste: z.enum(['caja', 'ancho', 'alto', 'ancho-por-linea']).optional(), alinear: CapaTexto.shape.alinear.optional(), vertical: CapaTexto.shape.vertical.optional(),
       linea: CapaTexto.shape.linea, giro: CapaTexto.shape.giro.optional(), opacidad: Fraccion.optional(), sangrado: z.boolean().optional(),
       decorativo: z.boolean().optional(), desenfoque: CapaTexto.shape.desenfoque,
+      forma: CapaTexto.shape.forma,
     }),
     z.object({ tipo: z.literal('linea'), ...trazo, desde: Punto, hasta: Punto }),
     z.object({ tipo: z.literal('marco'), ...trazo, caja: Caja, radio: z.number().min(0).max(600).optional() }),

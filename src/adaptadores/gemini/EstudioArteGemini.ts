@@ -5,7 +5,7 @@
  * comparación por encargo. Las imágenes van reducidas (la foto y las referencias a 640 px; la pieza a 900 px y a 360 px).
  */
 import sharp from 'sharp';
-import { EdicionDeCapas } from '../../dominio/diseno/edicionChat.js';
+import { aplicarEdicion, EdicionDeCapas } from '../../dominio/diseno/edicionChat.js';
 import type { Intencion } from '../../dominio/diseno/intencion.js';
 import { z } from 'zod';
 import { PropuestaDeDirecciones, PropuestaInspirada, Receta } from '../../dominio/arte/receta.js';
@@ -158,13 +158,29 @@ export class EstudioArteGemini implements DirectorDeArte, CriticoDeArte, Compara
 Devuelve solo este JSON: ${JSON.stringify(z.toJSONSchema(EdicionDeCapas))}.
 Realiza el cambio solicitado con el mínimo de propiedades. Identifica las capas por id. Para mover texto ajusta «caja» (x,y,w,h en fracciones del lienzo, o col/fila en la retícula), «alinear» y/o «vertical» según haga falta. Considera el espacio que se ve en la imagen.
 Para cambiar de fuente a una capa pon su id del catálogo en «fuente» al lado de «campos», que puede ser {}. El compositor conserva el estilo de las demás capas. Para cambios adicionales crea un estilo propio y asígnalo con campos.estilo. Conserva las capas relacionadas que forman parte de la misma letra (contorno, sombra).
+Para dar carácter al titular conserva la voz de la serie y compón las líneas como un bloque. «forma» permite escalaX y escalaY de 0,85 a 1,15, inclinacion de −15 a 15 grados, trackingPorLinea en em y «letras» con retoques de una letra concreta (indice desde 0, sin contar espacios). Usa una intervención expresiva que tenga sentido para la pieza. Los datos y la firma deben leerse primero a tamaño de móvil, con aire alrededor.
+En una capa de texto «rotacion» solo admite 0, 90 o −90. Una inclinación libre se expresa con «giro». Las «lineas» de un sello se envían completas con texto, estilo y «peso» relativo de 0,2 a 1. Para que un dato se lea más grande, acórtalo o amplía el sello y su espacio. «peso» del sello no cambia el peso de la fuente.
 Para superponer o llevar algo detrás usa «despuesDe» o «antesDe» con el id de otra capa. En texto puedes ajustar «desenfoque» (0–32 px). Un eco ambiental puede tener «decorativo»: true y sangrar si las palabras imprescindibles siguen legibles en otra capa. Para perfilar la fotografía existente con tijera cambia solo su «ventana» a {forma:"poligono",puntos:[{x,y},…]} con 3–32 vértices de 0 a 1 relativos a su caja. Conserva la fotografía y usa sus contornos visibles para situar los cortes. Para quitar la máscara, envía campos.ventana=null.
 Para retirar una capa incluye su id en «quitar» (también las capas de su sombra o contorno si las tiene). Puedes añadir texto, trazo o forma con propiedades del compositor. No reemplaces activos ni vuelvas a diseñar el cartel. Mantén las palabras, productos, marca y hechos salvo corrección explícita del cliente.
 ${o.conChips ? 'Crea únicamente los chips secundarios que ha encargado y sitúalos en fracciones del lienzo. Un chip equivale a una nueva imagen aislada. Describe al generador exactamente su contenido.' : 'chips debe ser []. El cliente está editando las capas existentes con el compositor.'}`;
     return this.cliente.generarJson(instrucciones, [
       { text: `FUENTES: ${o.fuentes.join(', ')}\nDOCUMENTO: ${JSON.stringify(o.intencion)}\nPETICIÓN: ${o.pedido}` },
       await imagen(o.png, 900),
-    ], EdicionDeCapas);
+    ], EdicionDeCapas.superRefine((parche, ctx) => {
+      if (Boolean(parche.chips.length) !== o.conChips) {
+        ctx.addIssue({ code: 'custom', path: ['chips'], message: o.conChips ? 'Indica la imagen secundaria solicitada.' : 'La edición de capas no autoriza imágenes nuevas.' });
+        return;
+      }
+      try {
+        aplicarEdicion(o.intencion, parche, Object.fromEntries(parche.chips.map(({ id }) => [id, id])));
+      } catch (error) {
+        if (error instanceof z.ZodError) {
+          for (const { path, message } of error.issues) ctx.addIssue({ code: 'custom', path, message });
+        } else if (error instanceof Error) {
+          ctx.addIssue({ code: 'custom', message: error.message });
+        } else throw error;
+      }
+    }));
   }
 
   /** Chat · un turno del director: lee la conversación (y las imágenes que toque) y responde con un mensaje y, quizá, una acción. */

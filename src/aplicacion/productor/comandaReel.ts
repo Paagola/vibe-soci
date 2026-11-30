@@ -1,0 +1,412 @@
+/**
+ * Fase 9 · La comanda del reel en el Productor de El Pase: encadena análisis → dirección → generación → montaje →
+ * crítica con cuatro paradas humanas (concepto, fotogramas, control y tanda, máster), una sola cola de peticiones al
+ * Productor y el tablero de activos. Todo el estado vive en el expediente y se escribe con `almacen.conExpediente`
+ * (un solo escritor): avanzar es idempotente y reanudable sin repetir gasto.
+ *
+ * API: `crearComanda`, `avanzarComanda`, `decidir`, `vista` y `alEvento` (eventos `agente` y `comanda` para SSE).
+ * Termina en el paso `entregado`: tras la parada 4 vigente escribe el paquete de entrega (`entregarReel`) y lo enlaza
+ * desde la comanda (`comanda.entrega`).
+ */
+
+import { join, resolve } from 'node:path';
+import { z } from 'zod';
+import { ViaDeConfirmacion } from '../../dominio/brief.js';
+import {
+  CambioDePlato, ComandaDeEntrada, ComandaDeReel, ErrorDeComanda, MENSAJE_SIN_VIA, PARADAS_DE_COMANDA, PeticionEnCola,
+  aplicarCambioDeMezcla, aprobacionVigente, aprobarParada, crearComanda as crearComandaDeDominio, huellaDePeticion,
+  rechazarParada, resolverPeticion, siguientePasoDeComanda, type AprobacionDeParada, type CambioDeMezcla, type ParadaDeComanda,
+  type PasoDeComanda, confirmarInventarios,
+} from '../../dominio/reel/comanda.js';
+import { Texto } from '../../dominio/reel/contratos/comun.js';
+import { ExpedienteDeReel } from '../../dominio/reel/expediente.js';
+import { gastoDeGeneracion } from '../../dominio/reel/generacion.js';
+import { huella } from '../../dominio/reel/huella.js';
+import { ProduccionDeReel, type BloqueoDeComanda, type EstimacionDeGasto } from '../../dominio/reel/produccionDeComanda.js';
+import type { RolDeHerramienta } from '../../dominio/reel/roles.js';
+import { type ActivoDeReel } from '../../dominio/reel/tableroDeActivos.js';
+import type { AlmacenExpedientesReel, SesionDeExpedienteReel } from '../../puertos/AlmacenExpedientesReel.js';
+import type { ContextoDeEtapa, EtapasDelReel } from '../../puertos/EtapasDelReel.js';
+import type { Via } from '../post/ganchos.js';
+import { type Conciliacion } from '../reel/productorGeneracion.js';
+import { crearEtapasDeComanda } from './etapasDeComandaReel.js';
+import {
+  magiEnCursoDelPlato, comoJson, corta, redondear, leerEstado, huellasDe, aplicar, aprobarEnTablero, vigentesDeTipo, encolar,
+  bloquear, desbloquearSiResuelta, loteDe, existe, type Estado, type Resultado,
+  enExclusiva, obsoletarDescartados,
+} from './estadoDeComandaReel.js';
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Contrato público
+
+export interface DependenciasProductorReel {
+  almacen: AlmacenExpedientesReel;
+  etapas: EtapasDelReel;
+  /** Carpeta de datos: el reel trabaja en `<carpetaDatos>/reels/<reelId>`. */
+  carpetaDatos: string;
+  ahora?: () => Date;
+}
+
+type Humana = { persona: string; via: Via };
+/** Decisión humana sobre la comanda. Todas exigen una vía humana (`web` o `terminal`). */
+export type DecisionDeComanda =
+  /** Primer tiempo de la parada 1: confirma los inventarios mostrados (no aprueba la parada). */
+  | ({ tipo: 'confirmar_inventario'; revision: string } & Humana)
+  | ({ tipo: 'aprobar'; parada: ParadaDeComanda; revision: string; conceptoId?: string } & Humana)
+  | ({ tipo: 'rechazar'; parada: ParadaDeComanda; revision: string; motivo: string } & Humana)
+  | ({
+    tipo: 'resolver_peticion'; peticionId: string; revision: string; autorizar?: boolean; respuesta?: string;
+    /** Solo para conciliar una respuesta perdida de la generación (trabajo Magi, sin trabajo o regenerar el fotograma). */
+    conciliacion?: Conciliacion;
+  } & Humana)
+  | ({ tipo: 'cambiar_plato'; platoId: string; cambios: z.input<typeof CambioDePlato> } & Humana)
+  | ({ tipo: 'cambiar_mezcla'; cambio: CambioDeMezcla } & Humana)
+  | ({ tipo: 'mensaje'; texto: string } & Humana);
+
+export interface AgenteEnCurso { rol: RolDeHerramienta; accion: string; desde: string; zona?: string }
+
+export type EventoDelProductor =
+  | ({ tipo: 'agente'; reelId: string; estado: 'en_curso' | 'terminado' } & AgenteEnCurso)
+  | { tipo: 'comanda'; reelId: string; vista: VistaDeComanda };
+
+export type EstadoDeParadaEnVista = 'sin_mostrar' | 'pendiente' | 'aprobada' | 'caducada';
+
+/** Proyección de la comanda para la web y la terminal. */
+export interface VistaDeComanda {
+  reelId: string;
+  paso: PasoDeComanda;
+  /** La parada que espera una decisión humana, con la huella que hay que citar como `revision`. */
+  paradaPendiente?: { parada: ParadaDeComanda; huella: string; contenido: unknown };
+  paradas: Record<ParadaDeComanda, {
+    estado: EstadoDeParadaEnVista; huellaVigente: string; huellaMostrada?: string;
+    aprobacion?: AprobacionDeParada; rechazos: ComandaDeReel['paradas'][ParadaDeComanda]['rechazos'];
+  }>;
+  /** Cola única de peticiones al Productor; `huella` es la `revision` que pide `resolver_peticion`. */
+  peticiones: (PeticionEnCola & { huella: string })[];
+  bloqueo?: BloqueoDeComanda;
+  cambiosPendientes: ProduccionDeReel['cambiosPendientes'];
+  tablero: ActivoDeReel[];
+  gasto: {
+    gemini: { imagenesUsd: number; modelosUsd: number; totalUsd: number };
+    higgsfield: { magiUsd: number; totalUsd: number };
+    totalUsd: number;
+    estimado?: EstimacionDeGasto;
+  };
+  agentes: AgenteEnCurso[];
+  master?: { ruta: string; sha256: string; version: number; obsoleto?: { motivo: string; fecha: string } };
+  mezcla: ComandaDeReel['mezcla'];
+}
+
+export interface ProductorDeReel {
+  /** Crea el expediente con la comanda; si ya existe con la misma comanda, la reanuda (devuelve su vista). */
+  crearComanda(entrada: z.input<typeof ComandaDeEntrada>): Promise<VistaDeComanda>;
+  /** Ejecuta etapas hasta la siguiente parada humana, bloqueo o entrega. Idempotente y reanudable. */
+  avanzarComanda(reelId: string, opciones?: { maxEtapas?: number }): Promise<VistaDeComanda>;
+  decidir(reelId: string, decision: DecisionDeComanda): Promise<VistaDeComanda>;
+  vista(reelId: string): Promise<VistaDeComanda>;
+  /** Suscribe a los eventos del Productor; devuelve la función para dejar de escuchar. */
+  alEvento(fn: (evento: EventoDelProductor) => void): () => void;
+}
+
+export function crearProductorDeReel(deps: DependenciasProductorReel): ProductorDeReel {
+  const { almacen, etapas } = deps;
+  const ahora = () => (deps.ahora?.() ?? new Date()).toISOString();
+  const oyentes = new Set<(evento: EventoDelProductor) => void>();
+  const agentes = new Map<string, AgenteEnCurso[]>();
+  const avanzando = new Set<string>();
+  const carpetaDe = (reelId: string) => resolve(deps.carpetaDatos, 'reels', reelId);
+
+  const emitir = (evento: EventoDelProductor) => {
+    for (const fn of oyentes) {
+      try { fn(evento); } catch { /* un oyente que falla no detiene al Productor */ }
+    }
+  };
+
+  async function conAgente<T>(reelId: string, rol: RolDeHerramienta, accion: string, zona: string, fn: () => Promise<T>): Promise<T> {
+    const agente: AgenteEnCurso = { rol, accion, desde: ahora(), zona };
+    agentes.set(reelId, [...(agentes.get(reelId) ?? []), agente]);
+    emitir({ tipo: 'agente', reelId, estado: 'en_curso', ...agente });
+    try {
+      return await fn();
+    } finally {
+      agentes.set(reelId, (agentes.get(reelId) ?? []).filter(a => a !== agente));
+      emitir({ tipo: 'agente', reelId, estado: 'terminado', ...agente });
+    }
+  }
+
+  async function contexto(e: Estado, sesion: SesionDeExpedienteReel): Promise<ContextoDeEtapa> {
+    return {
+      reelId: e.exp.reelId, revisionHash: e.exp.revisionHash, privacidad: e.exp.privacidad, carpeta: carpetaDe(e.exp.reelId),
+      gastoModelosUsd: await sesion.gastoRegistradoUsd(), registrar: evento => sesion.registrar(evento),
+    };
+  }
+
+  async function guardar(e: Estado, sesion: SesionDeExpedienteReel): Promise<void> {
+    const gastoModelosUsd = redondear(await sesion.gastoRegistradoUsd());
+    await sesion.guardar({
+      ...e.exp, comanda: ComandaDeReel.parse(e.comanda), produccion: ProduccionDeReel.parse({ ...e.prod, gastoModelosUsd }),
+    });
+    for (const evento of e.eventos) sesion.registrar(evento);
+    e.eventos = [];
+  }
+
+  /** Abre la sesión de escritura del expediente, ejecuta `fn` con su estado y guarda si `fn` lo pide. */
+  function conEstado<T>(reelId: string, fn: (e: Estado, sesion: SesionDeExpedienteReel) => Promise<T>): Promise<T> {
+    return enExclusiva(() => almacen.conExpediente(reelId, async sesion => fn(leerEstado(await sesion.leer()), sesion)));
+  }
+
+  async function vista(reelId: string): Promise<VistaDeComanda> {
+    const e = leerEstado(await almacen.leer(reelId));
+    const { comanda, prod, exp } = e;
+    const h = huellasDe(e);
+    const paradas = Object.fromEntries(PARADAS_DE_COMANDA.map(p => {
+      const s = comanda.paradas[p];
+      const vigente = aprobacionVigente(comanda, p, h);
+      // Una parada que se vuelve a enseñar con otra cifra está pendiente aunque conserve su aprobación caducada.
+      const estado: EstadoDeParadaEnVista = vigente ? 'aprobada' : s.huellaMostrada === h[p] ? 'pendiente' : s.aprobacion ? 'caducada' : 'sin_mostrar';
+      return [p, {
+        estado, huellaVigente: h[p], ...(s.huellaMostrada ? { huellaMostrada: s.huellaMostrada } : {}),
+        ...(s.aprobacion ? { aprobacion: s.aprobacion } : {}), rechazos: s.rechazos,
+      }];
+    })) as VistaDeComanda['paradas'];
+    const pendiente = PARADAS_DE_COMANDA.find(p => paradas[p].estado === 'pendiente');
+    const gen = gastoDeGeneracion(exp.generacion ?? { fotogramas: [], videos: [] });
+    const modelosUsd = prod.gastoModelosUsd;
+    const geminiTotal = redondear(gen.geminiUsd + modelosUsd);
+    const versionDelMaster = comanda.master
+      ? exp.montajes?.find(m => m.master.ruta === comanda.master!.ruta)?.version ?? comanda.versionMaster : undefined;
+    return {
+      reelId, paso: siguientePasoDeComanda(comanda, h),
+      ...(pendiente ? { paradaPendiente: { parada: pendiente, huella: h[pendiente], contenido: comanda.paradas[pendiente].contenido } } : {}),
+      paradas,
+      peticiones: comanda.peticiones.map(p => ({ ...p, huella: huellaDePeticion(p) })),
+      ...(prod.bloqueo ? { bloqueo: prod.bloqueo } : {}),
+      cambiosPendientes: prod.cambiosPendientes,
+      tablero: comanda.tablero.activos,
+      gasto: {
+        gemini: { imagenesUsd: gen.geminiUsd, modelosUsd, totalUsd: geminiTotal },
+        higgsfield: { magiUsd: gen.higgsfieldUsd, totalUsd: gen.higgsfieldUsd },
+        totalUsd: redondear(geminiTotal + gen.higgsfieldUsd),
+        ...(prod.gastoEstimado ? { estimado: prod.gastoEstimado } : {}),
+      },
+      agentes: [...(agentes.get(reelId) ?? [])],
+      ...(comanda.master && versionDelMaster !== undefined ? { master: { ...comanda.master, version: versionDelMaster } } : {}),
+      mezcla: comanda.mezcla,
+    };
+  }
+
+  const s = crearEtapasDeComanda({ etapas, almacen, ahora, carpetaDe, conAgente, contexto, guardar, conEstado });
+
+  async function emitirVista(reelId: string): Promise<VistaDeComanda> {
+    const v = await vista(reelId);
+    emitir({ tipo: 'comanda', reelId, vista: v });
+    return v;
+  }
+
+  // -------------------------------------------------------------------------------------------------------------------
+  // Un paso del bucle de avance
+
+  async function unaEtapa(reelId: string): Promise<Resultado> {
+    const r = await conEstado<Resultado | 'generacion'>(reelId, async (e, sesion) => {
+      // Cola única: las peticiones que el orquestador de encargos dejó en el expediente entran también en la comanda.
+      e.exp.orquestacion.peticionesAlProductor.forEach((peticion, i) => {
+        encolar(e, { id: `orquestacion:${i}:${corta(huella(peticion))}`, origen: 'orquestacion', peticion });
+      });
+      if (obsoletarDescartados(e, ahora())) {
+        await guardar(e, sesion);
+        return 'sigue';
+      }
+      const aplicables = e.prod.cambiosPendientes.filter(c => !magiEnCursoDelPlato(e, c.platoId).length);
+      if (aplicables.length) {
+        for (const c of aplicables) {
+          e.eventos.push({ tipo: 'cambio_de_plato_aplicado', quien: 'productor', registro: 'DECISION', platoId: c.platoId, motivo: `Terminó el Magi en curso: se aplica el cambio de ${c.platoId}.` } as { tipo: string });
+          s.aplicarPlato(e, c.platoId, c.cambios, ahora());
+        }
+        e.prod = { ...e.prod, cambiosPendientes: e.prod.cambiosPendientes.filter(c => !aplicables.includes(c)) };
+        await guardar(e, sesion);
+        return 'sigue';
+      }
+      if (e.prod.bloqueo?.reintentable) {
+        e.eventos.push({ tipo: 'reintento', quien: 'productor', registro: 'DECISION', motivo: `Se reintenta tras una medición pendiente: ${e.prod.bloqueo.motivo}` } as { tipo: string });
+        e.prod = { ...e.prod, bloqueo: undefined };
+        await guardar(e, sesion);
+        return 'sigue';
+      }
+      if (e.prod.bloqueo) {
+        const p = e.prod.bloqueo.peticionId && e.comanda.peticiones.find(x => x.id === e.prod.bloqueo!.peticionId);
+        if (!p || p.estado === 'pendiente') return 'para';
+        desbloquearSiResuelta(e, p.id);
+        await guardar(e, sesion);
+        return 'sigue';
+      }
+      const paso = siguientePasoDeComanda(e.comanda, huellasDe(e));
+      if (e.prod.cambiosPendientes.length && paso !== 'generacion') return 'para';
+      switch (paso) {
+        case 'bloqueado': case 'entregado': case 'parada_concepto': case 'parada_fotogramas': case 'parada_control_tanda':
+          return 'para';
+        case 'parada_master':
+          return e.comanda.paradas.master.huellaMostrada === huellasDe(e).master ? 'para' : s.mostrarMaster(e, sesion);
+        case 'entrega': return s.comprobarEntrega(e, sesion);
+        case 'analisis': return s.etapaDeAnalisis(e, sesion);
+        case 'direccion': return s.etapaDeConceptos(e, sesion);
+        case 'generacion': return 'generacion';
+        case 'montaje': return s.etapaDeMontaje(e, sesion);
+        case 'critica': return s.etapaDeCritica(e, sesion);
+      }
+    });
+    return r === 'generacion' ? s.etapaDeGeneracion(reelId) : r;
+  }
+
+  // -------------------------------------------------------------------------------------------------------------------
+  // Decisiones humanas
+
+  async function decidir(reelId: string, decision: DecisionDeComanda): Promise<VistaDeComanda> {
+    const via = ViaDeConfirmacion.safeParse(decision.via);
+    if (!via.success) throw new ErrorDeComanda('SIN_VIA', MENSAJE_SIN_VIA);
+    const persona = Texto.safeParse(decision.persona);
+    if (!persona.success) throw new ErrorDeComanda('DATOS_NO_VALIDOS', 'La decisión necesita el nombre de una persona.');
+    const humana = { persona: persona.data, via: via.data };
+    await conEstado(reelId, async (e, sesion) => {
+      const fecha = ahora();
+      switch (decision.tipo) {
+        case 'confirmar_inventario': {
+          aplicar(e, confirmarInventarios(e.comanda, { huella: decision.revision, ...humana, fecha }, huellasDe(e)));
+          break;
+        }
+        case 'aprobar': {
+          if (decision.parada === 'concepto' && e.comanda.entrada.platos.some(p => p.inventario.estado === 'PROPUESTO')) {
+            throw new ErrorDeComanda('FUERA_DE_PASO', 'Confirma antes el inventario (confirmar_inventario): la parada 1 aún no enseña los conceptos.');
+          }
+          if (decision.parada === 'concepto' && decision.conceptoId && !loteDe(e.prod)?.conceptos.some(c => c.id === decision.conceptoId)) {
+            throw new ErrorDeComanda('DATOS_NO_VALIDOS', `El concepto ${decision.conceptoId} no está en el lote mostrado.`);
+          }
+          const h = huellasDe(e);
+          aplicar(e, aprobarParada(e.comanda, decision.parada, { huella: decision.revision, ...humana, fecha, ...(decision.conceptoId ? { conceptoId: decision.conceptoId } : {}) }, h));
+          const a = e.comanda.paradas[decision.parada].aprobacion!;
+          if (decision.parada === 'fotogramas') {
+            const shas = new Set(e.prod.insumos.shaFotogramas ?? []);
+            aprobarEnTablero(e, vigentesDeTipo(e.comanda, 'fotograma_nano').filter(x => shas.has(x.sha256)).map(x => x.activoId), a, h.fotogramas);
+          } else if (decision.parada === 'control_tanda') {
+            aprobarEnTablero(e, vigentesDeTipo(e.comanda, 'bruto_magi').filter(x => x.activoId.startsWith('bruto:control:')).map(x => x.activoId), a, h.control_tanda);
+          } else if (decision.parada === 'master') {
+            const sufijo = `:v${e.comanda.versionMaster}`;
+            aprobarEnTablero(e, vigentesDeTipo(e.comanda, 'rotulo').filter(x => x.activoId.endsWith(sufijo)).map(x => x.activoId), a, h.master);
+          }
+          break;
+        }
+        case 'rechazar': {
+          aplicar(e, rechazarParada(e.comanda, decision.parada, { huella: decision.revision, ...humana, fecha, motivo: decision.motivo }, huellasDe(e)));
+          if (decision.parada === 'concepto') {
+            e.prod = {
+              // Un lote rechazado se lleva su replan: un concepto nuevo nunca hereda planos del anterior.
+              ...e.prod, lote: undefined, replan: undefined, motivosDeRechazo: [...e.prod.motivosDeRechazo, decision.motivo],
+              insumos: { ...e.prod.insumos, huellaDelLote: null },
+            };
+          } else {
+            bloquear(e, { motivo: `Parada ${decision.parada} rechazada por ${humana.persona}: ${decision.motivo}. Cambia el plato o la mezcla para seguir.`, parada: decision.parada }, fecha);
+          }
+          break;
+        }
+        case 'resolver_peticion': {
+          aplicar(e, resolverPeticion(e.comanda, decision.peticionId, {
+            huella: decision.revision, ...humana, fecha,
+            ...(decision.autorizar !== undefined ? { autorizar: decision.autorizar } : {}), ...(decision.respuesta !== undefined ? { respuesta: decision.respuesta } : {}),
+          }));
+          if (decision.conciliacion) e.prod = { ...e.prod, conciliacion: { peticionId: decision.peticionId, resolucion: comoJson(decision.conciliacion) as never, persona: humana.persona } };
+          desbloquearSiResuelta(e, decision.peticionId);
+          break;
+        }
+        case 'cambiar_plato': {
+          if (!e.comanda.entrada.platos.some(p => p.platoId === decision.platoId)) throw new ErrorDeComanda('PLATO_DESCONOCIDO', `Plato desconocido: ${decision.platoId}.`);
+          const enCurso = magiEnCursoDelPlato(e, decision.platoId);
+          if (enCurso.length) {
+            // Un Magi en vuelo ya está cobrado: el cambio espera a que termine (no se descarta ni se reenvía).
+            const cambios = CambioDePlato.parse(decision.cambios);
+            e.prod = { ...e.prod, cambiosPendientes: [...e.prod.cambiosPendientes, { platoId: decision.platoId, cambios, ...humana, fecha }] };
+            e.eventos.push({
+              tipo: 'cambio_de_plato_pendiente', quien: 'productor', registro: 'DECISION', platoId: decision.platoId, ...humana,
+              motivo: `Cambio de ${decision.platoId} pendiente: hay Magi en curso (${enCurso.map(v => `${v.clase} de ${v.planoId}`).join(', ')}); se aplica al terminar.`,
+            } as { tipo: string });
+          } else {
+            e.eventos.push({ tipo: 'decision_humana', quien: 'usuario', registro: 'DECISION', ...humana, motivo: `Cambio del plato ${decision.platoId}.` } as { tipo: string });
+            s.aplicarPlato(e, decision.platoId, decision.cambios, fecha);
+          }
+          break;
+        }
+        case 'cambiar_mezcla': {
+          const r = aplicarCambioDeMezcla(e.comanda, decision.cambio, fecha);
+          aplicar(e, r);
+          if (r.invalidado.paradas.length) {
+            e.eventos.push({ tipo: 'decision_humana', quien: 'usuario', registro: 'DECISION', ...humana, motivo: `Cambio de mezcla (${decision.cambio.tipo}).` } as { tipo: string });
+            e.prod = {
+              ...e.prod, insumos: { ...e.prod.insumos, shaMaster: null, huellaInforme: null },
+              ...(e.prod.bloqueo?.parada === 'master' ? { bloqueo: undefined } : {}),
+            };
+          }
+          break;
+        }
+        case 'mensaje': {
+          const texto = Texto.safeParse(decision.texto);
+          if (!texto.success) throw new ErrorDeComanda('DATOS_NO_VALIDOS', 'El mensaje está vacío.');
+          e.eventos.push({ tipo: 'mensaje', quien: 'usuario', registro: 'DECISION', ...humana, texto: texto.data, motivo: texto.data } as { tipo: string });
+          const aclaracion = e.comanda.peticiones.find(p => p.estado === 'pendiente' && p.peticion.tipo === 'aclaracion');
+          if (aclaracion) {
+            aplicar(e, resolverPeticion(e.comanda, aclaracion.id, { huella: huellaDePeticion(aclaracion), ...humana, fecha, respuesta: texto.data }));
+            desbloquearSiResuelta(e, aclaracion.id);
+          }
+          break;
+        }
+      }
+      await guardar(e, sesion);
+    });
+    return emitirVista(reelId);
+  }
+
+  return {
+    async crearComanda(entrada) {
+      const comanda = crearComandaDeDominio(entrada);
+      const { reelId } = comanda.entrada;
+      const huellaEntrada = huella(['comanda-reel', comanda.entrada]);
+      await enExclusiva(() => almacen.conExpediente(reelId, async sesion => {
+        const previo = await sesion.leer().catch((error: unknown) => {
+          if (error instanceof Error && /ENOENT/.test(error.message)) return undefined;
+          throw error;
+        });
+        if (previo) {
+          if (previo.produccion?.huellaEntrada === huellaEntrada) return;
+          throw new ErrorDeComanda('DATOS_NO_VALIDOS', `Ya existe el expediente ${reelId} con otra comanda.`);
+        }
+        // La revisión del expediente no cambia nunca: la clave de idempotencia de Magi la incluye.
+        await sesion.guardar(ExpedienteDeReel.parse({
+          reelId, revisionHash: huellaEntrada, privacidad: comanda.entrada.privacidad, contenido: {}, comanda,
+          produccion: { huellaEntrada },
+        }));
+        sesion.registrar({ tipo: 'comanda_creada', quien: 'usuario', registro: 'ENCARGO', motivo: `Comanda de ${comanda.entrada.platos.length} platos.` } as { tipo: string });
+      }));
+      return emitirVista(reelId);
+    },
+
+    async avanzarComanda(reelId, opciones = {}) {
+      if (avanzando.has(reelId)) throw new ErrorDeComanda('TRABAJO_EN_CURSO', `El reel ${reelId} ya está avanzando.`);
+      avanzando.add(reelId);
+      try {
+        for (let i = 0; i < (opciones.maxEtapas ?? 40); i++) {
+          // La generación abre sus propias sesiones: también ahí un expediente ocupado sale como TRABAJO_EN_CURSO.
+          const r = await enExclusiva(() => unaEtapa(reelId));
+          await emitirVista(reelId);
+          if (r === 'para') break;
+        }
+      } finally {
+        avanzando.delete(reelId);
+      }
+      return vista(reelId);
+    },
+
+    decidir,
+    vista,
+    alEvento(fn) {
+      oyentes.add(fn);
+      return () => { oyentes.delete(fn); };
+    },
+  };
+}

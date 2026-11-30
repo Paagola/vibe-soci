@@ -1,0 +1,81 @@
+import { z } from 'zod';
+import { ViaDeConfirmacion } from '../brief.js';
+import { CambioDePlato, InsumosDeHuellas, ParadaDeComanda, PasoDeComanda } from './comanda.js';
+import { EnteroNoNegativo, EnteroPositivo, Id, Sha256, Texto } from './contratos/comun.js';
+
+// Estado de producción de la comanda del reel (Fase 9): lo que las etapas devolvieron y el Productor necesita para
+// reanudar sin repetir gasto (análisis, lote, plan, insumos de las huellas, bloqueo y montaje vigente). Los resultados
+// de los agentes se guardan como JSON: sus contratos los validan las propias etapas al producirlos.
+
+const Iso = z.iso.datetime();
+const Importe = z.number().nonnegative();
+const Archivo = z.strictObject({ ruta: Texto, sha256: Sha256 });
+
+/** Gasto estimado que enseña la parada 1: Nano por fotograma, Magi (control + tanda) y modelos, por proveedor. */
+export const EstimacionDeGasto = z.strictObject({
+  fotogramas: EnteroNoNegativo,
+  nanoPorFotogramaUsd: Importe,
+  geminiImagenesUsd: Importe,
+  segundosTanda: Importe,
+  higgsfieldControlUsd: Importe,
+  higgsfieldTandaUsd: Importe,
+  modelosUsd: Importe,
+  geminiUsd: Importe,
+  higgsfieldUsd: Importe,
+  totalUsd: Importe,
+  tarifas: z.strictObject({ modeloNano: Texto, magiUsdPorSegundo: Importe }),
+});
+export type EstimacionDeGasto = z.infer<typeof EstimacionDeGasto>;
+
+export const BloqueoDeComanda = z.strictObject({
+  motivo: Texto,
+  /** Petición de la cola que hay que resolver para seguir (si la hay). */
+  peticionId: Id.optional(),
+  /** Parada rechazada que lo causa (si lo causa un rechazo). */
+  parada: ParadaDeComanda.optional(),
+  /** Paso al que vuelve la comanda al resolverse (si estaba en `bloqueado`). */
+  reanudarEn: PasoDeComanda.optional(),
+  /** Bloqueo por una medición que no se pudo hacer (UNVERIFIED): el siguiente avance lo retira y vuelve a intentarlo. */
+  reintentable: z.literal(true).optional(),
+  fecha: Iso,
+});
+export type BloqueoDeComanda = z.infer<typeof BloqueoDeComanda>;
+
+export const ProduccionDeReel = z.strictObject({
+  /** Huella de la comanda con la que se creó el expediente: crearla otra vez con la misma la reanuda. */
+  huellaEntrada: Sha256.optional(),
+  analisis: z.strictObject({ huella: Sha256, resultado: z.json() }).optional(),
+  /** Lote de conceptos: se conserva aunque cambie un plato (la elección de concepto sigue valiendo). */
+  lote: z.strictObject({ huella: Sha256, lote: z.json() }).optional(),
+  /** Motivos de los rechazos del lote: el siguiente lote los recibe. */
+  motivosDeRechazo: z.array(Texto).default([]),
+  gastoEstimado: EstimacionDeGasto.optional(),
+  /** Plan de dirección vigente y la aprobación del concepto de la que sale. */
+  plan: z.strictObject({ huella: Sha256, conceptoId: Id, aprobacionConcepto: Sha256, plan: z.json() }).optional(),
+  /**
+   * Plan anterior a un cambio de plato: al volver a planificar el mismo concepto, los planos de los platos no cambiados
+   * se conservan idénticos y solo se toman del plan nuevo los de `platos`.
+   */
+  replan: z.strictObject({
+    anterior: z.json(), conceptoId: Id, platos: z.array(Id).min(1),
+    /** Lote del que salió el plan anterior: solo se fusiona con un plan del mismo lote y el mismo concepto. */
+    huellaDelLote: Sha256.optional(),
+  }).optional(),
+  insumos: InsumosDeHuellas.prefault({}),
+  bloqueo: BloqueoDeComanda.optional(),
+  /** Cambios de plato que esperan a que termine un Magi en curso (no se descarta un envío cobrado). */
+  cambiosPendientes: z.array(z.strictObject({
+    platoId: Id, cambios: CambioDePlato, persona: Texto, via: ViaDeConfirmacion, fecha: Iso,
+  })).default([]),
+  /** Conciliación indicada por la persona para la solicitud de conciliación de la generación. */
+  conciliacion: z.strictObject({ peticionId: Id, resolucion: z.json(), persona: Texto }).optional(),
+  /** Montaje vigente: paquete y versión del máster que se critica. */
+  montaje: z.strictObject({ version: EnteroPositivo, paquete: Archivo }).optional(),
+  /** Petición `gasto` de Argon que paró la crítica y el máster para el que se pidió: solo esa autoriza a Argon. */
+  argonPendiente: z.strictObject({ peticionId: Id, version: EnteroPositivo }).optional(),
+  /** Peticiones `gasto` de Argon ya consumidas por una crítica: cada autorización vale una sola vez. */
+  peticionesUsadas: z.array(Id).default([]),
+  /** Gasto en modelos registrado en la bitácora (router), para la vista sin abrir sesión. */
+  gastoModelosUsd: Importe.default(0),
+});
+export type ProduccionDeReel = z.infer<typeof ProduccionDeReel>;

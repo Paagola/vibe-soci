@@ -1,0 +1,336 @@
+/**
+ * El lienzo del reel, sin DOM: qué nodos hay, en qué estado está cada uno según la vista del Productor, dónde se dibujan,
+ * cómo se unen y qué agentes se ven encima. Todo sale de la vista que manda el servidor (`VistaDeReelWeb`); aquí no se
+ * inventa ningún estado. Sin importaciones para que las pruebas (`tsx --test`) lo carguen tal cual.
+ */
+
+// ------------------------------------------------------------------ La vista que llega del servidor (lo que se usa)
+
+export type ParadaDeReel = 'concepto' | 'fotogramas' | 'control_tanda' | 'master';
+export type PasoDeReel =
+  | 'analisis' | 'direccion' | 'parada_concepto' | 'generacion' | 'parada_fotogramas' | 'parada_control_tanda'
+  | 'montaje' | 'critica' | 'parada_master' | 'entrega' | 'entregado' | 'bloqueado';
+export type EstadoDeParadaWeb = 'sin_mostrar' | 'pendiente' | 'aprobada' | 'caducada';
+
+export interface ElementoDeInventario { nombre: string; estado?: string; recuento?: number; origen?: string }
+export interface InventarioDePlato { platoId: string; nombre: string; estado: string; elementos: ElementoDeInventario[] }
+export interface ConceptoDeReel {
+  id: string; titular: string; gancho: string; mecanismo: string; prueba?: string;
+  fuenteInventario?: string[]; escaletaResumida?: string[];
+}
+export interface EstimacionDeGastoWeb {
+  fotogramas?: number; geminiUsd?: number; higgsfieldControlUsd?: number; higgsfieldTandaUsd?: number;
+  higgsfieldUsd?: number; totalUsd: number;
+}
+export interface IncidenciaDeCritica {
+  issueId: string; severity: 'minor' | 'major' | 'critical'; description: string;
+  timecodeIn?: number; timecodeOut?: number; suggestedRepair?: string;
+}
+export interface InformeDeCritica {
+  reviewerRole: 'visual_fidelity' | 'editorial_social'; verdict: 'passes' | 'needs_correction' | 'blocked'; score: number;
+  issues: IncidenciaDeCritica[];
+}
+export interface PeticionWeb {
+  id: string; origen: 'orquestacion' | 'generacion' | 'critica'; huella: string;
+  estado: 'pendiente' | 'autorizada' | 'denegada' | 'respondida' | 'caducada';
+  peticion: { tipo: 'gasto' | 'revision_creativa' | 'aclaracion'; objetivo: string; estimadoUsd?: number; pregunta?: string; artefactoRef?: string };
+  /** Solo en la petición de conciliación vigente: qué se concilia (decide qué resoluciones admite). */
+  conciliacion?: { objeto: 'video' | 'foto' };
+}
+export interface InformesDeCriticos { fidelidad?: InformeDeCritica; editorial?: InformeDeCritica }
+/** Lo ya decidido que proyecta el servidor (`src/web/decididoDeReel.ts`). */
+export interface DecididoWeb {
+  concepto?: { conceptoId?: string; conceptos: ConceptoDeReel[]; persona: string; fecha: string };
+  inventarios: InventarioDePlato[];
+  gastoAprobado?: EstimacionDeGastoWeb;
+  master?: { version?: number; informes: InformesDeCriticos; desviacionesAceptadas: unknown[]; validador?: { valido: boolean; fallos: unknown[] } };
+}
+export interface AgenteDelReel { rol: string; accion: string; desde: string; zona?: string }
+
+export interface VistaDeReelWeb {
+  reelId: string;
+  paso: PasoDeReel;
+  paradaPendiente?: { parada: ParadaDeReel; huella: string; contenido: unknown };
+  paradas: Record<ParadaDeReel, {
+    estado: EstadoDeParadaWeb; huellaVigente: string; huellaMostrada?: string;
+    aprobacion?: { persona: string; via: string; fecha: string; conceptoId?: string };
+    rechazos: { persona: string; motivo: string; fecha: string }[];
+  }>;
+  peticiones: PeticionWeb[];
+  bloqueo?: { motivo: string; peticionId?: string; parada?: ParadaDeReel; reanudarEn?: PasoDeReel; reintentable?: true; fecha: string };
+  cambiosPendientes: unknown[];
+  gasto: {
+    gemini: { imagenesUsd: number; modelosUsd: number; totalUsd: number };
+    higgsfield: { magiUsd: number; totalUsd: number };
+    totalUsd: number;
+    estimado?: EstimacionDeGastoWeb;
+  };
+  agentes: AgenteDelReel[];
+  master?: { ruta: string; version: number; obsoleto?: { motivo: string } };
+  mezcla: { rotulos: { rotuloId: string; texto: string }[] };
+  trabajo: { avanzando: boolean; desde?: string; error?: { code: string; message: string; fecha: string } };
+  /** Puede faltar en servidores anteriores a la ronda 1 de la tarea 2. */
+  decidido?: DecididoWeb;
+  medios: {
+    referencia?: string;
+    platos: { platoId: string; nombre: string; foto?: string }[];
+    analisis: { tramoId: string; t: number; url: string }[];
+    fotogramas: { planoId: string; url: string; original?: string }[];
+    videos: { planoId: string; clase: 'control' | 'tanda'; estado: string; url: string }[];
+    master?: { version: number; url: string; preview?: string; corteLimpio?: string; obsoleto: boolean };
+    capas: { ref: string; texto: string; url: string }[];
+    portada?: string;
+    entrega?: { version: number; manifiesto: string; archivos: { tipo: string; ruta: string; url: string }[] };
+    porRuta: Record<string, string>;
+  };
+}
+
+// ------------------------------------------------------------------ Los nodos
+
+export type NodoId = 'referencia' | 'analisis' | 'concepto' | 'fotogramas' | 'control' | 'montaje' | 'critica' | 'master' | 'entrega';
+export type EstadoDeNodo = 'pendiente' | 'en_curso' | 'esperando' | 'aprobado' | 'caducado' | 'bloqueado';
+
+export const NODOS: readonly { id: NodoId; titulo: string; parada?: ParadaDeReel; numeroDeParada?: number; ancho: number }[] = [
+  { id: 'referencia', titulo: 'Referencia', ancho: 230 },
+  { id: 'analisis', titulo: 'Análisis', ancho: 310 },
+  { id: 'concepto', titulo: 'Concepto', parada: 'concepto', numeroDeParada: 1, ancho: 400 },
+  { id: 'fotogramas', titulo: 'Fotogramas', parada: 'fotogramas', numeroDeParada: 2, ancho: 380 },
+  { id: 'control', titulo: 'Control y tanda', parada: 'control_tanda', numeroDeParada: 3, ancho: 300 },
+  { id: 'montaje', titulo: 'Montaje', ancho: 430 },
+  { id: 'critica', titulo: 'Crítica', ancho: 300 },
+  { id: 'master', titulo: 'Máster', parada: 'master', numeroDeParada: 4, ancho: 300 },
+  { id: 'entrega', titulo: 'Entrega', ancho: 270 },
+];
+const ORDEN = NODOS.map((n) => n.id);
+
+export const ETIQUETA_DE_ESTADO: Record<EstadoDeNodo, string> = {
+  pendiente: 'En cola', en_curso: 'En curso', esperando: 'Tu decisión', aprobado: 'Hecho', caducado: 'Caducado', bloqueado: 'Bloqueado',
+};
+
+export const ETIQUETA_DE_PASO: Record<PasoDeReel, string> = {
+  analisis: 'Análisis de la referencia', direccion: 'Dirección creativa', parada_concepto: 'Parada 1 · concepto',
+  generacion: 'Generando', parada_fotogramas: 'Parada 2 · fotogramas', parada_control_tanda: 'Parada 3 · control y tanda',
+  montaje: 'Montaje', critica: 'Crítica', parada_master: 'Parada 4 · máster', entrega: 'Preparando la entrega',
+  entregado: 'Entregado', bloqueado: 'Bloqueado',
+};
+
+/** Qué botón ofrece el lienzo para seguir sin parada pendiente (o ninguno si no toca). */
+export function accionDeAvance(v: VistaDeReelWeb): 'Empezar' | 'Continuar' | 'Reintentar' | undefined {
+  if (v.trabajo.avanzando || v.paradaPendiente || v.paso === 'entregado') return undefined;
+  if (v.paso === 'bloqueado' || v.bloqueo) return v.bloqueo?.reintentable ? 'Reintentar' : undefined;
+  if (v.trabajo.error) return 'Reintentar';
+  return v.paso === 'analisis' && !v.medios.analisis.length ? 'Empezar' : 'Continuar';
+}
+
+const PASO_A_NODO: Record<Exclude<PasoDeReel, 'generacion' | 'bloqueado'>, NodoId> = {
+  analisis: 'analisis', direccion: 'concepto', parada_concepto: 'concepto', parada_fotogramas: 'fotogramas',
+  parada_control_tanda: 'control', montaje: 'montaje', critica: 'critica', parada_master: 'master', entrega: 'entrega', entregado: 'entrega',
+};
+
+/** El nodo de un paso: la generación es de los fotogramas hasta que se aprueban y después del control y la tanda. */
+export function nodoDelPaso(paso: PasoDeReel, v: Pick<VistaDeReelWeb, 'paradas' | 'bloqueo'>): NodoId {
+  if (paso === 'generacion') return v.paradas.fotogramas.estado === 'aprobada' ? 'control' : 'fotogramas';
+  if (paso === 'bloqueado') {
+    const b = v.bloqueo;
+    if (b?.parada) return NODOS.find((n) => n.parada === b.parada)!.id;
+    if (b?.reanudarEn && b.reanudarEn !== 'bloqueado') return nodoDelPaso(b.reanudarEn, v);
+    // Sin pista: el primer nodo con parada que no está aprobada.
+    return NODOS.find((n) => n.parada && v.paradas[n.parada].estado !== 'aprobada')?.id ?? 'entrega';
+  }
+  return PASO_A_NODO[paso];
+}
+
+/** El nodo en el que está la comanda ahora (al que sigue la cámara). */
+export function nodoActivo(v: VistaDeReelWeb): NodoId {
+  if (v.paradaPendiente) return NODOS.find((n) => n.parada === v.paradaPendiente!.parada)!.id;
+  // Un bloqueo (p. ej. tras rechazar fotogramas) puede llegar sin que el paso sea aún `bloqueado`.
+  return nodoDelPaso(v.bloqueo ? 'bloqueado' : v.paso, v);
+}
+
+/** El estado visual de cada nodo, sacado del paso, de las paradas y del trabajo en curso. */
+export function estadosDeNodos(v: VistaDeReelWeb): Record<NodoId, EstadoDeNodo> {
+  const activo = nodoActivo(v);
+  const iActivo = ORDEN.indexOf(activo);
+  const entregado = v.paso === 'entregado';
+  const atascado = v.paso === 'bloqueado' || Boolean(v.bloqueo) || (!v.trabajo.avanzando && Boolean(v.trabajo.error));
+  const r = {} as Record<NodoId, EstadoDeNodo>;
+  for (const [i, n] of NODOS.entries()) {
+    let e: EstadoDeNodo = entregado || i < iActivo ? 'aprobado' : i === iActivo ? (v.trabajo.avanzando ? 'en_curso' : 'pendiente') : 'pendiente';
+    if (n.parada && !entregado) {
+      const p = v.paradas[n.parada].estado;
+      if (p === 'pendiente' && v.paradaPendiente?.parada === n.parada) e = 'esperando';
+      else if (p === 'caducada') e = 'caducado';
+      else if (p === 'aprobada' && e !== 'en_curso') e = 'aprobado';
+    }
+    if (i === iActivo && atascado && e !== 'esperando') e = 'bloqueado';
+    r[n.id] = e;
+  }
+  // La referencia se analiza a la vez que el análisis: comparte su estado mientras dura.
+  if (activo === 'analisis') r.referencia = r.analisis;
+  return r;
+}
+
+// ------------------------------------------------------------------ Dónde va cada nodo y cómo se unen
+
+export interface Posicion { x: number; y: number; ancho: number }
+/** Altura del ancla de las curvas, desde arriba del nodo (a la altura del título y la cabecera del medio). */
+export const ANCLA_Y = 64;
+const HUECO = 150;
+const ONDA = [0, 150, -30, 170, -10, 160, -40, 150, 10];
+
+/** Los nodos en una fila ondulada, de izquierda a derecha, como un recorrido. */
+export function disposicion(): Record<NodoId, Posicion> {
+  const r = {} as Record<NodoId, Posicion>;
+  let x = 0;
+  for (const [i, n] of NODOS.entries()) {
+    r[n.id] = { x, y: ONDA[i] ?? 0, ancho: n.ancho };
+    x += n.ancho + HUECO;
+  }
+  return r;
+}
+
+/** Tamaño del mundo (para el contenedor de los nodos). */
+export function limitesDelMundo(p: Record<NodoId, Posicion>): { ancho: number; alto: number } {
+  const ultimo = p[NODOS[NODOS.length - 1]!.id];
+  return { ancho: ultimo.x + ultimo.ancho, alto: Math.max(...Object.values(p).map((q) => q.y)) + 900 };
+}
+
+/** La curva de un nodo al siguiente: sale por la derecha a la altura del ancla y entra por la izquierda. */
+export function curva(a: Posicion, b: Posicion): { d: string; desde: { x: number; y: number }; hasta: { x: number; y: number } } {
+  const desde = { x: a.x + a.ancho + 10, y: a.y + ANCLA_Y };
+  const hasta = { x: b.x - 10, y: b.y + ANCLA_Y };
+  const tiro = Math.max(40, (hasta.x - desde.x) * 0.55);
+  return { d: `M ${desde.x} ${desde.y} C ${desde.x + tiro} ${desde.y}, ${hasta.x - tiro} ${hasta.y}, ${hasta.x} ${hasta.y}`, desde, hasta };
+}
+
+export type EstadoDeConexion = 'hecha' | 'activa' | 'pendiente';
+/** Una conexión se dibuja cuando se llega al nodo de destino y queda firme cuando ese nodo está hecho. */
+export function estadoDeConexion(destino: EstadoDeNodo): EstadoDeConexion {
+  return destino === 'pendiente' ? 'pendiente' : destino === 'aprobado' ? 'hecha' : 'activa';
+}
+
+// ------------------------------------------------------------------ Los agentes sobre el lienzo
+
+const ZONA_A_NODO: Record<string, NodoId> = { analisis: 'analisis', direccion: 'concepto', montaje: 'montaje', critica: 'critica', entrega: 'entrega' };
+const ROL_A_NODO: Record<string, NodoId> = {
+  reference_analyst: 'analisis', strategist: 'concepto', director: 'concepto', editor: 'montaje', visual_fidelity: 'critica', editorial_social: 'critica',
+};
+
+/** Sobre qué nodo trabaja un agente: por la zona que manda el Productor, o por su oficio. */
+export function nodoDelAgente(a: Pick<AgenteDelReel, 'rol' | 'zona'>, v: Pick<VistaDeReelWeb, 'paradas' | 'bloqueo'>): NodoId {
+  if (a.zona === 'generacion' || a.rol === 'image_operator') return nodoDelPaso('generacion', v);
+  return (a.zona && ZONA_A_NODO[a.zona]) || ROL_A_NODO[a.rol] || 'concepto';
+}
+
+export interface EventoDeAgente extends AgenteDelReel { estado: 'en_curso' | 'terminado' }
+export interface AgenteEnElLienzo extends AgenteDelReel { id: string; hasta?: number }
+
+/** Cuánto se queda un cursor después de terminar, para que cada paso se vea aunque la etapa sea instantánea. */
+export const PERMANENCIA_MS = 2600;
+
+/** Aplica un evento `agente` del SSE: entra o se actualiza; al terminar se queda un rato y luego se va. */
+export function aplicarEventoDeAgente(lista: AgenteEnElLienzo[], ev: EventoDeAgente, ahora: number): AgenteEnElLienzo[] {
+  const id = ev.rol;
+  const resto = lista.filter((a) => a.id !== id && (a.hasta === undefined || a.hasta > ahora));
+  const previo = lista.find((a) => a.id === id);
+  if (ev.estado === 'terminado') {
+    if (!previo || previo.desde !== ev.desde) return resto;
+    return [...resto, { ...previo, hasta: ahora + PERMANENCIA_MS }];
+  }
+  const { estado: _estado, ...datos } = ev;
+  return [...resto, { ...datos, id }];
+}
+
+/** Los agentes que se ven ahora: los del SSE vigentes y, si no hay evento de ese oficio, los que trae la instantánea. */
+export function agentesVisibles(lista: AgenteEnElLienzo[], instantanea: AgenteDelReel[], ahora: number): AgenteEnElLienzo[] {
+  const vigentes = lista.filter((a) => a.hasta === undefined || a.hasta > ahora);
+  const ids = new Set(vigentes.map((a) => a.id));
+  return [...vigentes, ...instantanea.filter((a) => !ids.has(a.rol)).map((a) => ({ ...a, id: a.rol }))];
+}
+
+// ------------------------------------------------------------------ Lo que se lee de cada parada
+
+/** El contenido de la parada pendiente, si es la que se pide. */
+export function contenidoDe(v: VistaDeReelWeb, parada: ParadaDeReel): Record<string, unknown> | undefined {
+  return v.paradaPendiente?.parada === parada ? (v.paradaPendiente.contenido as Record<string, unknown>) : undefined;
+}
+
+/** Los conceptos del abanico: los de la parada pendiente o, ya aprobada, los del lote decidido. */
+export function conceptosDe(v: VistaDeReelWeb): ConceptoDeReel[] {
+  const pendientes = (contenidoDe(v, 'concepto')?.lote as { conceptos?: ConceptoDeReel[] } | undefined)?.conceptos;
+  return pendientes ?? v.decidido?.concepto?.conceptos ?? [];
+}
+
+/** Los inventarios por plato: los que se muestran en la parada 1 o los ya confirmados. */
+export function inventariosDe(v: VistaDeReelWeb): InventarioDePlato[] {
+  const pendientes = contenidoDe(v, 'concepto')?.inventarios as InventarioDePlato[] | undefined;
+  return pendientes ?? v.decidido?.inventarios ?? [];
+}
+
+/** El gasto estimado: el de la parada 1 pendiente, el aprobado o el que trae la vista. */
+export function gastoEstimadoDe(v: VistaDeReelWeb): EstimacionDeGastoWeb | undefined {
+  return (contenidoDe(v, 'concepto')?.gastoEstimado as EstimacionDeGastoWeb | undefined) ?? v.decidido?.gastoAprobado ?? v.gasto.estimado;
+}
+
+/** Los informes de los críticos: los de la parada 4 pendiente o los del máster aprobado. */
+export function informesDe(v: VistaDeReelWeb): InformesDeCriticos {
+  return (contenidoDe(v, 'master')?.informes as InformesDeCriticos | undefined) ?? v.decidido?.master?.informes ?? {};
+}
+
+/** Lo que muestra el nodo Máster: el contenido de la parada 4 pendiente o el del máster aprobado. */
+export function revisionDelMaster(v: VistaDeReelWeb): { desviacionesAceptadas?: unknown[]; validador?: { valido: boolean; fallos: unknown[] }; motivo?: string } | undefined {
+  return (contenidoDe(v, 'master') as ReturnType<typeof revisionDelMaster>) ?? v.decidido?.master;
+}
+
+/** Los fotogramas de análisis agrupados por tramo (filas) en el orden en que llegan (bandas). */
+export function tramosDelAnalisis(v: Pick<VistaDeReelWeb, 'medios'>): { tramoId: string; desde: number; cuadros: { t: number; url: string }[] }[] {
+  const r: { tramoId: string; desde: number; cuadros: { t: number; url: string }[] }[] = [];
+  for (const c of v.medios.analisis) {
+    let tramo = r.find((x) => x.tramoId === c.tramoId);
+    if (!tramo) r.push((tramo = { tramoId: c.tramoId, desde: c.t, cuadros: [] }));
+    tramo.desde = Math.min(tramo.desde, c.t);
+    tramo.cuadros.push({ t: c.t, url: c.url });
+  }
+  return r;
+}
+
+export const formatoUsd = (n: number) => `${n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`;
+
+// ------------------------------------------------------------------ Conciliación (peticiones de generación)
+
+export type ResolucionDeConciliacion = 'trabajo' | 'sinTrabajo' | 'regenerarFotograma';
+export type EleccionDeConciliacion =
+  | { tipo: 'trabajo'; requestId: string; urlEstado: string }
+  | { tipo: 'sinTrabajo' }
+  | { tipo: 'regenerarFotograma' };
+
+/** Qué resoluciones admite una petición: un envío Magi perdido, su trabajo remoto o que no existe; un fotograma perdido,
+ * regenerarlo (nuevo cargo). Una petición que no es de conciliación, ninguna. */
+export function resolucionesDeConciliacion(p: PeticionWeb): ResolucionDeConciliacion[] {
+  if (p.conciliacion?.objeto === 'video') return ['trabajo', 'sinTrabajo'];
+  if (p.conciliacion?.objeto === 'foto') return ['regenerarFotograma'];
+  return [];
+}
+
+/** El cuerpo de `resolver_peticion` para conciliar: la conciliación es una aclaración, así que lleva respuesta además
+ * de la resolución. Lanza si la petición no la admite o faltan datos válidos del trabajo. */
+export function decisionDeConciliacion(p: PeticionWeb, e: EleccionDeConciliacion): {
+  tipo: 'resolver_peticion'; peticionId: string; revision: string; respuesta: string;
+  conciliacion: { trabajo: { requestId: string; urlEstado: string } } | { sinTrabajo: true } | { regenerarFotograma: true };
+} {
+  if (!resolucionesDeConciliacion(p).includes(e.tipo)) throw new Error('Esta petición no se concilia así.');
+  const base = { tipo: 'resolver_peticion' as const, peticionId: p.id, revision: p.huella };
+  if (e.tipo === 'sinTrabajo') return { ...base, respuesta: 'No existe ningún trabajo con esa clave en el proveedor.', conciliacion: { sinTrabajo: true } };
+  if (e.tipo === 'regenerarFotograma') return { ...base, respuesta: 'Autorizo regenerar el fotograma (nuevo cargo).', conciliacion: { regenerarFotograma: true } };
+  const requestId = e.requestId.trim();
+  const urlEstado = e.urlEstado.trim();
+  if (!requestId) throw new Error('Falta el request_id del trabajo.');
+  let url: URL;
+  try {
+    url = new URL(urlEstado);
+  } catch {
+    throw new Error('La URL de estado no es válida.');
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('La URL de estado tiene que ser http(s).');
+  return { ...base, respuesta: `Trabajo encontrado en el proveedor: ${requestId}.`, conciliacion: { trabajo: { requestId, urlEstado } } };
+}

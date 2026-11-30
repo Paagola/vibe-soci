@@ -10,6 +10,10 @@ import { MAX_REFERENCIAS_NANO } from '../../adaptadores/gemini/imagenGemini.js';
 import type { PapelReferencia } from '../../puertos/Foto.js';
 import { PeticionVideo } from '../../puertos/GeneradorVideo.js';
 import { compilarPromptMagi } from './promptMagi.js';
+import { huella } from '../../dominio/reel/huella.js';
+
+// La huella canónica vive en el dominio; se reexporta para los consumidores de la generación.
+export { huella };
 
 const OpcionesMagi = z.strictObject({
   modo: z.enum(['image-to-video', 'reference-to-video']),
@@ -34,15 +38,6 @@ export interface EntradaGeneracionReel {
   activos: Readonly<Record<string, z.input<typeof ActivoLocal>>>;
   inventario: readonly ElementoComparable[];
   planos: readonly z.input<typeof OpcionesPlano>[];
-}
-
-export function huella(dato: unknown): string {
-  // El orden de arrays es significativo, el orden de propiedades de objetos no.
-  const canonico = JSON.stringify(dato, (_clave, valor: unknown) => {
-    if (!valor || typeof valor !== 'object' || Array.isArray(valor)) return valor;
-    return Object.fromEntries(Object.entries(valor).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));
-  });
-  return createHash('sha256').update(canonico).digest('hex');
 }
 
 export async function identidadDeArchivo(ruta: string): Promise<{ ruta: string; sha256: string }> {

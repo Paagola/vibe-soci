@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { access, mkdir, writeFile } from 'node:fs/promises';
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import sharp from 'sharp';
@@ -303,8 +303,11 @@ export class MontadorFFmpeg implements MontadorDeVideo {
       grafo.push(`[${indice}:v]format=rgba${fundidos.map(f => `,${f}`).join('')}${retraso}[t${j}]`);
       grafo.push(`[${previo}][t${j}]overlay=0:0:eof_action=pass[x${j}]`);
       previo = `x${j}`;
-      rotulos.push(rotuloCompuesto(`${segmento.segmentId}/${rotulo.layerId}`, rotulo.texto, rotulo.spec.color, capa, region, plan.formato.width,
-        visible ? { desde: segmento.destino.desde + visible.desde, hasta: segmento.destino.desde + visible.hasta } : null));
+      rotulos.push({
+        ...rotuloCompuesto(`${segmento.segmentId}/${rotulo.layerId}`, rotulo.texto, rotulo.spec.color, capa, region, plan.formato.width,
+          visible ? { desde: segmento.destino.desde + visible.desde, hasta: segmento.destino.desde + visible.hasta } : null),
+        capa: { png: capa.png },
+      });
     }
     grafo.push(sujeto ? `[${previo}][fg]overlay=0:0:eof_action=pass,format=yuv420p[v]` : `[${previo}]format=yuv420p[v]`);
     const mate = sujeto ? join(carpeta, 'mate.mp4') : undefined;
@@ -433,8 +436,15 @@ export class MontadorFFmpeg implements MontadorDeVideo {
       filtro = `format=rgba${fundido ? `,fade=t=in:st=0:d=${segundos(fundido, fps)}:alpha=1` : ''}${retraso}`;
       inicioLegible += fundido;
     }
-    rotulos.push(rotuloCompuesto(grafico.ref, texto, grafico.spec.color, capa, { x: 0, y: 0, ancho, alto }, ancho,
-      inicioLegible < frameOut ? { desde: inicioLegible, hasta: frameOut } : null));
+    // La capa compuesta: el PNG de la capa, o en HyperFrames el fotograma de su secuencia en que el título ya ha entrado.
+    const fotograma = titulo ? Math.min(titulo.frames - 1, Math.max(0, inicioLegible - frameIn)) : undefined;
+    const compuesta = titulo && fotograma !== undefined
+      ? { png: await readFile(titulo.patron.replace('%04d', String(fotograma).padStart(4, '0'))), fotograma } : { png: capa.png };
+    rotulos.push({
+      ...rotuloCompuesto(grafico.ref, texto, grafico.spec.color, capa, { x: 0, y: 0, ancho, alto }, ancho,
+        inicioLegible < frameOut ? { desde: inicioLegible, hasta: frameOut } : null),
+      capa: compuesta,
+    });
     return { entrada, filtro };
   }
 

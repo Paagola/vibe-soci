@@ -10,8 +10,11 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import sharp from 'sharp';
+import { ViaDeConfirmacion } from '../../dominio/brief.js';
+import { ErrorDeComanda, MENSAJE_SIN_VIA } from '../../dominio/reel/comanda.js';
 import { Texto } from '../../dominio/reel/contratos/comun.js';
-import { GeneracionDeReel, RegistroMagi, type ParadaGeneracion } from '../../dominio/reel/generacion.js';
+import { gastoMagiUsd, GeneracionDeReel, RegistroMagi, type ParadaGeneracion } from '../../dominio/reel/generacion.js';
+import { MENSAJE_HUELLA_OBSOLETA } from '../../dominio/reel/tableroDeActivos.js';
 import type { AlmacenExpedientesReel, SesionDeExpedienteReel } from '../../puertos/AlmacenExpedientesReel.js';
 import type { ColaMagi } from '../../puertos/ColaMagi.js';
 import type { DetectorManos } from '../../puertos/DetectorManos.js';
@@ -22,6 +25,7 @@ import { analizarBrutoMagi } from '../../adaptadores/video/analizarBrutoMagi.js'
 import { procesarEnvioMagi, type AnalizadorBruto, type ContextoEnvio } from './envioMagi.js';
 import { huella, identidadDeArchivo, prepararGeneracion, type EntradaGeneracionReel, type PlanoParaGenerar } from './prepararGeneracion.js';
 import { revisarImagenReel } from './revisionDeSalidaReel.js';
+import type { Via } from '../post/ganchos.js';
 
 export type { EntradaGeneracionReel } from './prepararGeneracion.js';
 
@@ -42,6 +46,15 @@ export interface OpcionesProductorGeneracion {
 export type Conciliacion = { trabajo: TrabajoVideo } | { sinTrabajo: true } | { regenerarFotograma: true };
 
 type Preparada = Awaited<ReturnType<typeof prepararGeneracion>>;
+
+/** Estados de un Magi enviado y aún sin resultado terminal: no se pueden descartar sin perder el cargo ni el turno. */
+const EN_CURSO = new Set<RegistroMagi['estado']>(['enviando', 'remoto', 'descargable']);
+
+/** Lo que produce un fotograma Nano: todo el plano preparado salvo su vídeo (contrato, prompt, referencias con SHA-256, foto real, elementos y banda). */
+export function huellaDeEntradaFoto(plano: PlanoParaGenerar): string {
+  const { magi: _magi, ...entrada } = plano;
+  return huella(['fotograma', entrada]);
+}
 interface Contexto extends ContextoEnvio { prep: Preparada; privacidad: string }
 
 export class ProductorGeneracionReel {
@@ -58,19 +71,31 @@ export class ProductorGeneracionReel {
     });
   }
 
-  /** Aprueba la parada vigente si la huella es la que se presentó; cualquier otra se rechaza. */
-  async aprobar(reelId: string, huellaAprobada: string, persona: string): Promise<GeneracionDeReel> {
+  /**
+   * Aprueba la parada vigente si la huella es la que se presentó y la decide una persona por una vía humana
+   * (web o terminal); cualquier otra vía o huella se rechaza.
+   */
+  async aprobar(reelId: string, huellaAprobada: string, persona: string, via: Via): Promise<GeneracionDeReel> {
+    const viaHumana = ViaDeConfirmacion.safeParse(via);
+    if (!viaHumana.success) throw new ErrorDeComanda('SIN_VIA', MENSAJE_SIN_VIA);
     return this.o.almacen.conExpediente(reelId, async sesion => {
       const expediente = await sesion.leer();
       const gen = expediente.generacion;
       const solicitud = gen?.solicitud;
-      if (!gen || !solicitud || solicitud.parada === 'conciliacion' || solicitud.huella !== huellaAprobada) {
-        throw new Error('La huella no corresponde a la solicitud vigente de generación.');
+      if (!gen || !solicitud || solicitud.parada === 'conciliacion') {
+        throw new ErrorDeComanda('FUERA_DE_PASO', 'La huella no corresponde a la solicitud vigente de generación.');
       }
-      gen.aprobaciones.push({ parada: solicitud.parada, huella: huellaAprobada, persona: Texto.parse(persona), fecha: this.ahora().toISOString() });
+      if (solicitud.huella !== huellaAprobada) throw new ErrorDeComanda('REVISION_OBSOLETA', MENSAJE_HUELLA_OBSOLETA);
+      gen.aprobaciones.push({
+        parada: solicitud.parada, huella: huellaAprobada, persona: Texto.parse(persona), fecha: this.ahora().toISOString(), via: viaHumana.data,
+        ...(solicitud.peticion.tipo === 'gasto' ? { estimadoUsd: solicitud.peticion.estimadoUsd } : {}),
+      });
       gen.solicitud = undefined;
       await sesion.guardar({ ...expediente, generacion: GeneracionDeReel.parse(gen) });
-      sesion.registrar({ tipo: 'aprobacion_generacion', parada: solicitud.parada, huella: huellaAprobada, persona } as { tipo: string });
+      sesion.registrar({
+        tipo: 'aprobacion_generacion', quien: 'usuario', registro: 'CONFIRMACION',
+        parada: solicitud.parada, huella: huellaAprobada, persona, via: viaHumana.data,
+      } as { tipo: string });
       return gen;
     });
   }
@@ -120,10 +145,7 @@ export class ProductorGeneracionReel {
     const gen = expediente.generacion ?? GeneracionDeReel.parse({
       revisionHash: expediente.revisionHash, huellaPlan: prep.huellaPlan, estado: 'en_proceso', fotogramas: [], videos: [], aprobaciones: [],
     });
-    if (gen.huellaPlan !== prep.huellaPlan) {
-      throw new Error('El plan de dirección cambió desde que empezó la generación: sus aprobaciones y claves ya no valen.');
-    }
-    return {
+    const c: Contexto = {
       reelId, gen, sesion, prep, privacidad: expediente.privacidad,
       carpeta: resolve(this.o.carpetaDatos, 'reels', reelId, 'generacion'),
       guardar: async () => {
@@ -133,6 +155,61 @@ export class ProductorGeneracionReel {
       video: this.o.video, cola: this.o.colaMagi, revisor: this.o.revisor,
       analizar: this.o.analizarBruto ?? analizarBrutoMagi, detectorManos: this.o.detectorManos,
     };
+    if (gen.huellaPlan !== prep.huellaPlan) await this.reiniciar(c);
+    return c;
+  }
+
+  /**
+   * Reinicio selectivo tras un cambio de plan (p. ej. de plato): se conservan los fotogramas cuya huella de entrada
+   * no cambió y los vídeos cuya clave de idempotencia sigue siendo la misma (mismos fotogramas y parámetros); se
+   * descartan solo los del plano cambiado. Las aprobaciones y la solicitud se vacían: son por huella.
+   * Nunca se descarta un Magi en curso (cobrado y con el turno de la cuenta reservado).
+   */
+  private async reiniciar(c: Contexto): Promise<void> {
+    const { gen, prep } = c;
+    const anterior = gen.huellaPlan;
+    const entradas = new Map(prep.planos.map(p => [p.planoId, huellaDeEntradaFoto(p)]));
+    const fotogramas = gen.fotogramas.filter(f => f.huellaEntrada !== undefined && entradas.get(f.planoId) === f.huellaEntrada);
+    const anteriores = gen.fotogramas;
+    const fotogramasDescartados = anteriores.filter(f => !fotogramas.includes(f));
+    gen.revisionHash = prep.revisionHash;
+    gen.fotogramas = fotogramas;
+    const vigente = (v: RegistroMagi) => {
+      const plano = v.clase === 'control' ? prep.mayorRiesgo : prep.planos.find(p => p.planoId === v.planoId);
+      if (!plano?.magi || plano.planoId !== v.planoId || v.cuentaId !== this.o.video.cuentaId) return false;
+      try { return this.clave(c, plano, v.clase, this.peticion(c, plano, v.clase)) === v.clave; } catch { return false; }
+    };
+    const videos = gen.videos.filter(vigente);
+    const descartados = gen.videos.filter(v => !videos.includes(v));
+    const enCurso = descartados.filter(v => EN_CURSO.has(v.estado));
+    if (enCurso.length) {
+      throw new ErrorDeComanda('MAGI_EN_CURSO', 'El plan de dirección cambió con Magi en curso para '
+        + enCurso.map(v => `${v.clase} de ${v.planoId}`).join(', ')
+        + ': termina o concilia ese envío con el plan anterior antes de cambiar sus planos.');
+    }
+    gen.videos = videos;
+    // Lo descartado pasa al historial con su gasto: lo cobrado sigue contando en el registro de gasto.
+    const historial = gen.descartados ?? { fotogramas: [], videos: [] };
+    gen.descartados = {
+      fotogramas: [...historial.fotogramas, ...fotogramasDescartados],
+      videos: [...historial.videos, ...descartados],
+    };
+    gen.aprobaciones = [];
+    gen.solicitud = undefined;
+    gen.estado = 'en_proceso';
+    gen.motivo = undefined;
+    gen.huellaPlan = prep.huellaPlan;
+    await c.guardar();
+    c.sesion.registrar({
+      tipo: 'generacion_reiniciada', quien: 'productor', registro: 'DECISION',
+      motivo: 'El plan de dirección cambió: se regeneran solo los planos cambiados y se vacían las aprobaciones de generación.',
+      huellaAnterior: anterior, huellaPlan: prep.huellaPlan,
+      conservados: { fotogramas: fotogramas.map(f => f.planoId), videos: videos.map(v => `${v.clase}:${v.planoId}`) },
+      descartados: {
+        fotogramas: fotogramasDescartados.map(f => ({ planoId: f.planoId, costeUsd: f.costeUsd })),
+        videos: descartados.map(v => ({ clase: v.clase, planoId: v.planoId, estado: v.estado, gasto: v.gasto })),
+      },
+    } as { tipo: string });
   }
 
   private aprobada(c: Contexto, parada: ParadaGeneracion): boolean {
@@ -186,7 +263,9 @@ export class ProductorGeneracionReel {
         + descartes.map(f => `${f.planoId} (${f.revision.motivos.join('; ')})`).join(' · '));
     }
     const riesgo = c.prep.mayorRiesgo;
-    const control = riesgo.magi ? await this.o.video.estimar(this.peticion(c, riesgo, 'control')) : 0;
+    // Un control conservado en un reinicio selectivo ya está cobrado: no se vuelve a cotizar.
+    const conservado = c.gen.videos.find(v => v.clase === 'control' && v.estado !== 'cotizado');
+    const control = riesgo.magi && !conservado ? await this.o.video.estimar(this.peticion(c, riesgo, 'control')) : 0;
     const dudosos = c.gen.fotogramas.filter(f => f.revision.final === 'REVISAR').length;
     c.gen.solicitud = {
       parada: 'fotogramas',
@@ -194,7 +273,9 @@ export class ProductorGeneracionReel {
       peticion: {
         tipo: 'revision_creativa', artefactoRef: `${c.reelId}/fotogramas`,
         objetivo: `Aprueba ${c.gen.fotogramas.length} fotogramas (${dudosos} para revisar)`
-          + (riesgo.magi ? ` y lanzar el control Magi de 4 s de ${riesgo.planoId}, cotizado en ${control} USD.` : '.'),
+          + (!riesgo.magi ? '.'
+            : conservado ? `; el control Magi de 4 s de ${riesgo.planoId} ya ${conservado.estado} y conservado, sin cargo nuevo.`
+            : ` y lanzar el control Magi de 4 s de ${riesgo.planoId}, cotizado en ${control} USD.`),
       },
     };
     await c.guardar();
@@ -223,7 +304,7 @@ export class ProductorGeneracionReel {
     c.gen.fotogramas.push({
       planoId: plano.planoId, original: await identidadDeArchivo(original),
       normalizado: { ...(await identidadDeArchivo(normalizado)), ancho: plano.ancho, alto: plano.alto },
-      modelo: foto.modelo, costeUsd: foto.costeUsd, revision,
+      modelo: foto.modelo, costeUsd: foto.costeUsd, revision, prompt: plano.promptFoto, huellaEntrada: huellaDeEntradaFoto(plano),
     });
     c.gen.fotoEnCurso = undefined;
     await c.guardar();
@@ -259,13 +340,19 @@ export class ProductorGeneracionReel {
       c.gen.videos.push(await this.cotizar(c, plano, 'tanda'));
     }
     const tanda = c.gen.videos.filter(v => v.clase === 'tanda');
-    const total = Number(tanda.reduce((suma, v) => suma + v.gasto.estimadoUsd, 0).toFixed(4));
+    // Gasto nuevo: solo lo que falta por enviar. Lo conservado de un reinicio selectivo ya está cobrado.
+    const nuevos = tanda.filter(v => v.estado === 'cotizado');
+    const total = Number(nuevos.reduce((suma, v) => suma + v.gasto.estimadoUsd, 0).toFixed(4));
+    const conservados = tanda.filter(v => v.estado !== 'cotizado');
+    const cobrado = Number(gastoMagiUsd(conservados).toFixed(4));
     c.gen.solicitud = {
       parada: 'tanda',
       huella: huella(['tanda', c.gen.huellaPlan, tanda.map(v => [v.clave, v.gasto.estimadoUsd])]),
       peticion: {
         tipo: 'gasto', estimadoUsd: total,
-        objetivo: `Lanza la tanda Magi de ${tanda.length} planos (${tanda.reduce((s, v) => s + v.parametros.duracion, 0)} s pedidos).`,
+        objetivo: `Lanza la tanda Magi de ${nuevos.length} ${nuevos.length === 1 ? 'plano nuevo' : 'planos nuevos'}`
+          + ` (${nuevos.reduce((s, v) => s + v.parametros.duracion, 0)} s pedidos).`
+          + (conservados.length ? ` Se conservan ${conservados.length} de la tanda anterior, ${cobrado} USD ya cobrados.` : ''),
       },
     };
     await c.guardar();
@@ -287,14 +374,19 @@ export class ProductorGeneracionReel {
   private async cotizar(c: Contexto, plano: PlanoParaGenerar, clase: RegistroMagi['clase']): Promise<RegistroMagi> {
     const parametros = this.peticion(c, plano, clase);
     const estimadoUsd = await this.o.video.estimar(parametros);
-    const clave = huella({
-      encargo: c.reelId, revision: c.gen.revisionHash, clase, planoId: plano.planoId, cuenta: this.o.video.cuentaId,
-      parametros: { ...parametros, fotogramas: parametros.fotogramas.map(f => [f.etiqueta, f.sha256]) },
-    });
+    const clave = this.clave(c, plano, clase, parametros);
     c.sesion.registrar({ tipo: 'magi_estimado', clave, planoId: plano.planoId, clase, estimadoUsd } as { tipo: string });
     return RegistroMagi.parse({
       clave, planoId: plano.planoId, clase, cuentaId: this.o.video.cuentaId, modelo: `sand/magi-2/${parametros.modo}`,
       parametros, estado: 'cotizado', gasto: { estimadoUsd },
+    });
+  }
+
+  /** Clave de idempotencia Magi: encargo, revisión, cuenta, plano, clase y parámetros (con el SHA-256 de cada fotograma). */
+  private clave(c: Contexto, plano: PlanoParaGenerar, clase: RegistroMagi['clase'], parametros: PeticionVideo): string {
+    return huella({
+      encargo: c.reelId, revision: c.gen.revisionHash, clase, planoId: plano.planoId, cuenta: this.o.video.cuentaId,
+      parametros: { ...parametros, fotogramas: parametros.fotogramas.map(f => [f.etiqueta, f.sha256]) },
     });
   }
 

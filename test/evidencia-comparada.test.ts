@@ -4,7 +4,7 @@ import { describe, test } from 'node:test';
 import type { CriticaComparada, PlanAnotado } from '../src/dominio/reel/criticaComparada.js';
 import {
   aplicarTechos, claveDeTecho, compararLuz, esEquivalente, EvidenciaComparada, type EvidenciaDeRotulo, type EvidenciaDeTramo,
-  type MedidaDeBanda, puntuarMovimiento, puntuarTrayectoria, techosDeEvidencia, UMBRAL_RIGIDEZ,
+  type MedidaDeBanda, puntuarMovimiento, puntuarTrayectoria, rejillaEsperada, techosDeEvidencia, UMBRAL_RIGIDEZ,
 } from '../src/dominio/reel/evidenciaComparada.js';
 
 const luzBase = (media: number, hex = '#806040'): MedidaDeBanda['luz'] => ({
@@ -494,5 +494,63 @@ describe('aceptación sobre el fixture real de cócteles (sin vídeo)', () => {
     assert.ok(v2.tramos.filter(t => t.banda === 'old-fashioned').every(t => t.master!.movimiento.duplicadoDe === null));
     assert.ok(v3.tramos.every(t => t.master!.movimiento.duplicadoDe === null));
     assert.ok([...v2.tramos, ...v3.tramos].every(t => t.referencia!.movimiento.duplicadoDe === null));
+  });
+});
+
+describe('rejillaEsperada (análisis de la referencia × máster, por orden)', () => {
+  const referencia = {
+    tramos: [{ id: 'arrastre' }, { id: 'elaboracion' }, { id: 'servicio' }],
+    bandas: [{ id: 'superior' }, { id: 'central' }, { id: 'inferior' }],
+  };
+  const bandasMaster = [{ id: 'clover-club' }, { id: 'old-fashioned' }, { id: 'espresso-martini' }];
+
+  test('máster completo ⇒ 9 celdas con el tramo de la referencia y la banda del máster, sin faltantes ni sobrantes', () => {
+    const r = rejillaEsperada(referencia, { tramos: [{ id: 'apertura' }, { id: 'detalle' }, { id: 'cierre' }], bandas: bandasMaster });
+    assert.equal(r.esperados.length, 9);
+    assert.deepEqual(r.esperados[0], { tramo: 'arrastre', banda: 'clover-club' });
+    assert.deepEqual(r.faltantes, []);
+    assert.deepEqual(r.sobrantes, []);
+    assert.ok(r.pares.every(p => p.tm && p.bm));
+  });
+
+  test('máster con un tramo menos ⇒ esperados = tramos × bandas y el tramo sin equivalente queda en faltantes', () => {
+    const r = rejillaEsperada(referencia, { tramos: [{ id: 'apertura' }, { id: 'detalle' }], bandas: bandasMaster });
+    assert.equal(r.esperados.length, referencia.tramos.length * referencia.bandas.length);
+    assert.deepEqual(r.faltantes, bandasMaster.map(b => ({ tramo: 'servicio', banda: b.id })));
+    assert.deepEqual(r.sobrantes, []);
+  });
+
+  test('máster con una banda menos ⇒ la celda sigue esperada (con el id de banda de la referencia) y faltante', () => {
+    const r = rejillaEsperada(referencia, { tramos: [{ id: 'apertura' }, { id: 'detalle' }, { id: 'cierre' }], bandas: bandasMaster.slice(0, 2) });
+    assert.equal(r.esperados.length, 9);
+    assert.deepEqual(r.faltantes, referencia.tramos.map(t => ({ tramo: t.id, banda: 'inferior' })));
+    assert.ok(r.esperados.some(e => e.tramo === 'servicio' && e.banda === 'inferior'));
+  });
+
+  test('máster con un tramo que la referencia no tiene ⇒ sobrantes, sin romper', () => {
+    const r = rejillaEsperada(referencia, { tramos: [{ id: 'apertura' }, { id: 'detalle' }, { id: 'cierre' }, { id: 'coda' }], bandas: bandasMaster });
+    assert.equal(r.esperados.length, 9);
+    assert.deepEqual(r.faltantes, []);
+    assert.deepEqual(r.sobrantes, bandasMaster.map(b => ({ tramo: 'coda', banda: b.id })));
+  });
+
+  test('la celda faltante no tiene evidencia ⇒ techo 0 UNVERIFIED; EvidenciaComparada admite faltantes/sobrantes y su ausencia', () => {
+    const r = rejillaEsperada(referencia, { tramos: [{ id: 'apertura' }, { id: 'detalle' }], bandas: bandasMaster });
+    const medidos = r.pares.filter(p => p.tm && p.bm).map(p => tramo({
+      tramo: p.tr.id, banda: p.bm!.id, tramoMaster: p.tm!.id, bandaReferencia: p.br.id, segmentId: `${p.bm!.id}.${p.tm!.id}`,
+    }));
+    const ev = EvidenciaComparada.parse({ ...evidencia(medidos), esperados: r.esperados, faltantes: r.faltantes, sobrantes: r.sobrantes });
+    assert.deepEqual(ev.faltantes, r.faltantes);
+    const techos = techosDeEvidencia(ev, sinPlan);
+    assert.equal(techos.techos.length, 9);
+    for (const { tramo: t, banda: b } of r.faltantes) {
+      const techo = techoDe(techos, t, b);
+      assert.equal(techo.calidad, 0);
+      assert.equal(techo.parecido, 0);
+      assert.ok(techo.motivos.some(m => m.includes('UNVERIFIED')));
+    }
+    assert.equal(techoDe(techos, 'arrastre', 'clover-club').parecido, 10);
+    // Compatibilidad: una evidencia sin faltantes (como el fixture de cócteles) sigue siendo válida.
+    assert.equal(EvidenciaComparada.parse(evidencia(medidos)).faltantes, undefined);
   });
 });

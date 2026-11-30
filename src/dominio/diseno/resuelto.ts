@@ -237,6 +237,8 @@ export function nombreDeCapa(capa: { z: number; id: string }): string {
 export interface Problema {
   gravedad: 'AVISO' | 'ERROR';
   capa?: string;
+  separacion?: { con: string } & ({ huecoPx: number; minimoPx: number } | { fraccionDeTinta: number });
+  alturaMayusculaPx?: number;
   /**
    * Los seis últimos son avisos de oficio (F3): no rompen nada, pero señalan lo que delata una pieza de plantilla.
    * JERARQUIA: no hay salto de escala. DENSIDAD: demasiadas palabras o niveles. VOCES: demasiadas tipografías.

@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import { createWriteStream } from 'node:fs';
-import { link, readFile, stat } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { copyFile, link, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { promisify } from 'node:util';
@@ -141,6 +142,25 @@ export async function descargarReferencia(entrada: z.input<typeof EntradaDescarg
       }
     }
     const resultado = SalidaDescargarReferencia.parse({ ...metadata, rutaSalida });
+    await link(archivo, destino);
+    return resultado;
+  } finally {
+    await limpiarTemporal(temporal);
+  }
+}
+
+/**
+ * Adquiere una referencia que ya está en disco con las mismas garantías que la descarga: copia propia (nunca
+ * sobrescribe), MP4 íntegro y decodificable, tamaño acotado y duración (contenedor y pista de vídeo) igual a la
+ * declarada, que es lo que delata una referencia truncada. Sin red.
+ */
+export async function adquirirReferenciaLocal(entrada: { rutaOrigen: string; rutaSalida: string; duracionDeclaradaSegundos: number }) {
+  const { destino, temporal } = await prepararDestino(entrada.rutaSalida);
+  try {
+    const archivo = join(temporal, 'origen.mp4');
+    await copyFile(entrada.rutaOrigen, archivo, constants.COPYFILE_EXCL);
+    const metadata = await verificarMp4(archivo, [entrada.duracionDeclaradaSegundos]);
+    const resultado = SalidaDescargarReferencia.parse({ ...metadata, rutaSalida: entrada.rutaSalida });
     await link(archivo, destino);
     return resultado;
   } finally {

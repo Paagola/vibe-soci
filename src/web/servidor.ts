@@ -1,6 +1,6 @@
 /**
- * Aplicación Express: el chat del estudio en /api/chat, el resto de la API JSON en /api (piezas, encargos, procesos y
- * panel), archivos en /archivos y la interfaz del chat (web/, compilada con Vite en web/dist).
+ * Aplicación Express: el chat del estudio en /api/chat, el resto de la API JSON en /api (piezas, encargos, procesos,
+ * reels y panel), archivos en /archivos y la interfaz del chat (web/, compilada con Vite en web/dist).
  */
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -18,6 +18,7 @@ import { rutasDelPanel } from './rutas/panel.js';
 import { rutasDelEstudio } from './rutas/estudio.js';
 import { rutasDePiezas } from './rutas/piezas.js';
 import { rutasDeProcesos } from './rutas/procesos.js';
+import { rutasDeReels } from './rutas/reels.js';
 
 /** La interfaz del chat, compilada (npm run web:build). */
 const CARPETA_WEB = join(RAIZ, 'web', 'dist');
@@ -33,6 +34,7 @@ export function crearApp(estudio: Estudio, chat?: ServicioChat, herramientas?: H
   app.use('/api/piezas', rutasDePiezas(estudio));
   app.use('/api/encargos', rutasDeEncargos(estudio));
   app.use('/api/procesos', rutasDeProcesos(estudio));
+  app.use('/api/reels', rutasDeReels(estudio));
   app.use('/api', rutasDelPanel(estudio));
   app.use('/api', () => {
     throw new ErrorHttp(404, 'NO_ENCONTRADO', 'Esa ruta de la API no existe.');

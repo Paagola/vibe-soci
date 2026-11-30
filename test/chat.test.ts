@@ -12,6 +12,7 @@ import { entregarPublicacion } from '../src/aplicacion/agencia/entrega.js';
 import { Pieza } from '../src/dominio/chat.js';
 import { ServicioChat, type DepsChat } from '../src/aplicacion/chat/servicioChat.js';
 import { degrada } from '../src/aplicacion/arte/pieza.js';
+import { seLee } from '../src/aplicacion/arte/estudioDeArte.js';
 import { Receta } from '../src/dominio/arte/receta.js';
 import { costeEstimado, problemasDePieza, propuestaDeConceptos, type Conversacion, type PlanDePieza } from '../src/dominio/chat.js';
 import type { Marca } from '../src/dominio/modelos.js';
@@ -435,6 +436,29 @@ describe('chat del estudio · producción con criterio (sesión, revisión, foto
     assert.ok(paginas[1]?.soloFoto && paginas[2]?.soloFoto);
   });
 
+  it('una lámina de dato conserva su texto incluso cuando falla la primera maqueta', async () => {
+    const recuperadas: string[] = [];
+    const m = await montar({
+      plan: () => {
+        const p = plan(4);
+        p.diapositivas[2]!.papel = 'dato';
+        return p;
+      },
+      extra: {
+        componer: async (_e, receta) => ({ receta, reparada: false, problemas: ['sin aire para texto'] }),
+        componerFotografiaConTexto: async (e, receta) => {
+          recuperadas.push(e.foto.activo.id);
+          return { png: e.foto.ruta, receta, reparada: true, problemas: [] };
+        },
+      },
+    });
+    const c = await producir(m);
+    const dato = c.piezas[0]?.diapositivas.find((d) => d.n === 3);
+    assert.ok(dato?.png && !dato.soloFoto);
+    assert.ok(recuperadas.some((id) => id.endsWith('-3')));
+    assert.equal(m.llamadas.fotos, 4);
+  });
+
   it('cuando la foto tapa el título o la firma, comprueba el texto reparado a tamaño móvil', async () => {
     const reparadas: boolean[] = [];
     const m = await montar({ extra: {
@@ -740,6 +764,21 @@ describe('chat del estudio · producción con criterio (sesión, revisión, foto
 });
 
 describe('plan de una pieza', () => {
+  it('la lectura de un dato exige que se vea la cifra exacta en la lámina', () => {
+    const datos = { cifrasExactas: true };
+    assert.equal(seLee('48 h de fermentación', ['De fermentación'], datos), false);
+    assert.equal(seLee('48 h de fermentación', ['148 h de fermentación'], datos), false);
+    assert.equal(seLee('48 h de fermentación', ['48h', 'De fermentación'], datos), true);
+  });
+
+  it('mantiene la voz principal del carrusel aunque cambie la maqueta', () => {
+    const p = plan(4);
+    p.diapositivas[2]!.visual.receta.titular.voz = 'estudio-display-condensada';
+    assert.match(problemasDePieza(p, 'carrusel', 4).join(), /Diapositiva 3.*voz.*titular/);
+    p.diapositivas[2]!.soloFoto = true;
+    assert.deepEqual(problemasDePieza(p, 'carrusel', 4), []);
+  });
+
   it('un carrusel no repite la foto real ni el esqueleto en dos seguidas', () => {
     const malo = plan(4);
     malo.diapositivas[1] = { ...malo.diapositivas[1]!, visual: { foto: 'real', receta: receta('FOTO_A_SANGRE') } };

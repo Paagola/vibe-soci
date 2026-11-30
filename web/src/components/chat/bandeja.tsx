@@ -1,12 +1,7 @@
-/**
- * Debajo del campo: las tres acciones de siempre (subir la foto, un post o carrusel, un encargo paso a paso) y «Todas
- * las herramientas», que abre un panel con buscador donde cada herramienta dice qué hace y si cuesta. Elegir una abre su
- * formulario dentro del chat.
- */
+/** Catálogo de herramientas del estudio. Elegir una abre su formulario dentro del chat. */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, LayoutGrid, Loader2, Search, X } from 'lucide-react';
+import { Loader2, Search, X } from 'lucide-react';
 import type { Herramienta } from '@/lib/api';
-import { cn } from '@/lib/utils';
 import { iconoDe } from './iconos';
 
 const GRUPOS: Array<{ id: Herramienta['grupo']; nombre: string; detalle: string }> = [
@@ -16,65 +11,15 @@ const GRUPOS: Array<{ id: Herramienta['grupo']; nombre: string; detalle: string 
   { id: 'Referencias', nombre: 'Referencias', detalle: 'Posts que sirven de listón' },
   { id: 'Local', nombre: 'Local', detalle: 'Alta de locales y gasto' },
 ];
-const RAPIDAS = ['pieza', 'encargo'];
-
-export function Bandeja(p: { herramientas: Herramienta[]; abrir: (h: Herramienta) => Promise<void>; subirFoto: () => void; verTodas: () => void; className?: string }) {
-  const [abriendo, setAbriendo] = useState<string>();
-  const usar = async (h: Herramienta) => {
-    setAbriendo(h.id);
-    try {
-      await p.abrir(h);
-    } finally {
-      setAbriendo(undefined);
-    }
-  };
-  const rapidas = RAPIDAS.map((id) => p.herramientas.find((h) => h.id === id)).filter((h): h is Herramienta => Boolean(h));
-  return (
-    <>
-      <div className={cn('mx-auto flex w-full max-w-[720px] flex-wrap items-center justify-center gap-2', p.className)}>
-        <Accion icono={<Camera className="size-4" />} onClick={p.subirFoto}>
-          Subir foto
-        </Accion>
-        {rapidas.map((h) => {
-          const Icono = iconoDe(h.icono);
-          return (
-            <Accion key={h.id} icono={abriendo === h.id ? <Loader2 className="size-4 animate-spin" /> : <Icono className="size-4" />} onClick={() => void usar(h)} disabled={Boolean(abriendo)}>
-              {h.nombre}
-            </Accion>
-          );
-        })}
-        <Accion icono={<LayoutGrid className="size-4" />} onClick={p.verTodas} destacada>
-          Todas las herramientas
-        </Accion>
-      </div>
-    </>
-  );
-}
-
-function Accion(p: { icono: React.ReactNode; children: React.ReactNode; onClick: () => void; disabled?: boolean; destacada?: boolean }) {
-  return (
-    <button
-      type="button"
-      onClick={p.onClick}
-      disabled={p.disabled}
-      className={cn(
-        'inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-sm transition disabled:opacity-60',
-        p.destacada ? 'border-transparent bg-secondary text-foreground hover:bg-accent' : 'hoja border-border text-muted-foreground hover:bg-accent hover:text-foreground',
-      )}
-    >
-      <span className={p.destacada ? 'text-foreground' : 'text-tenue'}>{p.icono}</span>
-      {p.children}
-    </button>
-  );
-}
 
 export function PanelDeHerramientas(p: { herramientas: Herramienta[]; abrir: (h: Herramienta) => Promise<void>; cerrar: () => void }) {
+  const dialogo = useRef<HTMLDialogElement>(null);
   const [abriendo, setAbriendo] = useState<string>();
   const usar = async (h: Herramienta) => {
     setAbriendo(h.id);
     try {
       await p.abrir(h);
-      p.cerrar();
+      dialogo.current?.close();
     } finally {
       setAbriendo(undefined);
     }
@@ -82,32 +27,34 @@ export function PanelDeHerramientas(p: { herramientas: Herramienta[]; abrir: (h:
   const [buscar, setBuscar] = useState('');
   const campo = useRef<HTMLInputElement>(null);
   useEffect(() => {
+    const elemento = dialogo.current;
+    if (elemento && !elemento.open) elemento.showModal();
     campo.current?.focus();
-    const tecla = (e: KeyboardEvent) => e.key === 'Escape' && p.cerrar();
-    document.addEventListener('keydown', tecla);
-    return () => document.removeEventListener('keydown', tecla);
-  }, [p]);
+  }, []);
   const norm = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   const visibles = useMemo(() => p.herramientas.filter((h) => !buscar.trim() || norm(`${h.nombre} ${h.descripcion} ${h.grupo}`).includes(norm(buscar.trim()))), [p.herramientas, buscar]);
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-6 animate-in fade-in duration-150" onClick={p.cerrar}>
-      <div role="dialog" aria-modal="true" aria-label="Herramientas" onClick={(e) => e.stopPropagation()} className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl border border-border bg-popover shadow-2xl sm:rounded-2xl animate-in slide-in-from-bottom-4 duration-200">
+    <dialog ref={dialogo} aria-label="Herramientas" onClose={p.cerrar} onClick={e => {
+      if (e.target === e.currentTarget) e.currentTarget.close();
+    }} className="fixed inset-auto bottom-0 left-0 m-0 w-full max-w-none bg-transparent p-0 text-foreground backdrop:bg-black/60 sm:bottom-auto sm:left-[7.75rem] sm:top-1/2 sm:w-[min(46rem,calc(100vw-8.75rem))] sm:-translate-y-1/2">
+      <div className="flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-border bg-popover shadow-2xl sm:rounded-2xl motion-safe:animate-in motion-safe:fade-in duration-200">
         <div className="flex items-center gap-3 border-b border-border px-5 py-4">
           <div className="min-w-0 flex-1">
             <h2 className="text-base font-semibold">Herramientas</h2>
             <p className="text-sm text-muted-foreground">Elige una y se abre su formulario en el chat.</p>
           </div>
-          <button type="button" onClick={p.cerrar} aria-label="Cerrar" className="rounded-lg p-2 text-muted-foreground hover:bg-accent hover:text-foreground">
+          <button type="button" onClick={() => dialogo.current?.close()} aria-label="Cerrar" className="rounded-lg p-2 text-muted-foreground hover:bg-accent hover:text-foreground">
             <X className="size-5" />
           </button>
         </div>
         <div className="border-b border-border px-5 py-3">
           <label className="flex h-10 items-center gap-2 rounded-lg border border-input bg-background px-3 focus-within:border-ring">
             <Search className="size-4 text-tenue" />
-            <input ref={campo} value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar: recorte, tipografía, referencia…" className="flex-1 bg-transparent text-sm outline-none placeholder:text-tenue" />
+            <input ref={campo} value={buscar} onChange={(e) => setBuscar(e.target.value)} aria-label="Buscar herramientas" placeholder="Buscar: recorte, tipografía, referencia…" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-tenue" />
           </label>
         </div>
         <div className="overflow-y-auto px-5 py-4">
+          {!visibles.length && <p className="text-sm text-muted-foreground">No hay herramientas que coincidan.</p>}
           {GRUPOS.map((g) => {
             const del = visibles.filter((h) => h.grupo === g.id);
             if (!del.length) return null;
@@ -142,6 +89,6 @@ export function PanelDeHerramientas(p: { herramientas: Herramienta[]; abrir: (h:
           {!visibles.length && <p className="py-8 text-center text-sm text-muted-foreground">Nada coincide con «{buscar}».</p>}
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
