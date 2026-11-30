@@ -3,22 +3,12 @@
  * las acciones (avanzar y decidir). Lo comparten el lienzo de fondo y el chat (la tarea 3 de la interfaz lo usa para
  * crear y activar reels desde el chat): `useReel()`.
  *
- * Reglas: la vista es siempre la del servidor; tras una decisión aceptada se pide avanzar (salvo un rechazo que bloquea);
+ * Reglas: la vista es siempre la del servidor (lo ya decidido también: `vista.decidido`, sin memoria propia); tras una decisión aceptada se pide avanzar (salvo un rechazo que bloquea);
  * un 409 `REVISION_OBSOLETA` o `FUERA_DE_PASO` relee la vista y avisa para que se decida otra vez sobre lo vigente.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  aplicarEventoDeAgente, agentesVisibles, contenidoDe, type AgenteEnElLienzo, type ConceptoDeReel, type EventoDeAgente,
-  type InformeDeCritica, type InventarioDePlato, type VistaDeReelWeb,
-} from '@/lib/lienzoReel';
+import { aplicarEventoDeAgente, agentesVisibles, type AgenteEnElLienzo, type EventoDeAgente, type VistaDeReelWeb } from '@/lib/lienzoReel';
 import { ErrorDeReel, reels, type DecisionDeReel } from '@/lib/reels';
-
-/** Lo que se vio en una parada ya decidida (la vista deja de traerlo al aprobarla): para seguir enseñándolo. */
-export interface RecuerdoDelReel {
-  conceptos?: ConceptoDeReel[];
-  inventarios?: InventarioDePlato[];
-  informes?: { fidelidad?: InformeDeCritica; editorial?: InformeDeCritica };
-}
 
 export type EventoDelReel =
   | { tipo: 'agente'; evento: EventoDeAgente }
@@ -30,7 +20,6 @@ export interface ReelActivo {
   vista?: VistaDeReelWeb;
   conexion: 'cerrada' | 'conectando' | 'abierta' | 'reconectando';
   agentes: AgenteEnElLienzo[];
-  recuerdo: RecuerdoDelReel;
   /** Mensaje para la persona (un 409, un error del avance…); se borra con `descartarAviso`. */
   aviso?: string;
   ocupado: boolean;
@@ -81,7 +70,6 @@ export function ProveedorDeReel({ children }: { children: React.ReactNode }) {
   const [aviso, setAviso] = useState<string>();
   const [ocupado, setOcupado] = useState(false);
   const [persona, setPersonaEstado] = useState(() => localStorage.getItem(CLAVE_PERSONA) ?? '');
-  const [recuerdo, setRecuerdo] = useState<RecuerdoDelReel>({});
   const oyentes = useRef(new Set<(e: EventoDelReel) => void>());
   const emitir = (e: EventoDelReel) => oyentes.current.forEach((fn) => fn(e));
 
@@ -101,7 +89,6 @@ export function ProveedorDeReel({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setVista(undefined);
     setEventos([]);
-    setRecuerdo({});
     setAviso(undefined);
     if (!reelId) {
       setConexion('cerrada');
@@ -144,18 +131,6 @@ export function ProveedorDeReel({ children }: { children: React.ReactNode }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reelId]);
-
-  // Lo que muestra cada parada se recuerda al decidirla.
-  useEffect(() => {
-    if (!vista) return;
-    const concepto = contenidoDe(vista, 'concepto');
-    const conceptos = (concepto?.lote as { conceptos?: ConceptoDeReel[] } | undefined)?.conceptos;
-    const inventarios = concepto?.inventarios as InventarioDePlato[] | undefined;
-    const informes = contenidoDe(vista, 'master')?.informes as RecuerdoDelReel['informes'] | undefined;
-    if (conceptos || inventarios || informes) {
-      setRecuerdo((r) => ({ ...r, ...(conceptos ? { conceptos } : {}), ...(inventarios ? { inventarios } : {}), ...(informes ? { informes } : {}) }));
-    }
-  }, [vista]);
 
   // Los cursores que se quedan un rato tras terminar se van a su hora.
   const agentes = useMemo(() => agentesVisibles(eventos, vista?.agentes ?? [], ahora), [eventos, vista?.agentes, ahora]);
@@ -236,7 +211,7 @@ export function ProveedorDeReel({ children }: { children: React.ReactNode }) {
 
   const valor: ReelActivo = {
     ...(reelId ? { reelId } : {}), ...(vista ? { vista } : {}), ...(aviso ? { aviso } : {}),
-    conexion, agentes, recuerdo, ocupado, persona, setPersona, activar, cerrar, crear, avanzar, decidir, refrescar,
+    conexion, agentes, ocupado, persona, setPersona, activar, cerrar, crear, avanzar, decidir, refrescar,
     descartarAviso: () => setAviso(undefined), alEvento,
   };
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

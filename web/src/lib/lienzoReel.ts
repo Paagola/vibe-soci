@@ -34,6 +34,16 @@ export interface PeticionWeb {
   id: string; origen: 'orquestacion' | 'generacion' | 'critica'; huella: string;
   estado: 'pendiente' | 'autorizada' | 'denegada' | 'respondida' | 'caducada';
   peticion: { tipo: 'gasto' | 'revision_creativa' | 'aclaracion'; objetivo: string; estimadoUsd?: number; pregunta?: string; artefactoRef?: string };
+  /** Solo en la petición de conciliación vigente: qué se concilia (decide qué resoluciones admite). */
+  conciliacion?: { objeto: 'video' | 'foto' };
+}
+export interface InformesDeCriticos { fidelidad?: InformeDeCritica; editorial?: InformeDeCritica }
+/** Lo ya decidido que proyecta el servidor (`src/web/decididoDeReel.ts`). */
+export interface DecididoWeb {
+  concepto?: { conceptoId?: string; conceptos: ConceptoDeReel[]; persona: string; fecha: string };
+  inventarios: InventarioDePlato[];
+  gastoAprobado?: EstimacionDeGastoWeb;
+  master?: { version?: number; informes: InformesDeCriticos; desviacionesAceptadas: unknown[]; validador?: { valido: boolean; fallos: unknown[] } };
 }
 export interface AgenteDelReel { rol: string; accion: string; desde: string; zona?: string }
 
@@ -59,6 +69,8 @@ export interface VistaDeReelWeb {
   master?: { ruta: string; version: number; obsoleto?: { motivo: string } };
   mezcla: { rotulos: { rotuloId: string; texto: string }[] };
   trabajo: { avanzando: boolean; desde?: string; error?: { code: string; message: string; fecha: string } };
+  /** Puede faltar en servidores anteriores a la ronda 1 de la tarea 2. */
+  decidido?: DecididoWeb;
   medios: {
     referencia?: string;
     platos: { platoId: string; nombre: string; foto?: string }[];
@@ -243,6 +255,33 @@ export function contenidoDe(v: VistaDeReelWeb, parada: ParadaDeReel): Record<str
   return v.paradaPendiente?.parada === parada ? (v.paradaPendiente.contenido as Record<string, unknown>) : undefined;
 }
 
+/** Los conceptos del abanico: los de la parada pendiente o, ya aprobada, los del lote decidido. */
+export function conceptosDe(v: VistaDeReelWeb): ConceptoDeReel[] {
+  const pendientes = (contenidoDe(v, 'concepto')?.lote as { conceptos?: ConceptoDeReel[] } | undefined)?.conceptos;
+  return pendientes ?? v.decidido?.concepto?.conceptos ?? [];
+}
+
+/** Los inventarios por plato: los que se muestran en la parada 1 o los ya confirmados. */
+export function inventariosDe(v: VistaDeReelWeb): InventarioDePlato[] {
+  const pendientes = contenidoDe(v, 'concepto')?.inventarios as InventarioDePlato[] | undefined;
+  return pendientes ?? v.decidido?.inventarios ?? [];
+}
+
+/** El gasto estimado: el de la parada 1 pendiente, el aprobado o el que trae la vista. */
+export function gastoEstimadoDe(v: VistaDeReelWeb): EstimacionDeGastoWeb | undefined {
+  return (contenidoDe(v, 'concepto')?.gastoEstimado as EstimacionDeGastoWeb | undefined) ?? v.decidido?.gastoAprobado ?? v.gasto.estimado;
+}
+
+/** Los informes de los críticos: los de la parada 4 pendiente o los del máster aprobado. */
+export function informesDe(v: VistaDeReelWeb): InformesDeCriticos {
+  return (contenidoDe(v, 'master')?.informes as InformesDeCriticos | undefined) ?? v.decidido?.master?.informes ?? {};
+}
+
+/** Lo que muestra el nodo Máster: el contenido de la parada 4 pendiente o el del máster aprobado. */
+export function revisionDelMaster(v: VistaDeReelWeb): { desviacionesAceptadas?: unknown[]; validador?: { valido: boolean; fallos: unknown[] }; motivo?: string } | undefined {
+  return (contenidoDe(v, 'master') as ReturnType<typeof revisionDelMaster>) ?? v.decidido?.master;
+}
+
 /** Los fotogramas de análisis agrupados por tramo (filas) en el orden en que llegan (bandas). */
 export function tramosDelAnalisis(v: Pick<VistaDeReelWeb, 'medios'>): { tramoId: string; desde: number; cuadros: { t: number; url: string }[] }[] {
   const r: { tramoId: string; desde: number; cuadros: { t: number; url: string }[] }[] = [];
@@ -256,3 +295,42 @@ export function tramosDelAnalisis(v: Pick<VistaDeReelWeb, 'medios'>): { tramoId:
 }
 
 export const formatoUsd = (n: number) => `${n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`;
+
+// ------------------------------------------------------------------ Conciliación (peticiones de generación)
+
+export type ResolucionDeConciliacion = 'trabajo' | 'sinTrabajo' | 'regenerarFotograma';
+export type EleccionDeConciliacion =
+  | { tipo: 'trabajo'; requestId: string; urlEstado: string }
+  | { tipo: 'sinTrabajo' }
+  | { tipo: 'regenerarFotograma' };
+
+/** Qué resoluciones admite una petición: un envío Magi perdido, su trabajo remoto o que no existe; un fotograma perdido,
+ * regenerarlo (nuevo cargo). Una petición que no es de conciliación, ninguna. */
+export function resolucionesDeConciliacion(p: PeticionWeb): ResolucionDeConciliacion[] {
+  if (p.conciliacion?.objeto === 'video') return ['trabajo', 'sinTrabajo'];
+  if (p.conciliacion?.objeto === 'foto') return ['regenerarFotograma'];
+  return [];
+}
+
+/** El cuerpo de `resolver_peticion` para conciliar: la conciliación es una aclaración, así que lleva respuesta además
+ * de la resolución. Lanza si la petición no la admite o faltan datos válidos del trabajo. */
+export function decisionDeConciliacion(p: PeticionWeb, e: EleccionDeConciliacion): {
+  tipo: 'resolver_peticion'; peticionId: string; revision: string; respuesta: string;
+  conciliacion: { trabajo: { requestId: string; urlEstado: string } } | { sinTrabajo: true } | { regenerarFotograma: true };
+} {
+  if (!resolucionesDeConciliacion(p).includes(e.tipo)) throw new Error('Esta petición no se concilia así.');
+  const base = { tipo: 'resolver_peticion' as const, peticionId: p.id, revision: p.huella };
+  if (e.tipo === 'sinTrabajo') return { ...base, respuesta: 'No existe ningún trabajo con esa clave en el proveedor.', conciliacion: { sinTrabajo: true } };
+  if (e.tipo === 'regenerarFotograma') return { ...base, respuesta: 'Autorizo regenerar el fotograma (nuevo cargo).', conciliacion: { regenerarFotograma: true } };
+  const requestId = e.requestId.trim();
+  const urlEstado = e.urlEstado.trim();
+  if (!requestId) throw new Error('Falta el request_id del trabajo.');
+  let url: URL;
+  try {
+    url = new URL(urlEstado);
+  } catch {
+    throw new Error('La URL de estado no es válida.');
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('La URL de estado tiene que ser http(s).');
+  return { ...base, respuesta: `Trabajo encontrado en el proveedor: ${requestId}.`, conciliacion: { trabajo: { requestId, urlEstado } } };
+}

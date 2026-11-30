@@ -31,7 +31,10 @@ export type DecisionDeReel =
   | { tipo: 'confirmar_inventario'; revision: string }
   | { tipo: 'aprobar'; parada: ParadaDeReel; revision: string; conceptoId?: string }
   | { tipo: 'rechazar'; parada: ParadaDeReel; revision: string; motivo: string }
-  | { tipo: 'resolver_peticion'; peticionId: string; revision: string; autorizar?: boolean; respuesta?: string }
+  | {
+    tipo: 'resolver_peticion'; peticionId: string; revision: string; autorizar?: boolean; respuesta?: string;
+    conciliacion?: { trabajo: { requestId: string; urlEstado: string } } | { sinTrabajo: true } | { regenerarFotograma: true };
+  }
   | { tipo: 'cambiar_plato'; platoId: string; cambios: Record<string, unknown> }
   | { tipo: 'cambiar_mezcla'; cambio: Record<string, unknown> }
   | { tipo: 'mensaje'; texto: string };

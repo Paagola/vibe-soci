@@ -14,7 +14,8 @@
  *                                        análisis); medios y fuentes: solo imagen, vídeo y audio
  *   GET  /api/reels/:id/entrega          { paquete, sha256, obsoleto? } del último paquete de entrega, o 404
  *
- * La «vista» es la `VistaDeComanda` del Productor más `trabajo` (avance en segundo plano) y `medios` (URLs).
+ * La «vista» es la `VistaDeComanda` del Productor más `trabajo` (avance en segundo plano), `medios` (URLs) y
+ * `decidido` (lo ya aprobado, ver `decididoDeReel.ts`); la petición de conciliación lleva `conciliacion.objeto`.
  * Los errores de la comanda (`ErrorDeComanda`) son 409 con su código: REVISION_OBSOLETA, FUERA_DE_PASO,
  * TRABAJO_EN_CURSO…
  */
@@ -30,6 +31,7 @@ import { CambioDeMezcla, CambioDePlato, ComandaDeEntrada, ErrorDeComanda, Parada
 import { ReelId, type ExpedienteDeReel } from '../../dominio/reel/expediente.js';
 import { validar } from '../../dominio/validacion.js';
 import { ExpedienteOcupado } from '../../puertos/AlmacenExpedientesReel.js';
+import { decididoDelReel, proyectarPeticiones, type DecididoDelReel } from '../decididoDeReel.js';
 import { describirError, ErrorHttp } from '../errores.js';
 import type { Estudio } from '../estudio.js';
 import { citasDelReel, mediosDelReel, resolverFuente, resolverMedio, type MediosDelReel } from '../mediosDeReel.js';
@@ -41,7 +43,10 @@ export interface TrabajoDeReel {
   error?: { code: string; message: string; fecha: string };
 }
 
-export type VistaDeReelWeb = VistaDeComanda & { trabajo: TrabajoDeReel; medios: MediosDelReel };
+export type VistaDeReelWeb = Omit<VistaDeComanda, 'peticiones'> & {
+  peticiones: ReturnType<typeof proyectarPeticiones>;
+  trabajo: TrabajoDeReel; medios: MediosDelReel; decidido: DecididoDelReel;
+};
 
 const CuerpoAvanzar = z.strictObject({ unPaso: z.boolean().optional() });
 
@@ -105,7 +110,10 @@ export function rutasDeReels(estudio: Estudio): Router {
     const v = vista ?? await modo.productor.vista(reelId);
     const exp = await modo.almacen.leer(reelId);
     const citas = await citasDelReel(modo.carpetaDatos, exp, raicesDeFuentes());
-    return { ...v, trabajo: trabajoDe(modo, reelId), medios: mediosDelReel(exp, v, citas) };
+    return {
+      ...v, peticiones: proyectarPeticiones(exp, v.peticiones), trabajo: trabajoDe(modo, reelId),
+      medios: mediosDelReel(exp, v, citas), decidido: decididoDelReel(exp),
+    };
   }
 
   // ------------------------------------------------------------------------------------------------- Comandas

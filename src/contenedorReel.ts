@@ -25,6 +25,7 @@ import { GeneradorVideoMagi } from './adaptadores/higgsfield/GeneradorVideoMagi.
 import { LectorAppleVision } from './adaptadores/imagen/LectorAppleVision.js';
 import { SegmentadorVision } from './adaptadores/imagen/SegmentadorVision.js';
 import { crearEtapasSimuladas } from './adaptadores/simulado/reel/etapasSimuladas.js';
+import { crearMediosDeDemostracion } from './adaptadores/simulado/reel/mediosDeDemostracion.js';
 import { CompositorHyperFrames } from './adaptadores/video/CompositorHyperFrames.js';
 import { crearEntregaFFmpeg } from './adaptadores/video/entregaFFmpeg.js';
 import { MezcladorFFmpeg } from './adaptadores/video/MezcladorFFmpeg.js';
@@ -119,11 +120,17 @@ export interface ReelDelModo {
 }
 
 /** El Productor de reels de un modo: simulado en `carpetaDatosSimulado`, real en `carpetaDatos`. */
-export function crearReelDelModo(config: Config, o: { simular: boolean; marcaDelLocal: (local: string) => Promise<Marca> }): ReelDelModo {
+export function crearReelDelModo(config: Config, o: {
+  simular: boolean; marcaDelLocal: (local: string) => Promise<Marca>;
+  /** Solo el servidor (`arrancar.ts`): en simulado, vídeos y portada de demostración reales (FFmpeg local, sin gasto). */
+  mediosDeDemostracion?: boolean;
+}): ReelDelModo {
   const carpetaDatos = o.simular ? config.carpetaDatosSimulado : config.carpetaDatos;
   const almacen = new AlmacenExpedientesReelFicheros(carpetaDatos);
   const etapas = o.simular
-    ? crearEtapasSimuladas({ almacen, carpetaDatos })
+    ? crearEtapasSimuladas({
+      almacen, carpetaDatos, ...(o.mediosDeDemostracion ? { demostracion: crearMediosDeDemostracion(join(carpetaDatos, 'demostracion')) } : {}),
+    })
     : perezosas(() => crearEtapasRealesDelReel(config, { marcaDelLocal: o.marcaDelLocal }));
   return { productor: crearProductorDeReel({ almacen, etapas, carpetaDatos }), almacen, carpetaDatos, simulado: o.simular };
 }

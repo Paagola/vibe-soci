@@ -5,7 +5,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  NODOS, PERMANENCIA_MS, accionDeAvance, agentesVisibles, aplicarEventoDeAgente, curva, disposicion, estadoDeConexion, estadosDeNodos,
+  NODOS, PERMANENCIA_MS, accionDeAvance, agentesVisibles, conceptosDe, decisionDeConciliacion, gastoEstimadoDe, informesDe,
+  inventariosDe, resolucionesDeConciliacion, revisionDelMaster, type PeticionWeb, aplicarEventoDeAgente, curva, disposicion, estadoDeConexion, estadosDeNodos,
   nodoActivo, nodoDelAgente, tramosDelAnalisis, type ParadaDeReel, type PasoDeReel, type VistaDeReelWeb,
 } from '../web/src/lib/lienzoReel.js';
 
@@ -142,5 +143,64 @@ describe('lienzo del reel · agentes y análisis', () => {
       { tramoId: 'a', t: 0, url: '1' }, { tramoId: 'a', t: 2, url: '2' }, { tramoId: 'b', t: 5, url: '3' }, { tramoId: 'b', t: 6, url: '4' },
     ];
     assert.deepEqual(tramosDelAnalisis(v).map((t) => [t.tramoId, t.desde, t.cuadros.map((c) => c.url)]), [['a', 0, ['1', '2']], ['b', 5, ['3', '4']]]);
+  });
+});
+
+describe('lienzo del reel · lo decidido y la conciliación', () => {
+  const conceptos = [{ id: 'a', titular: 'A', gancho: 'g', mecanismo: 'm' }, { id: 'b', titular: 'B', gancho: 'g', mecanismo: 'm' }];
+  const inventarios = [{ platoId: 'p', nombre: 'P', estado: 'CONFIRMADO', elementos: [] }];
+  const fidelidad = { reviewerRole: 'visual_fidelity' as const, verdict: 'passes' as const, score: 9, issues: [] };
+
+  it('tras aprobar, el lienzo lee el lote, el inventario, el gasto y los críticos de lo decidido por el servidor', () => {
+    const v = vista('entregado', { concepto: 'aprobada', master: 'aprobada' }, {
+      decidido: {
+        concepto: { conceptoId: 'b', conceptos, persona: 'Ana', fecha: '' }, inventarios, gastoAprobado: { totalUsd: 5 },
+        master: { version: 1, informes: { fidelidad }, desviacionesAceptadas: ['d'], validador: { valido: true, fallos: [] } },
+      },
+    });
+    assert.deepEqual(conceptosDe(v).map((c) => c.id), ['a', 'b']);
+    assert.deepEqual(inventariosDe(v), inventarios);
+    assert.equal(gastoEstimadoDe(v)?.totalUsd, 5);
+    assert.equal(informesDe(v).fidelidad?.score, 9);
+    assert.deepEqual(revisionDelMaster(v)?.desviacionesAceptadas, ['d']);
+  });
+
+  it('en la parada pendiente manda su contenido; sin nada decidido (servidor antiguo), vacío', () => {
+    const v = vista('parada_concepto', { concepto: 'pendiente' }, {
+      paradaPendiente: { parada: 'concepto', huella: 'h', contenido: { fase: 'conceptos', lote: { conceptos: [conceptos[0]] }, inventarios: [], gastoEstimado: { totalUsd: 2 } } },
+      decidido: { inventarios },
+    });
+    assert.deepEqual(conceptosDe(v).map((c) => c.id), ['a']);
+    assert.deepEqual(inventariosDe(v), []);
+    assert.equal(gastoEstimadoDe(v)?.totalUsd, 2);
+    const antiguo = vista('montaje');
+    assert.deepEqual([conceptosDe(antiguo), inventariosDe(antiguo), informesDe(antiguo)], [[], [], {}]);
+  });
+
+  const peticion = (objeto?: 'video' | 'foto'): PeticionWeb => ({
+    id: 'generacion:conciliacion:x', origen: 'generacion', huella: 'hp', estado: 'pendiente',
+    peticion: { tipo: 'aclaracion', objetivo: 'o', pregunta: 'p' }, ...(objeto ? { conciliacion: { objeto } } : {}),
+  });
+
+  it('un vídeo se concilia con su trabajo remoto o su ausencia; un fotograma, regenerándolo; otra petición, sin conciliación', () => {
+    assert.deepEqual(resolucionesDeConciliacion(peticion('video')), ['trabajo', 'sinTrabajo']);
+    assert.deepEqual(resolucionesDeConciliacion(peticion('foto')), ['regenerarFotograma']);
+    assert.deepEqual(resolucionesDeConciliacion(peticion()), []);
+  });
+
+  it('la decisión de conciliación cita la huella de la petición, responde la aclaración y lleva la resolución', () => {
+    const trabajo = decisionDeConciliacion(peticion('video'), { tipo: 'trabajo', requestId: ' req-1 ', urlEstado: 'https://cola.example/estado/req-1' });
+    assert.equal(trabajo.tipo, 'resolver_peticion');
+    assert.equal(trabajo.peticionId, 'generacion:conciliacion:x');
+    assert.equal(trabajo.revision, 'hp');
+    assert.ok(trabajo.respuesta.length > 0);
+    assert.deepEqual(trabajo.conciliacion, { trabajo: { requestId: 'req-1', urlEstado: 'https://cola.example/estado/req-1' } });
+    assert.deepEqual(decisionDeConciliacion(peticion('video'), { tipo: 'sinTrabajo' }).conciliacion, { sinTrabajo: true });
+    assert.deepEqual(decisionDeConciliacion(peticion('foto'), { tipo: 'regenerarFotograma' }).conciliacion, { regenerarFotograma: true });
+    // Una URL de estado que no es http(s) o un request-id vacío no se mandan.
+    assert.throws(() => decisionDeConciliacion(peticion('video'), { tipo: 'trabajo', requestId: 'r', urlEstado: 'no es url' }));
+    assert.throws(() => decisionDeConciliacion(peticion('video'), { tipo: 'trabajo', requestId: '  ', urlEstado: 'https://x.example' }));
+    // Lo que la petición no admite tampoco.
+    assert.throws(() => decisionDeConciliacion(peticion('foto'), { tipo: 'sinTrabajo' }));
   });
 });

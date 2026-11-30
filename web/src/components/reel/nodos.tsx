@@ -10,26 +10,37 @@
  * - Crítica: el máster con las incidencias como chinchetas y las notas de los dos críticos.
  * - Máster y entrega: el máster en un marco de móvil; el sello «Entregado» y el enlace al paquete.
  */
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { Download, Film, Package } from 'lucide-react';
 import {
-  ANCLA_Y, ETIQUETA_DE_ESTADO, contenidoDe, formatoUsd, tramosDelAnalisis, type ConceptoDeReel, type EstadoDeNodo,
-  type InformeDeCritica, type InventarioDePlato, type NodoId, type Posicion, type VistaDeReelWeb,
+  ANCLA_Y, ETIQUETA_DE_ESTADO, conceptosDe, contenidoDe, formatoUsd, gastoEstimadoDe, informesDe, inventariosDe, revisionDelMaster,
+  tramosDelAnalisis, type EstadoDeNodo, type InformeDeCritica, type InventarioDePlato, type NodoId, type Posicion, type VistaDeReelWeb,
 } from '@/lib/lienzoReel';
 import { reducido } from '@/components/ui/cursor-agente';
 import { cn } from '@/lib/utils';
-import { useReel, type RecuerdoDelReel } from './contexto';
 import { ControlesDeParada } from './decisiones';
 
-interface PropsDeNodo { v: VistaDeReelWeb; estado: EstadoDeNodo; recuerdo: RecuerdoDelReel }
+interface PropsDeNodo { v: VistaDeReelWeb; estado: EstadoDeNodo }
 
 // ------------------------------------------------------------------ Piezas comunes
 
-/** Un vídeo en bucle, mudo. Con «reducir movimiento» no arranca solo: se queda en el primer cuadro con controles. */
+/** Un vídeo en bucle, mudo, que solo se reproduce mientras se ve (fuera de la pantalla se pausa). Con «reducir
+ * movimiento» no arranca solo: se queda en el primer cuadro con controles. */
 function Bucle({ src, className, alDurar }: { src: string; className?: string; alDurar?: (s: number) => void }) {
   const quieto = reducido();
+  const video = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const el = video.current;
+    if (!el || quieto || typeof IntersectionObserver === 'undefined') return;
+    const observador = new IntersectionObserver(([e]) => {
+      if (e?.isIntersecting) void el.play().catch(() => {});
+      else el.pause();
+    });
+    observador.observe(el);
+    return () => observador.disconnect();
+  }, [quieto, src]);
   return (
-    <video src={src} muted loop playsInline autoPlay={!quieto} controls={quieto} preload="metadata" className={className}
+    <video ref={video} src={src} muted loop playsInline controls={quieto} preload="metadata" className={className}
       onLoadedMetadata={(e) => alDurar?.(e.currentTarget.duration)} />
   );
 }
@@ -138,9 +149,9 @@ function NotaDeInventario({ inventarios, gasto }: { inventarios?: InventarioDePl
   );
 }
 
-function Concepto({ v, estado, recuerdo }: PropsDeNodo) {
+function Concepto({ v, estado }: PropsDeNodo) {
   const c = contenidoDe(v, 'concepto');
-  const conceptos = (c?.lote as { conceptos?: ConceptoDeReel[] } | undefined)?.conceptos ?? recuerdo.conceptos ?? [];
+  const conceptos = conceptosDe(v);
   const elegido = v.paradas.concepto.aprobacion?.conceptoId;
   const [seleccion, setSeleccion] = useState<string>();
   const marcado = elegido ?? seleccion;
@@ -175,8 +186,7 @@ function Concepto({ v, estado, recuerdo }: PropsDeNodo) {
       ) : (
         <Vacio activo={estado === 'en_curso'}>{c?.fase === 'inventario' ? 'Confirma el inventario y llegan tres conceptos.' : estado === 'en_curso' ? 'Proponiendo tres conceptos…' : 'Tres conceptos en abanico'}</Vacio>
       )}
-      <NotaDeInventario inventarios={(c?.inventarios as InventarioDePlato[] | undefined) ?? recuerdo.inventarios}
-        gasto={(c?.gastoEstimado as VistaDeReelWeb['gasto']['estimado']) ?? v.gasto.estimado} />
+      <NotaDeInventario inventarios={inventariosDe(v)} gasto={gastoEstimadoDe(v)} />
       <ControlesDeParada v={v} parada="concepto" {...(marcado ? { conceptoId: marcado } : {})} aprobar="Aprobar concepto" />
     </>
   );
@@ -287,15 +297,14 @@ function Montaje({ v, estado }: PropsDeNodo) {
 const VEREDICTO: Record<InformeDeCritica['verdict'], string> = { passes: 'pasa', needs_correction: 'corregir', blocked: 'bloquea' };
 const SEVERIDAD: Record<string, string> = { minor: '#f5c518', major: '#ff5a36', critical: '#d61f1f' };
 
-function informesDe(v: VistaDeReelWeb, recuerdo: RecuerdoDelReel): InformeDeCritica[] {
-  const c = contenidoDe(v, 'master')?.informes as RecuerdoDelReel['informes'] | undefined;
-  const i = c ?? recuerdo.informes;
-  return [i?.fidelidad, i?.editorial].filter((x): x is InformeDeCritica => Boolean(x));
+function informesEnLista(v: VistaDeReelWeb): InformeDeCritica[] {
+  const i = informesDe(v);
+  return [i.fidelidad, i.editorial].filter((x): x is InformeDeCritica => Boolean(x));
 }
 
-function Critica({ v, estado, recuerdo }: PropsDeNodo) {
+function Critica({ v, estado }: PropsDeNodo) {
   const [duracion, setDuracion] = useState<number>();
-  const informes = informesDe(v, recuerdo);
+  const informes = informesEnLista(v);
   const incidencias = informes.flatMap((i) => i.issues);
   const master = v.medios.master;
   if (!master) return <Vacio activo={estado === 'en_curso'}>Dos críticos leen el máster</Vacio>;
@@ -325,10 +334,10 @@ function Critica({ v, estado, recuerdo }: PropsDeNodo) {
 
 // ------------------------------------------------------------------ Máster (parada 4) y entrega
 
-function Master({ v, estado, recuerdo }: PropsDeNodo) {
-  const c = contenidoDe(v, 'master') as { desviacionesAceptadas?: unknown[]; validador?: { valido: boolean; fallos: unknown[] }; estadoBucle?: string; motivo?: string } | undefined;
+function Master({ v, estado }: PropsDeNodo) {
+  const c = revisionDelMaster(v);
   const master = v.medios.master;
-  const informes = informesDe(v, recuerdo);
+  const informes = informesEnLista(v);
   return (
     <>
       <div className="lr-movil mx-auto w-[190px]">
@@ -383,10 +392,10 @@ const CONTENIDO: Record<NodoId, (p: PropsDeNodo) => React.ReactNode> = {
 
 // ------------------------------------------------------------------ El nodo
 
-export function NodoDelLienzo({ id, titulo, numeroDeParada, posicion, estado, v, indice }: {
+/** Memorizado: mover o acercar el lienzo no vuelve a pintar los nodos; solo una vista nueva o un cambio de estado. */
+export const NodoDelLienzo = memo(function NodoDelLienzo({ id, titulo, numeroDeParada, posicion, estado, v, indice }: {
   id: NodoId; titulo: string; numeroDeParada?: number; posicion: Posicion; estado: EstadoDeNodo; v: VistaDeReelWeb; indice: number;
 }) {
-  const { recuerdo } = useReel();
   const Contenido = CONTENIDO[id];
   return (
     <article data-nodo={id} data-estado={estado} aria-label={`${titulo}: ${ETIQUETA_DE_ESTADO[estado]}`} className="lr-nodo absolute"
@@ -398,10 +407,10 @@ export function NodoDelLienzo({ id, titulo, numeroDeParada, posicion, estado, v,
         <span className="lr-estado ml-auto rounded-full px-2 py-0.5 text-[10px] font-semibold">{ETIQUETA_DE_ESTADO[estado]}</span>
       </header>
       <div className="lr-tarjeta hoja relative mt-1 rounded-[1.4rem] p-3" data-medio>
-        <Contenido v={v} estado={estado} recuerdo={recuerdo} />
+        <Contenido v={v} estado={estado} />
       </div>
       <span aria-hidden="true" className="lr-asa -left-[17px]" style={{ top: ANCLA_Y - 7 }} />
       <span aria-hidden="true" className="lr-asa -right-[17px]" style={{ top: ANCLA_Y - 7 }} />
     </article>
   );
-}
+});

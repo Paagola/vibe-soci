@@ -17,7 +17,7 @@ async function principal(): Promise<void> {
   const puerto = Number(process.env.ESTUDIO_PUERTO ?? 4321);
   const simulado = process.env.ESTUDIO_SIMULAR === '1';
 
-  const estudio = crearEstudio(config, { simuladoAlArrancar: simulado, carpetaPlantillas: join(RAIZ, 'plantillas') });
+  const estudio = crearEstudio(config, { simuladoAlArrancar: simulado, carpetaPlantillas: join(RAIZ, 'plantillas'), mediosDeDemostracion: true });
   const { chat, herramientas } = await crearServicioChat(config, estudio);
   const agencia = crearAgenciaWeb(estudio, chat);
   const servidor = crearApp(estudio, chat, herramientas, agencia).listen(puerto, HOST, () => {

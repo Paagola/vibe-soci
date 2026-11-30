@@ -6,15 +6,15 @@
  * Navegación: arrastrar desplaza; la rueda (o el pellizco) acerca y aleja; la cámara sigue al nodo activo hasta que la
  * persona mueve el lienzo («Seguir» la devuelve). Sin reel activo no pinta nada y el fondo de la web no cambia.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Crosshair, Maximize2, MessageSquare, Minus, Play, Plus, X } from 'lucide-react';
 import {
   ETIQUETA_DE_PASO, NODOS, accionDeAvance, curva, disposicion, estadoDeConexion, estadosDeNodos, formatoUsd, limitesDelMundo,
-  nodoActivo, nodoDelAgente, nodoDelPaso, type AgenteEnElLienzo, type NodoId, type VistaDeReelWeb,
+  informesDe, nodoActivo, nodoDelAgente, nodoDelPaso, type AgenteEnElLienzo, type NodoId, type VistaDeReelWeb,
 } from '@/lib/lienzoReel';
 import { CursoresDeAgentes, reducido, type PresenciaDeAgente } from '@/components/ui/cursor-agente';
 import { cn } from '@/lib/utils';
-import { useReel, type RecuerdoDelReel } from './contexto';
+import { useReel } from './contexto';
 import { NotaDePeticion } from './decisiones';
 import { NodoDelLienzo } from './nodos';
 
@@ -36,7 +36,7 @@ const ZONA_DEL_CRITICO: Record<string, { x: number; y: number; w: number; h: num
   editorial_social: { x: 0.4, y: 0.52, w: 0.4, h: 0.25 },
 };
 
-function presencias(agentes: AgenteEnElLienzo[], v: VistaDeReelWeb, recuerdo: RecuerdoDelReel, critica: string): PresenciaDeAgente[] {
+function presencias(agentes: AgenteEnElLienzo[], v: VistaDeReelWeb, critica: string): PresenciaDeAgente[] {
   const r: PresenciaDeAgente[] = agentes.map((a) => {
     const o = OFICIOS[a.rol] ?? { nombre: a.rol, color: '#2440e0', tinta: '#ffffff' };
     const operador = a.rol === 'image_operator';
@@ -48,8 +48,8 @@ function presencias(agentes: AgenteEnElLienzo[], v: VistaDeReelWeb, recuerdo: Re
     };
   });
   // Los dos críticos se quedan sobre el máster con su nota en cuanto hay informe.
-  const informes = recuerdo.informes;
-  if (informes && critica !== 'pendiente') {
+  const informes = informesDe(v);
+  if (critica !== 'pendiente') {
     for (const [rol, inf] of [['visual_fidelity', informes.fidelidad], ['editorial_social', informes.editorial]] as const) {
       if (!inf || r.some((p) => p.id === rol)) continue;
       const o = OFICIOS[rol]!;
@@ -94,12 +94,34 @@ export function LienzoDeReel() {
 }
 
 function Lienzo() {
-  const { reelId, vista: v, conexion, agentes, recuerdo, aviso, descartarAviso, avanzar, cerrar } = useReel();
+  const { reelId, vista: v, conexion, agentes, aviso, descartarAviso, avanzar, cerrar } = useReel();
   const posiciones = useMemo(disposicion, []);
   const mundo = useMemo(() => limitesDelMundo(posiciones), [posiciones]);
   const ventana = useRef<HTMLDivElement>(null);
   const raiz = useRef<HTMLDivElement>(null);
-  const [cam, setCam] = useState<Camara>(() => ({ x: 120, y: 200, k: window.innerWidth < 768 ? 0.55 : 0.8 }));
+  // La cámara vive en una ref y se pinta directamente en el estilo (una vez por cuadro): arrastrar o acercar no vuelve a
+  // pintar React; solo el porcentaje del HUD cambia de estado.
+  const cam = useRef<Camara>({ x: 120, y: 200, k: window.innerWidth < 768 ? 0.55 : 0.8 });
+  const [porcentaje, setPorcentaje] = useState(Math.round(cam.current.k * 100));
+  const cuadro = useRef(0);
+  const pintar = useCallback(() => {
+    cuadro.current = 0;
+    const { x, y, k } = cam.current;
+    if (raiz.current) raiz.current.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
+    if (ventana.current) {
+      ventana.current.style.backgroundSize = `${24 * k}px ${24 * k}px`;
+      ventana.current.style.backgroundPosition = `${x}px ${y}px`;
+    }
+    setPorcentaje(Math.round(k * 100));
+  }, []);
+  const setCam = useCallback((c: Camara | ((c: Camara) => Camara)) => {
+    cam.current = typeof c === 'function' ? c(cam.current) : c;
+    if (!cuadro.current) cuadro.current = requestAnimationFrame(pintar);
+  }, [pintar]);
+  useLayoutEffect(() => {
+    pintar();
+    return () => cancelAnimationFrame(cuadro.current);
+  }, [pintar]);
   const [suave, setSuave] = useState(false);
   const [seguir, setSeguir] = useState(true);
   const [plegado, setPlegado] = useState(false);
@@ -119,7 +141,7 @@ function Lienzo() {
       return { k: kk, x: (h.izq + h.der) / 2 - (p.x + p.ancho / 2) * kk, y };
     });
     setSuave(!reducido());
-  }, [posiciones, plegado]);
+  }, [posiciones, plegado, setCam]);
 
   const encajar = useCallback(() => {
     const h = hueco(plegado);
@@ -127,7 +149,14 @@ function Lienzo() {
     setCam({ k, x: (h.izq + h.der) / 2 - (mundo.ancho / 2) * k, y: (h.arr + h.aba) / 2 - 300 * k });
     setSuave(!reducido());
     setSeguir(false);
-  }, [mundo, plegado]);
+  }, [mundo, plegado, setCam]);
+
+  // En el móvil la hoja del chat taparía los botones: cada parada o petición nueva pliega el chat (el botón del HUD lo
+  // vuelve a abrir). Solo al llegar una nueva, para no pelear con quien lo abre a propósito.
+  const espera = v ? [v.paradaPendiente?.huella, ...v.peticiones.filter((p) => p.estado === 'pendiente').map((p) => p.huella)].filter(Boolean).join(',') : '';
+  useEffect(() => {
+    if (espera && window.innerWidth < 768) setPlegado(true);
+  }, [espera]);
 
   // Seguir al nodo activo (al abrir, al cambiar de paso, al plegar el chat).
   useEffect(() => {
@@ -160,7 +189,7 @@ function Lienzo() {
     };
     el.addEventListener('wheel', alGirar, { passive: false });
     return () => el.removeEventListener('wheel', alGirar);
-  }, []);
+  }, [setCam]);
 
   // Arrastrar desplaza; con dos dedos, pellizcar acerca y aleja.
   const alBajar = (e: React.PointerEvent) => {
@@ -209,16 +238,14 @@ function Lienzo() {
   const pendientes = v?.peticiones.filter((p) => p.estado === 'pendiente') ?? [];
   const problema = v && (v.trabajo.error?.message ?? v.bloqueo?.motivo);
   const nodoDePeticion = (origen: string): NodoId => (origen === 'critica' ? 'critica' : origen === 'generacion' && v ? nodoDelPaso('generacion', v) : 'concepto');
-  const paso = 24 * cam.k;
 
   return (
     <div className="lienzo-reel" data-chat-plegado={plegado ? '' : undefined}>
       <div ref={ventana} role="region" aria-label={`Lienzo del reel ${reelId}`} className="lr-ventana absolute inset-0"
-        style={{ backgroundSize: `${paso}px ${paso}px`, backgroundPosition: `${cam.x}px ${cam.y}px` }}
         onPointerDown={alBajar} onPointerMove={alMover} onPointerUp={alSoltar} onPointerCancel={alSoltar}
         onErrorCapture={(e) => (e.target as HTMLElement).tagName === 'IMG' && (e.target as HTMLElement).classList.add('lr-roto')}>
         <div ref={raiz} className={cn('lr-mundo absolute left-0 top-0 origin-top-left', suave && 'lr-mundo--suave')}
-          style={{ width: mundo.ancho, height: mundo.alto, transform: `translate(${cam.x}px, ${cam.y}px) scale(${cam.k})` }}
+          style={{ width: mundo.ancho, height: mundo.alto }}
           onTransitionEnd={() => setSuave(false)}>
           {v && estados && (
             <>
@@ -254,7 +281,7 @@ function Lienzo() {
                   <p className="mt-1 text-xs leading-snug">{problema}</p>
                 </aside>
               )}
-              <CursoresDeAgentes presentes={presencias(agentes, v, recuerdo, estados.critica)} raiz={raiz} entrada="destino" />
+              <CursoresDeAgentes presentes={presencias(agentes, v, estados.critica)} raiz={raiz} entrada="destino" />
             </>
           )}
         </div>
@@ -279,7 +306,7 @@ function Lienzo() {
           )}
           <BotonHud etiqueta="Seguir el paso activo" activo={seguir} onClick={() => { setSeguir(true); centrar(activo); }}><Crosshair className="size-3.5" /></BotonHud>
           <BotonHud etiqueta="Alejar" onClick={() => zoom(1 / 1.25)}><Minus className="size-3.5" /></BotonHud>
-          <span className="w-10 text-center text-[11px] tabular-nums text-papel/70">{Math.round(cam.k * 100)}%</span>
+          <span className="w-10 text-center text-[11px] tabular-nums text-papel/70">{porcentaje}%</span>
           <BotonHud etiqueta="Acercar" onClick={() => zoom(1.25)}><Plus className="size-3.5" /></BotonHud>
           <BotonHud etiqueta="Ver todo el recorrido" onClick={encajar}><Maximize2 className="size-3.5" /></BotonHud>
           <BotonHud etiqueta={plegado ? 'Mostrar el chat' : 'Plegar el chat'} activo={!plegado} onClick={() => setPlegado((x) => !x)}><MessageSquare className="size-3.5" /></BotonHud>

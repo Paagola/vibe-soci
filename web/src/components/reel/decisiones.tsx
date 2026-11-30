@@ -5,7 +5,10 @@
  */
 import { useState } from 'react';
 import { Check, PenLine, X } from 'lucide-react';
-import { formatoUsd, type ParadaDeReel, type PeticionWeb, type VistaDeReelWeb } from '@/lib/lienzoReel';
+import {
+  decisionDeConciliacion, formatoUsd, resolucionesDeConciliacion, type EleccionDeConciliacion, type ParadaDeReel, type PeticionWeb,
+  type VistaDeReelWeb,
+} from '@/lib/lienzoReel';
 import { cn } from '@/lib/utils';
 import { useReel } from './contexto';
 
@@ -83,13 +86,15 @@ export function ControlesDeParada({ v, parada, conceptoId, aprobar = 'Aprobar' }
 }
 
 const ROTULO_DE_PETICION = (p: PeticionWeb) =>
-  p.origen === 'critica' && p.peticion.tipo === 'gasto' ? 'Escalar a Argon'
+  p.conciliacion ? (p.conciliacion.objeto === 'video' ? 'Conciliar un envío Magi' : 'Conciliar un fotograma')
+    : p.origen === 'critica' && p.peticion.tipo === 'gasto' ? 'Escalar a Argon'
     : p.peticion.tipo === 'gasto' ? 'Gasto' : p.peticion.tipo === 'aclaracion' ? 'Aclaración' : 'Revisión creativa';
 
 /** Una petición en cola como nota adhesiva, con su acción. */
 export function NotaDePeticion({ p, giro }: { p: PeticionWeb; giro: number }) {
   const { decidir, ocupado } = useReel();
   const [respuesta, setRespuesta] = useState('');
+  const conciliar = resolucionesDeConciliacion(p);
   const aclaracion = p.peticion.tipo === 'aclaracion';
   const resolver = (r: { autorizar?: boolean; respuesta?: string }) => void decidir({ tipo: 'resolver_peticion', peticionId: p.id, revision: p.huella, ...r });
   return (
@@ -98,7 +103,9 @@ export function NotaDePeticion({ p, giro }: { p: PeticionWeb; giro: number }) {
       <p className="mt-1 text-xs leading-snug">{p.peticion.objetivo}</p>
       {p.peticion.pregunta && <p className="serif-cursiva mt-1.5 text-sm">«{p.peticion.pregunta}»</p>}
       {p.peticion.estimadoUsd !== undefined && <p className="mt-1.5 text-xs font-semibold">{formatoUsd(p.peticion.estimadoUsd)}</p>}
-      {aclaracion ? (
+      {conciliar.length ? (
+        <Conciliacion p={p} opciones={conciliar} />
+      ) : aclaracion ? (
         <form className="mt-2 grid gap-1.5" onSubmit={(e) => { e.preventDefault(); if (respuesta.trim()) resolver({ respuesta: respuesta.trim() }); }}>
           <textarea value={respuesta} onChange={(e) => setRespuesta(e.target.value)} rows={2} placeholder="Tu respuesta"
             className="resize-none rounded-md border border-tinta/20 bg-white/60 px-2 py-1.5 text-xs outline-none focus:border-cobalto" />
@@ -112,5 +119,42 @@ export function NotaDePeticion({ p, giro }: { p: PeticionWeb; giro: number }) {
       )}
       <div className="mt-2"><Firma /></div>
     </aside>
+  );
+}
+
+/** Una petición de conciliación: un envío Magi sin respuesta se concilia indicando el trabajo que la persona encontró
+ * en el proveedor (request_id y URL de estado) o confirmando que no existe; un fotograma perdido, autorizando
+ * regenerarlo. Cada opción manda `conciliacion` con la huella de la petición. */
+function Conciliacion({ p, opciones }: { p: PeticionWeb; opciones: ReturnType<typeof resolucionesDeConciliacion> }) {
+  const { decidir, ocupado } = useReel();
+  const [requestId, setRequestId] = useState('');
+  const [urlEstado, setUrlEstado] = useState('');
+  const [fallo, setFallo] = useState<string>();
+  const enviar = (e: EleccionDeConciliacion) => {
+    try {
+      setFallo(undefined);
+      void decidir(decisionDeConciliacion(p, e));
+    } catch (error) {
+      setFallo((error as Error).message);
+    }
+  };
+  const campo = 'rounded-md border border-tinta/20 bg-white/60 px-2 py-1.5 text-xs outline-none focus:border-cobalto';
+  return (
+    <div className="mt-2 grid gap-1.5">
+      {opciones.includes('trabajo') && (
+        <form className="grid gap-1.5" onSubmit={(e) => { e.preventDefault(); enviar({ tipo: 'trabajo', requestId, urlEstado }); }}>
+          <input aria-label="request_id del trabajo" value={requestId} onChange={(e) => setRequestId(e.target.value)} placeholder="request_id" className={campo} />
+          <input aria-label="URL de estado del trabajo" value={urlEstado} onChange={(e) => setUrlEstado(e.target.value)} placeholder="https://…/status" className={campo} />
+          <button type="submit" className={BOTON_PRINCIPAL} disabled={ocupado || !requestId.trim() || !urlEstado.trim()}>Indicar el trabajo</button>
+        </form>
+      )}
+      {opciones.includes('sinTrabajo') && (
+        <button type="button" className={BOTON_SECUNDARIO} disabled={ocupado} onClick={() => enviar({ tipo: 'sinTrabajo' })}>No existe en el proveedor</button>
+      )}
+      {opciones.includes('regenerarFotograma') && (
+        <button type="button" className={BOTON_PRINCIPAL} disabled={ocupado} onClick={() => enviar({ tipo: 'regenerarFotograma' })}>Regenerar (nuevo cargo)</button>
+      )}
+      {fallo && <p role="alert" className="text-[11px] font-semibold text-[#b8321c]">{fallo}</p>}
+    </div>
   );
 }

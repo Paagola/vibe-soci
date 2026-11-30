@@ -17,6 +17,7 @@ import { crearEtapasRealesDelReel } from '../src/contenedorReel.js';
 import { huellaDelInventario } from '../src/dominio/inventario.js';
 import { crearEstudio } from '../src/web/estudio.js';
 import { crearApp } from '../src/web/servidor.js';
+import { proyectarPeticiones } from '../src/web/decididoDeReel.js';
 
 const PLATOS = [
   { platoId: 'old-fashioned', nombre: 'Old Fashioned', color: 'orange' },
@@ -165,6 +166,26 @@ describe('API web · comanda del reel (simulado)', () => {
     const lista = await pedir('GET', '/api/reels');
     assert.deepEqual(lista.datos.reels.map((r: Vista) => [r.reelId, r.paso]), [['reel-web', 'entregado']]);
     assert.ok(lista.datos.reels[0].fecha);
+  });
+
+  it('la vista proyecta lo ya decidido (concepto y lote, inventario confirmado, gasto aprobado, críticos y desviaciones)', async () => {
+    const v = await vista('reel-web');
+    assert.equal(v.paso, 'entregado');
+    assert.equal(v.paradaPendiente, undefined);
+    const { concepto, inventarios, gastoAprobado, master } = v.decidido;
+    assert.equal(concepto.conceptoId, 'contraste');
+    assert.deepEqual(concepto.conceptos.map((c: Vista) => c.id), ['demostracion', 'contraste', 'revelacion']);
+    assert.ok(concepto.conceptos.every((c: Vista) => c.titular && c.gancho && c.mecanismo));
+    assert.equal(concepto.persona, 'Ana');
+    assert.deepEqual(inventarios.map((i: Vista) => [i.platoId, i.estado]), PLATOS.map(p => [p.platoId, 'CONFIRMADO']));
+    assert.ok(gastoAprobado.totalUsd > 0);
+    assert.equal(master.version, 1);
+    assert.equal(master.informes.fidelidad.reviewerRole, 'visual_fidelity');
+    assert.equal(master.informes.editorial.reviewerRole, 'editorial_social');
+    assert.ok(Array.isArray(master.desviacionesAceptadas));
+    // En la parada pendiente, lo decidido no se adelanta: aún no hay máster aprobado.
+    const enParada = (await pedir('POST', '/api/reels', entrada('reel-decidido'))).datos.vista;
+    assert.deepEqual(enParada.decidido, { inventarios: [] });
   });
 
   it('una edición de rótulo tras la parada 4 solo caduca la parada 4', async () => {
@@ -322,6 +343,21 @@ describe('API web · comanda del reel (simulado)', () => {
     const referencia = await fetch(`${base}${creada.datos.vista.medios.referencia}`);
     assert.equal(referencia.status, 200);
     await referencia.arrayBuffer();
+  });
+});
+
+describe('API web · peticiones de conciliación', () => {
+  const pendiente = (id: string) => ({ id, origen: 'generacion', estado: 'pendiente', huella: 'h', peticion: { tipo: 'aclaracion', objetivo: 'o', pregunta: 'p' } });
+  it('marca la petición de conciliación vigente con lo que se concilia (vídeo o fotograma)', () => {
+    const video = { generacion: { solicitud: { parada: 'conciliacion', huella: 'x', objeto: { tipo: 'video', clave: 'c' } } } } as never;
+    const foto = { generacion: { solicitud: { parada: 'conciliacion', huella: 'x', objeto: { tipo: 'foto', planoId: 'p' } } } } as never;
+    const otra = { id: 'orquestacion:1', origen: 'orquestacion', estado: 'pendiente', huella: 'h', peticion: { tipo: 'gasto', objetivo: 'o', estimadoUsd: 1 } };
+    const [conVideo, sinTocar] = proyectarPeticiones(video, [pendiente('generacion:conciliacion:abc'), otra] as never);
+    assert.deepEqual((conVideo as Vista).conciliacion, { objeto: 'video' });
+    assert.equal((sinTocar as Vista).conciliacion, undefined);
+    assert.deepEqual((proyectarPeticiones(foto, [pendiente('generacion:conciliacion:abc')] as never)[0] as Vista).conciliacion, { objeto: 'foto' });
+    // Sin conciliación vigente en la generación (o ya resuelta), nada.
+    assert.equal((proyectarPeticiones({} as never, [pendiente('generacion:conciliacion:abc')] as never)[0] as Vista).conciliacion, undefined);
   });
 });
 

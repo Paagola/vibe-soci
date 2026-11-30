@@ -23,6 +23,8 @@ export interface OpcionesMagiSimulado {
   esperar?: boolean;
   /** Se ejecuta antes de cada consulta (p. ej. para comprobar que el ID ya está persistido). */
   alConsultar?: (trabajo: TrabajoVideo) => Promise<void> | void;
+  /** Bytes del bruto descargado (modo simulado del servidor: un MP4 de demostración); por defecto, bytes deterministas. */
+  bruto?: (peticion: PeticionVideo) => Promise<Buffer>;
 }
 
 export interface LlamadasMagiSimulado { estimar: number; enviar: number; recuperar: number; consultar: number; descargar: number }
@@ -83,9 +85,11 @@ export class GeneradorVideoMagiSimulado implements GeneradorVideo {
     return { estado: 'completado', urlVideo: `${URL_BRUTO_SIMULADO}${trabajo.requestId}.mp4`, debitadoUsd };
   }
 
-  /** Bytes deterministas por URL: el SHA-256 del bruto distingue cada trabajo. */
+  /** Bytes deterministas por URL: el SHA-256 del bruto distingue cada trabajo (o el MP4 de demostración, si se pide). */
   async descargar(urlVideo: string): Promise<Buffer> {
     this.llamadas.descargar++;
+    const envio = this.o.bruto ? this.envios.find(e => urlVideo === `${URL_BRUTO_SIMULADO}${e.requestId}.mp4`) : undefined;
+    if (envio && this.o.bruto) return this.o.bruto(envio.peticion);
     return Buffer.from(`bruto Magi simulado ${urlVideo}`);
   }
 }

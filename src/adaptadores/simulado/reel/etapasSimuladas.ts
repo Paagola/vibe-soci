@@ -10,8 +10,11 @@
  * - Montaje: además, una capa de rótulo de bytes deterministas por texto anclado (como las que conserva el real).
  * - Entrega: la sonda que el montaje simulado dejó junto al máster, sonoridad en rango, contenedor en perfil (o lo
  *   indicado) y portada de bytes deterministas; las primeras `fallarMediciones` mediciones lanzan.
+ * - Con `demostracion` (solo el modo simulado del servidor): los brutos Magi, el máster (y su corte limpio y preview) y
+ *   la portada son MP4/JPEG reales de demostración (`mediosDeDemostracion.ts`); la sonda sigue siendo la declarada.
  */
-import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { copyFile, readFile, mkdir, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ColaMagiFicheros } from '../../ficheros/ColaMagiFicheros.js';
@@ -44,6 +47,7 @@ import type { ContextoDeEtapa } from '../../../puertos/EtapasDelReel.js';
 import type { EntradaDireccionReel } from '../../../puertos/DirectorCreativo.js';
 import type { TypographySpec } from '../../../dominio/reel/contratos/tipografia.js';
 import { GeneradorFotoReelSimulado } from './GeneradorFotoReelSimulado.js';
+import type { MediosDeDemostracion } from './mediosDeDemostracion.js';
 import { analizadorBrutoSimulado, GeneradorVideoMagiSimulado } from './GeneradorVideoMagiSimulado.js';
 import { RevisorVisualReelSimulado } from './RevisorVisualReelSimulado.js';
 
@@ -88,6 +92,8 @@ export interface OpcionesEtapasSimuladas {
     fallarMediciones?: number;
   };
   ahora?: () => Date;
+  /** Medios reales de demostración en lugar de bytes deterministas (modo simulado del servidor, no las pruebas). */
+  demostracion?: MediosDeDemostracion;
 }
 
 export type AutorizacionVista = { taskId: string; estimadoUsd: number; autorizado: boolean };
@@ -137,7 +143,7 @@ export function crearEtapasSimuladas(o: OpcionesEtapasSimuladas): EtapasSimulada
   const ahora = () => o.ahora?.() ?? new Date();
   const dobles: DoblesDelReel = o.dobles ?? {
     foto: new GeneradorFotoReelSimulado({ costeUsd: o.costeFotoUsd ?? 0 }),
-    video: new GeneradorVideoMagiSimulado(),
+    video: new GeneradorVideoMagiSimulado(o.demostracion ? { bruto: (p) => o.demostracion!.clip(p.fotogramas[0]!.ruta, p.duracion) } : {}),
     revisor: new RevisorVisualReelSimulado(),
   };
   let brutosAnalizados = 0;
@@ -257,9 +263,22 @@ export function crearEtapasSimuladas(o: OpcionesEtapasSimuladas): EtapasSimulada
       await mkdir(dirname(salida), { recursive: true });
       await mkdir(salida); // EEXIST si la versión ya existe: nunca se sobrescribe.
       const firma = huellaDelPaquete(paquete);
+      // Con demostración: el máster encadena los brutos Magi (o clips de los fotogramas Nano) en el orden de los segmentos.
+      const fuentes = [...new Set(paquete.manifest.segments.map(s => paquete.activos[s.sourceAssetId]).filter(a => a !== undefined))];
+      const demo = o.demostracion
+        ? await Promise.all(fuentes.map(async (a, i) => {
+          if (a.ruta.endsWith('.mp4')) return a.ruta;
+          const clip = join(salida, `demo-${i}.mp4`);
+          await writeFile(clip, await o.demostracion!.clip(a.ruta, 4), { flag: 'wx' });
+          return clip;
+        }))
+        : [];
       const archivo = async (nombre: string) => {
         const ruta = join(salida, `${nombre}-v${version}.mp4`);
-        await writeFile(ruta, `${nombre} simulado ${firma} v${version}\n`, { flag: 'wx' });
+        if (o.demostracion && demo.length) {
+          if (nombre === 'master') await o.demostracion.master(demo, ruta);
+          else await copyFile(join(salida, `master-v${version}.mp4`), ruta, constants.COPYFILE_EXCL);
+        } else await writeFile(ruta, `${nombre} simulado ${firma} v${version}\n`, { flag: 'wx' });
         return identidadDeArchivo(ruta);
       };
       const { durationFrames: fotogramas, fps } = paquete.manifest.format;
@@ -347,6 +366,7 @@ export function crearEtapasSimuladas(o: OpcionesEtapasSimuladas): EtapasSimulada
       return { pixFmt: 'yuv420p', frecuenciaAudioHz: 48_000, faststart: true, fpsReal: fps, bytes, ...o.entrega?.inspeccion };
     },
     async extraerPortada(master, segundo, destino) {
+      if (o.demostracion && await o.demostracion.portada(master, segundo, destino).then(() => true, () => false)) return;
       await writeFile(destino, `portada simulada de ${(await identidadDeArchivo(master)).sha256} en ${segundo} s\n`, { flag: 'wx' });
     },
   };

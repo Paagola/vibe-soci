@@ -44,6 +44,8 @@ export interface OpcionesEstudio {
   simuladoAlArrancar: boolean;
   carpetaPlantillas: string;
   ahora?: () => number;
+  /** Reels simulados con vídeos y portada de demostración reales (el servidor sí; las pruebas no, por velocidad). */
+  mediosDeDemostracion?: boolean;
 }
 
 export function crearEstudio(config: Config, opciones: OpcionesEstudio): Estudio {
@@ -69,6 +71,7 @@ export function crearEstudio(config: Config, opciones: OpcionesEstudio): Estudio
   let simulado = opciones.simuladoAlArrancar;
   const reelDe = (sim: boolean) => () => crearReelDelModo(config, {
     simular: sim, marcaDelLocal: (local) => (sim ? simuladas : real).locales.obtener(local),
+    ...(opciones.mediosDeDemostracion ? { mediosDeDemostracion: true } : {}),
   });
   const reelSimulado = unaVez(reelDe(true));
   const reelReal = unaVez(reelDe(false));
