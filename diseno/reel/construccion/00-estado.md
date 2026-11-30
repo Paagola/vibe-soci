@@ -185,3 +185,37 @@ Las cinco quejas del usuario sobre el v2 aparecen como incidencias medidas: (1) 
 - Tests de la regla de anotación (revisión final): `PlanAnotado.desviacionesAnotadas[]` exige `motivo` y `anula` (`luz` | `movimiento` | `video`, al menos uno). En `test/evidencia-comparada.test.ts`, cada anotación anula solo las reglas que nombra (5, 2 o 1) y solo en su celda, y nunca las 3/4/6.
 - `npm run typecheck`: código 0, sin errores (29 de noviembre, tras la tanda de la revisión final).
 - `npm test`: 993 tests, 988 pasan, 1 omitido (`director/direccion-reel/SKILL.md`, skill sin procedencia de la auditoría 3b) y fallan los 4 preexistentes de `test/forma-letra.test.ts` (`eje-ancho`, `caja`, `fijo`, `papel`: «los mismos píxeles y los mismos SVG que antes de la Fase B»). 698,7 s en total.
+
+# Fase 9 · Extremo a extremo, Productor unificado e interfaz (estado alcanzado)
+
+Fecha: 30 de noviembre de 2026. Rama `feat/reel-fase9`, fusionada en `main`. **La fase queda parcial**: el sistema funciona de extremo a extremo con paradas humanas y una interfaz web inmersiva, pero todavía **copia la referencia** (criterio de parecido de la Fase 8). La mejora «reinterpretar, no copiar» está preparada en [reels-originales/README.md](../reels-originales/README.md) (fases R0–R6).
+
+## Hecho y revisado
+
+| Pieza | Ruta | Qué hace |
+| --- | --- | --- |
+| Rendimiento de tests | `src/adaptadores/video/procesosVideo.ts: ejecutarConLimite` | Concurrencia limitada al extraer fotogramas. Los 698 s de Fase 8 eran contención del entorno; la suite tarda ≈ 3–4 min. |
+| Pendientes de Fase 8 | `reparacionLocalizada.ts`, `arbitroDeReparacion.ts`, `metricasComparadas.ts` | Incidencias del validador con el tramo de la referencia; escalado a Argon sin autorizar ⇒ petición `gasto`; rejilla completa tramo × banda con `faltantes`. |
+| Tablero de activos | `src/dominio/reel/tableroDeActivos.ts` | Reglas 1–8 de la skill: procedencia, SHA-256, estados, aprobación con persona/fecha/vía/huella, invalidación por plato, puerta del timeline. |
+| Comanda | `src/dominio/reel/comanda.ts` | 4 paradas con huellas encadenadas y caducidad; cambio de plato vs cambio de mezcla; cola única de peticiones. |
+| Generación | `productorGeneracion.ts`, `src/adaptadores/simulado/reel/` | Reinicio selectivo por plano (no se vuelve a cobrar lo intacto), gasto de lo descartado conservado, vía humana en aprobaciones, dobles reutilizables. |
+| Productor unificado | `src/aplicacion/productor/comandaReel.ts` (+ `etapasDeComandaReel.ts`, `estadoDeComandaReel.ts`, `piezasDeComandaReel.ts`), `src/puertos/EtapasDelReel.ts` | Flujo completo con parada 1 en dos tiempos (confirmar inventario → elegir concepto), guardas de gasto, licencia del audio, Argon solo por petición nombrada. |
+| Entrega | `src/aplicacion/reel/entregarReel.ts`, `src/dominio/reel/entrega.ts` | Paquete `datos/reels/<id>/entrega/vN/` con máster, portada, editable o `sin_editable`, fotogramas, brutos, capas del montaje, timeline, prompts, efectos, críticos, gasto Gemini/Higgsfield; QC completo de `qc-de-entrega`. |
+| Rutas web | `src/web/rutas/reels.ts`, `src/web/contenedorReel.ts`, `src/web/mediosDeReel.ts` | `/api/reels` (crear, ver, avanzar, decisiones con `via: 'web'`, SSE `eventos`, medios, fuente, entrega). Referencia local aceptada en modo real. |
+| Lienzo inmersivo | `web/src/components/reel/`, `web/src/lib/reels.ts`, `web/src/lib/lienzoReel.ts` | Lienzo de fondo con nueve nodos, efecto visual por paso, cursores de agentes, decisiones con huella, conciliación, medios de demostración en simulado. |
+
+## Pendiente (en orden)
+
+1. **Re-revisión de la tarea 7** (ronda de arreglos `db4dfea`): se cortó por límite de uso.
+2. **Tarea 3 de la interfaz, parcial y sin revisión**: hecho el formulario «Nuevo reel» (portada del chat) con subida del vídeo a disco (`POST /api/reels/subidas`, MP4 ≤ 256 MiB) que crea la comanda y activa el lienzo. Falta: mensajes del Productor y respuestas en el chat, edición de rótulos y cambio de plato desde el chat o el nodo, reels en el historial (hoy se reabre con `?reel=<id>`), limpieza de `subidas-reel/` y vídeos `.mov`.
+3. CLI `npm run reel` y pruebas E2E §12.1/§12.2 (tareas 8 y 10 del plan) → fase R6 del prompt de reels originales.
+4. Vía real sin probar con APIs de pago: aplicación real de las tareas de reparación del árbitro (hoy para en la parada 4), `prepararCriticosFFmpeg` nunca ejecutado.
+
+## Cómo probar el sistema actual
+
+- Simulado, sin gasto: `npm run web:build` y `npm run estudio:simulado`; abrir `http://127.0.0.1:4321`, crear un reel desde el chat y decidir en el lienzo.
+- Real (gasta en Gemini y Higgsfield detrás de las paradas 1 y 3): `npm run estudio`. La referencia puede ser un archivo local bajo `diseno/` o subido; el audio necesita licencia y uso comercial `si`.
+
+## Verificación
+
+Última suite completa registrada (tarea 2 de la interfaz): 1138 tests, 1133 pasan, 1 omitido y fallan los 4 preexistentes de `test/forma-letra.test.ts`. `npm run typecheck`, `npm run web:typecheck` y `npm run web:build` limpios. Tras la tarea 3 de la interfaz: `npm run typecheck`, `npm run web:typecheck` y `npm run web:build` limpios y las pruebas web enfocadas 31/31; la suite completa no se volvió a ejecutar por falta de uso.
