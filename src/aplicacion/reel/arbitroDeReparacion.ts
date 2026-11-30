@@ -282,11 +282,12 @@ export interface DependenciasBucle extends DependenciasArbitro {
     Promise<{ fidelidad: EntradaCriticoFidelidad; editorial: EntradaCriticoEditorial }>;
   /**
    * Ejecuta las tareas localizadas (puede no haber ninguna) y resuelve los fallos globales de `sinTarea` (exportación).
-   * Devuelve la ruta del nuevo corte; el mismo corte sin tareas significa que no hay reparación posible.
+   * Devuelve la ruta del nuevo corte; el mismo corte sin tareas significa que no hay reparación posible. `null`
+   * significa que no hay forma de aplicar las tareas: el bucle para sin volver a criticar el mismo corte.
    */
   reparar: (tareas: AgentTask[], contexto: {
     ronda: number; rutaMaster: string; sinTarea: ResultadoArbitraje['sinTarea']; arbitraje: ResultadoArbitraje;
-  }) => Promise<string>;
+  }) => Promise<string | null>;
 }
 
 export interface EntradaBucle {
@@ -400,6 +401,10 @@ export async function ejecutarBucleDeCritica(deps: DependenciasBucle, entrada: E
         desviacionesAceptadas, arbitraje.peticionEscalado);
     }
     const nuevo = await deps.reparar(arbitraje.tareas, { ronda, rutaMaster: corte, sinTarea: arbitraje.sinTarea, arbitraje });
+    if (nuevo === null) {
+      return parada(ronda, corte, rondas.flatMap(r => r.incidencias),
+        `reparación automática no disponible: ${arbitraje.tareas.length} tarea(s) localizada(s) sin aplicador; lo decide la persona.`, desviacionesAceptadas);
+    }
     // Sin tareas y con el mismo corte, otra ronda mediría exactamente lo mismo.
     if (arbitraje.tareas.length === 0 && nuevo === corte) {
       return parada(ronda, corte, rondas.flatMap(r => r.incidencias), 'sin reparación posible: mismo corte.', desviacionesAceptadas);

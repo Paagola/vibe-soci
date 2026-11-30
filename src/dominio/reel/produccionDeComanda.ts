@@ -43,13 +43,18 @@ export const ProduccionDeReel = z.strictObject({
   /** Huella de la comanda con la que se creó el expediente: crearla otra vez con la misma la reanuda. */
   huellaEntrada: Sha256.optional(),
   analisis: z.strictObject({ huella: Sha256, resultado: z.json() }).optional(),
-  /** Lote de conceptos y la comanda con la que se propuso: `planificar` recibe esa misma entrada (huella del lote). */
-  lote: z.strictObject({ huella: Sha256, lote: z.json(), entrada: z.json() }).optional(),
+  /** Lote de conceptos: se conserva aunque cambie un plato (la elección de concepto sigue valiendo). */
+  lote: z.strictObject({ huella: Sha256, lote: z.json() }).optional(),
   /** Motivos de los rechazos del lote: el siguiente lote los recibe. */
   motivosDeRechazo: z.array(Texto).default([]),
   gastoEstimado: EstimacionDeGasto.optional(),
   /** Plan de dirección vigente y la aprobación del concepto de la que sale. */
   plan: z.strictObject({ huella: Sha256, conceptoId: Id, aprobacionConcepto: Sha256, plan: z.json() }).optional(),
+  /**
+   * Plan anterior a un cambio de plato: al volver a planificar el mismo concepto, los planos de los platos no cambiados
+   * se conservan idénticos y solo se toman del plan nuevo los de `platos`.
+   */
+  replan: z.strictObject({ anterior: z.json(), conceptoId: Id, platos: z.array(Id).min(1) }).optional(),
   insumos: InsumosDeHuellas.prefault({}),
   bloqueo: BloqueoDeComanda.optional(),
   /** Cambios de plato que esperan a que termine un Magi en curso (no se descarta un envío cobrado). */
@@ -60,6 +65,8 @@ export const ProduccionDeReel = z.strictObject({
   conciliacion: z.strictObject({ peticionId: Id, resolucion: z.json(), persona: Texto }).optional(),
   /** Montaje vigente: paquete y versión del máster que se critica. */
   montaje: z.strictObject({ version: EnteroPositivo, paquete: Archivo }).optional(),
+  /** Petición `gasto` de Argon que paró la crítica y el máster para el que se pidió: solo esa autoriza a Argon. */
+  argonPendiente: z.strictObject({ peticionId: Id, version: EnteroPositivo }).optional(),
   /** Peticiones `gasto` de Argon ya consumidas por una crítica: cada autorización vale una sola vez. */
   peticionesUsadas: z.array(Id).default([]),
   /** Gasto en modelos registrado en la bitácora (router), para la vista sin abrir sesión. */

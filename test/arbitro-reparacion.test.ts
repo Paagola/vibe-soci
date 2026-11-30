@@ -403,7 +403,7 @@ interface OpcionesBucle {
   arbitro?: Guion;
   medidas?: Medidas;
   /** Corte que devuelve `reparar` en la llamada n (desde 1). */
-  corteTras?: (n: number, actual: string) => string;
+  corteTras?: (n: number, actual: string) => string | null;
   plan?: PlanAnotado;
   /** Guion de Hydrogen completo (sustituye al de suspensos/aprobados). */
   hydrogen?: Guion;
@@ -508,6 +508,18 @@ describe('ejecutarBucleDeCritica', () => {
     assert.equal(r.estado, 'parada_humana');
     assert.equal(r.ronda, 3);
     assert.equal(reparaciones.length, 2);
+  });
+
+  test('reparar sin aplicador (null) ⇒ una sola ronda y parada «reparación automática no disponible» con las incidencias', async () => {
+    const { deps, entrada, reparaciones, medidos } = bucle(3, { corteTras: () => null });
+    const r = await ejecutarBucleDeCritica(deps, entrada);
+    assert.equal(r.estado, 'parada_humana');
+    assert.equal(r.ronda, 1);
+    assert.equal(medidos.length, 1, 'no se vuelve a medir ni a criticar el mismo corte');
+    assert.equal(reparaciones.length, 1);
+    assert.ok(r.estado === 'parada_humana' && /reparación automática no disponible/.test(r.motivo));
+    assert.ok(r.estado === 'parada_humana' && r.incidencias.length > 0);
+    assert.equal(r.corte, entrada.rutaMaster);
   });
 
   test('Neon falla en cada ronda ⇒ el bucle no se cae y repara con tareas deterministas', async () => {

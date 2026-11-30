@@ -1,7 +1,9 @@
 /**
  * Fase 9 · Etapas simuladas del reel para el modo simulado y las pruebas: deterministas, sin red y sin gasto.
  * - Análisis: el análisis real del piloto de cócteles guardado en el repositorio, con el cotejo indicado.
- * - Dirección: tres conceptos y un plan con un plano en vídeo por plato (su foto real como referencia).
+ * - Dirección: tres conceptos y un plan con un plano en vídeo por plato (su foto real como referencia) y un rótulo con
+ *   su TypographySpec por cada rótulo de la mezcla. Como un modelo real, cada `planificar` redacta prompts nuevos
+ *   («encargo n»): un plano solo se conserva si el Productor lo conserva. Rechaza inventarios sin confirmar.
  * - Generación: el Productor de generación real con los dobles de Nano, Magi y revisor (con contadores).
  * - Montaje: escribe un máster de bytes deterministas por paquete y versión (el doble Magi no devuelve MP4 reales).
  * - Crítica: un resultado fijo del bucle (pase, o parada con petición `gasto` de escalado a Argon si no se autoriza).
@@ -25,7 +27,11 @@ import { huella } from '../../../dominio/reel/huella.js';
 import { RegistroDeMontaje } from '../../../dominio/reel/registroMontaje.js';
 import type { AlmacenExpedientesReel } from '../../../puertos/AlmacenExpedientesReel.js';
 import type { LoteDeConceptosReel } from '../../../puertos/DirectorCreativo.js';
-import type { EtapaDeAnalisis, EtapaDeCritica, EtapaDeDireccion, EtapaDeMontaje, EtapasDelReel } from '../../../puertos/EtapasDelReel.js';
+import type {
+  EntradaDeDireccion, EtapaDeAnalisis, EtapaDeCritica, EtapaDeDireccion, EtapaDeMontaje, EtapasDelReel,
+} from '../../../puertos/EtapasDelReel.js';
+import { BANDA_LIENZO } from '../../../dominio/reel/contratos/paqueteMontaje.js';
+import type { TypographySpec } from '../../../dominio/reel/contratos/tipografia.js';
 import { GeneradorFotoReelSimulado } from './GeneradorFotoReelSimulado.js';
 import { analizadorBrutoSimulado, GeneradorVideoMagiSimulado } from './GeneradorVideoMagiSimulado.js';
 import { RevisorVisualReelSimulado } from './RevisorVisualReelSimulado.js';
@@ -53,6 +59,10 @@ export interface OpcionesEtapasSimuladas {
   /** El análisis del n-ésimo bruto Magi lanza («muerte» del proceso con el bruto ya cobrado y descargado). */
   morirAlAnalizarBruto?: number;
   rutaAnalisis?: string;
+  /** Planos por plato del Director simulado (por defecto 1). */
+  planosPorPlato?: number;
+  /** Se espera antes de analizar (para probar una etapa larga con el expediente tomado). */
+  antesDeAnalizar?: () => Promise<void>;
   /** Platos cuyo plano el Director simulado deja en foto (sin vídeo Magi). */
   enFoto?: readonly string[];
   /** Gasto en modelos que se estima en la parada 1 (simulado: 0). */
@@ -68,6 +78,21 @@ export interface EtapasSimuladas extends EtapasDelReel {
   direccion: EtapaDeDireccion & { llamadas: { conceptos: number; planificar: number } };
   montaje: EtapaDeMontaje & { llamadas: number };
   critica: EtapaDeCritica & { llamadas: number; autorizaciones: AutorizacionVista[] };
+}
+
+/** El Director (real o simulado) nunca recibe un inventario sin confirmar. */
+function exigirConfirmados(entrada: EntradaDeDireccion): void {
+  const sin = entrada.comanda.platos.filter(p => p.inventario.estado !== 'CONFIRMADO').map(p => p.platoId);
+  if (sin.length) throw new Error(`Director simulado: inventario sin confirmar (${sin.join(', ')}).`);
+}
+
+/** Tipografía de los rótulos del plan simulado: Montserrat, con posición en cada banda de la referencia y en el lienzo. */
+function especificacion(ref: AnalisisDeReferencia): TypographySpec {
+  return {
+    familia: 'Montserrat', archivo: 'montserrat/Montserrat[wght].ttf', ejes: { wght: 700 }, cuerpoPx: 72, color: '#FFFFFF',
+    posicionPorBanda: [...ref.bandas.map(b => b.id), BANDA_LIENZO].map(bandaId => ({ bandaId, x: 80, lineaDeBase: 140 })),
+    aparicion: { tipo: 'directa' }, salida: { tipo: 'corte' },
+  };
 }
 
 export function crearEtapasSimuladas(o: OpcionesEtapasSimuladas): EtapasSimuladas {
@@ -89,6 +114,7 @@ export function crearEtapasSimuladas(o: OpcionesEtapasSimuladas): EtapasSimulada
     llamadas: 0,
     async analizar() {
       analisis.llamadas++;
+      await o.antesDeAnalizar?.();
       const leido = AnalisisDeReferencia.parse(JSON.parse(await readFile(o.rutaAnalisis ?? ANALISIS_DEL_PILOTO, 'utf8')));
       const hoja = { rutaLocal: leido.fuente.rutaLocal, fotogramas: [], paginas: [] };
       return {
@@ -102,6 +128,7 @@ export function crearEtapasSimuladas(o: OpcionesEtapasSimuladas): EtapasSimulada
     llamadas: { conceptos: 0, planificar: 0 },
     async proponerConceptos(entrada, contexto) {
       direccion.llamadas.conceptos++;
+      exigirConfirmados(entrada);
       const nombres = entrada.comanda.platos.map(p => p.nombre).join(', ');
       const fuenteInventario = entrada.comanda.platos.flatMap(p => p.inventario.elementos.map(e => e.nombre));
       const concepto = (id: string, mecanismo: 'demostracion' | 'contraste' | 'revelacion', titular: string, prueba: string) => ({
@@ -120,16 +147,22 @@ export function crearEtapasSimuladas(o: OpcionesEtapasSimuladas): EtapasSimulada
     },
     async planificar(entrada, lote, eleccion, contexto) {
       direccion.llamadas.planificar++;
+      exigirConfirmados(entrada);
+      const encargo = direccion.llamadas.planificar;
       if (eleccion.huellaDelLote !== lote.huellaDelLote || !lote.conceptos.some(c => c.id === eleccion.conceptoId)) {
         throw new Error('La elección debe corresponder al lote exacto de la revisión vigente.');
       }
       const { analisis: ref, comanda } = entrada;
-      const planos: PlanDeDireccionReel['planos'] = comanda.platos.map((plato, i) => {
+      const porPlato = o.planosPorPlato ?? 1;
+      const rotulosMezcla = comanda.mezcla.rotulos;
+      const planos: PlanDeDireccionReel['planos'] = comanda.platos.flatMap(plato => Array.from({ length: porPlato }, (_, k) => ({ plato, k })))
+        .map(({ plato, k }, i) => {
+        const shotId = k === 0 ? plato.platoId : `${plato.platoId}-${k + 1}`;
         const tramo = ref.tramos[i % ref.tramos.length]!;
         const banda = ref.bandas[i % ref.bandas.length]!;
         const elementos = plato.inventario.elementos.map(e => e.nombre);
         const contrato = ShotContract.parse({
-          shotId: plato.platoId, storyFunction: `Mostrar ${plato.nombre}`, duration: { targetFrames: 150, fps: 25 },
+          shotId, storyFunction: `Mostrar ${plato.nombre}`, duration: { targetFrames: 150, fps: 25 },
           sourceAssets: [`foto:${plato.platoId}`], subjectIdentity: plato.platoId,
           initialState: `${plato.nombre} servido en la barra`, action: `La cámara se acerca a ${plato.nombre}`, finalState: `${plato.nombre} en primer plano`,
           camera: { size: 'Plano medio', angle: 'Frontal', movement: 'Acercamiento lento' }, lighting: { source: 'Luz de la foto real', mustPreserve: true },
@@ -140,16 +173,21 @@ export function crearEtapasSimuladas(o: OpcionesEtapasSimuladas): EtapasSimulada
             sujeto: `The ${plato.nombre} cocktail`, estadoInicial: 'The drink rests on the bar', gestoUnico: 'The camera slowly pushes in',
             agarreMano: 'No hand contact', estadoFinal: 'The drink fills the frame', camara: 'Slow push-in, front view', continuidad: [], prohibiciones: [],
           },
-          capas: { fondo: `fondo-${plato.platoId}`, texto: [], sujeto: null },
+          capas: { fondo: `fondo-${shotId}`, texto: [], sujeto: null },
         });
         return {
-          tramoId: tramo.id, bandaId: banda.id, inicioFrame: Math.round(tramo.tIn * 25), elementos, contrato, rotulosAlPaso: [],
+          tramoId: tramo.id, bandaId: banda.id, inicioFrame: Math.round(tramo.tIn * 25), elementos, contrato,
+          rotulosAlPaso: rotulosMezcla[i] ? [rotulosMezcla[i]!.rotuloId] : [],
           pautaDeLuz: { modo: 'ESTUDIO', lectura: 'Luz de la referencia', pauta: 'Conserva la luz de la foto real' },
-          prompts: { fotograma: `Fotograma 2K de ${plato.nombre} (${elementos.join(', ')}) fiel a su foto real.`, movimiento: 'Slow push-in on the drink.' },
+          prompts: {
+            fotograma: `Fotograma 2K de ${plato.nombre} (${elementos.join(', ')}) fiel a su foto real (encargo ${encargo}).`,
+            movimiento: 'Slow push-in on the drink.',
+          },
         };
       });
       return {
-        reelId: contexto.reelId, revisionHash: contexto.revisionHash, conceptoId: eleccion.conceptoId, planos, rotulos: [], desviaciones: [],
+        reelId: contexto.reelId, revisionHash: contexto.revisionHash, conceptoId: eleccion.conceptoId, planos, desviaciones: [],
+        rotulos: rotulosMezcla.map(r => ({ id: r.rotuloId, texto: r.texto, spec: especificacion(ref) })),
         riesgo: { shotId: planos[0]!.contrato.shotId, motivo: 'Primer plano del reel: marca la continuidad del resto.', duracionSegundos: 4 },
       };
     },
@@ -208,19 +246,19 @@ export function crearEtapasSimuladas(o: OpcionesEtapasSimuladas): EtapasSimulada
       };
       const argonUsd = o.critica?.argonUsd;
       if (argonUsd !== undefined) {
-        const pedir = (taskId: string) => {
-          const autorizado = entrada.autorizarArgon(taskId, argonUsd);
+        const pedir = async (taskId: string) => {
+          const autorizado = await entrada.autorizarArgon(taskId, argonUsd);
           critica.autorizaciones.push({ taskId, estimadoUsd: argonUsd, autorizado });
           return autorizado;
         };
-        if (!pedir('arbitraje-r1')) {
+        if (!(await pedir('arbitraje-r1'))) {
           const motivo = `escalado del árbitro a Argon pendiente de autorización (${argonUsd.toFixed(4)} USD estimados): Neon no lo resuelve con reparaciones localizadas`;
           return {
             ...comun, estado: 'parada_humana', incidencias: [], motivo,
             peticion: { tipo: 'gasto', taskId: 'arbitraje-r1', estimadoUsd: argonUsd, objetivo: `Escalar el árbitro a Argon en la ronda 1 del máster v${entrada.registro.version}.` },
           } satisfies ResultadoBucle;
         }
-        pedir('arbitraje-r1'); // un segundo escalado en la misma crítica: la autorización ya se usó
+        await pedir('arbitraje-r1'); // un segundo escalado en la misma crítica: la autorización ya se usó
       }
       return { ...comun, estado: 'aprobado' } satisfies ResultadoBucle;
     },

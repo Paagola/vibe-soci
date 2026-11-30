@@ -182,12 +182,33 @@ export function entradaDeRotulo(rotulo: ComandaDeReel['mezcla']['rotulos'][numbe
 export interface BrutoParaMontaje { planoId: string; activoId: string; ruta: string; sha256: string; origen: 'magi' | 'nano' }
 
 /**
+ * Por qué la pista de la mezcla no puede entrar en el montaje (ruta comercial), o `undefined` si puede. Nunca se da por
+ * comercial una pista sin licencia: el uso comercial lo declara la comanda con el vocabulario del catálogo.
+ */
+export function motivoDeAudioNoComercial(audio: ComandaDeReel['mezcla']['audio']): string | undefined {
+  if (!audio) return undefined;
+  const faltas = [
+    ...(audio.ruta ? [] : ['sin archivo']),
+    ...(audio.licencia ? [] : ['sin licencia']),
+    ...(audio.usoComercial === 'si' ? [] : [`uso comercial «${audio.usoComercial ?? 'sin indicar'}»`]),
+  ];
+  return faltas.length ? `La pista ${audio.pistaId} no tiene licencia comercial verificada (${faltas.join(', ')}).` : undefined;
+}
+
+export interface PaqueteConstruido {
+  paquete: PaqueteDeMontaje;
+  /** Rótulos de la mezcla que el plan no sitúa (sin plano que los lleve o sin `TypographySpec` para su banda). */
+  sinAnclar: { rotuloId: string; motivo: string }[];
+}
+
+/**
  * Paquete de montaje desde el plan y los activos aprobados (brutos de la tanda; fotograma si el plano es foto) con la
- * mezcla vigente: los rótulos de la mezcla sustituyen el texto de los del plan y anclan donde el plan los pone.
+ * mezcla vigente: el texto de cada rótulo es el de la mezcla, en los planos que el plan dice y con la tipografía del
+ * plan (o la que la mezcla nombra en `typographyRef`). Lo que no se puede anclar se devuelve en `sinAnclar`.
  */
 export function construirPaquete(o: {
   plan: PlanDeDireccionReel; comanda: ComandaDeReel; analisis: AnalisisDeReferencia; activos: readonly BrutoParaMontaje[]; version: number;
-}): PaqueteDeMontaje {
+}): PaqueteConstruido {
   const { plan, comanda, analisis } = o;
   const usadas = analisis.bandas.filter(b => plan.planos.some(p => p.bandaId === b.id));
   const conBandas = usadas.length > 1;
@@ -200,7 +221,8 @@ export function construirPaquete(o: {
     return banda;
   }) : [];
   const tipografias = Object.fromEntries(plan.rotulos.map(r => [r.id, r.spec]));
-  const textoDe = (id: string) => comanda.mezcla.rotulos.find(r => r.rotuloId === id)?.texto ?? plan.rotulos.find(r => r.id === id)?.texto;
+  const mezclaDe = (id: string) => comanda.mezcla.rotulos.find(r => r.rotuloId === id);
+  const textoDe = (id: string) => mezclaDe(id)?.texto ?? plan.rotulos.find(r => r.id === id)?.texto;
   const ids = new Set<string>();
   const segments = plan.planos.flatMap(plano => {
     const activo = o.activos.find(a => a.planoId === plano.contrato.shotId);
@@ -212,32 +234,88 @@ export function construirPaquete(o: {
     if (ids.has(segmentId)) segmentId = `${segmentId}.${plano.contrato.shotId}`;
     ids.add(segmentId);
     const inicio = plano.inicioFrame;
-    const anclados = plano.rotulosAlPaso
-      .filter(id => tipografias[id]?.posicionPorBanda.some(p => p.bandaId === banda) && textoDe(id))
-      .map(id => ({ layerId: `rotulo-${id}`, texto: textoDe(id)!, typographyRef: id, bandaId: banda, frameIn: inicio, frameOut: inicio + frames }));
+    const fin = inicio + frames;
+    const anclados = plano.rotulosAlPaso.flatMap(id => {
+      const ref = mezclaDe(id)?.typographyRef ?? id;
+      const texto = textoDe(id);
+      if (!texto || !tipografias[ref]?.posicionPorBanda.some(p => p.bandaId === banda)) return [];
+      const m = mezclaDe(id);
+      const frameIn = Math.min(Math.max(m?.frameIn ?? inicio, inicio), fin - 1);
+      const frameOut = Math.max(Math.min(m?.frameOut ?? fin, fin), frameIn + 1);
+      return [{ layerId: `rotulo-${id}`, texto, typographyRef: ref, bandaId: banda, frameIn, frameOut }];
+    });
     return [{
       segmentId, shotId: plano.contrato.shotId, sourceAssetId: activo.activoId, sourceInFrame: 0, sourceOutFrame: frames,
-      timelineInFrame: inicio, timelineOutFrame: inicio + frames, ...(bandaId ? { bandaId } : {}), speed: 1,
+      timelineInFrame: inicio, timelineOutFrame: fin, ...(bandaId ? { bandaId } : {}), speed: 1,
       transitionIn: { id: 'cut', durationFrames: 0 },
       layers: { fondo: activo.activoId, texto: anclados.map(t => t.layerId), sujeto: null }, textoAnclado: anclados,
       approvalRef: 'parada:control_tanda',
     }];
   });
+  const sinAnclar = comanda.mezcla.rotulos
+    .filter(r => !segments.some(s => s.textoAnclado.some(t => t.layerId === `rotulo-${r.rotuloId}`)))
+    .map(r => {
+      const ref = r.typographyRef ?? r.rotuloId;
+      const enPlano = plan.planos.some(p => p.rotulosAlPaso.includes(r.rotuloId));
+      return {
+        rotuloId: r.rotuloId,
+        motivo: !enPlano ? `el plan no sitúa el rótulo ${r.rotuloId} en ningún plano`
+          : !tipografias[ref] ? `no hay TypographySpec «${ref}» para el rótulo ${r.rotuloId}`
+          : `la tipografía «${ref}» del rótulo ${r.rotuloId} no tiene posición para la banda de su plano`,
+      };
+    });
   const efectos = Object.fromEntries(comanda.mezcla.efectos.map((e, i) => [`efecto-${i}`, e]));
-  const audio = comanda.mezcla.audio?.ruta ? {
-    [comanda.mezcla.audio.pistaId]: {
-      trackId: comanda.mezcla.audio.pistaId, ruta: comanda.mezcla.audio.ruta, tipo: 'musica' as const,
-      procedencia: `comanda ${comanda.entrada.reelId}`, autor: comanda.entrada.local,
-      licencia: 'aportada por el local en la comanda', usoComercial: 'si' as const, inicioFrame: 0, gananciaDb: comanda.mezcla.audio.gananciaDb ?? 0,
+  const pista = comanda.mezcla.audio;
+  // Solo entra una pista con archivo, licencia y uso comercial declarados (motivoDeAudioNoComercial lo comprueba antes).
+  const audio = pista && !motivoDeAudioNoComercial(pista) ? {
+    [pista.pistaId]: {
+      trackId: pista.pistaId, ruta: pista.ruta!, tipo: 'musica' as const, procedencia: `comanda ${comanda.entrada.reelId}`,
+      autor: comanda.entrada.local, licencia: pista.licencia!, usoComercial: pista.usoComercial!, inicioFrame: 0, gananciaDb: pista.gananciaDb ?? 0,
     },
   } : {};
-  return PaqueteDeMontaje.parse({
-    manifest: {
-      timelineId: `${comanda.entrada.reelId}-v${o.version}`,
-      format: { width: 1080, height: 1920, fps: FPS_REEL, durationFrames: Math.max(1, ...segments.map(s => s.timelineOutFrame)) },
-      segments, audioTracks: Object.keys(audio), graphics: Object.keys(efectos), renderProfile: 'reel-1080x1920-h264',
-    },
-    activos: Object.fromEntries(o.activos.map(a => [a.activoId, { ruta: a.ruta, sha256: a.sha256, origen: a.origen }])),
-    bandas, tipografias, mascaras: {}, efectos, audio, sonoridad: { integradoLufs: -15, picoMaxDbtp: -1.5 },
+  return {
+    sinAnclar,
+    paquete: PaqueteDeMontaje.parse({
+      manifest: {
+        timelineId: `${comanda.entrada.reelId}-v${o.version}`,
+        format: { width: 1080, height: 1920, fps: FPS_REEL, durationFrames: Math.max(1, ...segments.map(s => s.timelineOutFrame)) },
+        segments, audioTracks: Object.keys(audio), graphics: Object.keys(efectos), renderProfile: 'reel-1080x1920-h264',
+      },
+      activos: Object.fromEntries(o.activos.map(a => [a.activoId, { ruta: a.ruta, sha256: a.sha256, origen: a.origen }])),
+      bandas, tipografias, mascaras: {}, efectos, audio, sonoridad: { integradoLufs: -15, picoMaxDbtp: -1.5 },
+    }),
+  };
+}
+
+// --- Plan tras un cambio de plato ---
+
+/**
+ * Plan fusionado por plato tras un cambio: los planos de los platos no cambiados se conservan idénticos al plan
+ * anterior (contrato, prompts, referencias) y del plan nuevo solo se toman los de `platos`. Devuelve `undefined` si algún
+ * plano no se puede atribuir a un plato (entonces se regenera con el plan nuevo entero).
+ */
+export function fusionarPlanPorPlato(
+  anterior: PlanDeDireccionReel, nuevo: PlanDeDireccionReel, comanda: ComandaDeEntrada, platos: ReadonlySet<string>,
+): PlanDeDireccionReel | undefined {
+  let platoDe: (p: PlanoDelPlan) => string;
+  try {
+    platoDe = p => platoDelPlano(comanda, p).platoId;
+    [...anterior.planos, ...nuevo.planos].forEach(platoDe);
+  } catch {
+    return undefined;
+  }
+  const nuevosDe = (platoId: string) => nuevo.planos.filter(p => platoDe(p) === platoId);
+  const puestos = new Set<string>();
+  const planos = anterior.planos.flatMap(p => {
+    const platoId = platoDe(p);
+    if (!platos.has(platoId)) return [p];
+    if (puestos.has(platoId)) return [];
+    puestos.add(platoId);
+    return nuevosDe(platoId);
   });
+  for (const platoId of platos) if (!puestos.has(platoId)) planos.push(...nuevosDe(platoId));
+  const ids = new Set(planos.map(p => p.contrato.shotId));
+  const riesgo = ids.has(anterior.riesgo.shotId) ? anterior.riesgo : ids.has(nuevo.riesgo.shotId) ? nuevo.riesgo : undefined;
+  if (!riesgo) return undefined;
+  return { ...anterior, conceptoId: nuevo.conceptoId, planos, riesgo };
 }

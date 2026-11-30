@@ -3,7 +3,7 @@ import { mkdir, open, readFile, unlink } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { z } from 'zod';
 import { ExpedienteDeReel, ReelId } from '../../dominio/reel/expediente.js';
-import type { AlmacenExpedientesReel, SesionDeExpedienteReel } from '../../puertos/AlmacenExpedientesReel.js';
+import { ExpedienteOcupado, type AlmacenExpedientesReel, type SesionDeExpedienteReel } from '../../puertos/AlmacenExpedientesReel.js';
 import { escribirJson, leerJson } from './json.js';
 
 const Evento = z.object({ tipo: z.string(), cargoUsd: z.number().nonnegative().optional() });
@@ -32,7 +32,7 @@ export class AlmacenExpedientesReelFicheros implements AlmacenExpedientesReel {
     const bitacora = join(carpeta, 'bitacora.jsonl');
     await mkdir(carpeta, { recursive: true });
     const bloqueo = await open(rutaBloqueo, 'wx').catch((error: NodeJS.ErrnoException) => {
-      if (error.code === 'EEXIST') throw new Error(`El expediente de ${reelId} tiene una sesión de escritura abierta.`);
+      if (error.code === 'EEXIST') throw new ExpedienteOcupado(reelId);
       throw error;
     });
     try {

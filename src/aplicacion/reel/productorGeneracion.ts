@@ -183,7 +183,7 @@ export class ProductorGeneracionReel {
     const descartados = gen.videos.filter(v => !videos.includes(v));
     const enCurso = descartados.filter(v => EN_CURSO.has(v.estado));
     if (enCurso.length) {
-      throw new Error('El plan de dirección cambió con Magi en curso para '
+      throw new ErrorDeComanda('MAGI_EN_CURSO', 'El plan de dirección cambió con Magi en curso para '
         + enCurso.map(v => `${v.clase} de ${v.planoId}`).join(', ')
         + ': termina o concilia ese envío con el plan anterior antes de cambiar sus planos.');
     }

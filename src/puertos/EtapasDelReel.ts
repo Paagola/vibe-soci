@@ -66,6 +66,8 @@ export interface EtapaDeMontaje {
 }
 
 export interface EntradaDeCritica {
+  /** Comanda vigente (inventarios confirmados de los platos para el crítico de fidelidad). */
+  comanda: ComandaDeEntrada;
   paquete: PaqueteDeMontaje;
   manifiesto: TimelineManifest;
   registro: RegistroDeMontaje;
@@ -74,9 +76,10 @@ export interface EntradaDeCritica {
   plan: PlanDeDireccionReel;
   /**
    * Autorización del Productor para escalar el árbitro a Argon: solo concede el encargo de una petición `gasto` de la
-   * cola ya autorizada por una persona, y una sola vez. Sin ella, Argon no se llama.
+   * cola ya autorizada por una persona, nombrada por el bloqueo y pedida para este máster; una sola vez, y el uso se
+   * guarda antes de llamar a Argon. Sin ella, Argon no se llama.
    */
-  autorizarArgon(taskId: string, estimadoUsd: number): boolean;
+  autorizarArgon(taskId: string, estimadoUsd: number): Promise<boolean>;
   /**
    * Reparación localizada: la etapa aplica las tareas del árbitro al paquete y el Productor monta la versión siguiente
    * del máster con ese paquete (nunca regenera fotogramas ni brutos).

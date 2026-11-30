@@ -1,6 +1,15 @@
 import type { z } from 'zod';
 import type { ExpedienteDeReel } from '../dominio/reel/expediente.js';
 
+/** Otra sesión de escritura tiene el expediente (un solo escritor). Detectable por tipo o por `codigo`. */
+export class ExpedienteOcupado extends Error {
+  readonly codigo = 'TRABAJO_EN_CURSO' as const;
+  constructor(readonly reelId: string) {
+    super(`El expediente de ${reelId} tiene una sesión de escritura abierta.`);
+    this.name = 'ExpedienteOcupado';
+  }
+}
+
 export interface SesionDeExpedienteReel {
   leer(): Promise<ExpedienteDeReel>;
   guardar(expediente: ExpedienteDeReel): Promise<void>;

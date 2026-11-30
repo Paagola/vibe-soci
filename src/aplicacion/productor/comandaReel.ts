@@ -15,7 +15,7 @@ import {
   CambioDePlato, ComandaDeEntrada, ComandaDeReel, ErrorDeComanda, MENSAJE_SIN_VIA, PARADAS_DE_COMANDA, PeticionEnCola,
   aplicarCambioDeMezcla, aprobacionVigente, aprobarParada, crearComanda as crearComandaDeDominio, huellaDePeticion,
   rechazarParada, resolverPeticion, siguientePasoDeComanda, type AprobacionDeParada, type CambioDeMezcla, type ParadaDeComanda,
-  type PasoDeComanda,
+  type PasoDeComanda, confirmarInventarios,
 } from '../../dominio/reel/comanda.js';
 import { Texto } from '../../dominio/reel/contratos/comun.js';
 import { ExpedienteDeReel } from '../../dominio/reel/expediente.js';
@@ -32,6 +32,7 @@ import { crearEtapasDeComanda } from './etapasDeComandaReel.js';
 import {
   magiEnCursoDelPlato, comoJson, corta, redondear, leerEstado, huellasDe, aplicar, aprobarEnTablero, vigentesDeTipo, encolar,
   bloquear, desbloquearSiResuelta, loteDe, existe, type Estado, type Resultado,
+  enExclusiva,
 } from './estadoDeComandaReel.js';
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -48,6 +49,8 @@ export interface DependenciasProductorReel {
 type Humana = { persona: string; via: Via };
 /** Decisión humana sobre la comanda. Todas exigen una vía humana (`web` o `terminal`). */
 export type DecisionDeComanda =
+  /** Primer tiempo de la parada 1: confirma los inventarios mostrados (no aprueba la parada). */
+  | ({ tipo: 'confirmar_inventario'; revision: string } & Humana)
   | ({ tipo: 'aprobar'; parada: ParadaDeComanda; revision: string; conceptoId?: string } & Humana)
   | ({ tipo: 'rechazar'; parada: ParadaDeComanda; revision: string; motivo: string } & Humana)
   | ({
@@ -148,7 +151,7 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
 
   /** Abre la sesión de escritura del expediente, ejecuta `fn` con su estado y guarda si `fn` lo pide. */
   function conEstado<T>(reelId: string, fn: (e: Estado, sesion: SesionDeExpedienteReel) => Promise<T>): Promise<T> {
-    return almacen.conExpediente(reelId, async sesion => fn(leerEstado(await sesion.leer()), sesion));
+    return enExclusiva(() => almacen.conExpediente(reelId, async sesion => fn(leerEstado(await sesion.leer()), sesion)));
   }
 
   async function vista(reelId: string): Promise<VistaDeComanda> {
@@ -158,7 +161,8 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
     const paradas = Object.fromEntries(PARADAS_DE_COMANDA.map(p => {
       const s = comanda.paradas[p];
       const vigente = aprobacionVigente(comanda, p, h);
-      const estado: EstadoDeParadaEnVista = vigente ? 'aprobada' : s.aprobacion ? 'caducada' : s.huellaMostrada === h[p] ? 'pendiente' : 'sin_mostrar';
+      // Una parada que se vuelve a enseñar con otra cifra está pendiente aunque conserve su aprobación caducada.
+      const estado: EstadoDeParadaEnVista = vigente ? 'aprobada' : s.huellaMostrada === h[p] ? 'pendiente' : s.aprobacion ? 'caducada' : 'sin_mostrar';
       return [p, {
         estado, huellaVigente: h[p], ...(s.huellaMostrada ? { huellaMostrada: s.huellaMostrada } : {}),
         ...(s.aprobacion ? { aprobacion: s.aprobacion } : {}), rechazos: s.rechazos,
@@ -254,7 +258,14 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
     await conEstado(reelId, async (e, sesion) => {
       const fecha = ahora();
       switch (decision.tipo) {
+        case 'confirmar_inventario': {
+          aplicar(e, confirmarInventarios(e.comanda, { huella: decision.revision, ...humana, fecha }, huellasDe(e)));
+          break;
+        }
         case 'aprobar': {
+          if (decision.parada === 'concepto' && e.comanda.entrada.platos.some(p => p.inventario.estado === 'PROPUESTO')) {
+            throw new ErrorDeComanda('FUERA_DE_PASO', 'Confirma antes el inventario (confirmar_inventario): la parada 1 aún no enseña los conceptos.');
+          }
           if (decision.parada === 'concepto' && decision.conceptoId && !loteDe(e.prod)?.conceptos.some(c => c.id === decision.conceptoId)) {
             throw new ErrorDeComanda('DATOS_NO_VALIDOS', `El concepto ${decision.conceptoId} no está en el lote mostrado.`);
           }
@@ -344,7 +355,7 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
       const comanda = crearComandaDeDominio(entrada);
       const { reelId } = comanda.entrada;
       const huellaEntrada = huella(['comanda-reel', comanda.entrada]);
-      await almacen.conExpediente(reelId, async sesion => {
+      await enExclusiva(() => almacen.conExpediente(reelId, async sesion => {
         const previo = await sesion.leer().catch((error: unknown) => {
           if (error instanceof Error && /ENOENT/.test(error.message)) return undefined;
           throw error;
@@ -359,16 +370,17 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
           produccion: { huellaEntrada },
         }));
         sesion.registrar({ tipo: 'comanda_creada', quien: 'usuario', registro: 'ENCARGO', motivo: `Comanda de ${comanda.entrada.platos.length} platos.` } as { tipo: string });
-      });
+      }));
       return emitirVista(reelId);
     },
 
     async avanzarComanda(reelId, opciones = {}) {
-      if (avanzando.has(reelId)) throw new ErrorDeComanda('FUERA_DE_PASO', `El reel ${reelId} ya está avanzando.`);
+      if (avanzando.has(reelId)) throw new ErrorDeComanda('TRABAJO_EN_CURSO', `El reel ${reelId} ya está avanzando.`);
       avanzando.add(reelId);
       try {
         for (let i = 0; i < (opciones.maxEtapas ?? 40); i++) {
-          const r = await unaEtapa(reelId);
+          // La generación abre sus propias sesiones: también ahí un expediente ocupado sale como TRABAJO_EN_CURSO.
+          const r = await enExclusiva(() => unaEtapa(reelId));
           await emitirVista(reelId);
           if (r === 'para') break;
         }

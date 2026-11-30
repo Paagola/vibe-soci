@@ -4,6 +4,7 @@ import type { QuienEnBitacora, TipoEnBitacora } from '../bitacora.js';
 import { cotejarTextos, diferenciaDeInventario, type DiferenciaDeInventario } from '../cotejo.js';
 import { huellaDelInventario } from '../inventario.js';
 import { CATALOGO_DE_EFECTOS, resolverEfecto, type CatalogoDeEfectos } from './catalogoDeEfectos.js';
+import { UsoComercial } from './catalogoDeHerramientas.js';
 import { PeticionAlProductor } from './contratos/agentes.js';
 import { CajaPx, EnteroNoNegativo, EnteroPositivo, Id, PrivacidadDeReel, ReelId, Sha256, Texto } from './contratos/comun.js';
 import { EffectRecipe } from './contratos/montaje.js';
@@ -41,6 +42,9 @@ export const AudioDeMezcla = z.strictObject({
   ruta: Texto.optional(),
   sha256: Sha256.optional(),
   gananciaDb: z.number().min(-60).max(12).optional(),
+  /** Licencia de la pista y uso comercial (vocabulario del catálogo): sin `usoComercial: 'si'` y licencia no se monta. */
+  licencia: Texto.optional(),
+  usoComercial: UsoComercial.optional(),
 });
 export const Mezcla = z.strictObject({
   rotulos: z.array(RotuloDeMezcla).default([]),
@@ -99,12 +103,15 @@ const Paradas = z.strictObject({
 
 /** Cola única: `orquestacion.peticionesAlProductor`, `generacion.solicitud` y la petición del bucle de crítica. */
 const ResolucionEnCola = z.strictObject({ persona: Texto, via: ViaDeConfirmacion, fecha: Iso, respuesta: Texto.optional() });
+const CaducidadEnCola = z.strictObject({ motivo: Texto, fecha: Iso });
 export const PeticionEnCola = z.strictObject({
   id: Id,
   origen: z.enum(['orquestacion', 'generacion', 'critica']),
   peticion: PeticionAlProductor,
-  estado: z.enum(['pendiente', 'autorizada', 'denegada', 'respondida']).default('pendiente'),
+  estado: z.enum(['pendiente', 'autorizada', 'denegada', 'respondida', 'caducada']).default('pendiente'),
   resolucion: ResolucionEnCola.optional(),
+  /** Una petición sin usar deja de valer cuando cambia aquello para lo que se pidió (p. ej. otro máster). */
+  caducidad: CaducidadEnCola.optional(),
 });
 
 const Obsoleto = z.strictObject({ motivo: Texto, fecha: Iso });
@@ -142,7 +149,13 @@ export function crearComanda(entrada: z.input<typeof ComandaDeEntrada>, catalogo
 
 export type CodigoDeComanda =
   | 'REVISION_OBSOLETA' | 'FUERA_DE_PASO' | 'SIN_VIA' | 'FALTA_CONCEPTO' | 'DATOS_NO_VALIDOS'
-  | 'PLATO_DESCONOCIDO' | 'RECLAMO_NO_CONFIRMADO' | 'EFECTO_NO_VALIDO';
+  | 'PLATO_DESCONOCIDO' | 'RECLAMO_NO_CONFIRMADO' | 'EFECTO_NO_VALIDO'
+  /** Otra escritura tiene el expediente (web: 409 TRABAJO_EN_CURSO). */
+  | 'TRABAJO_EN_CURSO'
+  /** Un Magi cobrado sigue en vuelo y no se puede descartar. */
+  | 'MAGI_EN_CURSO'
+  /** Una etapa devolvió algo que no casa con el expediente (plan de otra revisión, corte no montado…). */
+  | 'ETAPA_INCOHERENTE';
 
 export const MENSAJE_SIN_VIA = 'CONFIRMACIÓN RECHAZADA: sin vía de usuario.';
 
@@ -155,7 +168,7 @@ export class ErrorDeComanda extends Error {
 
 /** Evento para `sesion.registrar`: `tipo` es el evento; `quien` y `registro` son el vocabulario de la bitácora. */
 export type EventoDeComanda = {
-  tipo: 'parada_mostrada' | 'parada_aprobada' | 'parada_rechazada' | 'aprobacion_invalidada' | 'plato_cambiado' | 'inventario_por_confirmar'
+  tipo: 'parada_mostrada' | 'parada_aprobada' | 'parada_rechazada' | 'inventario_confirmado' | 'peticion_caducada' | 'aprobacion_invalidada' | 'plato_cambiado' | 'inventario_por_confirmar'
     | 'mezcla_cambiada' | 'master_obsoleto' | 'informe_obsoleto' | 'entrega_obsoleta' | 'peticion_encolada' | 'peticion_resuelta'
     | EventoDeTablero['tipo'];
   quien: QuienEnBitacora;
@@ -320,6 +333,37 @@ export function rechazarParada(
   };
 }
 
+/**
+ * Primer tiempo de la parada 1: una persona confirma, por una vía humana, los inventarios que se le mostraron. No es
+ * la aprobación de la parada: la parada vuelve a enseñarse con los conceptos y el gasto.
+ */
+export function confirmarInventarios(comanda: ComandaDeReel, decision: Omit<DecisionDeParada, 'conceptoId'>, huellas: HuellasDeParadas): ResultadoDeComanda {
+  const via = ViaDeConfirmacion.safeParse(decision.via);
+  if (!via.success) throw new ErrorDeComanda('SIN_VIA', MENSAJE_SIN_VIA);
+  const d = validar(z.strictObject(Decision), { ...decision, via: via.data }, 'Confirmación de inventario');
+  const estado = comanda.paradas.concepto;
+  const propuestos = comanda.entrada.platos.filter((p) => p.inventario.estado === 'PROPUESTO');
+  if (!estado.huellaMostrada || !propuestos.length) throw new ErrorDeComanda('FUERA_DE_PASO', 'No hay ningún inventario mostrado pendiente de confirmar.');
+  if (d.huella !== huellas.concepto || estado.huellaMostrada !== huellas.concepto) throw new ErrorDeComanda('REVISION_OBSOLETA', MENSAJE_HUELLA_OBSOLETA);
+  const { huellaMostrada: _mostrada, ...sinMostrar } = estado;
+  return {
+    comanda: {
+      ...comanda,
+      entrada: {
+        ...comanda.entrada,
+        platos: comanda.entrada.platos.map((p) => (p.inventario.estado === 'CONFIRMADO' ? p : {
+          ...p, inventario: Inventario.parse({ ...p.inventario, estado: 'CONFIRMADO', confirmadoEn: d.fecha, confirmadoPor: { via: d.via } }),
+        })),
+      },
+      paradas: { ...comanda.paradas, concepto: sinMostrar },
+    },
+    eventos: propuestos.map((p) => ({
+      tipo: 'inventario_confirmado' as const, quien: 'usuario' as const, registro: 'CONFIRMACION' as const, platoId: p.platoId,
+      persona: d.persona, via: d.via, huella: d.huella, motivo: `Inventario de ${p.platoId} confirmado por ${d.persona} (${d.via}).`,
+    })),
+  };
+}
+
 // --- Cola única de peticiones al Productor ---
 
 export type PeticionEnCola = z.infer<typeof PeticionEnCola>;
@@ -334,6 +378,17 @@ export function encolarPeticion(comanda: ComandaDeReel, entrada: z.input<typeof 
       tipo: 'peticion_encolada', quien: 'productor', registro: p.peticion.tipo === 'gasto' ? 'PRESUPUESTO' : 'PARADA', peticionId: p.id,
       motivo: `Petición ${p.peticion.tipo} (${p.origen}) a la espera de decisión humana: ${p.peticion.objetivo}`,
     }],
+  };
+}
+
+/** Caduca una petición que ya no vale (sin usar): queda en la cola con su motivo. */
+export function caducarPeticion(comanda: ComandaDeReel, peticionId: string, motivo: string, fecha: string): ResultadoDeComanda {
+  const p = comanda.peticiones.find((x) => x.id === peticionId);
+  if (!p || p.estado === 'caducada') return { comanda, eventos: [] };
+  const caducidad = validar(CaducidadEnCola, { motivo, fecha }, 'Caducidad');
+  return {
+    comanda: { ...comanda, peticiones: comanda.peticiones.map((x) => (x.id === peticionId ? { ...x, estado: 'caducada', caducidad } : x)) },
+    eventos: [{ tipo: 'peticion_caducada', quien: 'productor', registro: 'DECISION', peticionId, motivo: `Petición ${peticionId} caducada: ${motivo}` }],
   };
 }
 

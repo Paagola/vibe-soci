@@ -3,6 +3,7 @@
  * lectura validada del expediente, huellas, tablero de activos, cola de peticiones y bloqueos.
  */
 import { mkdir, stat, writeFile } from 'node:fs/promises';
+import { ExpedienteOcupado } from '../../puertos/AlmacenExpedientesReel.js';
 import { resolve } from 'node:path';
 import { z } from 'zod';
 import {
@@ -117,4 +118,14 @@ export async function escribirNuevo(ruta: string, datos: unknown): Promise<{ rut
   await mkdir(resolve(ruta, '..'), { recursive: true });
   if (!(await existe(ruta))) await writeFile(ruta, `${JSON.stringify(datos, null, 2)}\n`, { flag: 'wx' });
   return identidadDeArchivo(ruta);
+}
+
+/** Traduce «expediente ocupado» (otra sesión de escritura) a `ErrorDeComanda('TRABAJO_EN_CURSO')` para la web y la CLI. */
+export async function enExclusiva<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (error) {
+    if (error instanceof ExpedienteOcupado) throw new ErrorDeComanda('TRABAJO_EN_CURSO', error.message);
+    throw error;
+  }
 }

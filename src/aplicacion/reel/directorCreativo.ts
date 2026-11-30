@@ -55,7 +55,8 @@ function validarEntrada(entrada: EntradaDireccionReel): EntradaDireccionReel {
   return { ...entrada, inventario, brief: structuredClone(entrada.brief), referencia: AnalisisDeReferencia.parse(entrada.referencia) };
 }
 
-function huellaDelLote(entrada: EntradaDireccionReel, conceptos: ConceptosDeReel['conceptos'],
+/** Huella del lote para una entrada concreta (la comprueba `planificar`). */
+export function huellaDelLote(entrada: EntradaDireccionReel, conceptos: ConceptosDeReel['conceptos'],
   peticionesAlProductor: PeticionAlProductor[] = []): string {
   const { reelId, revisionHash, brief, inventario, referencia } = entrada;
   const serializado = JSON.stringify({ reelId, revisionHash, brief, inventario, referencia, conceptos,

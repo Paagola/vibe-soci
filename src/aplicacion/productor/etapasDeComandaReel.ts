@@ -7,7 +7,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
 import {
-  CambioDePlato, ComandaDeEntrada, ErrorDeComanda, aplicarCambioDePlato, aprobacionVigente, mostrarParada,
+  CambioDePlato, ErrorDeComanda, aplicarCambioDePlato, aprobacionVigente, caducarPeticion, mostrarParada,
 } from '../../dominio/reel/comanda.js';
 import { PeticionAlProductor } from '../../dominio/reel/contratos/agentes.js';
 import { Sha256 } from '../../dominio/reel/contratos/comun.js';
@@ -29,7 +29,7 @@ import { huellaDeEntradaFoto, type Conciliacion } from '../reel/productorGenerac
 import {
   activosDeLaComanda, construirPaquete, contratoDelMaster, entradaDeBruto, entradaDeFotograma, entradaDeFuente,
   entradaDeGeneracion, entradaDeRotulo, estimadoTandaPendiente, estimarFotogramaUsd, estimarGastoDeComanda, idDeBruto,
-  idDeFotograma, platoDelPlano, type BrutoParaMontaje,
+  fusionarPlanPorPlato, idDeFotograma, motivoDeAudioNoComercial, platoDelPlano, type BrutoParaMontaje,
 } from './piezasDeComandaReel.js';
 import {
   deTablero, comoJson, corta, MARGEN_USD, redondear, huellasDe, aplicar, registrarEnTablero, aprobarEnTablero, vigentesDeTipo,
@@ -81,11 +81,24 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
     return 'para';
   }
 
-  const entradaDeDireccion = (e: Estado, comanda: ComandaDeEntrada = e.comanda.entrada): EntradaDeDireccion =>
-    ({ comanda, analisis: analisisDe(e.prod), motivosDeRechazo: e.prod.motivosDeRechazo });
+  const entradaDeDireccion = (e: Estado): EntradaDeDireccion =>
+    ({ comanda: e.comanda.entrada, analisis: analisisDe(e.prod), motivosDeRechazo: e.prod.motivosDeRechazo });
+  const inventariosDe = (e: Estado) =>
+    e.comanda.entrada.platos.map(p => ({ platoId: p.platoId, nombre: p.nombre, estado: p.inventario.estado, elementos: p.inventario.elementos }));
 
+  /**
+   * Parada 1 en dos tiempos. (a) Con algún inventario PROPUESTO, solo el inventario: la persona lo confirma con
+   * `confirmar_inventario` (el Director nunca recibe un inventario sin confirmar). (b) Con todo confirmado, el lote de
+   * conceptos (se conserva tras un cambio de plato), el inventario confirmado y el gasto estimado.
+   */
   async function etapaDeConceptos(e: Estado, sesion: SesionDeExpedienteReel): Promise<Resultado> {
     const fecha = ahora();
+    if (e.comanda.entrada.platos.some(p => p.inventario.estado === 'PROPUESTO')) {
+      const contenido = comoJson({ fase: 'inventario', inventarios: inventariosDe(e), ...(e.prod.replan ? { replan: e.prod.replan.platos } : {}) });
+      aplicar(e, mostrarParada(e.comanda, 'concepto', huellasDe(e), contenido, fecha));
+      await guardar(e, sesion);
+      return 'para';
+    }
     if (!e.prod.lote) {
       const entrada = entradaDeDireccion(e);
       const lote = await conAgente(e.exp.reelId, 'strategist', 'Propone tres conceptos', 'direccion',
@@ -93,7 +106,7 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
       ConceptosDeReel.parse({ conceptos: lote.conceptos });
       const huellaLote = Sha256.safeParse(lote.huellaDelLote).success ? lote.huellaDelLote : huella(lote);
       e.prod = {
-        ...e.prod, lote: { huella: huellaLote, lote: comoJson(lote) as never, entrada: comoJson(entrada.comanda) as never },
+        ...e.prod, lote: { huella: huellaLote, lote: comoJson(lote) as never },
         insumos: { ...e.prod.insumos, huellaDelLote: huellaLote },
       };
       (lote.peticionesAlProductor ?? []).forEach((peticion, i) => {
@@ -103,10 +116,19 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
     const gastoEstimado = estimarGastoDeComanda(analisisDe(e.prod), etapas.modelosUsd);
     e.prod = { ...e.prod, gastoEstimado, insumos: { ...e.prod.insumos, gastoEstimadoUsd: gastoEstimado.totalUsd } };
     const lote = loteDe(e.prod)!;
+    const replan = e.prod.replan;
     const contenido = comoJson({
+      fase: 'conceptos',
       lote: { conceptos: lote.conceptos, huellaDelLote: lote.huellaDelLote, peticionesAlProductor: lote.peticionesAlProductor ?? [] },
-      inventarios: e.comanda.entrada.platos.map(p => ({ platoId: p.platoId, nombre: p.nombre, estado: p.inventario.estado, elementos: p.inventario.elementos })),
-      gastoEstimado,
+      inventarios: inventariosDe(e), gastoEstimado,
+      ...(replan ? {
+        replan: {
+          platos: replan.platos, conceptoId: replan.conceptoId,
+          nota: `Con el concepto ${replan.conceptoId} se conservan los planos de los demás platos y se regeneran solo los de `
+            + `${replan.platos.join(', ')}. Con otro concepto, o si un plano no se puede atribuir a un plato, se regenera todo `
+            + `(hasta ${gastoEstimado.totalUsd} USD estimados).`,
+        },
+      } : {}),
     });
     aplicar(e, mostrarParada(e.comanda, 'concepto', huellasDe(e), contenido, fecha));
     await guardar(e, sesion);
@@ -131,15 +153,27 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
     const respuestasAlProductor = delLote.map(p => ({
       peticion: Number(p.id.split(':').at(-1)), respuesta: p.resolucion?.respuesta ?? p.estado,
     }));
-    const snapshot = ComandaDeEntrada.parse(e.prod.lote.entrada);
-    const entrada = entradaDeDireccion(e, snapshot);
+    const entrada = entradaDeDireccion(e);
     const eleccion = { conceptoId: a1.conceptoId, revisionHash: e.exp.revisionHash, huellaDelLote: lote.huellaDelLote, via: a1.via, respuestasAlProductor };
-    const plan = await conAgente(e.exp.reelId, 'director', `Planifica el concepto ${a1.conceptoId}`, 'direccion',
+    const nuevo = await conAgente(e.exp.reelId, 'director', `Planifica el concepto ${a1.conceptoId}`, 'direccion',
       async () => etapas.direccion.planificar(entrada, lote, eleccion, await contexto(e, sesion)));
-    if (plan.revisionHash !== e.exp.revisionHash || plan.reelId !== e.exp.reelId) {
-      throw new Error('El plan de dirección no corresponde a la revisión vigente del expediente.');
+    if (nuevo.revisionHash !== e.exp.revisionHash || nuevo.reelId !== e.exp.reelId) {
+      throw new ErrorDeComanda('ETAPA_INCOHERENTE', 'El plan de dirección no corresponde a la revisión vigente del expediente.');
     }
+    // Tras un cambio de plato con el mismo concepto: solo cambian los planos de ese plato (no se regenera ni se paga lo demás).
+    const replan = e.prod.replan;
+    const fusionado = replan && replan.conceptoId === a1.conceptoId
+      ? fusionarPlanPorPlato(replan.anterior as unknown as PlanDeDireccionReel, nuevo, e.comanda.entrada, new Set(replan.platos)) : undefined;
+    if (replan) {
+      e.eventos.push({
+        tipo: 'plan_tras_cambio_de_plato', quien: 'productor', registro: 'DECISION',
+        motivo: fusionado ? `Plan fusionado: se conservan los planos de los demás platos y se toman del plan nuevo los de ${replan.platos.join(', ')}.`
+          : 'Regeneración completa: otro concepto o planos que no se pueden atribuir a un plato.',
+      } as { tipo: string });
+    }
+    const plan = fusionado ?? nuevo;
     for (const plano of plan.planos) platoDelPlano(e.comanda.entrada, plano);
+    e.prod = { ...e.prod, replan: undefined };
     e.prod = { ...e.prod, plan: { huella: huella(plan), conceptoId: a1.conceptoId, aprobacionConcepto: a1.huella, plan: comoJson(plan) as never } };
     const fecha = ahora();
     for (const [idEnComanda, activo] of Object.entries(activosDeLaComanda(e.comanda.entrada))) {
@@ -358,7 +392,7 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
       // Sin cambios (p. ej. un Magi aún pendiente en el proveedor): se vuelve más tarde.
       return huella((await almacen.leer(reelId)).generacion ?? null) === accion.antes ? 'para' : 'sigue';
     } catch (error) {
-      if (!(error instanceof Error) || !/en curso/.test(error.message)) throw error;
+      if (!(error instanceof ErrorDeComanda) || error.codigo !== 'MAGI_EN_CURSO') throw error;
       await conEstado(reelId, async (e, sesion) => {
         bloquear(e, { motivo: error.message }, ahora());
         await guardar(e, sesion);
@@ -391,6 +425,17 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
     if (!aprobacionVigente(e.comanda, 'fotogramas', h) || !aprobacionVigente(e.comanda, 'control_tanda', h)) {
       throw new ErrorDeComanda('FUERA_DE_PASO', 'El montaje necesita vigentes las paradas de fotogramas y de control y tanda.');
     }
+    // §12.2: una pista sin licencia comercial verificada no entra en la ruta comercial (nunca «si» por defecto).
+    const audioNoComercial = motivoDeAudioNoComercial(e.comanda.mezcla.audio);
+    if (audioNoComercial) {
+      const peticion = encolar(e, {
+        id: `mezcla:audio:${corta(huella(e.comanda.mezcla.audio))}`, origen: 'orquestacion',
+        peticion: { tipo: 'aclaracion', objetivo: audioNoComercial, pregunta: 'Indica la licencia de la pista con uso comercial, o quítala de la mezcla.' },
+      });
+      bloquear(e, { motivo: audioNoComercial, parada: 'master', ...(peticion.estado === 'pendiente' ? { peticionId: peticion.id } : {}) }, fecha);
+      await guardar(e, sesion);
+      return 'para';
+    }
     const gen = e.exp.generacion;
     const plan = planDe(e.prod)!;
     const activos: BrutoParaMontaje[] = [];
@@ -410,7 +455,12 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
     }
     const carpeta = join(carpetaDe(e.exp.reelId), 'montaje');
     const version = await siguienteVersion(e, carpeta);
-    const paquete = construirPaquete({ plan, comanda: e.comanda, analisis: analisisDe(e.prod), activos, version });
+    const { paquete, sinAnclar } = construirPaquete({ plan, comanda: e.comanda, analisis: analisisDe(e.prod), activos, version });
+    if (sinAnclar.length) {
+      bloquear(e, { motivo: `Rótulos de la mezcla sin anclar en el máster: ${sinAnclar.map(r => r.motivo).join(' · ')}.`, parada: 'master' }, fecha);
+      await guardar(e, sesion);
+      return 'para';
+    }
     const puerta = puertaDelTimeline(e.comanda.tablero, paquete.manifest);
     if (!puerta.ok) {
       bloquear(e, { motivo: `Puerta del timeline: ${puerta.incidencias.map(i => `${i.segmentId} (${i.activoId}): ${i.motivo}`).join(' · ')}` }, fecha);
@@ -420,8 +470,15 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
     const archivo = await escribirNuevo(join(carpeta, `paquete-v${version}.json`), paquete);
     const registro = await montarVersion(e, sesion, paquete, version);
     e.comanda = { ...e.comanda, master: { ruta: registro.master.ruta, sha256: registro.master.sha256 }, versionMaster: version };
+    // Las peticiones de Argon de másteres anteriores que nadie usó dejan de valer con el máster nuevo.
+    for (const p of e.comanda.peticiones) {
+      const deArgon = p.origen === 'critica' && p.peticion.tipo === 'gasto';
+      if (deArgon && (p.estado === 'pendiente' || (p.estado === 'autorizada' && !e.prod.peticionesUsadas.includes(p.id)))) {
+        aplicar(e, caducarPeticion(e.comanda, p.id, `máster v${version} nuevo: la petición era para un máster anterior`, fecha));
+      }
+    }
     e.prod = {
-      ...e.prod, montaje: { version, paquete: archivo },
+      ...e.prod, montaje: { version, paquete: archivo }, argonPendiente: undefined,
       insumos: { ...e.prod.insumos, shaMaster: registro.master.sha256, huellaInforme: null },
     };
     await guardar(e, sesion);
@@ -441,12 +498,18 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
     const carpeta = join(carpetaDe(e.exp.reelId), 'montaje');
     const resultado: ResultadoBucle = await conAgente(e.exp.reelId, 'visual_fidelity', `Critica el máster v${montaje.version}`, 'critica', async () =>
       etapas.critica.criticar({
-        paquete, manifiesto: paquete.manifest, registro, contrato: contratoDelMaster(e.comanda.entrada), analisis: analisisDe(e.prod), plan,
-        autorizarArgon: (taskId, estimadoUsd) => {
-          const p = e.comanda.peticiones.find(x => x.origen === 'critica' && x.estado === 'autorizada' && !usadas.has(x.id)
-            && x.peticion.tipo === 'gasto' && x.peticion.taskId === taskId && estimadoUsd <= x.peticion.estimadoUsd + MARGEN_USD);
-          if (!p) return false;
+        comanda: e.comanda.entrada, paquete, manifiesto: paquete.manifest, registro, contrato: contratoDelMaster(e.comanda.entrada),
+        analisis: analisisDe(e.prod), plan,
+        // Solo la petición que paró esta crítica (por id de la cola), para este máster, autorizada y sin usar; el uso se
+        // guarda antes de que el router llame a Argon (si el proceso muere después, no se vuelve a conceder).
+        autorizarArgon: async (taskId, estimadoUsd) => {
+          const nombrada = e.prod.argonPendiente;
+          const p = nombrada?.version === montaje.version ? e.comanda.peticiones.find(x => x.id === nombrada.peticionId) : undefined;
+          if (!p || p.estado !== 'autorizada' || usadas.has(p.id) || p.peticion.tipo !== 'gasto' || p.peticion.taskId !== taskId
+            || estimadoUsd > p.peticion.estimadoUsd + MARGEN_USD) return false;
           usadas.add(p.id);
+          e.prod = { ...e.prod, peticionesUsadas: [...usadas] };
+          await guardar(e, sesion);
           return true;
         },
         reparar: async (reparado, { ronda, tareas }) => {
@@ -472,6 +535,7 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
       const id = `critica:${resultado.peticion.taskId ?? resultado.peticion.tipo}:${corta(huella([montaje.version, resultado.peticion]))}`;
       const peticion = encolar(e, { id, origen: 'critica', peticion: resultado.peticion });
       if (peticion.estado === 'pendiente') {
+        if (resultado.peticion.tipo === 'gasto') e.prod = { ...e.prod, argonPendiente: { peticionId: peticion.id, version: montaje.version } };
         bloquear(e, { motivo: resultado.motivo, peticionId: peticion.id }, fecha);
         await guardar(e, sesion);
         return 'para';
@@ -479,7 +543,7 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
       // Ya resuelta (p. ej. Argon denegado): el bucle no puede seguir; la parada 4 enseña el corte con su motivo.
     }
     const final = [registro, ...reparaciones].find(r => r.master.ruta === resultado.corte);
-    if (!final) throw new Error(`La crítica devolvió un corte que el Productor no montó: ${resultado.corte}.`);
+    if (!final) throw new ErrorDeComanda('ETAPA_INCOHERENTE', `La crítica devolvió un corte que el Productor no montó: ${resultado.corte}.`);
     const informe = await escribirNuevo(join(carpetaDe(e.exp.reelId), 'critica', `informe-v${final.version}-${corta(huella(comoJson(resultado)))}.json`), comoJson({
       version: final.version, master: final.master, estado: resultado.estado, rondas: resultado.ronda, desviacionesAceptadas: resultado.desviacionesAceptadas,
       informes: { fidelidad: resultado.criticas?.fidelidad.informe ?? null, editorial: resultado.criticas?.editorial.informe ?? null },
@@ -543,12 +607,19 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
   }
 
   /** Aplica un cambio de plato: invalida sus planos, el máster y las cuatro paradas; el lote y el plan se rehacen. */
+  /**
+   * Aplica un cambio de plato: invalida sus planos, el máster y las cuatro paradas. El lote y la elección de concepto se
+   * conservan; el plan vigente pasa a `replan` para fusionar por plato al volver a planificar.
+   */
   function aplicarPlato(e: Estado, platoId: string, cambios: z.input<typeof CambioDePlato>, fecha: string): void {
     aplicar(e, aplicarCambioDePlato(e.comanda, platoId, cambios, fecha));
-    const { analisis } = e.prod.insumos;
+    const { analisis, huellaDelLote, gastoEstimadoUsd } = e.prod.insumos;
     const sigueBloqueado = e.prod.bloqueo?.peticionId && e.comanda.peticiones.find(p => p.id === e.prod.bloqueo!.peticionId)?.origen === 'orquestacion';
+    const anterior = e.prod.plan ?? (e.prod.replan && { plan: e.prod.replan.anterior, conceptoId: e.prod.replan.conceptoId });
+    const platos = [...new Set([...(e.prod.replan?.platos ?? []), platoId])];
     e.prod = {
-      ...e.prod, lote: undefined, plan: undefined, insumos: { analisis },
+      ...e.prod, plan: undefined, insumos: { analisis, huellaDelLote, gastoEstimadoUsd },
+      replan: anterior ? { anterior: anterior.plan, conceptoId: anterior.conceptoId, platos } : undefined,
       ...(sigueBloqueado ? {} : { bloqueo: undefined }),
     };
   }
