@@ -308,6 +308,9 @@ interface ResultadoBucleComun {
   arbitrajes: ResultadoArbitraje[];
   /** Desviaciones que el corte final supera por anotación del plan: decisiones que el humano tiene que ver. */
   desviacionesAceptadas: DesviacionAceptada[];
+  /** Informes de los dos críticos y validación técnica de la última ronda medida (la parada 4 los enseña). */
+  criticas?: { fidelidad: ResultadoCritico; editorial: ResultadoCritico };
+  validacion?: { valido: boolean; fallos: Fallo[] };
 }
 export type ResultadoBucle =
   | (ResultadoBucleComun & { estado: 'aprobado' })
@@ -342,7 +345,7 @@ export async function ejecutarBucleDeCritica(deps: DependenciasBucle, entrada: E
       : `Desviaciones aceptadas en el corte (${desviacionesAceptadas.length}): `
         + desviacionesAceptadas.map(d => `${d.tramo}/${d.banda} anula [${d.anula.join(', ')}]: ${d.motivo}`).join(' | ');
     return {
-      estado: 'parada_humana', ronda, corte, rondas, arbitrajes, incidencias, motivo, desviacionesAceptadas,
+      estado: 'parada_humana', ronda, corte, rondas, arbitrajes, incidencias, motivo, desviacionesAceptadas, ...ultima,
       peticion: peticion ?? PeticionAlProductor.parse({
         tipo: 'revision_creativa', artefactoRef: referenciaDeCorte(corte),
         objetivo: `Revisión creativa del corte ${corte}: ${motivo} ${incidencias.length} incidencia(s) acumulada(s) en ${rondas.length} ronda(s). `
@@ -352,9 +355,11 @@ export async function ejecutarBucleDeCritica(deps: DependenciasBucle, entrada: E
   };
 
   let corte = entrada.rutaMaster;
+  let ultima: Pick<ResultadoBucleComun, 'criticas' | 'validacion'> = {};
   for (let ronda = 1; ; ronda++) {
     const medidas = await deps.medir(corte, ronda);
     const validacion = validarMaster(medidas, entrada.contrato);
+    ultima = { validacion };
     const entradas = await deps.prepararCriticos(corte, ronda, medidas);
     const desviacionesAceptadas = desviacionesAceptadasDe(entradas.fidelidad.plan, entradas.editorial.plan);
     let criticas: Awaited<ReturnType<typeof criticarPorSeparado>>;
@@ -367,6 +372,7 @@ export async function ejecutarBucleDeCritica(deps: DependenciasBucle, entrada: E
       const motivo = /[.!?]$/.test(error.message) ? error.message : `${error.message}.`;
       return parada(ronda, corte, rondas.flatMap(r => r.incidencias), motivo, desviacionesAceptadas);
     }
+    ultima = { criticas, validacion };
     const criterio = criterioDePase([criticas.fidelidad.critica, criticas.editorial.critica], validacion);
     const tramoDeReferencia = emparejamientoInverso(entradas.fidelidad.evidencia);
     const incidencias = [
@@ -375,7 +381,7 @@ export async function ejecutarBucleDeCritica(deps: DependenciasBucle, entrada: E
     ];
     rondas.push({ ronda, criterio, incidencias, corte, desviacionesAceptadas });
     const decision = decidirBucle(rondas);
-    if (decision.accion === 'aprobado') return { estado: 'aprobado', ronda, corte, rondas, arbitrajes, desviacionesAceptadas };
+    if (decision.accion === 'aprobado') return { estado: 'aprobado', ronda, corte, rondas, arbitrajes, desviacionesAceptadas, ...ultima };
     if (decision.accion === 'parada_humana') {
       const { corte: ultimo, incidencias: acumuladas, desviacionesAceptadas: aceptadas } = decision.parada!;
       return parada(ronda, ultimo, acumuladas, `${ronda} rondas sin pase.`, aceptadas);

@@ -1,0 +1,230 @@
+/**
+ * Fase 9 · Etapas simuladas del reel para el modo simulado y las pruebas: deterministas, sin red y sin gasto.
+ * - Análisis: el análisis real del piloto de cócteles guardado en el repositorio, con el cotejo indicado.
+ * - Dirección: tres conceptos y un plan con un plano en vídeo por plato (su foto real como referencia).
+ * - Generación: el Productor de generación real con los dobles de Nano, Magi y revisor (con contadores).
+ * - Montaje: escribe un máster de bytes deterministas por paquete y versión (el doble Magi no devuelve MP4 reales).
+ * - Crítica: un resultado fijo del bucle (pase, o parada con petición `gasto` de escalado a Argon si no se autoriza).
+ */
+import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ColaMagiFicheros } from '../../ficheros/ColaMagiFicheros.js';
+import type { ResultadoDelAnalista } from '../../../aplicacion/reel/analistaDeReferencias.js';
+import type { ResultadoBucle } from '../../../aplicacion/reel/arbitroDeReparacion.js';
+import type { ResultadoCritico } from '../../../aplicacion/reel/criticosComparados.js';
+import type { AnalizadorBruto } from '../../../aplicacion/reel/envioMagi.js';
+import { huellaDelPaquete } from '../../../aplicacion/reel/montarReel.js';
+import { identidadDeArchivo } from '../../../aplicacion/reel/prepararGeneracion.js';
+import { ProductorGeneracionReel } from '../../../aplicacion/reel/productorGeneracion.js';
+import { ShotContract } from '../../../dominio/reel/contratos/plano.js';
+import type { PlanDeDireccionReel } from '../../../dominio/reel/contratos/direccion.js';
+import { AnalisisDeReferencia } from '../../../dominio/reel/contratos/referencia.js';
+import { VisualReviewReport } from '../../../dominio/reel/contratos/revision.js';
+import { huella } from '../../../dominio/reel/huella.js';
+import { RegistroDeMontaje } from '../../../dominio/reel/registroMontaje.js';
+import type { AlmacenExpedientesReel } from '../../../puertos/AlmacenExpedientesReel.js';
+import type { LoteDeConceptosReel } from '../../../puertos/DirectorCreativo.js';
+import type { EtapaDeAnalisis, EtapaDeCritica, EtapaDeDireccion, EtapaDeMontaje, EtapasDelReel } from '../../../puertos/EtapasDelReel.js';
+import { GeneradorFotoReelSimulado } from './GeneradorFotoReelSimulado.js';
+import { analizadorBrutoSimulado, GeneradorVideoMagiSimulado } from './GeneradorVideoMagiSimulado.js';
+import { RevisorVisualReelSimulado } from './RevisorVisualReelSimulado.js';
+
+const RAIZ = fileURLToPath(new URL('../../../../', import.meta.url));
+/** Análisis real del pin de cócteles (piloto de la Fase 3), guardado en el repositorio. */
+export const ANALISIS_DEL_PILOTO = join(RAIZ, 'diseno/reel/piloto-cocteles/referencia/analisis.json');
+
+export interface DoblesDelReel {
+  foto: GeneradorFotoReelSimulado;
+  video: GeneradorVideoMagiSimulado;
+  revisor: RevisorVisualReelSimulado;
+}
+
+export interface OpcionesEtapasSimuladas {
+  almacen: AlmacenExpedientesReel;
+  carpetaDatos: string;
+  /** Dobles compartidos entre «procesos»: el proveedor externo recuerda sus trabajos. */
+  dobles?: DoblesDelReel;
+  /** Coste que declara cada fotograma Nano simulado (por defecto 0). */
+  costeFotoUsd?: number;
+  cotejo?: ResultadoDelAnalista['cotejo']['estado'];
+  /** Con `argonUsd`, el árbitro pide escalar a Argon por ese importe y solo pasa si el Productor lo autoriza. */
+  critica?: { argonUsd?: number };
+  /** El análisis del n-ésimo bruto Magi lanza («muerte» del proceso con el bruto ya cobrado y descargado). */
+  morirAlAnalizarBruto?: number;
+  rutaAnalisis?: string;
+  /** Platos cuyo plano el Director simulado deja en foto (sin vídeo Magi). */
+  enFoto?: readonly string[];
+  /** Gasto en modelos que se estima en la parada 1 (simulado: 0). */
+  modelosUsd?: number;
+  ahora?: () => Date;
+}
+
+export type AutorizacionVista = { taskId: string; estimadoUsd: number; autorizado: boolean };
+
+export interface EtapasSimuladas extends EtapasDelReel {
+  dobles: DoblesDelReel;
+  analisis: EtapaDeAnalisis & { llamadas: number };
+  direccion: EtapaDeDireccion & { llamadas: { conceptos: number; planificar: number } };
+  montaje: EtapaDeMontaje & { llamadas: number };
+  critica: EtapaDeCritica & { llamadas: number; autorizaciones: AutorizacionVista[] };
+}
+
+export function crearEtapasSimuladas(o: OpcionesEtapasSimuladas): EtapasSimuladas {
+  const ahora = () => o.ahora?.() ?? new Date();
+  const dobles: DoblesDelReel = o.dobles ?? {
+    foto: new GeneradorFotoReelSimulado({ costeUsd: o.costeFotoUsd ?? 0 }),
+    video: new GeneradorVideoMagiSimulado(),
+    revisor: new RevisorVisualReelSimulado(),
+  };
+  let brutosAnalizados = 0;
+  const base = analizadorBrutoSimulado();
+  const analizarBruto: AnalizadorBruto = async entrada => {
+    brutosAnalizados++;
+    if (brutosAnalizados === o.morirAlAnalizarBruto) throw new Error('proceso muerto (simulado) al analizar el bruto');
+    return base(entrada);
+  };
+
+  const analisis: EtapasSimuladas['analisis'] = {
+    llamadas: 0,
+    async analizar() {
+      analisis.llamadas++;
+      const leido = AnalisisDeReferencia.parse(JSON.parse(await readFile(o.rutaAnalisis ?? ANALISIS_DEL_PILOTO, 'utf8')));
+      const hoja = { rutaLocal: leido.fuente.rutaLocal, fotogramas: [], paginas: [] };
+      return {
+        analisis: leido, hojas: { hoja, hojaDesplazada: hoja }, fichasPorCelda: [],
+        cotejo: { estado: o.cotejo ?? 'coincide', contradicciones: [], tramosSinMuestra: [] },
+      };
+    },
+  };
+
+  const direccion: EtapasSimuladas['direccion'] = {
+    llamadas: { conceptos: 0, planificar: 0 },
+    async proponerConceptos(entrada, contexto) {
+      direccion.llamadas.conceptos++;
+      const nombres = entrada.comanda.platos.map(p => p.nombre).join(', ');
+      const fuenteInventario = entrada.comanda.platos.flatMap(p => p.inventario.elementos.map(e => e.nombre));
+      const concepto = (id: string, mecanismo: 'demostracion' | 'contraste' | 'revelacion', titular: string, prueba: string) => ({
+        id, titular, gancho: `${titular}: ${nombres}.`, mecanismo, prueba, fuenteInventario,
+        escaletaResumida: entrada.comanda.platos.map(p => `${p.nombre} en su banda`),
+      });
+      const conceptos = [
+        concepto('demostracion', 'demostracion', 'Así se sirven', `Cada cóctel se sirve en plano: ${nombres}.`),
+        concepto('contraste', 'contraste', 'Tres colores, una barra', `Los tres cócteles juntos muestran su diferencia: ${nombres}.`),
+        concepto('revelacion', 'revelacion', 'El último sorbo', `El encuadre descubre cada cóctel al final: ${nombres}.`),
+      ] as LoteDeConceptosReel['conceptos'];
+      return {
+        reelId: contexto.reelId, revisionHash: contexto.revisionHash, conceptos, siguientePaso: 'parada_humana',
+        huellaDelLote: huella(['lote-simulado', contexto.reelId, conceptos, entrada.motivosDeRechazo]),
+      };
+    },
+    async planificar(entrada, lote, eleccion, contexto) {
+      direccion.llamadas.planificar++;
+      if (eleccion.huellaDelLote !== lote.huellaDelLote || !lote.conceptos.some(c => c.id === eleccion.conceptoId)) {
+        throw new Error('La elección debe corresponder al lote exacto de la revisión vigente.');
+      }
+      const { analisis: ref, comanda } = entrada;
+      const planos: PlanDeDireccionReel['planos'] = comanda.platos.map((plato, i) => {
+        const tramo = ref.tramos[i % ref.tramos.length]!;
+        const banda = ref.bandas[i % ref.bandas.length]!;
+        const elementos = plato.inventario.elementos.map(e => e.nombre);
+        const contrato = ShotContract.parse({
+          shotId: plato.platoId, storyFunction: `Mostrar ${plato.nombre}`, duration: { targetFrames: 150, fps: 25 },
+          sourceAssets: [`foto:${plato.platoId}`], subjectIdentity: plato.platoId,
+          initialState: `${plato.nombre} servido en la barra`, action: `La cámara se acerca a ${plato.nombre}`, finalState: `${plato.nombre} en primer plano`,
+          camera: { size: 'Plano medio', angle: 'Frontal', movement: 'Acercamiento lento' }, lighting: { source: 'Luz de la foto real', mustPreserve: true },
+          continuity: [], textSafeArea: 'Tercio superior libre', exclusions: [], acceptanceCriteria: [`Conserva ${plato.nombre} de la foto real`],
+          medio: o.enFoto?.includes(plato.platoId) ? 'foto' : 'video',
+          movimientoSujeto: { direccion: 'sin_desplazamiento', contacto: 'Sin contacto', salidaCompleta: false, prohibiciones: [] },
+          magiEnIngles: {
+            sujeto: `The ${plato.nombre} cocktail`, estadoInicial: 'The drink rests on the bar', gestoUnico: 'The camera slowly pushes in',
+            agarreMano: 'No hand contact', estadoFinal: 'The drink fills the frame', camara: 'Slow push-in, front view', continuidad: [], prohibiciones: [],
+          },
+          capas: { fondo: `fondo-${plato.platoId}`, texto: [], sujeto: null },
+        });
+        return {
+          tramoId: tramo.id, bandaId: banda.id, inicioFrame: Math.round(tramo.tIn * 25), elementos, contrato, rotulosAlPaso: [],
+          pautaDeLuz: { modo: 'ESTUDIO', lectura: 'Luz de la referencia', pauta: 'Conserva la luz de la foto real' },
+          prompts: { fotograma: `Fotograma 2K de ${plato.nombre} (${elementos.join(', ')}) fiel a su foto real.`, movimiento: 'Slow push-in on the drink.' },
+        };
+      });
+      return {
+        reelId: contexto.reelId, revisionHash: contexto.revisionHash, conceptoId: eleccion.conceptoId, planos, rotulos: [], desviaciones: [],
+        riesgo: { shotId: planos[0]!.contrato.shotId, motivo: 'Primer plano del reel: marca la continuidad del resto.', duracionSegundos: 4 },
+      };
+    },
+  };
+
+  const generacion = new ProductorGeneracionReel({
+    almacen: o.almacen, foto: dobles.foto, revisor: dobles.revisor, video: dobles.video, colaMagi: new ColaMagiFicheros(o.carpetaDatos),
+    carpetaDatos: o.carpetaDatos, facturacionGemini: true, analizarBruto, ...(o.ahora ? { ahora: o.ahora } : {}),
+  });
+
+  const montaje: EtapasSimuladas['montaje'] = {
+    llamadas: 0,
+    async montar(paquete, { version, salida }) {
+      montaje.llamadas++;
+      await mkdir(dirname(salida), { recursive: true });
+      await mkdir(salida); // EEXIST si la versión ya existe: nunca se sobrescribe.
+      const firma = huellaDelPaquete(paquete);
+      const archivo = async (nombre: string) => {
+        const ruta = join(salida, `${nombre}-v${version}.mp4`);
+        await writeFile(ruta, `${nombre} simulado ${firma} v${version}\n`, { flag: 'wx' });
+        return identidadDeArchivo(ruta);
+      };
+      const { durationFrames: fotogramas, fps } = paquete.manifest.format;
+      const sonda = { ancho: 1080, alto: 1920, fps, fotogramas, duracionSegundos: fotogramas / fps, codecVideo: 'h264', codecAudio: 'aac' };
+      return RegistroDeMontaje.parse({
+        version, timelineId: paquete.manifest.timelineId, paqueteSha256: firma, fecha: ahora().toISOString(),
+        corteLimpio: { ...(await archivo('corte-limpio')), sonda }, master: { ...(await archivo('master')), sonda, motor: 'ffmpeg' },
+        preview: await archivo('preview'), audio: null, efectos: [], rotulos: [],
+        editable: { estado: 'sin_editable', motivo: 'Montaje simulado: no hay proyecto editable.' },
+        gastoGeneracion: { llamadasNanoBanana: 0, llamadasMagi: 0, usd: 0 }, incidencias: [], cumple: true,
+      });
+    },
+  };
+
+  const critica: EtapasSimuladas['critica'] = {
+    llamadas: 0,
+    autorizaciones: [],
+    async criticar(entrada) {
+      critica.llamadas++;
+      const corte = entrada.registro.master.ruta;
+      const informe = (reviewerRole: 'visual_fidelity' | 'editorial_social') => VisualReviewReport.parse({
+        reviewId: `${reviewerRole}:v${entrada.registro.version}`, assetId: `master-v${entrada.registro.version}`, reviewerRole,
+        model: 'simulado', verdict: 'passes', score: 9, issues: [],
+        parecidoConReferencia: entrada.analisis.tramos.flatMap(t => entrada.analisis.bandas.map(b => ({
+          tramoId: t.id, bandaId: b.id, score: 9, motivo: 'Crítica simulada: parecido conforme.', evidenceRefs: [`${t.id}/${b.id}`],
+        }))),
+      });
+      const resultadoDe = (critico: 'fidelidad' | 'editorial', rol: 'visual_fidelity' | 'editorial_social'): ResultadoCritico => ({
+        critica: { critico, puntuaciones: [], incidencias: [] }, informe: informe(rol), desglose: [],
+      });
+      const comun = {
+        ronda: 1, corte, arbitrajes: [], desviacionesAceptadas: [],
+        rondas: [{ ronda: 1, criterio: { aprobado: true, motivos: [] }, incidencias: [], corte, desviacionesAceptadas: [] }],
+        criticas: { fidelidad: resultadoDe('fidelidad', 'visual_fidelity'), editorial: resultadoDe('editorial', 'editorial_social') },
+        validacion: { valido: true, fallos: [] },
+      };
+      const argonUsd = o.critica?.argonUsd;
+      if (argonUsd !== undefined) {
+        const pedir = (taskId: string) => {
+          const autorizado = entrada.autorizarArgon(taskId, argonUsd);
+          critica.autorizaciones.push({ taskId, estimadoUsd: argonUsd, autorizado });
+          return autorizado;
+        };
+        if (!pedir('arbitraje-r1')) {
+          const motivo = `escalado del árbitro a Argon pendiente de autorización (${argonUsd.toFixed(4)} USD estimados): Neon no lo resuelve con reparaciones localizadas`;
+          return {
+            ...comun, estado: 'parada_humana', incidencias: [], motivo,
+            peticion: { tipo: 'gasto', taskId: 'arbitraje-r1', estimadoUsd: argonUsd, objetivo: `Escalar el árbitro a Argon en la ronda 1 del máster v${entrada.registro.version}.` },
+          } satisfies ResultadoBucle;
+        }
+        pedir('arbitraje-r1'); // un segundo escalado en la misma crítica: la autorización ya se usó
+      }
+      return { ...comun, estado: 'aprobado' } satisfies ResultadoBucle;
+    },
+  };
+
+  return { dobles, analisis, direccion, generacion, montaje, critica, modelosUsd: o.modelosUsd ?? 0 };
+}

@@ -83,11 +83,12 @@ export type ComandaDeEntrada = z.infer<typeof ComandaDeEntrada>;
 const Decision = { huella: Sha256, persona: Texto, via: ViaDeConfirmacion, fecha: Iso };
 const AprobacionDeParada = z.strictObject({ ...Decision, conceptoId: Id.optional() });
 export type AprobacionDeParada = z.infer<typeof AprobacionDeParada>;
+const RechazoDeParada = z.strictObject({ ...Decision, motivo: Texto });
 const EstadoDeParada = z.strictObject({
   huellaMostrada: Sha256.optional(),
   contenido: z.json().optional(),
   aprobacion: AprobacionDeParada.optional(),
-  rechazos: z.array(z.strictObject({ ...Decision, motivo: Texto })).default([]),
+  rechazos: z.array(RechazoDeParada).default([]),
 });
 const Paradas = z.strictObject({
   concepto: EstadoDeParada.prefault({}),
@@ -97,12 +98,13 @@ const Paradas = z.strictObject({
 });
 
 /** Cola única: `orquestacion.peticionesAlProductor`, `generacion.solicitud` y la petición del bucle de crítica. */
+const ResolucionEnCola = z.strictObject({ persona: Texto, via: ViaDeConfirmacion, fecha: Iso, respuesta: Texto.optional() });
 export const PeticionEnCola = z.strictObject({
   id: Id,
   origen: z.enum(['orquestacion', 'generacion', 'critica']),
   peticion: PeticionAlProductor,
   estado: z.enum(['pendiente', 'autorizada', 'denegada', 'respondida']).default('pendiente'),
-  resolucion: z.strictObject({ persona: Texto, via: ViaDeConfirmacion, fecha: Iso, respuesta: Texto.optional() }).optional(),
+  resolucion: ResolucionEnCola.optional(),
 });
 
 const Obsoleto = z.strictObject({ motivo: Texto, fecha: Iso });
@@ -153,8 +155,9 @@ export class ErrorDeComanda extends Error {
 
 /** Evento para `sesion.registrar`: `tipo` es el evento; `quien` y `registro` son el vocabulario de la bitácora. */
 export type EventoDeComanda = {
-  tipo: 'parada_mostrada' | 'parada_aprobada' | 'aprobacion_invalidada' | 'plato_cambiado' | 'inventario_por_confirmar'
-    | 'mezcla_cambiada' | 'master_obsoleto' | 'informe_obsoleto' | 'entrega_obsoleta' | EventoDeTablero['tipo'];
+  tipo: 'parada_mostrada' | 'parada_aprobada' | 'parada_rechazada' | 'aprobacion_invalidada' | 'plato_cambiado' | 'inventario_por_confirmar'
+    | 'mezcla_cambiada' | 'master_obsoleto' | 'informe_obsoleto' | 'entrega_obsoleta' | 'peticion_encolada' | 'peticion_resuelta'
+    | EventoDeTablero['tipo'];
   quien: QuienEnBitacora;
   registro: TipoEnBitacora;
   motivo: string;
@@ -166,6 +169,7 @@ export type EventoDeComanda = {
   activoId?: string;
   de?: string;
   a?: string;
+  peticionId?: string;
 };
 
 function validar<T>(esquema: z.ZodType<T>, dato: unknown, que: string): T {
@@ -287,6 +291,88 @@ export function aprobarParada(comanda: ComandaDeReel, parada: ParadaDeComanda, d
     eventos: [{
       tipo: 'parada_aprobada', quien: 'usuario', registro: 'CONFIRMACION', parada, huella: d.huella, persona: d.persona, via: d.via,
       motivo: `Parada ${parada} aprobada por ${d.persona} (${d.via})${conceptoId && parada === 'concepto' ? `, concepto ${conceptoId}` : ''}.`,
+    }],
+  };
+}
+
+/**
+ * Una persona rechaza, por una vía humana, la huella vigente que se le mostró: el rechazo queda con su motivo y la
+ * parada deja de estar pendiente (hay que volver a producirla o cambiar la comanda antes de enseñarla otra vez).
+ */
+export function rechazarParada(
+  comanda: ComandaDeReel, parada: ParadaDeComanda, decision: DecisionDeParada & { motivo: string }, huellas: HuellasDeParadas,
+): ResultadoDeComanda {
+  const via = ViaDeConfirmacion.safeParse(decision.via);
+  if (!via.success) throw new ErrorDeComanda('SIN_VIA', MENSAJE_SIN_VIA);
+  const { conceptoId: _conceptoId, ...resto } = decision;
+  const d = validar(RechazoDeParada, { ...resto, via: via.data }, 'Rechazo');
+  const estado = comanda.paradas[parada];
+  if (!estado.huellaMostrada) throw new ErrorDeComanda('FUERA_DE_PASO', `La parada ${parada} no está pendiente: el Productor aún no la ha mostrado.`);
+  if (aprobacionVigente(comanda, parada, huellas)) throw new ErrorDeComanda('FUERA_DE_PASO', `La parada ${parada} ya está aprobada.`);
+  if (d.huella !== huellas[parada] || estado.huellaMostrada !== huellas[parada]) throw new ErrorDeComanda('REVISION_OBSOLETA', MENSAJE_HUELLA_OBSOLETA);
+  const { huellaMostrada: _mostrada, ...sinMostrar } = estado;
+  return {
+    comanda: { ...comanda, paradas: { ...comanda.paradas, [parada]: { ...sinMostrar, rechazos: [...estado.rechazos, d] } } },
+    eventos: [{
+      tipo: 'parada_rechazada', quien: 'usuario', registro: 'DECISION', parada, huella: d.huella, persona: d.persona, via: d.via,
+      motivo: `Parada ${parada} rechazada por ${d.persona} (${d.via}): ${d.motivo}`,
+    }],
+  };
+}
+
+// --- Cola única de peticiones al Productor ---
+
+export type PeticionEnCola = z.infer<typeof PeticionEnCola>;
+
+/** Encola una petición; si ya hay una con el mismo id (reanudación), no hace nada. */
+export function encolarPeticion(comanda: ComandaDeReel, entrada: z.input<typeof PeticionEnCola>): ResultadoDeComanda {
+  const p = validar(PeticionEnCola, entrada, 'Petición');
+  if (comanda.peticiones.some((x) => x.id === p.id)) return { comanda, eventos: [] };
+  return {
+    comanda: { ...comanda, peticiones: [...comanda.peticiones, { ...p, estado: 'pendiente' }] },
+    eventos: [{
+      tipo: 'peticion_encolada', quien: 'productor', registro: p.peticion.tipo === 'gasto' ? 'PRESUPUESTO' : 'PARADA', peticionId: p.id,
+      motivo: `Petición ${p.peticion.tipo} (${p.origen}) a la espera de decisión humana: ${p.peticion.objetivo}`,
+    }],
+  };
+}
+
+/** Huella de una petición: la decisión debe citarla, igual que la de una parada. */
+export const huellaDePeticion = (p: Pick<PeticionEnCola, 'id' | 'origen' | 'peticion'>): string => huella(['peticion', p.id, p.origen, p.peticion]);
+
+export type ResolucionDePeticion = { huella: string; persona: string; via: unknown; fecha: string; autorizar?: boolean; respuesta?: string };
+
+/**
+ * Una persona resuelve una petición pendiente: el gasto se autoriza o se deniega; la aclaración se responde; la
+ * revisión creativa admite cualquiera de las dos cosas.
+ */
+export function resolverPeticion(comanda: ComandaDeReel, peticionId: string, r: ResolucionDePeticion): ResultadoDeComanda {
+  const via = ViaDeConfirmacion.safeParse(r.via);
+  if (!via.success) throw new ErrorDeComanda('SIN_VIA', MENSAJE_SIN_VIA);
+  const p = comanda.peticiones.find((x) => x.id === peticionId);
+  if (!p) throw new ErrorDeComanda('FUERA_DE_PASO', `No hay ninguna petición ${peticionId}.`);
+  if (p.estado !== 'pendiente') throw new ErrorDeComanda('FUERA_DE_PASO', `La petición ${peticionId} ya está ${p.estado}.`);
+  if (r.huella !== huellaDePeticion(p)) throw new ErrorDeComanda('REVISION_OBSOLETA', MENSAJE_HUELLA_OBSOLETA);
+  const respuesta = r.respuesta === undefined ? undefined : validar(Texto, r.respuesta, 'Respuesta');
+  let estado: PeticionEnCola['estado'];
+  if (p.peticion.tipo === 'aclaracion') {
+    if (!respuesta) throw new ErrorDeComanda('DATOS_NO_VALIDOS', 'Una aclaración se resuelve con una respuesta.');
+    estado = 'respondida';
+  } else if (r.autorizar !== undefined) {
+    estado = r.autorizar ? 'autorizada' : 'denegada';
+  } else if (p.peticion.tipo === 'revision_creativa' && respuesta) {
+    estado = 'respondida';
+  } else {
+    throw new ErrorDeComanda('DATOS_NO_VALIDOS', `Una petición de ${p.peticion.tipo} se resuelve autorizándola o denegándola.`);
+  }
+  const resolucion = validar(ResolucionEnCola, {
+    persona: r.persona, via: via.data, fecha: r.fecha, ...(respuesta ? { respuesta } : {}),
+  }, 'Resolución');
+  return {
+    comanda: { ...comanda, peticiones: comanda.peticiones.map((x) => (x.id === peticionId ? { ...x, estado, resolucion } : x)) },
+    eventos: [{
+      tipo: 'peticion_resuelta', quien: 'usuario', registro: 'DECISION', peticionId, persona: resolucion.persona, via: resolucion.via,
+      motivo: `Petición ${p.peticion.tipo} ${estado} por ${resolucion.persona} (${resolucion.via})${respuesta ? `: ${respuesta}` : ''}.`,
     }],
   };
 }

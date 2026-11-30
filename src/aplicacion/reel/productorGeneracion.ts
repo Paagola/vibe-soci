@@ -51,7 +51,7 @@ type Preparada = Awaited<ReturnType<typeof prepararGeneracion>>;
 const EN_CURSO = new Set<RegistroMagi['estado']>(['enviando', 'remoto', 'descargable']);
 
 /** Lo que produce un fotograma Nano: todo el plano preparado salvo su vídeo (contrato, prompt, referencias con SHA-256, foto real, elementos y banda). */
-function huellaDeEntradaFoto(plano: PlanoParaGenerar): string {
+export function huellaDeEntradaFoto(plano: PlanoParaGenerar): string {
   const { magi: _magi, ...entrada } = plano;
   return huella(['fotograma', entrada]);
 }

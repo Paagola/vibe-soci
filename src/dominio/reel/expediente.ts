@@ -4,6 +4,7 @@ import { GeneracionDeReel } from './generacion.js';
 import { RegistroDeMontaje } from './registroMontaje.js';
 import { PrivacidadDeReel, ReelId, Sha256 } from './contratos/comun.js';
 import { ComandaDeReel } from './comanda.js';
+import { ProduccionDeReel } from './produccionDeComanda.js';
 
 export { ReelId };
 export type { PeticionAlProductor } from './contratos/agentes.js';
@@ -45,5 +46,7 @@ export const ExpedienteDeReel = z.object({
   montajes: z.array(RegistroDeMontaje).optional(),
   /** Comanda del reel (Fase 9). Opcional: los expedientes anteriores no la tienen. */
   comanda: ComandaDeReel.optional(),
+  /** Estado de producción de la comanda (Fase 9): resultados de las etapas e insumos de las huellas. */
+  produccion: ProduccionDeReel.optional(),
 });
 export type ExpedienteDeReel = z.infer<typeof ExpedienteDeReel>;

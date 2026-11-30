@@ -1,0 +1,100 @@
+/**
+ * Fase 9 · Etapas del reel que el Productor de El Pase encadena en la comanda: una interfaz por etapa para inyectar
+ * las implementaciones reales (Gemini, Magi, FFmpeg) o las deterministas del modo simulado.
+ */
+import type { ResultadoDelAnalista } from '../aplicacion/reel/analistaDeReferencias.js';
+import type { ResultadoBucle } from '../aplicacion/reel/arbitroDeReparacion.js';
+import type { ProductorGeneracionReel } from '../aplicacion/reel/productorGeneracion.js';
+import type { ComandaDeEntrada } from '../dominio/reel/comanda.js';
+import type { AgentTask } from '../dominio/reel/contratos/agentes.js';
+import type { AnalisisDeReferencia } from '../dominio/reel/contratos/referencia.js';
+import type { PlanDeDireccionReel } from '../dominio/reel/contratos/direccion.js';
+import type { TimelineManifest } from '../dominio/reel/contratos/montaje.js';
+import type { PaqueteDeMontaje } from '../dominio/reel/contratos/paqueteMontaje.js';
+import type { RegistroDeMontaje } from '../dominio/reel/registroMontaje.js';
+import type { Contrato } from '../dominio/reel/validadorTecnico.js';
+import type { EleccionHumanaDeReel, LoteDeConceptosReel } from './DirectorCreativo.js';
+import type { PrivacidadDeModelo } from './ProveedorDeModelos.js';
+
+/** Lo que cada etapa sabe del expediente: identidad, carpeta de trabajo y bitácora (para el presupuesto del router). */
+export interface ContextoDeEtapa {
+  reelId: string;
+  revisionHash: string;
+  privacidad: PrivacidadDeModelo;
+  /** `<datos>/reels/<reelId>`: cada etapa escribe en su subcarpeta. */
+  carpeta: string;
+  /** Gasto en modelos ya anotado en la bitácora del expediente. */
+  gastoModelosUsd: number;
+  /** Anota en la bitácora del expediente (eventos del router: `llamada_modelo`, `escalado_argon_pendiente`…). */
+  registrar(evento: { tipo: string }): void;
+}
+
+export interface EtapaDeAnalisis {
+  /** Analiza la referencia de la comanda (real: `AnalistaDeReferencias`). */
+  analizar(entrada: ComandaDeEntrada, contexto: ContextoDeEtapa): Promise<ResultadoDelAnalista>;
+}
+
+/** Entrada común del Director creativo: la comanda (con los inventarios de cada plato) y el análisis de la referencia. */
+export interface EntradaDeDireccion {
+  comanda: ComandaDeEntrada;
+  analisis: AnalisisDeReferencia;
+  /** Motivos con los que una persona rechazó lotes anteriores. */
+  motivosDeRechazo: readonly string[];
+}
+
+export interface EtapaDeDireccion {
+  proponerConceptos(entrada: EntradaDeDireccion, contexto: ContextoDeEtapa): Promise<LoteDeConceptosReel>;
+  /** La elección sale de la aprobación de la parada 1, con su vía humana. */
+  planificar(entrada: EntradaDeDireccion, lote: LoteDeConceptosReel, eleccion: EleccionHumanaDeReel, contexto: ContextoDeEtapa): Promise<PlanDeDireccionReel>;
+}
+
+/** La generación es el Productor de generación de la Fase 6, con sus puertos de foto y vídeo inyectados. */
+export type EtapaDeGeneracion = Pick<ProductorGeneracionReel, 'avanzar' | 'aprobar' | 'conciliar' | 'brutosParaMontaje'>;
+
+export interface OpcionesDeMontaje {
+  /** Versión del máster (nunca se sobrescribe una existente). */
+  version: number;
+  /** Carpeta de salida de esta versión. */
+  salida: string;
+  /** Base de las rutas relativas del paquete. */
+  raiz: string;
+}
+
+export interface EtapaDeMontaje {
+  /** Monta el paquete (real: `montarReel`). No genera: su gasto de generación es cero. */
+  montar(paquete: PaqueteDeMontaje, opciones: OpcionesDeMontaje, contexto: ContextoDeEtapa): Promise<RegistroDeMontaje>;
+}
+
+export interface EntradaDeCritica {
+  paquete: PaqueteDeMontaje;
+  manifiesto: TimelineManifest;
+  registro: RegistroDeMontaje;
+  contrato: Contrato;
+  analisis: AnalisisDeReferencia;
+  plan: PlanDeDireccionReel;
+  /**
+   * Autorización del Productor para escalar el árbitro a Argon: solo concede el encargo de una petición `gasto` de la
+   * cola ya autorizada por una persona, y una sola vez. Sin ella, Argon no se llama.
+   */
+  autorizarArgon(taskId: string, estimadoUsd: number): boolean;
+  /**
+   * Reparación localizada: la etapa aplica las tareas del árbitro al paquete y el Productor monta la versión siguiente
+   * del máster con ese paquete (nunca regenera fotogramas ni brutos).
+   */
+  reparar(paquete: PaqueteDeMontaje, contexto: { ronda: number; tareas: AgentTask[] }): Promise<RegistroDeMontaje>;
+}
+
+export interface EtapaDeCritica {
+  /** Bucle de crítica (real: `ejecutarBucleDeCritica` con `medir`, `prepararCriticos` y `reparar`). */
+  criticar(entrada: EntradaDeCritica, contexto: ContextoDeEtapa): Promise<ResultadoBucle>;
+}
+
+export interface EtapasDelReel {
+  analisis: EtapaDeAnalisis;
+  direccion: EtapaDeDireccion;
+  generacion: EtapaDeGeneracion;
+  montaje: EtapaDeMontaje;
+  critica: EtapaDeCritica;
+  /** Gasto en modelos que se estima en la parada 1 (tarifa y tope del router). */
+  modelosUsd: number;
+}
