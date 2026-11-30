@@ -1,0 +1,116 @@
+/**
+ * Las paradas humanas del reel en el lienzo: los botones del nodo que espera (Confirmar inventario, Aprobar, Rechazar con
+ * motivo) y las notas adhesivas de las peticiones en cola (gasto, aclaración, escalado a Argon). Cada decisión cita la
+ * `revision` vigente (la huella de la parada o de la petición) y la firma la persona; `via` la pone el servidor.
+ */
+import { useState } from 'react';
+import { Check, PenLine, X } from 'lucide-react';
+import { formatoUsd, type ParadaDeReel, type PeticionWeb, type VistaDeReelWeb } from '@/lib/lienzoReel';
+import { cn } from '@/lib/utils';
+import { useReel } from './contexto';
+
+const boton = 'inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-[transform,opacity] active:scale-[0.97] disabled:opacity-45 disabled:active:scale-100';
+export const BOTON_PRINCIPAL = cn(boton, 'bg-mostaza text-tinta shadow-[0_6px_18px_-8px_rgb(245_197_24/0.9)] hover:brightness-105');
+export const BOTON_SECUNDARIO = cn(boton, 'border border-tinta/25 bg-white/60 text-tinta hover:bg-white');
+
+/** La firma de quien decide: un campo pequeño si aún no se sabe. */
+export function Firma() {
+  const { persona, setPersona } = useReel();
+  const [editando, setEditando] = useState(!persona);
+  if (!editando && persona) {
+    return (
+      <button type="button" onClick={() => setEditando(true)} className="inline-flex items-center gap-1 text-[11px] text-mesa-tenue hover:text-tinta">
+        <PenLine className="size-3" /> Firma {persona}
+      </button>
+    );
+  }
+  return (
+    <label className="flex items-center gap-2 text-[11px] text-mesa-tenue">
+      Firma
+      <input value={persona} onChange={(e) => setPersona(e.target.value.slice(0, 80))} onBlur={() => persona.trim() && setEditando(false)}
+        placeholder="Tu nombre" className="w-32 rounded-md border border-tinta/20 bg-white/70 px-2 py-1 text-xs text-tinta outline-none focus:border-cobalto" />
+    </label>
+  );
+}
+
+/** Los controles de la parada pendiente del nodo. `conceptoId` es la tarjeta elegida en la parada 1. */
+export function ControlesDeParada({ v, parada, conceptoId, aprobar = 'Aprobar' }: { v: VistaDeReelWeb; parada: ParadaDeReel; conceptoId?: string; aprobar?: string }) {
+  const { decidir, ocupado } = useReel();
+  const [rechazando, setRechazando] = useState(false);
+  const [motivo, setMotivo] = useState('');
+  const p = v.paradaPendiente;
+  if (!p || p.parada !== parada) return null;
+  const revision = p.huella;
+  const inventario = parada === 'concepto' && (p.contenido as { fase?: string }).fase === 'inventario';
+  const motivoValido = motivo.trim().length >= 3 && motivo.trim().length <= 500;
+
+  return (
+    <div className="lr-controles mt-3 grid gap-2 border-t border-tinta/10 pt-3" onPointerDown={(e) => e.stopPropagation()}>
+      {inventario ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className={BOTON_PRINCIPAL} disabled={ocupado} onClick={() => void decidir({ tipo: 'confirmar_inventario', revision })}>
+            <Check className="size-3.5" /> Confirmar inventario
+          </button>
+          <Firma />
+        </div>
+      ) : rechazando ? (
+        <form className="grid gap-2" onSubmit={(e) => {
+          e.preventDefault();
+          if (motivoValido) void decidir({ tipo: 'rechazar', parada, revision, motivo: motivo.trim() }).then((ok) => ok && setRechazando(false));
+        }}>
+          <textarea autoFocus value={motivo} onChange={(e) => setMotivo(e.target.value.slice(0, 500))} rows={2} placeholder="¿Qué hay que cambiar? (mín. 3 caracteres)"
+            className="resize-none rounded-lg border border-tinta/20 bg-white/80 px-2.5 py-2 text-xs text-tinta outline-none focus:border-cobalto" />
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="submit" className={BOTON_PRINCIPAL} disabled={ocupado || !motivoValido}>Enviar rechazo</button>
+            <button type="button" className={BOTON_SECUNDARIO} onClick={() => setRechazando(false)}>Cancelar</button>
+            <Firma />
+          </div>
+        </form>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className={BOTON_PRINCIPAL} disabled={ocupado || (parada === 'concepto' && !conceptoId)}
+            onClick={() => void decidir({ tipo: 'aprobar', parada, revision, ...(conceptoId ? { conceptoId } : {}) })}>
+            <Check className="size-3.5" /> {parada === 'concepto' && !conceptoId ? 'Elige un concepto' : aprobar}
+          </button>
+          <button type="button" className={BOTON_SECUNDARIO} disabled={ocupado} onClick={() => setRechazando(true)}>
+            <X className="size-3.5" /> Rechazar
+          </button>
+          <Firma />
+        </div>
+      )}
+    </div>
+  );
+}
+
+const ROTULO_DE_PETICION = (p: PeticionWeb) =>
+  p.origen === 'critica' && p.peticion.tipo === 'gasto' ? 'Escalar a Argon'
+    : p.peticion.tipo === 'gasto' ? 'Gasto' : p.peticion.tipo === 'aclaracion' ? 'Aclaración' : 'Revisión creativa';
+
+/** Una petición en cola como nota adhesiva, con su acción. */
+export function NotaDePeticion({ p, giro }: { p: PeticionWeb; giro: number }) {
+  const { decidir, ocupado } = useReel();
+  const [respuesta, setRespuesta] = useState('');
+  const aclaracion = p.peticion.tipo === 'aclaracion';
+  const resolver = (r: { autorizar?: boolean; respuesta?: string }) => void decidir({ tipo: 'resolver_peticion', peticionId: p.id, revision: p.huella, ...r });
+  return (
+    <aside aria-label={`Petición: ${ROTULO_DE_PETICION(p)}`} className="lr-nota w-60 p-3.5 text-tinta" style={{ '--giro': `${giro}deg` } as React.CSSProperties} onPointerDown={(e) => e.stopPropagation()}>
+      <p className="font-display text-lg">{ROTULO_DE_PETICION(p)}</p>
+      <p className="mt-1 text-xs leading-snug">{p.peticion.objetivo}</p>
+      {p.peticion.pregunta && <p className="serif-cursiva mt-1.5 text-sm">«{p.peticion.pregunta}»</p>}
+      {p.peticion.estimadoUsd !== undefined && <p className="mt-1.5 text-xs font-semibold">{formatoUsd(p.peticion.estimadoUsd)}</p>}
+      {aclaracion ? (
+        <form className="mt-2 grid gap-1.5" onSubmit={(e) => { e.preventDefault(); if (respuesta.trim()) resolver({ respuesta: respuesta.trim() }); }}>
+          <textarea value={respuesta} onChange={(e) => setRespuesta(e.target.value)} rows={2} placeholder="Tu respuesta"
+            className="resize-none rounded-md border border-tinta/20 bg-white/60 px-2 py-1.5 text-xs outline-none focus:border-cobalto" />
+          <button type="submit" className={BOTON_SECUNDARIO} disabled={ocupado || !respuesta.trim()}>Responder</button>
+        </form>
+      ) : (
+        <div className="mt-2.5 flex gap-1.5">
+          <button type="button" className={BOTON_PRINCIPAL} disabled={ocupado} onClick={() => resolver({ autorizar: true })}>Autorizar</button>
+          <button type="button" className={BOTON_SECUNDARIO} disabled={ocupado} onClick={() => resolver({ autorizar: false })}>Denegar</button>
+        </div>
+      )}
+      <div className="mt-2"><Firma /></div>
+    </aside>
+  );
+}

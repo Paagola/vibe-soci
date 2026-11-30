@@ -1058,3 +1058,244 @@
     animation: none;
   }
 }
+
+/* ───────── El lienzo del reel (components/reel/) ─────────
+   Con un reel activo, el lienzo ocupa la ventana detrás del estudio: la sala de tinta con una retícula de puntos que se
+   mueve con la cámara, manchas de cobalto y mostaza y un viñeteado para dar profundidad. El chat flota encima, a la
+   derecha (abajo en el móvil), y se puede plegar. El lienzo va antes que el estudio en #root (main.tsx). */
+.lienzo-reel {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background-color: var(--tinta);
+  background-image:
+    radial-gradient(60% 50% at 20% 10%, rgb(36 64 224 / .22), transparent 70%),
+    radial-gradient(45% 40% at 85% 95%, rgb(245 197 24 / .1), transparent 70%),
+    url("/society/papel-oscuro.webp");
+  background-size: auto, auto, 720px auto;
+}
+.lienzo-reel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(120% 90% at 45% 45%, transparent 55%, rgb(0 0 0 / .55));
+}
+.lr-ventana {
+  cursor: grab;
+  touch-action: none;
+  background-image: radial-gradient(circle, rgb(236 232 220 / .16) 1.1px, transparent 1.5px);
+}
+.lr-ventana:active { cursor: grabbing; }
+/* Una imagen que no carga no deja el icono roto: queda el fondo de su marco. */
+.lr-roto { visibility: hidden; }
+.lr-mundo--suave { transition: transform 700ms cubic-bezier(0.45, 0.05, 0.2, 1); }
+
+/* El estudio, encima: solo reciben el puntero sus piezas (barra lateral, chat, diálogos y paneles). */
+.lienzo-reel ~ * { position: relative; z-index: 1; pointer-events: none; }
+.lienzo-reel ~ * > * { pointer-events: auto; }
+.lienzo-reel ~ * .estudio-mesa {
+  position: fixed;
+  top: .75rem;
+  right: .75rem;
+  bottom: .75rem;
+  width: min(30rem, calc(100vw - 6rem));
+  border-radius: 1.5rem;
+  overflow: hidden;
+  background-color: rgb(20 20 20 / .78);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1), 0 30px 80px -30px rgb(0 0 0 / .9);
+  transition: transform 450ms cubic-bezier(0.2, 0.7, 0.1, 1);
+}
+.lienzo-reel[data-chat-plegado] ~ * .estudio-mesa { transform: translateX(calc(100% + 1.5rem)); }
+@media (width < 768px) {
+  .lienzo-reel ~ * .estudio-mesa { top: auto; left: .5rem; right: .5rem; bottom: .5rem; width: auto; height: 58dvh; }
+  .lienzo-reel[data-chat-plegado] ~ * .estudio-mesa { transform: translateY(calc(100% + 1rem)); }
+}
+
+/* Los nodos: una tarjeta de papel con su título encima y dos asas donde enganchan las curvas. */
+.lr-nodo { transition: opacity 400ms ease; }
+.lr-nodo[data-estado="pendiente"] { opacity: .55; }
+.lr-tarjeta { transition: box-shadow 500ms ease; }
+.lr-nodo[data-estado="en_curso"] .lr-tarjeta { box-shadow: 0 0 0 2px var(--cobalto), 0 0 60px -10px rgb(36 64 224 / .75), 0 24px 50px -24px rgb(0 0 0 / .8); }
+.lr-nodo[data-estado="esperando"] .lr-tarjeta { box-shadow: 0 0 0 3px var(--mostaza), 0 24px 50px -24px rgb(0 0 0 / .8); animation: lr-latido 1.6s ease-in-out infinite; }
+.lr-nodo[data-estado="caducado"] .lr-tarjeta { filter: saturate(.3); box-shadow: 0 0 0 2px #a29e93; }
+.lr-nodo[data-estado="bloqueado"] .lr-tarjeta { box-shadow: 0 0 0 2px #ff5a36, 0 0 50px -12px rgb(255 90 54 / .7); }
+@keyframes lr-latido {
+  0%, 100% { box-shadow: 0 0 0 3px var(--mostaza), 0 0 0 0 rgb(245 197 24 / .55), 0 24px 50px -24px rgb(0 0 0 / .8); }
+  50% { box-shadow: 0 0 0 3px var(--mostaza), 0 0 0 14px rgb(245 197 24 / 0), 0 24px 50px -24px rgb(0 0 0 / .8); }
+}
+.lr-estado { background: rgb(236 232 220 / .12); color: var(--papel); }
+.lr-nodo[data-estado="en_curso"] .lr-estado { background: var(--cobalto); color: #fff; }
+.lr-nodo[data-estado="esperando"] .lr-estado { background: var(--mostaza); color: var(--tinta); }
+.lr-nodo[data-estado="aprobado"] .lr-estado { background: var(--papel); color: var(--tinta); }
+.lr-nodo[data-estado="bloqueado"] .lr-estado { background: #ff5a36; color: #fff; }
+.lr-asa {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #3a3833;
+  box-shadow: inset 0 0 0 2px rgb(236 232 220 / .35);
+}
+.lr-nodo:not([data-estado="pendiente"]) .lr-asa { background: var(--cobalto); box-shadow: inset 0 0 0 2px rgb(255 255 255 / .55), 0 0 12px rgb(36 64 224 / .8); }
+
+/* Las curvas: discontinuas mientras no se llega; al llegar, el trazo se dibuja; en el paso activo, una corriente. */
+.lr-conexion path { fill: none; stroke-linecap: round; }
+.lr-conexion__base { stroke: rgb(236 232 220 / .2); stroke-width: 3; stroke-dasharray: 2 12; }
+.lr-conexion__trazo { stroke: var(--cobalto); stroke-width: 4; stroke-dasharray: 1; stroke-dashoffset: 1; animation: lr-trazo 1100ms cubic-bezier(0.6, 0, 0.2, 1) forwards; }
+.lr-conexion--hecha .lr-conexion__trazo { stroke: #6d7ff0; }
+.lr-conexion__flujo { stroke: rgb(245 197 24 / .9); stroke-width: 2.5; stroke-dasharray: 6 22; animation: lr-flujo 1.2s linear infinite; }
+@keyframes lr-trazo { to { stroke-dashoffset: 0; } }
+@keyframes lr-flujo { to { stroke-dashoffset: -28; } }
+
+/* Referencia: la línea de escaneo y las marcas de tramos. Crítica reutiliza el escaneo sobre el máster. */
+.lr-escaneo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom, transparent, rgb(155 168 255 / .55) 48%, rgb(255 255 255 / .9) 50%, rgb(155 168 255 / .55) 52%, transparent) 0 0 / 100% 22% no-repeat,
+    repeating-linear-gradient(to bottom, rgb(255 255 255 / .06) 0 1px, transparent 1px 4px);
+  animation: lr-escaneo 2.2s ease-in-out infinite;
+}
+@keyframes lr-escaneo { from { background-position: 0 -25%, 0 0; } to { background-position: 0 125%, 0 0; } }
+.lr-marca { animation: lr-marca 500ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both; animation-delay: var(--d, 0ms); }
+@keyframes lr-marca { from { opacity: 0; transform: translateY(-8px) scaleY(.2); } to { opacity: 1; transform: none; } }
+
+/* Análisis: las miniaturas salen del montón y se reparten por su tramo y su banda. */
+.lr-despliegue { animation: lr-despliegue 650ms cubic-bezier(0.2, 0.8, 0.2, 1.15) both; animation-delay: var(--d, 0ms); }
+@keyframes lr-despliegue { from { opacity: 0; transform: translate(-40%, -30%) scale(.55) rotate(-8deg); } to { opacity: 1; transform: none; } }
+
+/* Concepto: el abanico, la elegida que sube y las demás que se apagan; la nota adhesiva. */
+.lr-carta {
+  transform-origin: 50% 110%;
+  transform: rotate(var(--giro, 0deg));
+  transition: transform 450ms cubic-bezier(0.2, 0.8, 0.2, 1.2), opacity 500ms ease, filter 500ms ease, box-shadow 300ms ease;
+  animation: lr-abanico 700ms cubic-bezier(0.2, 0.8, 0.2, 1.1) backwards;
+  animation-delay: var(--d, 0ms);
+}
+.lr-carta:not(:disabled):hover { transform: rotate(var(--giro, 0deg)) translateY(-10px); }
+.lr-elegida { transform: rotate(0deg) translateY(-14px) scale(1.04); box-shadow: 0 0 0 3px var(--mostaza), 0 20px 40px -18px rgb(0 0 0 / .8); }
+.lr-carta.lr-elegida:not(:disabled):hover { transform: rotate(0deg) translateY(-14px) scale(1.04); }
+.lr-apagada { opacity: .3; filter: grayscale(1); }
+@keyframes lr-abanico { from { opacity: 0; transform: rotate(0deg) translateY(30px) scale(.9); } to { opacity: 1; transform: rotate(var(--giro, 0deg)); } }
+.lr-nota {
+  position: relative;
+  display: block;
+  background: linear-gradient(180deg, #fbe27a, #f5d24a);
+  border-radius: 4px 4px 14px 4px;
+  transform: rotate(var(--giro, 0deg));
+  box-shadow: 0 1px 0 rgb(255 255 255 / .6) inset, 0 18px 30px -16px rgb(0 0 0 / .75);
+  animation: lr-pegar 520ms cubic-bezier(0.2, 0.8, 0.3, 1.25) both;
+}
+.lr-nota::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -9px;
+  width: 64px;
+  height: 18px;
+  translate: -50% 0;
+  background: rgb(236 232 220 / .55);
+  box-shadow: 0 1px 2px rgb(0 0 0 / .15);
+  transform: rotate(-3deg);
+}
+.lr-nota--alerta { background: linear-gradient(180deg, #ffb39d, #ff8f70); }
+@keyframes lr-pegar { from { opacity: 0; transform: rotate(calc(var(--giro, 0deg) - 8deg)) translateY(-16px) scale(1.06); } to { opacity: 1; transform: rotate(var(--giro, 0deg)); } }
+
+/* Fotogramas: el cuarto oscuro. Primero el negativo desenfocado; luego, el destello del disparo y la imagen nítida. */
+.lr-negativo { filter: invert(1) blur(6px) sepia(.5) contrast(.8); animation: lr-negativo 1.8s ease-in-out infinite alternate; }
+@keyframes lr-negativo { from { opacity: .55; } to { opacity: .9; } }
+.lr-revelado { animation: lr-revelado 1.8s cubic-bezier(0.3, 0.6, 0.2, 1) both; animation-delay: var(--d, 0ms); }
+@keyframes lr-revelado {
+  0% { filter: invert(1) blur(12px) sepia(.6) contrast(.7); opacity: .6; }
+  35% { filter: invert(.6) blur(8px) sepia(.8) contrast(.9); opacity: .8; }
+  100% { filter: none; opacity: 1; }
+}
+.lr-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, #fff, rgb(255 255 255 / .5) 45%, transparent 75%);
+  opacity: 0;
+  animation: lr-flash 700ms ease-out both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes lr-flash { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Control y tanda: el tramo de la cola que se está generando. */
+.lr-cola {
+  background: repeating-linear-gradient(-45deg, var(--cobalto) 0 6px, #6d7ff0 6px 12px);
+  background-size: 17px 17px;
+  animation: lr-cola 700ms linear infinite;
+}
+@keyframes lr-cola { to { background-position: 17px 0; } }
+
+/* Montaje: los segmentos llegan dispersos y encajan en la línea de tiempo; las capas caen y se apilan. */
+.lr-segmento { animation: lr-ensamblar 800ms cubic-bezier(0.2, 0.8, 0.2, 1.15) both; animation-delay: var(--d, 0ms); }
+@keyframes lr-ensamblar { from { opacity: 0; transform: translate(var(--dx, 0), var(--dy, -20px)) rotate(var(--r, 0deg)) scale(.85); } to { opacity: 1; transform: none; } }
+.lr-capa { animation: lr-apilar 600ms cubic-bezier(0.2, 0.8, 0.3, 1.2) both; animation-delay: var(--d, 0ms); }
+@keyframes lr-apilar { from { opacity: 0; transform: translateY(-26px) scale(1.05); } to { opacity: 1; transform: none; } }
+.lr-cabezal {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--mostaza);
+  box-shadow: 0 0 10px var(--mostaza);
+  animation: lr-cabezal 2.4s linear infinite;
+}
+@keyframes lr-cabezal { from { left: 2%; } to { left: 98%; } }
+
+/* Crítica: chinchetas sobre el máster, del color de su gravedad. */
+.lr-chincheta {
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 999px 999px 999px 2px;
+  rotate: -45deg;
+  background: var(--c);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / .7), 0 4px 8px rgb(0 0 0 / .5);
+  animation: lr-pegar 420ms cubic-bezier(0.2, 0.8, 0.3, 1.4) both;
+  animation-delay: var(--d, 0ms);
+}
+
+/* Máster y entrega: el marco de móvil y el sello. */
+.lr-movil {
+  padding: 7px;
+  border-radius: 1.8rem;
+  background: linear-gradient(160deg, #2b2a27, #0d0d0c);
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .18), 0 24px 40px -20px rgb(0 0 0 / .9);
+}
+.lr-sello {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--mostaza);
+  padding: .1em .45em;
+  border: 4px solid currentColor;
+  border-radius: .3em;
+  background: rgb(20 20 20 / .35);
+  transform: translate(-50%, -50%) rotate(-12deg);
+  animation: lr-sello 650ms cubic-bezier(0.3, 1.4, 0.4, 1) both;
+}
+@keyframes lr-sello { from { opacity: 0; transform: translate(-50%, -50%) rotate(-24deg) scale(2.4); } to { opacity: 1; transform: translate(-50%, -50%) rotate(-12deg) scale(1); } }
+.lr-parpadeo { animation: lr-parpadeo 1s ease-in-out infinite alternate; }
+@keyframes lr-parpadeo { from { opacity: .35; } to { opacity: 1; } }
+
+/* Movimiento reducido: todo llega ya en su sitio, sin escaneos, destellos, corrientes ni latidos (el nodo en espera se
+   distingue por su borde grueso). */
+@media (prefers-reduced-motion: reduce) {
+  .lr-mundo--suave, .lienzo-reel ~ * .estudio-mesa, .lr-carta, .lr-nodo, .lr-tarjeta { transition: none !important; }
+  .lr-escaneo, .lr-flash, .lr-conexion__flujo, .lr-cabezal { display: none; }
+  .lr-nodo[data-estado="esperando"] .lr-tarjeta { animation: none; box-shadow: 0 0 0 5px var(--mostaza), 0 24px 50px -24px rgb(0 0 0 / .8); }
+  .lr-marca, .lr-despliegue, .lr-carta, .lr-nota, .lr-revelado, .lr-negativo, .lr-cola, .lr-segmento, .lr-capa, .lr-chincheta, .lr-sello, .lr-parpadeo, .lr-conexion__trazo { animation: none !important; }
+  .lr-conexion__trazo { stroke-dashoffset: 0; }
+  .lr-revelado { filter: none; opacity: 1; }
+  .lr-negativo { opacity: .75; }
+}
