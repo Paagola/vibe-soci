@@ -31,6 +31,13 @@ import type {
   EntradaDeDireccion, EtapaDeAnalisis, EtapaDeCritica, EtapaDeDireccion, EtapaDeMontaje, EtapasDelReel,
 } from '../../../puertos/EtapasDelReel.js';
 import { BANDA_LIENZO } from '../../../dominio/reel/contratos/paqueteMontaje.js';
+import type { ConceptoDeReel } from '../../../dominio/reel/contratos/conceptos.js';
+import { Marca } from '../../../dominio/modelos.js';
+import { cotejarDireccion } from '../../../aplicacion/reel/planDeDireccion.js';
+import { PresupuestoDeModelos } from '../../../aplicacion/reel/presupuestoDeModelos.js';
+import { inventarioDeLaComanda } from '../../../aplicacion/productor/piezasDeComandaReel.js';
+import type { ContextoDeEtapa } from '../../../puertos/EtapasDelReel.js';
+import type { EntradaDireccionReel } from '../../../puertos/DirectorCreativo.js';
 import type { TypographySpec } from '../../../dominio/reel/contratos/tipografia.js';
 import { GeneradorFotoReelSimulado } from './GeneradorFotoReelSimulado.js';
 import { analizadorBrutoSimulado, GeneradorVideoMagiSimulado } from './GeneradorVideoMagiSimulado.js';
@@ -61,6 +68,8 @@ export interface OpcionesEtapasSimuladas {
   rutaAnalisis?: string;
   /** Planos por plato del Director simulado (por defecto 1). */
   planosPorPlato?: number;
+  /** El n-ésimo `planificar` del Director simulado falla (un error del modelo). */
+  fallarPlanificar?: number;
   /** Se espera antes de analizar (para probar una etapa larga con el expediente tomado). */
   antesDeAnalizar?: () => Promise<void>;
   /** Platos cuyo plano el Director simulado deja en foto (sin vídeo Magi). */
@@ -78,6 +87,20 @@ export interface EtapasSimuladas extends EtapasDelReel {
   direccion: EtapaDeDireccion & { llamadas: { conceptos: number; planificar: number } };
   montaje: EtapaDeMontaje & { llamadas: number };
   critica: EtapaDeCritica & { llamadas: number; autorizaciones: AutorizacionVista[] };
+}
+
+/**
+ * El cotejo del Director real (`cotejarDireccion`): textos del concepto frente a la nota, la marca y el inventario
+ * confirmado, y su `fuenteInventario` frente a los elementos del inventario. Lanza con los problemas.
+ */
+function cotejar(entrada: EntradaDeDireccion, contexto: ContextoDeEtapa, c: ConceptoDeReel): void {
+  const { comanda } = entrada;
+  const marca = Marca.parse({ slug: 'local-simulado', nombre: comanda.marca ?? comanda.local, ciudad: comanda.local, tonos: ['cercano'] });
+  const real: EntradaDireccionReel = {
+    reelId: contexto.reelId, revisionHash: contexto.revisionHash, privacidad: contexto.privacidad, brief: { nota: comanda.nota, marca },
+    inventario: inventarioDeLaComanda(comanda), referencia: entrada.analisis, presupuesto: new PresupuestoDeModelos(0),
+  };
+  cotejarDireccion(real, [c.titular, c.gancho, c.prueba, ...c.escaletaResumida], c.fuenteInventario);
 }
 
 /** El Director (real o simulado) nunca recibe un inventario sin confirmar. */
@@ -140,14 +163,28 @@ export function crearEtapasSimuladas(o: OpcionesEtapasSimuladas): EtapasSimulada
         concepto('contraste', 'contraste', 'Tres colores, una barra', `Los tres cócteles juntos muestran su diferencia: ${nombres}.`),
         concepto('revelacion', 'revelacion', 'El último sorbo', `El encuadre descubre cada cóctel al final: ${nombres}.`),
       ] as LoteDeConceptosReel['conceptos'];
+      // El mismo cotejo que el Director real aplica a cada concepto que propone.
+      for (const c of conceptos) cotejar(entrada, contexto, c);
       return {
         reelId: contexto.reelId, revisionHash: contexto.revisionHash, conceptos, siguientePaso: 'parada_humana',
         huellaDelLote: huella(['lote-simulado', contexto.reelId, conceptos, entrada.motivosDeRechazo]),
       };
     },
+    async cotejarConcepto(entrada, concepto, contexto) {
+      try {
+        cotejar(entrada, contexto, concepto);
+        return [];
+      } catch (error) {
+        return (error instanceof Error ? error.message : String(error)).split('\n').filter(Boolean);
+      }
+    },
     async planificar(entrada, lote, eleccion, contexto) {
       direccion.llamadas.planificar++;
       exigirConfirmados(entrada);
+      if (direccion.llamadas.planificar === o.fallarPlanificar) throw new Error('Director simulado: fallo al planificar (modelo sin respuesta válida).');
+      // Como el real: el concepto elegido se coteja con el inventario confirmado vigente antes de planificar.
+      const elegido = lote.conceptos.find(c => c.id === eleccion.conceptoId);
+      if (elegido) cotejar(entrada, contexto, elegido);
       const encargo = direccion.llamadas.planificar;
       if (eleccion.huellaDelLote !== lote.huellaDelLote || !lote.conceptos.some(c => c.id === eleccion.conceptoId)) {
         throw new Error('La elección debe corresponder al lote exacto de la revisión vigente.');

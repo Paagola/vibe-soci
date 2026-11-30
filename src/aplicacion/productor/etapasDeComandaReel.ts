@@ -20,7 +20,7 @@ import { huella } from '../../dominio/reel/huella.js';
 import { RegistroDeMontaje } from '../../dominio/reel/registroMontaje.js';
 import type { RolDeHerramienta } from '../../dominio/reel/roles.js';
 import { puertaDelTimeline, sustituirActivo } from '../../dominio/reel/tableroDeActivos.js';
-import type { AlmacenExpedientesReel, SesionDeExpedienteReel } from '../../puertos/AlmacenExpedientesReel.js';
+import { ExpedienteOcupado, type AlmacenExpedientesReel, type SesionDeExpedienteReel } from '../../puertos/AlmacenExpedientesReel.js';
 import type { ContextoDeEtapa, EntradaDeDireccion, EtapasDelReel } from '../../puertos/EtapasDelReel.js';
 import type { Via } from '../post/ganchos.js';
 import type { ResultadoBucle } from '../reel/arbitroDeReparacion.js';
@@ -81,6 +81,27 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
     return 'para';
   }
 
+  /**
+   * Un error del Director (modelo sin respuesta válida, cotejo que falla…) no deja la comanda atascada: queda bloqueada
+   * con el motivo y una aclaración en la cola; al responderla se vuelve a intentar (cada fallo, una petición nueva).
+   */
+  async function conDirector<T>(e: Estado, sesion: SesionDeExpedienteReel, que: string, fn: () => Promise<T>): Promise<T | 'para'> {
+    try {
+      return await fn();
+    } catch (error) {
+      if (error instanceof ErrorDeComanda || error instanceof ExpedienteOcupado) throw error;
+      const motivo = `El Director no pudo ${que}: ${error instanceof Error ? error.message : String(error)}`;
+      const intento = e.comanda.peticiones.filter(p => p.id.startsWith('direccion:')).length + 1;
+      const peticion = encolar(e, {
+        id: `direccion:${intento}:${corta(huella(motivo))}`, origen: 'orquestacion',
+        peticion: { tipo: 'aclaracion', objetivo: motivo.slice(0, 2000), pregunta: '¿Lo intento de nuevo, cambias el plato o rechazas el concepto?' },
+      });
+      bloquear(e, { motivo, peticionId: peticion.id }, ahora());
+      await guardar(e, sesion);
+      return 'para';
+    }
+  }
+
   const entradaDeDireccion = (e: Estado): EntradaDeDireccion =>
     ({ comanda: e.comanda.entrada, analisis: analisisDe(e.prod), motivosDeRechazo: e.prod.motivosDeRechazo });
   const inventariosDe = (e: Estado) =>
@@ -99,10 +120,30 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
       await guardar(e, sesion);
       return 'para';
     }
+    const conservado = loteDe(e.prod);
+    if (conservado && e.prod.replan) {
+      // Tras un cambio de plato, el lote conservado solo vale si sus conceptos se sostienen con el inventario nuevo
+      // (el mismo cotejo que aplica el Director); si no, se descarta (con su replan) y se proponen conceptos nuevos.
+      const ctx = await contexto(e, sesion);
+      const problemas = await conDirector(e, sesion, 'cotejar el lote conservado', async () => {
+        const todos: string[] = [];
+        for (const c of conservado.conceptos) todos.push(...(await etapas.direccion.cotejarConcepto(entradaDeDireccion(e), c, ctx)).map(p => `${c.id}: ${p}`));
+        return todos;
+      });
+      if (problemas === 'para') return 'para';
+      if (problemas.length) {
+        e.eventos.push({
+          tipo: 'lote_descartado', quien: 'productor', registro: 'COTEJO',
+          motivo: `El lote conservado ya no se sostiene con el inventario confirmado; se proponen conceptos nuevos. ${problemas.join(' ')}`,
+        } as { tipo: string });
+        e.prod = { ...e.prod, lote: undefined, replan: undefined, insumos: { ...e.prod.insumos, huellaDelLote: null } };
+      }
+    }
     if (!e.prod.lote) {
       const entrada = entradaDeDireccion(e);
-      const lote = await conAgente(e.exp.reelId, 'strategist', 'Propone tres conceptos', 'direccion',
-        async () => etapas.direccion.proponerConceptos(entrada, await contexto(e, sesion)));
+      const lote = await conDirector(e, sesion, 'proponer conceptos', () => conAgente(e.exp.reelId, 'strategist', 'Propone tres conceptos', 'direccion',
+        async () => etapas.direccion.proponerConceptos(entrada, await contexto(e, sesion))));
+      if (lote === 'para') return 'para';
       ConceptosDeReel.parse({ conceptos: lote.conceptos });
       const huellaLote = Sha256.safeParse(lote.huellaDelLote).success ? lote.huellaDelLote : huella(lote);
       e.prod = {
@@ -155,14 +196,16 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
     }));
     const entrada = entradaDeDireccion(e);
     const eleccion = { conceptoId: a1.conceptoId, revisionHash: e.exp.revisionHash, huellaDelLote: lote.huellaDelLote, via: a1.via, respuestasAlProductor };
-    const nuevo = await conAgente(e.exp.reelId, 'director', `Planifica el concepto ${a1.conceptoId}`, 'direccion',
-      async () => etapas.direccion.planificar(entrada, lote, eleccion, await contexto(e, sesion)));
+    const nuevo = await conDirector(e, sesion, `planificar el concepto ${a1.conceptoId}`, () => conAgente(e.exp.reelId, 'director',
+      `Planifica el concepto ${a1.conceptoId}`, 'direccion', async () => etapas.direccion.planificar(entrada, lote, eleccion, await contexto(e, sesion))));
+    if (nuevo === 'para') return 'para';
     if (nuevo.revisionHash !== e.exp.revisionHash || nuevo.reelId !== e.exp.reelId) {
       throw new ErrorDeComanda('ETAPA_INCOHERENTE', 'El plan de dirección no corresponde a la revisión vigente del expediente.');
     }
     // Tras un cambio de plato con el mismo concepto: solo cambian los planos de ese plato (no se regenera ni se paga lo demás).
     const replan = e.prod.replan;
-    const fusionado = replan && replan.conceptoId === a1.conceptoId
+    // Solo se fusiona con un plan del mismo lote y del mismo concepto (un id de concepto se puede repetir entre lotes).
+    const fusionado = replan && replan.conceptoId === a1.conceptoId && replan.huellaDelLote !== undefined && replan.huellaDelLote === e.prod.lote.huella
       ? fusionarPlanPorPlato(replan.anterior as unknown as PlanDeDireccionReel, nuevo, e.comanda.entrada, new Set(replan.platos)) : undefined;
     if (replan) {
       e.eventos.push({
@@ -619,7 +662,10 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
     const platos = [...new Set([...(e.prod.replan?.platos ?? []), platoId])];
     e.prod = {
       ...e.prod, plan: undefined, insumos: { analisis, huellaDelLote, gastoEstimadoUsd },
-      replan: anterior ? { anterior: anterior.plan, conceptoId: anterior.conceptoId, platos } : undefined,
+      replan: anterior ? {
+        anterior: anterior.plan, conceptoId: anterior.conceptoId, platos,
+        ...(e.prod.replan?.huellaDelLote ?? e.prod.lote?.huella ? { huellaDelLote: e.prod.replan?.huellaDelLote ?? e.prod.lote!.huella } : {}),
+      } : undefined,
       ...(sigueBloqueado ? {} : { bloqueo: undefined }),
     };
   }

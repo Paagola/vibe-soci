@@ -54,7 +54,11 @@ export const ProduccionDeReel = z.strictObject({
    * Plan anterior a un cambio de plato: al volver a planificar el mismo concepto, los planos de los platos no cambiados
    * se conservan idénticos y solo se toman del plan nuevo los de `platos`.
    */
-  replan: z.strictObject({ anterior: z.json(), conceptoId: Id, platos: z.array(Id).min(1) }).optional(),
+  replan: z.strictObject({
+    anterior: z.json(), conceptoId: Id, platos: z.array(Id).min(1),
+    /** Lote del que salió el plan anterior: solo se fusiona con un plan del mismo lote y el mismo concepto. */
+    huellaDelLote: Sha256.optional(),
+  }).optional(),
   insumos: InsumosDeHuellas.prefault({}),
   bloqueo: BloqueoDeComanda.optional(),
   /** Cambios de plato que esperan a que termine un Magi en curso (no se descarta un envío cobrado). */

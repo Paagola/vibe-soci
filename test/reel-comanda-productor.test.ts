@@ -674,3 +674,59 @@ test('reparación real sin aplicador de tareas: devuelve null (el bucle para) en
   assert.equal(await reparar([tarea], { ronda: 1, rutaMaster: 'm.mp4' }), null);
   assert.equal(await reparar([], { ronda: 1, rutaMaster: 'm.mp4' }), 'm.mp4', 'sin tareas: mismo corte (sin reparación posible)');
 });
+
+test('rechazar el lote conservado tras un cambio de plato descarta el replan: un concepto con el mismo id no hereda planos del anterior', async t => {
+  const tl = await taller(t);
+  await tl.productor.crearComanda(tl.entrada);
+  await hastaEntrega(tl.productor);
+  const nueva = await foto(tl.carpeta, 'espresso-martini-nueva', 'black');
+  await tl.productor.decidir(REEL, { tipo: 'cambiar_plato', platoId: 'espresso-martini', cambios: { foto: nueva }, persona: 'Ana', via: 'web' });
+  await tl.productor.avanzarComanda(REEL);
+  await aprobarPendiente(tl.productor); // confirma el inventario
+  let vista = await tl.productor.avanzarComanda(REEL);
+  assert.equal(tl.etapas.direccion.llamadas.conceptos, 1, 'el lote se conserva');
+  await tl.productor.decidir(REEL, {
+    tipo: 'rechazar', parada: 'concepto', revision: vista.paradaPendiente!.huella, persona: 'Ana', via: 'web', motivo: 'Otra idea.',
+  });
+  assert.equal((await tl.almacen.leer(REEL)).produccion!.replan, undefined, 'el rechazo del concepto descarta el replan');
+  vista = await tl.productor.avanzarComanda(REEL);
+  assert.equal(tl.etapas.direccion.llamadas.conceptos, 2);
+  await aprobarPendiente(tl.productor); // mismo id de concepto («contraste») en el lote nuevo
+  await hastaEntrega(tl.productor);
+  const plan = (await tl.almacen.leer(REEL)).produccion!.plan!.plan as { planos: { prompts: { fotograma: string } }[] };
+  assert.ok(plan.planos.every(p => /encargo 2/.test(p.prompts.fotograma)), 'plan entero del concepto nuevo, sin planos del anterior');
+});
+
+test('cambiar el inventario de un plato que cita el concepto conservado: el lote ya no se sostiene y se proponen conceptos nuevos', async t => {
+  const tl = await taller(t);
+  await tl.productor.crearComanda({ ...tl.entrada, nota: `${tl.entrada.nota} También hay Negroni.` });
+  await hastaEntrega(tl.productor);
+  await tl.productor.decidir(REEL, {
+    tipo: 'cambiar_plato', platoId: 'espresso-martini', persona: 'Ana', via: 'web',
+    cambios: { nombre: 'Negroni', elementos: [{ nombre: 'Negroni', estado: 'servido en copa', recuento: 1, origen: 'NOTA' }] },
+  });
+  const paradas = await hastaEntrega(tl.productor);
+  assert.deepEqual(paradas, CON_INVENTARIO);
+  assert.equal(tl.etapas.direccion.llamadas.conceptos, 2, 'el lote que citaba Espresso Martini se descarta y se propone otro');
+  assert.ok(bitacora(tl.carpeta).some(e => e.tipo === 'lote_descartado' && /Espresso Martini/.test(String(e.motivo))));
+  const plan = (await tl.almacen.leer(REEL)).produccion!.plan!.plan as { planos: { prompts: { fotograma: string } }[] };
+  assert.ok(plan.planos.every(p => /encargo 2/.test(p.prompts.fotograma)), 'sin replan: concepto nuevo, plan nuevo');
+});
+
+test('un error del Director al planificar no deja la comanda atascada: bloqueo con motivo y petición en la cola', async t => {
+  const tl = await taller(t, { fallarPlanificar: 1 });
+  await tl.productor.crearComanda(tl.entrada);
+  await tl.productor.avanzarComanda(REEL);
+  await aprobarPendiente(tl.productor);
+  await tl.productor.avanzarComanda(REEL);
+  await aprobarPendiente(tl.productor);
+  let vista = await tl.productor.avanzarComanda(REEL); // no lanza
+  assert.match(vista.bloqueo?.motivo ?? '', /Director simulado: fallo al planificar/);
+  const peticion = vista.peticiones.find(p => p.id === vista.bloqueo?.peticionId);
+  assert.equal(peticion?.estado, 'pendiente');
+  assert.equal(peticion?.peticion.tipo, 'aclaracion');
+  await tl.productor.decidir(REEL, { tipo: 'mensaje', persona: 'Ana', via: 'web', texto: 'Vuelve a intentarlo.' });
+  vista = await tl.productor.avanzarComanda(REEL);
+  assert.equal(vista.paso, 'parada_fotogramas');
+  assert.equal(tl.etapas.direccion.llamadas.planificar, 2);
+});

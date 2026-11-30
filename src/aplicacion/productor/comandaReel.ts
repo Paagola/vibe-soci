@@ -287,7 +287,8 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
           aplicar(e, rechazarParada(e.comanda, decision.parada, { huella: decision.revision, ...humana, fecha, motivo: decision.motivo }, huellasDe(e)));
           if (decision.parada === 'concepto') {
             e.prod = {
-              ...e.prod, lote: undefined, motivosDeRechazo: [...e.prod.motivosDeRechazo, decision.motivo],
+              // Un lote rechazado se lleva su replan: un concepto nuevo nunca hereda planos del anterior.
+              ...e.prod, lote: undefined, replan: undefined, motivosDeRechazo: [...e.prod.motivosDeRechazo, decision.motivo],
               insumos: { ...e.prod.insumos, huellaDelLote: null },
             };
           } else {

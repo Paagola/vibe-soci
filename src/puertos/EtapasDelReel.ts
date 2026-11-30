@@ -7,6 +7,7 @@ import type { ResultadoBucle } from '../aplicacion/reel/arbitroDeReparacion.js';
 import type { ProductorGeneracionReel } from '../aplicacion/reel/productorGeneracion.js';
 import type { ComandaDeEntrada } from '../dominio/reel/comanda.js';
 import type { AgentTask } from '../dominio/reel/contratos/agentes.js';
+import type { ConceptoDeReel } from '../dominio/reel/contratos/conceptos.js';
 import type { AnalisisDeReferencia } from '../dominio/reel/contratos/referencia.js';
 import type { PlanDeDireccionReel } from '../dominio/reel/contratos/direccion.js';
 import type { TimelineManifest } from '../dominio/reel/contratos/montaje.js';
@@ -44,6 +45,11 @@ export interface EntradaDeDireccion {
 
 export interface EtapaDeDireccion {
   proponerConceptos(entrada: EntradaDeDireccion, contexto: ContextoDeEtapa): Promise<LoteDeConceptosReel>;
+  /**
+   * Problemas de un concepto ya propuesto frente a la comanda vigente (el mismo cotejo que el Director aplica al
+   * proponer y al planificar). Vacío: el concepto se sostiene con el inventario confirmado actual.
+   */
+  cotejarConcepto(entrada: EntradaDeDireccion, concepto: ConceptoDeReel, contexto: ContextoDeEtapa): Promise<string[]>;
   /** La elección sale de la aprobación de la parada 1, con su vía humana. */
   planificar(entrada: EntradaDeDireccion, lote: LoteDeConceptosReel, eleccion: EleccionHumanaDeReel, contexto: ContextoDeEtapa): Promise<PlanDeDireccionReel>;
 }

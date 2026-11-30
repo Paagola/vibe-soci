@@ -13,8 +13,6 @@ import { medirEvidenciaComparada } from '../../adaptadores/video/metricasCompara
 import { BANDA_LIENZO, type PaqueteDeMontaje } from '../../dominio/reel/contratos/paqueteMontaje.js';
 import type { z } from 'zod';
 import { medirMaster, rotulosDesdePaquete } from '../../adaptadores/video/medicionesMaster.js';
-import { Inventario } from '../../dominio/brief.js';
-import { huellaDelInventario, normalizarTexto } from '../../dominio/inventario.js';
 import type { Marca } from '../../dominio/modelos.js';
 import type { ComandaDeEntrada } from '../../dominio/reel/comanda.js';
 import type { AgentTask } from '../../dominio/reel/contratos/agentes.js';
@@ -23,10 +21,11 @@ import type { DirectorCreativoReel, EntradaDireccionReel } from '../../puertos/D
 import type { ContextoDeEtapa, EntradaDeCritica, EntradaDeDireccion, EtapasDelReel } from '../../puertos/EtapasDelReel.js';
 import type { LectorDeTexto } from '../../puertos/LectorDeTexto.js';
 import type { RotuloDeReferencia } from '../../puertos/MetrologiaDeReferencia.js';
-import { activosDeLaComanda } from '../productor/piezasDeComandaReel.js';
+import { activosDeLaComanda, inventarioDeLaComanda } from '../productor/piezasDeComandaReel.js';
 import type { AnalistaDeReferencias } from './analistaDeReferencias.js';
 import { ejecutarBucleDeCritica } from './arbitroDeReparacion.js';
 import { huellaDelLote } from './directorCreativo.js';
+import { cotejarDireccion } from './planDeDireccion.js';
 import { identidadDeArchivo } from './prepararGeneracion.js';
 import type { EntradaCriticoEditorial, EntradaCriticoFidelidad } from './criticosComparados.js';
 import type { ModelRouter } from './modelRouter.js';
@@ -69,23 +68,6 @@ function presupuestoDe(d: DependenciasEtapasReales, contexto: ContextoDeEtapa) {
   return d.router.crearPresupuesto(contexto.gastoModelosUsd, evento => contexto.registrar(evento));
 }
 
-/** El Director real trabaja con un inventario confirmado: el de todos los platos de la comanda, sin repetir elementos. */
-function inventarioDeLaComanda(comanda: ComandaDeEntrada): Inventario {
-  const sinConfirmar = comanda.platos.filter(p => p.inventario.estado !== 'CONFIRMADO').map(p => p.platoId);
-  if (sinConfirmar.length) {
-    throw new Error(`El Director creativo necesita los inventarios confirmados; faltan: ${sinConfirmar.join(', ')}.`);
-  }
-  const vistos = new Set<string>();
-  const elementos = comanda.platos.flatMap(p => p.inventario.elementos).filter(e => {
-    const clave = normalizarTexto(e.nombre);
-    if (vistos.has(clave)) return false;
-    vistos.add(clave);
-    return true;
-  });
-  const { confirmadoEn, confirmadoPor } = comanda.platos[0]!.inventario;
-  return Inventario.parse({ estado: 'CONFIRMADO', elementos, huella: huellaDelInventario(elementos), confirmadoEn, confirmadoPor });
-}
-
 export function crearEtapasReales(d: DependenciasEtapasReales): EtapasDelReel {
   async function entradaDelDirector(e: EntradaDeDireccion, contexto: ContextoDeEtapa): Promise<EntradaDireccionReel> {
     const nota = [e.comanda.nota, ...e.motivosDeRechazo.map(m => `Lote anterior rechazado: ${m}`)].join('\n');
@@ -113,6 +95,14 @@ export function crearEtapasReales(d: DependenciasEtapasReales): EtapasDelReel {
     direccion: {
       async proponerConceptos(entrada, contexto) {
         return d.director.proponerConceptos(await entradaDelDirector(entrada, contexto));
+      },
+      async cotejarConcepto(entrada, concepto, contexto) {
+        try {
+          cotejarDireccion(await entradaDelDirector(entrada, contexto), [concepto.titular, concepto.gancho, concepto.prueba, ...concepto.escaletaResumida], concepto.fuenteInventario);
+          return [];
+        } catch (error) {
+          return (error instanceof Error ? error.message : String(error)).split('\n').filter(Boolean);
+        }
       },
       async planificar(entrada, lote, eleccion, contexto) {
         // La persona aprobó en la parada 1 este lote con el inventario vigente (la huella de la parada cubre los dos):

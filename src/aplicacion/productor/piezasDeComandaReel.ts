@@ -6,7 +6,8 @@
 import sharp from 'sharp';
 import { MAX_REFERENCIAS_NANO, estimarUsd } from '../../adaptadores/gemini/imagenGemini.js';
 import { TARIFA_MAGI_USD_POR_SEGUNDO } from '../../adaptadores/higgsfield/GeneradorVideoMagi.js';
-import { normalizarTexto, type ElementoComparable } from '../../dominio/inventario.js';
+import { Inventario } from '../../dominio/brief.js';
+import { huellaDelInventario, normalizarTexto, type ElementoComparable } from '../../dominio/inventario.js';
 import type { ComandaDeEntrada, ComandaDeReel } from '../../dominio/reel/comanda.js';
 import type { PlanDeDireccionReel } from '../../dominio/reel/contratos/direccion.js';
 import { PaqueteDeMontaje, BANDA_LIENZO } from '../../dominio/reel/contratos/paqueteMontaje.js';
@@ -52,6 +53,23 @@ export function estimarGastoDeComanda(analisis: AnalisisDeReferencia, modelosUsd
     modelosUsd: redondear(modelosUsd), geminiUsd, higgsfieldUsd, totalUsd: redondear(geminiUsd + higgsfieldUsd),
     tarifas: { modeloNano: MODELO_NANO, magiUsdPorSegundo: TARIFA_MAGI_USD_POR_SEGUNDO },
   };
+}
+
+/** El Director (real o simulado) trabaja con un inventario confirmado: el de todos los platos de la comanda, sin repetir elementos. */
+export function inventarioDeLaComanda(comanda: ComandaDeEntrada): Inventario {
+  const sinConfirmar = comanda.platos.filter(p => p.inventario.estado !== 'CONFIRMADO').map(p => p.platoId);
+  if (sinConfirmar.length) {
+    throw new Error(`El Director creativo necesita los inventarios confirmados; faltan: ${sinConfirmar.join(', ')}.`);
+  }
+  const vistos = new Set<string>();
+  const elementos = comanda.platos.flatMap(p => p.inventario.elementos).filter(e => {
+    const clave = normalizarTexto(e.nombre);
+    if (vistos.has(clave)) return false;
+    vistos.add(clave);
+    return true;
+  });
+  const { confirmadoEn, confirmadoPor } = comanda.platos[0]!.inventario;
+  return Inventario.parse({ estado: 'CONFIRMADO', elementos, huella: huellaDelInventario(elementos), confirmadoEn, confirmadoPor });
 }
 
 // --- Activos y planos ---
