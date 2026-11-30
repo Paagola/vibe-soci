@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { compilarReceta, partirTitular, type EntornoArte } from '../src/dominio/arte/compilarReceta.js';
-import { Receta, type RecetaEntrada } from '../src/dominio/arte/receta.js';
+import { Receta, VOCES_DE_ESTUDIO, type RecetaEntrada } from '../src/dominio/arte/receta.js';
 import { elegirReferencias, leerCorpus } from '../src/dominio/arte/referencias.js';
 import { distancia, nota, problemasDeVariedad, type Critica } from '../src/dominio/arte/rubrica.js';
 import { contraste } from '../src/dominio/diseno/color.js';
@@ -74,6 +74,46 @@ function entorno(): EntornoArte {
 }
 
 const T = (clave: string, fuente = 'PLATO') => ({ clave, texto: TEXTOS[clave as keyof typeof TEXTOS], fuente, cita: TEXTOS[clave as keyof typeof TEXTOS] });
+
+it('da al titular breve de cartel peso real y tinta impresa, sin alterar la firma ni el apoyo', () => {
+  const e = entorno();
+  e.voces.push('estudio-serif-editorial', 'estudio-serif-blanda');
+  const c = compilarReceta(receta({
+    esqueleto: 'CARTEL', fondo: '@papel',
+    titular: { texto: 'titular', voz: 'estudio-serif-editorial', escala: 'grande', relacion: 'delante' },
+  }), e);
+  const titulo = c.capas.find(capa => capa.tipo === 'texto' && capa.id === 'titular');
+  assert.ok(titulo?.tipo === 'texto');
+  assert.equal(titulo.voz, 'estudio-serif-blanda');
+  assert.equal(VOCES_DE_ESTUDIO[titulo.voz]?.estilo.ejes.wght, 800);
+  assert.equal(titulo.tinta, 'impresa');
+  assert.ok(c.capas.some(capa => capa.tipo === 'texto' && capa.id === 'firma' && capa.voz === 'rotulo' && !capa.tinta));
+  assert.ok(c.capas.some(capa => capa.tipo === 'texto' && capa.id === 'apoyo' && capa.voz === 'texto' && !capa.tinta));
+});
+
+it('reserva más ancho para un titular corto sin forzarlo si la dirección pide sobriedad', () => {
+  const titular = { texto: 'titular', voz: 'titular', escala: 'grande', relacion: 'detras' } as const;
+  const ancho = (r: Receta) => {
+    const capa = compilarReceta(r, entorno()).capas.find(c => c.tipo === 'texto' && c.id === 'titular');
+    assert.ok(capa?.tipo === 'texto');
+    const [inicio, fin] = capa.caja?.col ?? [];
+    assert.ok(inicio !== undefined && fin !== undefined);
+    return fin - inicio;
+  };
+  assert.ok(ancho(receta({ titular })) > ancho(receta({ titular: { ...titular, tratamiento: 'sobrio' } })));
+});
+
+it('conserva la voz fina en una pieza sobria y el literal íntegro en un titular largo', () => {
+  const e = entorno();
+  e.voces.push('estudio-serif-editorial', 'estudio-serif-blanda');
+  const titular = { texto: 'titular', voz: 'estudio-serif-editorial', escala: 'grande', relacion: 'aparte' } as const;
+  const sobria = compilarReceta(receta({ esqueleto: 'EDITORIAL', titular }), e);
+  assert.ok(sobria.capas.some(capa => capa.tipo === 'texto' && capa.id === 'titular' && capa.voz === titular.voz && !capa.tinta));
+  const texto = 'Horario de cocina durante el fin de semana';
+  const larga = compilarReceta(receta({ esqueleto: 'CARTEL', titular }), { ...e, textos: { ...e.textos, titular: texto } });
+  assert.equal(larga.textos.titular?.replace(/\s+/g, ' '), texto);
+  assert.ok(larga.capas.some(capa => capa.tipo === 'texto' && capa.id === 'titular' && capa.voz === titular.voz && !capa.tinta));
+});
 
 function receta(extra: Partial<RecetaEntrada>): Receta {
   return Receta.parse({

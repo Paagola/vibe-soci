@@ -22,6 +22,8 @@ type Entrada = Parameters<Buscar>[0];
 
 const existe = (r: string) => stat(r).then(() => true, () => false);
 const normal = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const MAX_MINIATURAS_PINTEREST = 30;
+const MAX_REFERENCIAS_PINTEREST = 12;
 
 /** Si el director no propuso búsquedas, unas razonables a partir del plato y el formato. */
 export function consultasPorDefecto(o: { plato: string; formato: string; tipoDeLocal: string }): string[] {
@@ -36,7 +38,7 @@ const Elegida = z.preprocess(
 /** {"elegidas":[{"n":3,"motivo":"…"}]}; se aceptan también la lista sola o la lista bajo otra clave. */
 const Curado = z.preprocess(
   (x) => (Array.isArray(x) ? { elegidas: x } : x && typeof x === 'object' && !('elegidas' in x) ? { elegidas: Object.values(x).find(Array.isArray) ?? [] } : x),
-  z.object({ elegidas: z.array(Elegida).transform((l) => l.slice(0, 8)) }),
+  z.object({ elegidas: z.array(Elegida) }),
 );
 
 const INSTRUCCIONES_CURADOR = `Eres el director de arte de un estudio que diseña posts de Instagram para restaurantes. Te paso miniaturas
@@ -46,7 +48,7 @@ numeradas de una búsqueda de Pinterest. Elige las que sirvan de LISTÓN DE OFIC
   plantillas genéricas de banco de imágenes, texto ilegible o en exceso, nada que no sea comida o bebida.
 - Prefiere variedad: que no sean todas la misma solución gráfica.
 - En «motivo», en español y en una frase, qué decisión de oficio enseña (composición, tipografía, color, recurso). No describas el plato.
-Ordena de mejor a peor. Como mucho 6. Si ninguna vale, devuelve la lista vacía.
+Ordena de mejor a peor. Elige hasta ${MAX_REFERENCIAS_PINTEREST} que cumplan los criterios. Si ninguna vale, devuelve la lista vacía.
 Responde SOLO este JSON: {"elegidas":[{"n":3,"motivo":"…"}]} (n es el número de la miniatura).`;
 
 export function crearBuscadorDeReferencias(d: {
@@ -72,16 +74,25 @@ export function crearBuscadorDeReferencias(d: {
     };
 
     // 1. Pinterest.
-    const pins: PinDePinterest[] = [];
+    const resultados: PinDePinterest[][] = [];
     for (const q of consultas) {
       progreso(`Pinterest: «${q}»…`);
       try {
-        for (const p of await pinterest.buscar(q, 25)) if (!pins.some((x) => x.id === p.id) && p.alto >= p.ancho * 0.9) pins.push(p);
+        const pins = await pinterest.buscar(q, 25);
+        resultados.push(pins.filter((p) => p.alto >= p.ancho * 0.9));
       } catch (error) {
         progreso(`Pinterest no respondió a «${q}»: ${error instanceof Error ? error.message : String(error)}`);
       }
     }
-    const muestra = pins.slice(0, 30);
+    const pinsPorId = new Map<string, PinDePinterest>();
+    const maxPorConsulta = Math.max(0, ...resultados.map((pins) => pins.length));
+    for (let i = 0; i < maxPorConsulta && pinsPorId.size < MAX_MINIATURAS_PINTEREST; i++) {
+      for (const pins of resultados) {
+        const pin = pins[i];
+        if (pin && !pinsPorId.has(pin.id)) pinsPorId.set(pin.id, pin);
+      }
+    }
+    const muestra = [...pinsPorId.values()].slice(0, MAX_MINIATURAS_PINTEREST);
     const miniaturas: Array<{ pin: PinDePinterest; bytes: Buffer }> = [];
     await Promise.all(
       muestra.map(async (pin) => {
@@ -95,20 +106,22 @@ export function crearBuscadorDeReferencias(d: {
       }),
     );
     miniaturas.sort((a, b) => muestra.indexOf(a.pin) - muestra.indexOf(b.pin));
-    let elegidos: Array<{ pin: PinDePinterest; motivo?: string }> = [];
+    let elegidos: Array<{ pin: PinDePinterest; motivo?: string }> = miniaturas
+      .slice(0, MAX_REFERENCIAS_PINTEREST)
+      .map(({ pin }) => ({ pin }));
     if (miniaturas.length && d.cliente) {
       progreso(`El director mira ${miniaturas.length} resultados de Pinterest…`);
       try {
         const partes: ParteGemini[] = [{ text: `PIEZA: ${o.formato} de «${o.plato}» para ${local?.marca.nombre ?? o.local} (${tipoDeLocal}). ${o.indicaciones ? `Indicaciones: ${o.indicaciones}` : ''}` }];
         miniaturas.forEach((m, i) => partes.push({ text: `Nº ${i + 1}` }, { inlineData: { mimeType: 'image/jpeg', data: m.bytes.toString('base64') } }));
         const r = await d.cliente.generarJson(INSTRUCCIONES_CURADOR, partes, Curado);
-        elegidos = r.elegidas.flatMap((e) => (miniaturas[e.n - 1] ? [{ pin: miniaturas[e.n - 1]!.pin, motivo: e.motivo }] : [])).filter((e, i, a) => a.findIndex((x) => x.pin.id === e.pin.id) === i).slice(0, 6);
+        elegidos = r.elegidas
+          .flatMap((e) => (miniaturas[e.n - 1] ? [{ pin: miniaturas[e.n - 1]!.pin, motivo: e.motivo }] : []))
+          .filter((e, i, a) => a.findIndex((x) => x.pin.id === e.pin.id) === i)
+          .slice(0, MAX_REFERENCIAS_PINTEREST);
       } catch (error) {
         progreso(`El director no pudo filtrar: me quedo con los primeros (${error instanceof Error ? error.message.slice(0, 120) : String(error)}).`);
-        elegidos = miniaturas.slice(0, 6).map((m) => ({ pin: m.pin }));
       }
-    } else {
-      elegidos = miniaturas.slice(0, 6).map((m) => ({ pin: m.pin }));
     }
     if (elegidos.length) progreso(`Descargo ${elegidos.length} de Pinterest en grande…`);
     for (const e of elegidos) {

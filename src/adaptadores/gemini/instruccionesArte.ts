@@ -38,10 +38,16 @@ const OFICIO = `OFICIO (lo que separa una pieza de agencia de una plantilla)
 - Ajusta la densidad al encargo. Un retrato del plato puede necesitar solo titular y firma. Una receta, una carta o un
   anuncio con horarios necesita conservar sus datos confirmados. Agrúpalos por función, mantén alineaciones comunes y
   deja pausas entre grupos. Las etiquetas que cumplen el mismo papel comparten voz y escala. Comprueba la lectura a 360 px.
-- Menos es más: como mucho 3 operaciones por pieza, y cada una con un papel. Un titular corto (1–3 palabras) se lee
-  monumental; uno largo se lee como un párrafo.
-- La voz tipográfica es una decisión: la grotesca condensada grita, la didona susurra lujo, la serif blanda sonríe,
-  la mono etiqueta. Elige la que dice la idea, no la de siempre.
+- En portada y post de impacto, condensa la idea en 1–3 palabras creativas y dales un cuerpo monumental y peso real
+  (negrita o negra). Deja ingredientes, horarios y condiciones confirmadas completos en sus propias capas de apoyo.
+  A 360 px se debe leer primero el titular, de un vistazo, y luego los datos. En montaje, reserva ancho y alto
+  suficientes para que la caja haga grande la letra y corta por unidades de sentido.
+- Elige el peso con la forma del plato y el tono del local. Una grotesca ancha da cuerpo, una condensada hace caber
+  una palabra larga y una serif gruesa da presencia en una pieza cálida. Usa una voz fina en una línea de acento
+  o en una composición con aire que pida delicadeza. En este segundo caso marca titular.tratamiento como «sobrio».
+- Como mucho 3 operaciones por pieza. Si un efecto refuerza la idea, usa uno en el titular: por ejemplo, un solape
+  legible con el plato, un eco impreso en un cartel o un corte de línea que siga el borde de la foto. El titular
+  debe leerse completo a 360 px. Mantén datos, etiquetas y firma limpios.
 - La marca se reconoce por su paleta núcleo y su firma; todo lo demás (retícula, escala, relación, recursos) se reinventa.`;
 
 const VERDAD = `VERDAD DE LOS TEXTOS (lo comprueba el código y rechaza la dirección)
@@ -393,7 +399,8 @@ ${formato === 'carrusel' ? `EL CARRUSEL (lo pidió el cliente: nada de cinco rec
 - Cada diapositiva con su maquetación: no repitas el esqueleto en dos seguidas y usa al menos tres distintos (las de
   «soloFoto» cuentan con su receta, aunque no se pinte).
 - Cuenta una historia que se desliza: portada fuerte, páginas centrales que aportan algo distinto, cierre con firma.
-  Conserva la misma voz principal del titular, la paleta y la voz de la firma. Varía cortes de línea, tamaño y lugar
+  Conserva la misma voz principal del titular, la paleta y la voz de la firma. Varía el efecto según la función
+  de cada lámina y cambia cortes de línea, tamaño y lugar
   del bloque. Si una lámina tiene un dato solicitado, marca «papel: dato» y reserva un sitio para leerlo en el móvil. La lámina sin texto
   debe aportar una imagen que cuenta algo por sí sola, como un corte o un gesto relevante.` : `EL POST
 - Elige si la pieza es fotográfica (una toma nueva que mejora la real: otro ángulo, mejor luz, la escena) o de diseño
@@ -497,7 +504,7 @@ QUÉ ES UN CONCEPTO (y qué no)
 - Cuando haya personas o movimiento, especifica dónde recae el peso, qué guía la mirada y qué parte sigue en foco.
   Un reflejo, una sombra proyectada o un barrido pueden contar algo diferente a un macro. Evita convertir esos
   ejemplos en una secuencia fija. El servicio, el espacio y la preparación específicos del local deben estar documentados.
-- «titular»: el de la portada, CREATIVO: hasta 4 palabras, con idea (un juego, una tensión, un guiño), sin cifras ni
+- «titular»: el de la portada, CREATIVO: busca 1–3 palabras, con idea (un juego, una tensión, un guiño), sin cifras ni
   reclamos («casero», «el mejor», «artesanal», «brasa», «tradicional»…) y sin inventar nada del plato o del local.
   Describir el ingrediente no vale.
 - «idea» y «laminas», en castellano y para el cliente: qué se ve y por qué engancha. Sin jerga de maquetación.

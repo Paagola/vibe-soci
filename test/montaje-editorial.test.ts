@@ -58,6 +58,9 @@ it('produce una tercera composición desde una receta editorial con dos voces, e
     assert.ok(intencion.capas.some(c => c.tipo === 'texto' && c.id === 'eco' && c.decorativo && c.desenfoque === 16));
     const primera = intencion.capas.find(c => c.id === 'primera');
     assert.ok(primera?.tipo === 'texto' && primera.forma?.escalaX === 0.92);
+    assert.equal(primera.estilo, 'estudio-ultracondensada');
+    assert.equal(intencion.tokens.estilos[primera.estilo]?.ejes.wght, 900);
+    assert.ok(intencion.capas.some(c => c.tipo === 'texto' && c.id === 'segunda' && c.estilo === 'estudio-serif-editorial'));
     assert.equal(primera.forma.letras[0]?.giro, -3);
     assert.ok(intencion.capas.some(c => c.tipo === 'imagen' && c.ventana?.forma === 'poligono'));
     assert.equal(intencion.relaciones.length, 3);

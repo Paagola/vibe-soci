@@ -93,7 +93,7 @@ export function PanelAgencia({ cerrar, localInicial, nueva }: { cerrar: () => vo
             </button>
           </div>
           {local && <CalendarioLocal key={local} local={local} simulado={directorio.simulado} />}
-        </> : <p>Para preparar la primera campaña, da de alta tu local en «Todas las herramientas».</p>)}
+        </> : <p>Para preparar la primera campaña, da de alta tu local en «Más herramientas».</p>)}
       </div>
     </dialog>
   );

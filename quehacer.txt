@@ -7,6 +7,16 @@ PROMPTS A EJECUTAR
 
 - arquitectura-agentica.md
 
+- Revisar herramientas de reels · diseno/reel/construccion/skills/README.md#investigación-de-herramientas-externas-29112026
+
+- Nueva idea · Crear reels originales sin pedir un vídeo de referencia en cada encargo. El manager puede decir «Quiero un reel de 20 segundos sobre este plato» y el director propone el gancho, la escaleta y el montaje.
+  - Antes de activar esta opción, producir dos reels que el cliente apruebe y extraer de ellos sus preferencias estéticas. Combinar esas preferencias con los datos confirmados del local y del plato.
+  - Distinguir la línea estética del local, como la luz, el color o la tipografía, de los recursos de una pieza concreta. Si al cliente le gusta el montaje en tres bandas del reel de cócteles, guardarlo como recurso opcional. Elegirlo cuando ayude a contar la idea y variar la estructura, los planos y el ritmo entre reels.
+
+- Nueva idea · Usar el reel elegido por el manager como punto de partida para una pieza original que aspire a superar la referencia en acabado visual y creatividad.
+  - Identificar qué le gustó al manager y trasladar esas cualidades a un gancho, una puesta en escena y un montaje propios del plato y del local.
+  - En la revisión, comparar ambas piezas y señalar mejoras concretas en la idea, la fotografía o la edición. Medir el parecido en los rasgos elegidos para conservar y valorar los cambios deliberados por lo que aportan al nuevo reel.
+
 -----------------------------------------------
 
 Tasks
@@ -27,25 +37,23 @@ Referencia, decisiones de montaje y revisión: diseno/reel/piloto-cocteles/READM
 PROBLEMAS A RESOLVER
 ====================
 
-continuidad de tipografías en carruseles
+- Permitir revisar todas las fotos al subir varias imágenes.
+- Resuelto · El chat ofrece hasta 12 referencias de Pinterest al preparar un post o carrusel, con una muestra repartida entre las búsquedas.
+- Localizar el editable del carrusel de la tartaleta y preparar una versión corregida.
+  - En la portada, sustituir el bloque de color por un recorte de papel rasgado con textura. Usarlo como soporte del texto y dejar visible la parte de la foto que presenta el producto.
+  - Cambiar la pegatina geométrica por una etiqueta ilustrada o troquelada que encaje con el obrador. Generar la etiqueta y otros recursos secundarios independientes de la foto con un modelo más barato, Nano Banana 2 por defecto. Componer encima las cifras y el texto como capas editables. Reservar Nano Banana Pro para la generación de la foto principal.
+  - Dar margen al texto de la tercera lámina, separar los textos de la última y convertir la cuarta en una lámina legible sobre las harinas ecológicas y las 48 horas de fermentación. Revisar las láminas a tamaño móvil para comprobar márgenes, solapes y lectura.
+- Revisar los choques entre elementos gráficos cuando afecten a la lectura.
 
-Mejora de colocación de elementos (a veces se chocan varios y se hace menos legible)
+ESFUERZO ÚNICO PARA POSTS
+========================
 
-Mejora cuando subes varias imágenes da error porque solo puedes revisar una.
+- Dejar Máximo como única opción al crear posts desde la portada, el chat y las herramientas. Conseguir la misma calidad que el Máximo actual o mejorarla, con un coste menor.
+  - Conservar la foto 2K, la revisión visual, la comprobación de legibilidad en móvil y la comparación a ciegas del acabado cuando proceda. Normal ya comparte esas etapas. La diferencia es que Máximo permite una segunda ronda de corrección por pasada.
+  - Tras integrar las ramas, medir qué llamadas y tokens se repiten. Reutilizar el contexto y las comprobaciones vigentes. Reservar la segunda ronda para defectos concretos que sigan abiertos.
+  - Probar el flujo actual y el candidato con los mismos encargos, incluidas piezas difíciles. Comparar a ciegas a tamaño móvil la fidelidad, la legibilidad y el acabado. Adoptar el cambio si mantiene o mejora la calidad y reduce el gasto real. El estimador actual marca 0,57 USD para Máximo y 0,47 USD para Normal por un post con texto y una foto nueva.
 
-Añadir más referencias de Pinterest en el flujo de creación de un post o carrusel para tener más opciones.
+MERGE PENDIENTE
+===============
 
-pon de otra forma lo de 48h de fermentación
-s
-No he podido terminar eso.
-
-[ { "origin": "number", "code": "too_big", "maximum": 1, "inclusive": true, "path": [ "lineas", 0, "peso" ], "message": "Demasiado grande: se esperaba que número fuera <=1" } ]
-de la cuarta slide por de otra forma lo de 48h de fermentación
-s
-No he podido terminar eso.
-
-[ { "code": "invalid_union", "errors": [ [ { "code": "invalid_value", "values": [ 0 ], "path": [], "message": "Entrada inválida: se esperaba 0" } ], [ { "code": "invalid_value", "values": [ 90 ], "path": [], "message": "Entrada inválida: se esperaba 90" } ], [ { "code": "invalid_value", "values": [ -90 ], "path": [], "message": "Ent
-
-
-CORRECCIONES POR PARTE DEL USUARIO SOBRE UN CARRUSEL: en la ultima slide se ven textos sobreponiendose con otros, en la tercera también se ve el texto pegado arriba, la cuarta slide solo tiene una imagen de la mesa sin nada, es raro; 
-Tienes toda la razón: se había planteado como una pausa de textura de la mesa del obrador, pero sin el producto ni un mensaje claro queda vacía. ¿Prefieres que aprovechemos ese fondo para diseñar una lámina tipográfica hablando de las harinas ecológicas y las 48h de fermentación, o repetimos la foto (unos 0,15 USD) para que aparezca de nuevo la tartaleta?; la pegatina de 48 horas tiene una letra con un tamaño demasiado chico.
+- Guardar los cambios pendientes en sus ramas e integrar `feat/tipografia-editorial` y `feat/reel-fase8` en `main` cuando estén listas.

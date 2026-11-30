@@ -3,7 +3,7 @@
  * director elige, en su orden), los posts anteriores del local, la biblioteca y el corpus, y lo copia a la conversación.
  */
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
@@ -67,6 +67,47 @@ describe('estética de referencia · buscador', () => {
     assert.ok(!ficheros.some((f) => f.startsWith('.')), 'sin ficheros de trabajo');
     assert.ok(progreso.at(-1)!.includes('candidatas'));
   });
+
+  for (const formato of ['post', 'carrusel'] as const) {
+    it(`ofrece hasta doce referencias de Pinterest de distintas búsquedas para un ${formato}`, async (t) => {
+      const destino = await mkdtemp(join(tmpdir(), 'refs-pinterest-'));
+      t.after(() => rm(destino, { recursive: true, force: true }));
+      const miniatura = await sharp({ create: { width: 40, height: 50, channels: 3, background: '#555555' } }).jpeg().toBuffer();
+      const pin = (id: string): PinDePinterest => ({
+        id, titulo: id, enlace: `https://www.pinterest.com/pin/${id}/`,
+        miniatura: `https://i.pinimg.com/236x/${id}.jpg`, grande: `https://i.pinimg.com/736x/${id}.jpg`,
+        ancho: 736, alto: 920,
+      });
+      let miniaturasDescargadas = 0;
+      const buscar = crearBuscadorDeReferencias({
+        raiz: destino,
+        datos: destino,
+        locales: async () => [],
+        corpus: { piezas: [], ruta: (archivo) => join(destino, archivo) },
+        pinterest: {
+          buscar: async (consulta) => [pin('comun'), ...Array.from({ length: 24 }, (_, i) => pin(`${consulta}${i + 1}`))],
+          descargar: async (url, ruta) => {
+            if (url.includes('/236x/')) miniaturasDescargadas++;
+            await writeFile(ruta, miniatura);
+          },
+        },
+        cliente: formato === 'post' ? {
+          generarJson: async (_instrucciones, _partes, esquema) => esquema.parse({
+            elegidas: Array.from({ length: 15 }, (_, i) => ({ n: i + 1, motivo: 'Composición' })),
+          }),
+        } : undefined,
+      });
+      const r = await buscar({
+        destino, prefijo: 'referencias/refs-1', local: 'asador', plato: 'Croquetas', elementos: [],
+        indicaciones: '', formato, consultas: ['a', 'b', 'c'], anteriores: [],
+      }, () => {});
+
+      assert.equal(r.candidatas.length, 12);
+      assert.deepEqual(r.candidatas.map((c) => c.titulo), ['comun', 'a1', 'b1', 'c1', 'a2', 'b2', 'c2', 'a3', 'b3', 'c3', 'a4', 'b4']);
+      assert.equal(miniaturasDescargadas, 30);
+      assert.equal((await readdir(destino)).length, 12);
+    });
+  }
 
   it('sin búsquedas del director, unas razonables', () => {
     const q = consultasPorDefecto({ plato: 'Croquetas «de la casa»', formato: 'carrusel', tipoDeLocal: 'restaurant' });

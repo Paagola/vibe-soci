@@ -12,12 +12,13 @@
  */
 import { contraste, mezclar } from '../diseno/color.js';
 import type { MapaDeFoto } from '../diseno/mapaDeFoto.js';
+import type { EstiloTexto } from '../diseno/intencion.js';
 import {
   colocar, COLUMNAS, CUERPO_ANOTACION, CUERPO_PEQUENO, CUERPO_SEGUNDO, elegirTinta, extremos, MARGEN_DE_CONTRASTE, PASO_COLUMNA, PASO_FILA,
   type Caja, type Tinta, type VocesDeLaPieza,
 } from '../diseno/mecanismos.js';
 import type { CapaPropuesta, Composicion } from '../diseno/propuesta.js';
-import type { Operacion, Receta } from './receta.js';
+import { esTitularDeImpacto, vozDeImpacto, type Operacion, type Receta } from './receta.js';
 
 const FILAS = 16;
 const PRIMERA = 2;
@@ -30,6 +31,7 @@ export interface EntornoArte {
   colores: Tinta[];
   /** Las voces que existen (de la marca y del estudio). */
   voces: string[];
+  estilos?: Record<string, EstiloTexto>;
   /** El mapa de la imagen de escena generada (papel «escena» en los activos de la intención), si la hay: los textos que
    * caen sobre ella miden su tinta contra ella. */
   escena?: MapaDeFoto;
@@ -207,16 +209,33 @@ export function compilarReceta(r: Receta, e: EntornoArte): RecetaCompilada {
   const necesitaRecorte = ['PRODUCTO_SOBRE_COLOR', 'CARTEL', 'COLUMNA', 'MARCO', 'PATRON', 'EDITORIAL'].includes(r.esqueleto);
   if (necesitaRecorte && !sujeto) problemas.push(`El esqueleto ${r.esqueleto} recorta el producto: la foto no tiene máscara. Usa FOTO_A_SANGRE o PARTIDA.`);
 
-  const t = r.titular;
-  claveOk(t.texto, 'titular');
-  vozOk(t.voz, 'titular');
+  const original = r.titular;
+  claveOk(original.texto, 'titular');
+  vozOk(original.voz, 'titular');
+  const impacto = esTitularDeImpacto(r, e.textos[original.texto] ?? '');
+  const vozFuerte = (voz: string) => {
+    const propuesta = vozDeImpacto(voz, e.estilos?.[voz]);
+    return impacto && e.voces.includes(propuesta) ? propuesta : voz;
+  };
+  const t = {
+    ...original,
+    voz: vozFuerte(original.voz),
+    escala: impacto && r.esqueleto === 'PRODUCTO_SOBRE_COLOR' ? 'monumental' as const : original.escala,
+    tinta: impacto && r.esqueleto === 'CARTEL' && !conEscena && original.tinta === 'limpia' && !original.registro
+      ? 'impresa' as const : original.tinta,
+  };
   const firmaVoz = r.firma ? vozOk(r.firma.voz, 'firma') : e.marca.firma;
   const apoyoVoz = r.apoyo ? vozOk(r.apoyo.voz, 'apoyo') : e.marca.apoyo;
   if (r.firma && !e.vocesDeMarca.includes(r.firma.voz)) problemas.push(`La firma es un invariante de la marca: va en una de sus voces (${e.vocesDeMarca.join(', ')}), no en «${r.firma.voz}».`);
 
   if (r.esqueleto === 'MONTAJE_EDITORIAL') {
     if (!r.montaje) problemas.push('Faltan las capas del montaje editorial.');
-    return { capas: [{ tipo: 'fondo', color: r.fondo }], montaje: r.montaje, textos, problemas, notas };
+    const voces = new Set(r.montaje?.capas.flatMap(c => c.tipo === 'texto' && c.texto === t.texto && !c.decorativo ? [c.voz] : []));
+    const montaje = r.montaje && impacto
+      ? { capas: r.montaje.capas.map(c => c.tipo === 'texto' && c.texto === t.texto && (voces.size === 1 ? voces.has(c.voz) : c.voz === original.voz)
+        ? { ...c, voz: vozFuerte(c.voz) } : c) }
+      : r.montaje;
+    return { capas: [{ tipo: 'fondo', color: r.fondo }], montaje, textos, problemas, notas };
   }
 
   // ------------------------------------------------------------------ FOTO_A_SANGRE: el mecanismo probado de F3

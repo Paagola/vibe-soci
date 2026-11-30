@@ -201,6 +201,7 @@ export async function estudioDeArte(deps: DepsEstudioDeArte, entrada: EntradaEst
     tieneMascara,
     colores: colores.map((c) => ({ token: c.token, hex: c.hex })),
     voces: Object.keys(estilos),
+    estilos,
     vocesDeMarca: Object.keys(entrada.tokensMarca.estilos),
     marca,
     textos: {},

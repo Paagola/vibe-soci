@@ -58,6 +58,7 @@ export const Titular = z.object({
   texto: Clave.describe('Clave de «textos».'),
   voz: Clave.describe('Una voz de la lista (de la marca o del estudio).'),
   escala: EscalaTitular,
+  tratamiento: z.literal('sobrio').optional().describe('Resérvalo para una dirección que pida un titular delicado o contenido.'),
   relacion: z.enum(['aparte', 'detras', 'delante', 'contorno']).describe('Con el producto. detras: el producto lo tapa en parte. contorno: detrás y solo contorno donde lo cruza.'),
   color: Token.optional(),
   tinta: z.enum(['limpia', 'impresa', 'gastada']).default('limpia'),
@@ -237,3 +238,21 @@ export const VOCES_DE_ESTUDIO: Record<string, { estilo: Omit<EstiloTexto, 'color
   'estudio-rotulador': { estilo: { fuente: 'caveat', ejes: { wght: 600 }, caso: 'tal-cual', tracking: 0, interlineado: 1.05, rasgos: [] }, describe: 'rotulador a mano, para anotaciones', papel: 'anotacion' },
   'estudio-mono': { estilo: { fuente: 'plex-mono', ejes: {}, caso: 'mayusculas', tracking: 0.08, interlineado: 1.3, rasgos: [] }, describe: 'monoespaciada en versalitas, para etiquetas y datos', papel: 'apoyo' },
 };
+
+export function esTitularDeImpacto(receta: Receta, texto: string): boolean {
+  const palabras = texto.match(/[\p{L}\p{N}]+(?:[-’'][\p{L}\p{N}]+)*/gu)?.length ?? 0;
+  return palabras > 0 && palabras <= 3 && receta.esqueleto !== 'EDITORIAL' && receta.titular.tratamiento !== 'sobrio';
+}
+
+const serifDeAltoContraste = new Set(['bodoni-moda', 'bodoni-moda-italica', 'noto-serif-display', 'playfair-display', 'mazius-display']);
+const serif = new Set(['instrument-serif', 'instrument-serif-italica', 'lora', 'fraunces', 'fraunces-italica']);
+const negritasSinEje = new Set(['mattone', 'sprat-condensada', 'abril-fatface', 'lato-negrita']);
+
+export function vozDeImpacto(voz: string, estilo: { fuente: string; ejes?: EstiloTexto['ejes'] } | undefined = VOCES_DE_ESTUDIO[voz]?.estilo): string {
+  if (!estilo) return voz;
+  const { fuente, ejes } = estilo;
+  if ((ejes?.wght ?? 0) >= 700 || negritasSinEje.has(fuente)) return voz;
+  if (serifDeAltoContraste.has(fuente)) return 'estudio-didona-condensada';
+  if (serif.has(fuente)) return 'estudio-serif-blanda';
+  return 'estudio-ultracondensada';
+}

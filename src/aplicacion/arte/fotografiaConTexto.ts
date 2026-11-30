@@ -1,6 +1,6 @@
 import { dirname, join } from 'node:path';
 import type { Receta } from '../../dominio/arte/receta.js';
-import { VOCES_DE_ESTUDIO } from '../../dominio/arte/receta.js';
+import { esTitularDeImpacto, VOCES_DE_ESTUDIO, vozDeImpacto } from '../../dominio/arte/receta.js';
 import { contraste } from '../../dominio/diseno/color.js';
 import { Capa, Intencion } from '../../dominio/diseno/intencion.js';
 import type { EntradaEstudioDeArte, DepsEstudioDeArte } from './estudioDeArte.js';
@@ -24,7 +24,10 @@ export async function componerFotografiaConTexto(
     return [...Object.values(colores), '#ffffff', '#000000'].sort((a, b) => contraste(fondo, b) - contraste(fondo, a))[0]!;
   };
   const voz = (nombre: string, base: string) => estilos[nombre] ?? VOCES_DE_ESTUDIO[nombre]?.estilo ?? estilos[base] ?? { fuente: 'archivo' };
-  const estiloTitular = voz(receta.titular.voz, 'titular');
+  const vozTitular = receta.titular.voz;
+  const estiloOriginal = voz(vozTitular, 'titular');
+  const estiloTitular = esTitularDeImpacto(receta, titular)
+    ? voz(vozDeImpacto(vozTitular, estiloOriginal), 'titular') : estiloOriginal;
   const y = cabecera ? .103 : .705;
   const intencion = Intencion.parse({
     esquema: 'diseno/intencion@1', id: 'fotografia', titulo: titular, marca: entrada.local,

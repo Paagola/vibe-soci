@@ -4,20 +4,21 @@
  * - Arriba, el recorrido de la conversación (foto → ficha → plan → producción → listo): siempre sabes en qué paso estás.
  * - Portada: el orbe (escribes, piensa mientras responde el director y la respuesta se despliega) y tres maneras de
  *   empezar.
- * - Conversación: los mensajes con sus tarjetas (ficha del plato, plan, progreso, pieza, herramientas y encargos) y,
- *   debajo del campo, las acciones de siempre y «Todas las herramientas».
+ * - Conversación: los mensajes con sus tarjetas (ficha del plato, plan, progreso, pieza, herramientas y encargos).
+ * - Navegación lateral: acciones de creación, gestión y catálogo de herramientas.
  * La conversación vive en el servidor y llega por SSE.
  */
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Markdown from 'react-markdown';
-import { CalendarDays, Camera, ClipboardList, GalleryHorizontalEnd, LayoutGrid, LayoutDashboard, MessagesSquare, Plus, Sparkles, Square, Wand2 } from 'lucide-react';
+import { CalendarDays, Camera, ClipboardList, GalleryHorizontalEnd, Sparkles, Square, Wand2 } from 'lucide-react';
 import { ChatCampana } from '@/components/chat/campana';
 import { PanelAgencia } from '@/components/agencia';
 import { PromptInput } from '@/components/ui/ai-chat-input';
 import { TarjetaReferencias } from '@/components/chat/referencias';
 import { TarjetaConceptos } from '@/components/chat/conceptos';
 import MorphOrb from '@/components/ui/ai-thiking-orb-and-input';
-import { Bandeja, PanelDeHerramientas } from '@/components/chat/bandeja';
+import { PanelDeHerramientas } from '@/components/chat/bandeja';
+import { NavegacionEstudio } from '@/components/chat/navegacion';
 import { TarjetaEncargo } from '@/components/chat/encargo';
 import { TarjetaHerramienta } from '@/components/chat/herramienta';
 import { Historial, Recorrido } from '@/components/chat/lateral';
@@ -143,6 +144,13 @@ export default function App() {
     return c;
   };
 
+  const mostrarChat = (c: Conversacion) => {
+    verActividad(false);
+    setChatCampana(false);
+    setPortada(false);
+    if (idDeLaRuta() !== c.id) history.pushState(null, '', `/c/${c.id}`);
+  };
+
   const enviar = async (valor: string, meta: { model: string; effort: string; attachments: File[] }) => {
     setError(undefined);
     setEnviando(true);
@@ -151,7 +159,7 @@ export default function App() {
       const imagenes = await Promise.all(meta.attachments.map(async (f) => ({ nombre: f.name, datos: await aBase64(f) })));
       await api.enviar(c.id, { texto: valor, imagenes, formato: FORMATOS[meta.model] ?? 'auto', esfuerzo: ESFUERZOS[meta.effort] ?? 'normal' });
       setTexto('');
-      setPortada(false);
+      mostrarChat(c);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -183,7 +191,7 @@ export default function App() {
       const c = await asegurar();
       if (h.especial === 'encargo') await api.abrirEncargo(c.id);
       else await api.abrirHerramienta(c.id, h.id);
-      setPortada(false);
+      mostrarChat(c);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -209,27 +217,29 @@ export default function App() {
           abrir={id => void abrir(id)} cerrar={() => historialMovil.current?.close()}
           gestionar={() => { historialMovil.current?.close(); gestionar(); }} />
       </dialog>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="cristal z-20 m-3 mb-0 flex min-h-14 shrink-0 flex-wrap items-center gap-x-2 gap-y-0 rounded-2xl px-3 sm:px-4">
-          <button type="button" onClick={() => void abrir()} title="Nueva conversación" aria-label="Nueva conversación" className="rounded-lg p-2 hover:bg-accent"><Plus className="size-4" /></button>
-          <button type="button" onClick={() => { void refrescarLista(); historialMovil.current?.showModal(); }} aria-haspopup="dialog" aria-controls="historial" className="inline-flex items-center gap-2 rounded-lg p-2 text-sm font-medium hover:bg-accent">
-            <MessagesSquare className="size-4" /> Conversaciones
-          </button>
-          {actividad ? <span className="text-sm font-semibold">Panel del estudio</span> : chatCampana ? <span className="hidden text-sm font-semibold md:inline">Campaña</span> : portada || !conversacion ? (
-            <span className="hidden text-sm font-semibold md:inline">Nueva conversación</span>
-          ) : (
-            <>
-              <span className="hidden min-w-0 max-w-[20rem] truncate md:inline text-sm font-semibold">{conversacion.titulo}</span>
-              <div className="ml-auto hidden min-w-0 md:block">
-                <Recorrido c={conversacion} />
-              </div>
-            </>
-          )}
-          <div className="ml-auto flex items-center gap-1">
-            <button type="button" onClick={verPanel} className="inline-flex items-center gap-2 rounded-lg p-2 text-sm hover:bg-accent" aria-label="Panel del estudio"><LayoutDashboard className="size-4" /><span className="hidden sm:inline">Panel</span></button>
-            <button type="button" onClick={() => gestionar()} aria-haspopup="dialog" aria-label="Campañas" className="inline-flex items-center gap-2 rounded-lg p-2 text-sm hover:bg-accent"><CalendarDays className="size-4" /><span className="hidden sm:inline">Campañas</span></button>
-          </div>
-        </header>
+      <NavegacionEstudio
+        inicio={portada && !actividad && !chatCampana}
+        viendoPanel={actividad}
+        catalogoAbierto={panel}
+        campanasAbiertas={agenciaAbierta}
+        puedeCrearPieza={herramientas.some(h => h.id === 'pieza')}
+        puedeAbrirEncargo={herramientas.some(h => h.id === 'encargo')}
+        nueva={() => void abrir()}
+        foto={() => foto.current?.click()}
+        pieza={() => abrirPorId('pieza')}
+        encargo={() => abrirPorId('encargo')}
+        conversaciones={() => { void refrescarLista(); historialMovil.current?.showModal(); }}
+        campanas={() => gestionar()}
+        panel={verPanel}
+        catalogo={() => setPanel(true)}
+      />
+      <div className="estudio-mesa flex min-w-0 flex-1 flex-col">
+        {!actividad && !chatCampana && !portada && conversacion && (
+          <header className="estudio-cabecera flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-border px-4 py-3 sm:px-6">
+            <h1 className="max-w-full truncate text-sm font-semibold">{conversacion.titulo}</h1>
+            <div className="min-w-0 max-w-full sm:ml-auto"><Recorrido c={conversacion} /></div>
+          </header>
+        )}
 
         <input ref={foto} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => void subirFotos(e.target.files)} />
 
@@ -245,22 +255,12 @@ export default function App() {
                 <Inicio icono={<Sparkles className="size-5" />} titulo="Post o carrusel" texto="Cada diapositiva con su foto y su diseño. Ves el plan y el coste antes." onClick={() => abrirPorId('pieza')} />
                 <Inicio icono={<ClipboardList className="size-5" />} titulo="Encargo paso a paso" texto="Editorial, cartel, por capas o director F3, con todas sus paradas." onClick={() => abrirPorId('encargo')} />
               </div>
-              <div className="mt-4 flex justify-center">
-                <button type="button" onClick={() => setPanel(true)} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
-                  <LayoutGrid className="size-4" /> Ver todas las herramientas
-                </button>
-              </div>
               {error && <p className="mt-2 text-center text-sm text-destructive">{error}</p>}
             </div>
           </main>
         ) : (
           <>
             <main key={conversacion?.id} className="min-h-0 flex-1 overflow-y-auto">
-              {conversacion && (
-                <div className="border-b border-border px-4 py-2 md:hidden">
-                  <Recorrido c={conversacion} />
-                </div>
-              )}
               <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-6 px-4 pb-10 pt-6 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-8 motion-safe:duration-300">
                 {conversacion?.encargoCampana && <details className="hoja rounded-xl border border-border p-4" open={!conversacion.piezas.length}>
                   <summary className="cursor-pointer font-semibold">Encargo del director · {conversacion.encargoCampana.brief?.campana ?? conversacion.titulo}</summary>
@@ -292,7 +292,6 @@ export default function App() {
                 submitDisabled={ocupado}
                 className="mx-auto"
               />
-              <Bandeja herramientas={herramientas} abrir={abrirHerramienta} subirFoto={() => foto.current?.click()} verTodas={() => setPanel(true)} />
               {error && <p className="text-center text-sm text-destructive">{error}</p>}
             </footer>
           </>
@@ -340,7 +339,7 @@ function BurbujaMensaje({ m, c, locales, herramientas, nuevo }: { m: Mensaje; c:
       </span>
       <div className="grid min-w-0 flex-1 gap-3">
         {m.texto && (
-          <div className="max-w-[68ch] text-[15px] leading-relaxed wrap-anywhere text-foreground [&_a]:text-acento [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1 [&_pre]:overflow-x-auto [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:pl-5">
+          <div className="hoja max-w-[68ch] rounded-2xl rounded-tl-sm border border-border px-4 py-3 text-[15px] leading-relaxed wrap-anywhere text-foreground [&_a]:text-acento [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1 [&_pre]:overflow-x-auto [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:pl-5">
             <Markdown>{m.texto}</Markdown>
           </div>
         )}
