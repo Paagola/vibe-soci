@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
+import sharp from 'sharp';
 import { CatalogoTipografico } from '../src/adaptadores/compositor/tipografias.js';
 import { MotorTexto } from '../src/adaptadores/compositor/MotorTexto.js';
 import { LectorSimulado } from '../src/adaptadores/simulado/LectorSimulado.js';
@@ -55,6 +56,15 @@ test('el montaje entrega corte limpio, máster, preview y audio verificados, sin
   assert.equal(v1.editable.estado, 'sin_editable');
   assert.match(v1.editable.estado === 'sin_editable' ? v1.editable.motivo : '', /FFmpeg.*tsrct/);
   assert.deepEqual(v1.gastoGeneracion, { llamadasNanoBanana: 0, llamadasMagi: 0, usd: 0 });
+});
+
+test('el montaje conserva las capas RGBA que compone (rótulos y gráficos) con su SHA-256', async () => {
+  assert.deepEqual(v1.capas?.map(c => c.ref).sort(), ['abajo.cierre/rotulo-abajo', 'arriba.apertura/rotulo-arriba', 'arriba.detalle/rotulo-arriba', 'titulo']);
+  for (const capa of v1.capas!) {
+    assert.equal(await huellaDeArchivo(capa.ruta), capa.sha256, capa.ref);
+    const { channels, hasAlpha } = await sharp(capa.ruta).metadata();
+    assert.deepEqual([channels, hasAlpha], [4, true], capa.ref);
+  }
 });
 
 test('cada rótulo pasa OCR y medida de tinta en su peor fotograma', () => {

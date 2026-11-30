@@ -594,9 +594,15 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
       validador: resultado.validacion ?? null,
       ...(resultado.estado === 'parada_humana' ? { motivo: resultado.motivo, incidencias: resultado.incidencias, peticion: resultado.peticion } : {}),
     }));
-    // Capas de rótulo de esta versión en el tablero (la de la versión anterior queda sustituida, nunca en silencio).
+    // Capas de rótulo de esta versión en el tablero, con el SHA-256 del PNG que compuso el montaje (la de la versión
+    // anterior queda sustituida, nunca en silencio). Si la capa compuesta es idéntica a la vigente, se conserva esa.
     for (const rotulo of e.comanda.mezcla.rotulos) {
-      const nueva = entradaDeRotulo(rotulo, final.version);
+      const compuesta = final.capas?.find(c => c.ref.endsWith(`/rotulo-${rotulo.rotuloId}`));
+      const conCapa = compuesta && entradaDeRotulo(rotulo, final.version, compuesta);
+      const yaEsta = conCapa && e.comanda.tablero.activos.find(a => a.sha256 === conCapa.sha256);
+      if (yaEsta && !yaEsta.obsoleto && yaEsta.procedencia.fuente === conCapa.procedencia.fuente) continue;
+      // Un PNG idéntico a una capa ya obsoleta no puede repetir su SHA-256 en el tablero: consta por su definición.
+      const nueva = conCapa && !yaEsta ? conCapa : entradaDeRotulo(rotulo, final.version);
       if (e.comanda.tablero.activos.some(a => a.activoId === nueva.activoId)) continue;
       const anterior = vigentesDeTipo(e.comanda, 'rotulo').find(a => a.procedencia.fuente === nueva.procedencia.fuente);
       if (anterior) {
@@ -643,7 +649,10 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
       expediente: { ...e.exp, comanda: e.comanda, produccion: e.prod }, llamadasDeModelo: await sesion.llamadasDeModelo(), carpetaReel: carpetaDe(reelId),
     }, etapas.entrega, { ahora: () => new Date(ahora()) }));
     if (resultado.estado === 'bloqueado') {
-      bloquear(e, { motivo: `No se puede entregar: ${resultado.motivos.join(' · ')}`, parada: 'master' }, ahora());
+      // Un FAIL (u otra puerta) queda hasta que cambie la mezcla; una medición pendiente (UNVERIFIED) se reintenta al avanzar.
+      bloquear(e, {
+        motivo: `No se puede entregar: ${resultado.motivos.join(' · ')}`, ...(resultado.reintentable ? { reintentable: true as const } : { parada: 'master' as const }),
+      }, ahora());
       await guardar(e, sesion);
       return 'para';
     }

@@ -17,7 +17,7 @@ import { type GeneracionDeReel, type RegistroMagi } from '../../dominio/reel/gen
 import { huella } from '../../dominio/reel/huella.js';
 import { ProduccionDeReel, type BloqueoDeComanda } from '../../dominio/reel/produccionDeComanda.js';
 import {
-  aprobarActivo, registrarActivo, type ActivoDeReel, type EntradaDeActivo, type EventoDeTablero,
+  aprobarActivo, invalidarActivos, registrarActivo, type ActivoDeReel, type EntradaDeActivo, type EventoDeTablero,
 } from '../../dominio/reel/tableroDeActivos.js';
 import type { LoteDeConceptosReel } from '../../puertos/DirectorCreativo.js';
 import type { ResultadoDelAnalista } from '../reel/analistaDeReferencias.js';
@@ -79,6 +79,26 @@ export function aprobarEnTablero(e: Estado, ids: readonly string[], a: Aprobacio
     e.comanda = { ...e.comanda, tablero: r.tablero };
     e.eventos.push(...deTablero(r.eventos, 'usuario'));
   }
+}
+
+/**
+ * Regla 6 en un reinicio selectivo: los fotogramas y brutos que la generación descartó (también de platos sin cambio,
+ * cuando se regenera el plan entero) quedan obsoletos en el tablero, con motivo y evento. Devuelve si cambió algo.
+ */
+export function obsoletarDescartados(e: Estado, fecha: string): boolean {
+  const gen = e.exp.generacion;
+  if (!gen?.descartados) return false;
+  const shas = (g: Pick<GeneracionDeReel, 'fotogramas' | 'videos'>) => [...g.fotogramas.map(f => f.normalizado.sha256), ...g.videos.flatMap(v => (v.bruto ? [v.bruto.sha256] : []))];
+  const vigentes = new Set(shas(gen));
+  const descartados = new Set(shas(gen.descartados).filter(sha => !vigentes.has(sha)));
+  const ids = e.comanda.tablero.activos
+    .filter(a => !a.obsoleto && (a.procedencia.tipo === 'fotograma_nano' || a.procedencia.tipo === 'bruto_magi') && descartados.has(a.sha256))
+    .map(a => a.activoId);
+  if (!ids.length) return false;
+  const r = invalidarActivos(e.comanda.tablero, ids, 'descartado por un reinicio de la generación: ya no es de la versión vigente', fecha);
+  e.comanda = { ...e.comanda, tablero: r.tablero };
+  e.eventos.push(...deTablero(r.eventos, 'productor'));
+  return true;
 }
 
 export const vigentesDeTipo = (c: ComandaDeReel, tipo: ActivoDeReel['procedencia']['tipo']) =>

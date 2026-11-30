@@ -192,11 +192,25 @@ export function sustituirActivo(
 
 // Regla 6: cambio de plato invalida sus fotogramas Nano, sus brutos Magi y lo derivado de ellos.
 export function invalidarPorPlato(tablero: TableroDeActivos, platoId: string, motivo: string, fecha: string): ResultadoDeTablero {
-  const razon = Texto.parse(motivo);
+  const invalidables = (a: ActivoDeReel) => a.procedencia.tipo === 'fotograma_nano' || a.procedencia.tipo === 'bruto_magi';
+  const semilla = tablero.activos.filter((a) => invalidables(a) && a.procedencia.platoId === platoId).map((a) => a.activoId);
+  return invalidar(tablero, semilla, `plato ${platoId}: ${Texto.parse(motivo)}`, fecha, true);
+}
+
+/**
+ * Regla 6 en un reinicio selectivo de la generación: los fotogramas y brutos que la generación descartó dejan de valer.
+ * Solo esos: lo que la generación conservó (p. ej. un control derivado de un fotograma regenerado) lo decide ella.
+ */
+export function invalidarActivos(tablero: TableroDeActivos, activoIds: readonly string[], motivo: string, fecha: string): ResultadoDeTablero {
+  for (const id of activoIds) buscar(tablero, id);
+  return invalidar(tablero, activoIds, Texto.parse(motivo), fecha, false);
+}
+
+function invalidar(tablero: TableroDeActivos, semilla: readonly string[], razon: string, fecha: string, conDerivados: boolean): ResultadoDeTablero {
   const iso = Iso.parse(fecha);
   const invalidables = (a: ActivoDeReel) => a.procedencia.tipo === 'fotograma_nano' || a.procedencia.tipo === 'bruto_magi';
-  const afectados = new Set(tablero.activos.filter((a) => invalidables(a) && a.procedencia.platoId === platoId).map((a) => a.activoId));
-  for (let cambio = true; cambio;) {
+  const afectados = new Set(semilla);
+  for (let cambio = conDerivados; cambio;) {
     cambio = false;
     for (const a of tablero.activos) {
       if (invalidables(a) && !afectados.has(a.activoId) && (a.procedencia.derivadoDe ?? []).some((d) => afectados.has(d))) {
@@ -208,8 +222,8 @@ export function invalidarPorPlato(tablero: TableroDeActivos, platoId: string, mo
   const eventos: EventoDeTablero[] = [];
   const activos = tablero.activos.map((a) => {
     if (!afectados.has(a.activoId) || a.obsoleto) return a;
-    eventos.push({ tipo: 'activo_invalidado', activoId: a.activoId, de: a.estado, motivo: `plato ${platoId}: ${razon}`, quien: QUIEN_SISTEMA });
-    return { ...a, obsoleto: { motivo: `plato ${platoId}: ${razon}`, fecha: iso } };
+    eventos.push({ tipo: 'activo_invalidado', activoId: a.activoId, de: a.estado, motivo: razon, quien: QUIEN_SISTEMA });
+    return { ...a, obsoleto: { motivo: razon, fecha: iso } };
   });
   return { tablero: { activos }, eventos };
 }

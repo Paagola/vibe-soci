@@ -1,29 +1,30 @@
 /**
  * Fase 9 · Paquete de entrega del reel. Tras la parada 4 vigente, copia (nunca mueve) a `entrega/v<N>/` el máster, la
- * portada, el editable o su ausencia explícita, los fotogramas y brutos aprobados en el tablero, las capas RGBA de los
- * rótulos, el TimelineManifest, los prompts efectivos, las recetas de efectos, el informe de críticos y el registro de
- * gasto por proveedor; cada copia se verifica por SHA-256 contra el expediente o el tablero. Antes de escribir nada
- * pasan las puertas: parada 4 vigente, `puertaDelTimeline` sin incidencias, originales íntegros y validador técnico del
- * máster verde (medido con el `VerificadorDeMaster`). Una carpeta de versión existente nunca se sobrescribe.
+ * portada, el editable o su ausencia explícita, los fotogramas y brutos aprobados en el tablero, las capas RGBA que
+ * conservó el montaje, el TimelineManifest, los prompts efectivos, las recetas de efectos, el informe de críticos y el
+ * registro de gasto por proveedor; cada copia se verifica por SHA-256 contra el expediente o el tablero. Antes de
+ * escribir nada pasan las puertas: parada 4 vigente, `puertaDelTimeline` sin incidencias, cobertura del timeline por
+ * los activos copiados, originales íntegros y el QC de entrega (skill `qc-de-entrega`: cada criterio pasa; un FAIL o un
+ * UNVERIFIED impiden la entrega). Una carpeta de versión existente nunca se sobrescribe.
  */
 import { constants } from 'node:fs';
 import { copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, extname, join, resolve } from 'node:path';
 import { z } from 'zod';
-import { aprobacionVigente, huellasDeParadas, type ComandaDeReel } from '../../dominio/reel/comanda.js';
+import { aprobacionVigente, huellasDeParadas } from '../../dominio/reel/comanda.js';
 import { PaqueteDeMontaje } from '../../dominio/reel/contratos/paqueteMontaje.js';
 import { VisualReviewReport } from '../../dominio/reel/contratos/revision.js';
 import { DesviacionAceptada } from '../../dominio/reel/criticaComparada.js';
 import {
-  PaqueteDeEntrega, registroDeGastoReel, type ArchivoDeEntrega, type LlamadaDeModeloRegistrada,
+  PaqueteDeEntrega, evaluarQcDeEntrega, registroDeGastoReel, type ArchivoDeEntrega, type InspeccionDelMaster,
+  type LlamadaDeModeloRegistrada, type ResultadoDeCriterio,
 } from '../../dominio/reel/entrega.js';
 import type { ExpedienteDeReel } from '../../dominio/reel/expediente.js';
 import type { RegistroFotograma, RegistroMagi } from '../../dominio/reel/generacion.js';
 import type { RegistroDeMontaje } from '../../dominio/reel/registroMontaje.js';
 import { puertaDelTimeline, type ActivoDeReel } from '../../dominio/reel/tableroDeActivos.js';
-import { Fallo, validarMaster, type ReglaTecnica } from '../../dominio/reel/validadorTecnico.js';
+import { Fallo } from '../../dominio/reel/validadorTecnico.js';
 import type { EtapaDeEntrega } from '../../puertos/EtapasDelReel.js';
-import { contratoDelMaster } from '../productor/piezasDeComandaReel.js';
 import type { SondaDeVideo } from './montarReel.js';
 import { identidadDeArchivo } from './prepararGeneracion.js';
 
@@ -39,10 +40,11 @@ export interface EntradaDeEntrega {
 
 export type ResultadoDeEntrega =
   | { estado: 'entregado'; version: number; carpeta: string; paquete: PaqueteDeEntrega; referencia: { ruta: string; sha256: string } }
-  | { estado: 'bloqueado'; motivos: string[] };
-
-/** Lo que mide el validador técnico de la entrega: formato, códecs y sonoridad (la duración la valida la crítica). */
-const REGLAS_DE_ENTREGA = new Set<ReglaTecnica>(['dimensiones', 'fps', 'codec', 'lufs', 'dbtp']);
+  /**
+   * `reintentable`: lo único que falta es una medición que no se pudo hacer (UNVERIFIED); el siguiente intento puede
+   * entregar. Un FAIL u otra puerta no se reintentan solos.
+   */
+  | { estado: 'bloqueado'; motivos: string[]; reintentable: boolean };
 
 const InformeDeCriticos = z.object({
   estado: z.string(),
@@ -69,23 +71,22 @@ async function shaSiExiste(ruta: string): Promise<string | undefined> {
   return identidadDeArchivo(ruta).then(({ sha256 }) => sha256, () => undefined);
 }
 
-/** Validador técnico del máster con las medidas del verificador (formato, códecs, LUFS y pico real). */
-async function validarMasterDeEntrega(ruta: string, comanda: ComandaDeReel, etapa: EtapaDeEntrega) {
-  const sonda = await etapa.verificador.sondear(ruta);
-  const sonoridad = await etapa.verificador.medirSonoridad(ruta);
-  const contrato = contratoDelMaster(comanda.entrada);
-  const { fallos } = validarMaster({
-    ancho: sonda.ancho, alto: sonda.alto, fps: sonda.fps, duracionS: sonda.duracionSegundos,
-    videoCodec: sonda.codecVideo, audioCodec: sonda.codecAudio ?? 'ninguno',
-    lufs: sonoridad.integradoLufs ?? -Infinity, dbtp: sonoridad.picoDbtp ?? Infinity,
-    bloquesNegros: [], rotulos: [], saltosDeTexto: [],
-  }, contrato);
-  // Sin medida (audio mudo: loudnorm da -inf) también falla, con su motivo.
-  const todos: Fallo[] = fallos.filter(f => REGLAS_DE_ENTREGA.has(f.regla)).map(f =>
-    f.regla === 'lufs' && sonoridad.integradoLufs === null ? { ...f, detalle: 'audio mudo o sin medida de LUFS integrados' }
-      : f.regla === 'dbtp' && sonoridad.picoDbtp === null ? { ...f, detalle: 'sin pico real medido (dBTP)' } : f);
-  return { valido: todos.length === 0, fallos: todos, sonda: sondaRegistrable(sonda), sonoridad };
+const mensaje = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+/** QC de entrega del máster: mide con el puerto (cada grupo por separado: un fallo de medida es UNVERIFIED) y evalúa. */
+async function qcDelMaster(ruta: string, duracionPlanS: number, etapa: EtapaDeEntrega) {
+  const errores: { sonda?: string; sonoridad?: string; inspeccion?: string } = {};
+  const sonda = await etapa.verificador.sondear(ruta).then(sondaRegistrable, (e: unknown) => { errores.sonda = mensaje(e); return undefined; });
+  const sonoridad = await etapa.verificador.medirSonoridad(ruta).catch((e: unknown) => { errores.sonoridad = mensaje(e); return undefined; });
+  const inspeccion: InspeccionDelMaster | undefined = await etapa.inspeccionar(ruta).catch((e: unknown) => { errores.inspeccion = mensaje(e); return undefined; });
+  const criterios = evaluarQcDeEntrega({
+    ...(sonda ? { sonda } : {}), ...(sonoridad ? { sonoridad } : {}), ...(inspeccion ? { inspeccion } : {}), duracionPlanS, errores,
+  });
+  return { valido: criterios.every(c => c.estado === 'pasa'), criterios, sonda, sonoridad, inspeccion };
 }
+
+const motivoDeCriterio = (c: ResultadoDeCriterio) =>
+  `QC de entrega · ${c.criterio}: ${c.estado} (medido ${c.medido === null ? '—' : String(c.medido)}; esperado ${c.esperado})${c.detalle ? ` — ${c.detalle}` : ''}`;
 
 export async function entregarReel(entrada: EntradaDeEntrega, etapa: EtapaDeEntrega, opciones: { ahora?: () => Date } = {}): Promise<ResultadoDeEntrega> {
   const { expediente: exp, carpetaReel } = entrada;
@@ -93,7 +94,7 @@ export async function entregarReel(entrada: EntradaDeEntrega, etapa: EtapaDeEntr
   const bloquear = (m: string) => { motivos.push(m); };
   const comanda = exp.comanda;
   const prod = exp.produccion;
-  if (!comanda || !prod) return { estado: 'bloqueado', motivos: ['el expediente no tiene comanda de reel en producción'] };
+  if (!comanda || !prod) return { estado: 'bloqueado', motivos: ['el expediente no tiene comanda de reel en producción'], reintentable: false };
   const ruta = (r: string) => resolve(carpetaReel, r);
 
   // 1. Parada 4 vigente.
@@ -165,19 +166,49 @@ export async function entregarReel(entrada: EntradaDeEntrega, etapa: EtapaDeEntr
     }
   }
 
-  // 6. Validador técnico del máster, medido.
-  let validacion: Awaited<ReturnType<typeof validarMasterDeEntrega>> | undefined;
-  if (master && copias.some(c => c.tipo === 'master')) {
-    try {
-      validacion = await validarMasterDeEntrega(ruta(master.ruta), comanda, etapa);
-      motivos.push(...validacion.fallos.map(f => `validador técnico del máster (${f.regla}): ${f.detalle}`));
-    } catch (error) {
-      bloquear(`no se pudo medir el máster: ${(error as Error).message}`);
+  // 6. Capas RGBA que conservó el montaje (rótulos y gráficos): se copian, nunca se vuelven a dibujar.
+  if (registro && paquete) {
+    const esperadas = [
+      ...paquete.manifest.segments.flatMap(sg => sg.textoAnclado.map(t => `${sg.segmentId}/${t.layerId}`)), ...paquete.manifest.graphics,
+    ];
+    if (!registro.capas) {
+      if (esperadas.length) bloquear(`el montaje v${registro.version} no conservó las capas de rótulo (registro anterior a la entrega): no se vuelven a dibujar`);
+    } else {
+      for (const ref of esperadas.filter(r => !registro.capas!.some(c => c.ref === r))) bloquear(`falta la capa de rótulo ${ref} en el montaje v${registro.version}`);
+      for (const c of registro.capas) {
+        if (await shaSiExiste(ruta(c.ruta)) !== c.sha256) bloquear(`la capa de rótulo ${c.ref} no coincide con su SHA-256 del montaje`);
+        else copias.push({ origen: ruta(c.ruta), sha256: c.sha256, destino: `rotulos/${basename(c.ruta)}`, tipo: 'rotulo' });
+      }
     }
   }
-  if (motivos.length || !aprobacion || !master || !registro || !paquete || !informe || !validacion || !ref || !prod.montaje) {
-    return { estado: 'bloqueado', motivos: motivos.length ? motivos : ['la entrega está incompleta'] };
+
+  // 7. Cobertura: cada activo que usa el timeline (fondo, sujeto) se copia al paquete.
+  if (paquete) {
+    const copiados = new Set(copias.flatMap(c => (c.activo ? [c.activo.activoId] : [])));
+    for (const sg of paquete.manifest.segments) {
+      for (const id of new Set([sg.sourceAssetId, sg.layers.fondo, ...(sg.layers.sujeto ? [sg.layers.sujeto.assetRef] : [])])) {
+        if (copiados.has(id)) continue;
+        const excluido = excluidos.find(x => x.activoId === id);
+        bloquear(`timeline: el segmento ${sg.segmentId} usa ${id}, que no se copia al paquete${excluido ? ` (excluido: ${excluido.motivo})` : ''}`);
+      }
+    }
   }
+
+  // 8. QC de entrega del máster (skill qc-de-entrega): cada criterio pasa; FAIL o UNVERIFIED impiden la entrega.
+  let validacion: Awaited<ReturnType<typeof qcDelMaster>> | undefined;
+  const pendientes: string[] = [];
+  if (master && paquete && copias.some(c => c.tipo === 'master')) {
+    const { fps, durationFrames } = paquete.manifest.format;
+    validacion = await qcDelMaster(ruta(master.ruta), durationFrames / fps, etapa);
+    for (const c of validacion.criterios.filter(x => x.estado !== 'pasa')) (c.estado === 'UNVERIFIED' ? pendientes : motivos).push(motivoDeCriterio(c));
+  }
+  if (motivos.length || pendientes.length || !aprobacion || !master || !registro || !paquete || !informe || !validacion?.valido || !ref || !prod.montaje
+    || !validacion.sonda || !validacion.sonoridad || !validacion.inspeccion) {
+    const todos = [...motivos, ...pendientes];
+    return { estado: 'bloqueado', motivos: todos.length ? todos : ['la entrega está incompleta'], reintentable: !motivos.length && pendientes.length > 0 };
+  }
+  const { sonda, inspeccion } = validacion;
+  const sonoridad = { integradoLufs: validacion.sonoridad.integradoLufs!, picoDbtp: validacion.sonoridad.picoDbtp! };
 
   // Escritura: carpeta nueva de la versión; si algo falla, se retira entera (nada a medias).
   const carpetaEntrega = join(carpetaReel, 'entrega');
@@ -209,14 +240,9 @@ export async function entregarReel(entrada: EntradaDeEntrega, etapa: EtapaDeEntr
       if (sha !== c.sha256) throw new Error(`La copia de ${c.origen} no coincide con su SHA-256 (${sha} ≠ ${c.sha256}).`);
     }
 
-    const segundo = Number((validacion.sonda.duracionSegundos / 2).toFixed(3));
+    const segundo = Number((sonda.duracionSegundos / 2).toFixed(3));
     await etapa.extraerPortada(join(carpeta, 'master.mp4'), segundo, join(carpeta, 'portada.jpg'));
     await anotar('portada.jpg', 'portada', { modo: 'derivado', de: 'master.mp4', herramienta: etapa.nombre, detalle: `fotograma del máster en ${segundo} s` });
-
-    await mkdir(join(carpeta, 'rotulos'));
-    for (const capa of await etapa.capasDeRotulo(paquete, join(carpeta, 'rotulos'))) {
-      await anotar(`rotulos/${basename(capa.ruta)}`, 'rotulo', { modo: 'derivado', de: 'timeline.json', herramienta: etapa.nombre, detalle: `capa RGBA de ${capa.ref}` });
-    }
 
     const escribir = async (rel: string, tipo: ArchivoDeEntrega['tipo'], datos: unknown, campos: string[]) => {
       await writeFile(join(carpeta, rel), `${JSON.stringify(datos, null, 2)}\n`, { flag: 'wx' });
@@ -236,7 +262,7 @@ export async function entregarReel(entrada: EntradaDeEntrega, etapa: EtapaDeEntr
       version: registro.version, master: { ruta: master.ruta, sha256: master.sha256 }, estadoBucle: informe.estado,
       ...(informe.rondas !== undefined ? { rondas: informe.rondas } : {}),
       informes: informe.informes, desviacionesAceptadas: comanda.desviacionesAceptadas,
-      validador: { critica: informe.validador, entrega: validacion },
+      validador: { critica: informe.validador, entrega: { valido: true, criterios: validacion.criterios } },
       ...(informe.motivo ? { motivo: informe.motivo } : {}), ...(informe.incidencias ? { incidencias: informe.incidencias } : {}),
     }, [`comanda.informeCriticos (${ref.ruta})`, 'comanda.desviacionesAceptadas']);
     const gasto = registroDeGastoReel(gen, entrada.llamadasDeModelo);
@@ -249,7 +275,7 @@ export async function entregarReel(entrada: EntradaDeEntrega, etapa: EtapaDeEntr
         paqueteMontaje: prod.montaje.paquete, informeCriticos: { ruta: ref.ruta, sha256: ref.sha256 },
         aprobacionMaster: { persona: aprobacion.persona, via: aprobacion.via, fecha: aprobacion.fecha, huella: aprobacion.huella },
       },
-      validacion: { valido: true, fallos: [], sonda: validacion.sonda, sonoridad: validacion.sonoridad },
+      validacion: { valido: true, criterios: validacion.criterios, sonda, sonoridad, inspeccion },
       editable: registro.editable.estado === 'editable'
         ? { estado: 'editable', motor: 'tesseract', ruta: 'proyecto.tsrct' } : { estado: 'sin_editable', motivo: registro.editable.motivo },
       gasto: { geminiUsd: gasto.gemini.totalUsd, higgsfieldUsd: gasto.higgsfield.totalUsd, totalUsd: gasto.totalUsd },

@@ -31,6 +31,7 @@ const PLATOS = [
   { platoId: 'clover-club', nombre: 'Clover Club', color: 'pink' },
 ] as const;
 const COSTE_FOTO = 0.13;
+const CRITERIOS = ['dimensiones', 'fps', 'codec_video', 'pix_fmt', 'codec_audio', 'frecuencia_audio', 'faststart', 'duracion', 'duracion_plan', 'lufs', 'dbtp', 'tamano'];
 const MAGI_USD = 0.32 + 3 * 6 * 0.08;
 
 async function taller(t: TestContext) {
@@ -125,6 +126,11 @@ test('el paquete de entrega copia y verifica cada archivo y su manifiesto lo enl
   assert.deepEqual(paquete.editable, { estado: 'sin_editable', motivo: 'Montaje simulado: no hay proyecto editable.' });
   assert.equal(paquete.validacion.valido, true);
   assert.deepEqual([paquete.validacion.sonda.ancho, paquete.validacion.sonda.alto, paquete.validacion.sonda.fps], [1080, 1920, 25]);
+  // QC de entrega (skill qc-de-entrega): cada criterio del perfil consta, medido, y pasa.
+  assert.deepEqual(paquete.validacion.criterios.map(c => c.criterio), CRITERIOS);
+  assert.ok(paquete.validacion.criterios.every(c => c.estado === 'pasa' && c.medido !== null), JSON.stringify(paquete.validacion.criterios));
+  const duracion = paquete.validacion.criterios.find(c => c.criterio === 'duracion')!.medido as number;
+  assert.ok(duracion >= 12 && duracion <= 15, `el máster simulado dura ${duracion} s`);
 
   // Cada archivo del manifiesto existe con su SHA-256; las copias coinciden con el original del expediente o del tablero.
   for (const a of paquete.archivos) {
@@ -141,8 +147,11 @@ test('el paquete de entrega copia y verifica cada archivo y su manifiesto lo enl
   assert.equal(deTipo('fotograma').length, 3);
   assert.equal(deTipo('bruto').length, 4, 'control y tanda');
   assert.ok(deTipo('fotograma').every(a => a.ruta.startsWith('fotogramas/')) && deTipo('bruto').every(a => a.ruta.startsWith('brutos/')));
-  assert.equal(deTipo('rotulo').length, 1);
-  assert.ok(deTipo('rotulo')[0]!.ruta.startsWith('rotulos/'));
+  // Las capas de rótulo son las que compuso el montaje: copia verificada, con el SHA-256 registrado y el del tablero.
+  const registro = expediente.montajes!.find(m => m.master.sha256 === comanda.master!.sha256)!;
+  assert.equal(registro.capas?.length, 1);
+  assert.deepEqual(deTipo('rotulo').map(a => [a.ruta.startsWith('rotulos/'), a.procedencia.modo, a.sha256]), [[true, 'copia', registro.capas![0]!.sha256]]);
+  assert.equal(aprobados('rotulo')[0]!.sha256, registro.capas![0]!.sha256, 'el tablero registra el PNG compuesto');
   for (const tipo of ['timeline', 'prompts', 'efectos', 'criticos', 'gasto']) assert.equal(deTipo(tipo).length, 1, tipo);
 
   // Contenidos: timeline, prompts efectivos, efectos, críticos y gasto.
@@ -289,4 +298,74 @@ test('el registro de gasto separa Gemini e Higgsfield e informa lo descartado co
   assert.deepEqual(registroDeGastoReel(undefined, []), {
     gemini: { imagenes: [], modelos: [], totalUsd: 0 }, higgsfield: { magi: [], totalUsd: 0 }, totalUsd: 0,
   });
+});
+
+/** Etapa simulada con la inspección del contenedor cambiada. */
+function conInspeccion(base: EtapaDeEntrega, cambio: Partial<Awaited<ReturnType<EtapaDeEntrega['inspeccionar']>>> | Error): EtapaDeEntrega {
+  return {
+    ...base,
+    inspeccionar: async ruta => {
+      if (cambio instanceof Error) throw cambio;
+      return { ...(await base.inspeccionar(ruta)), ...cambio };
+    },
+  };
+}
+
+test('QC de entrega: pix_fmt, 48 kHz, faststart, duración y tamaño fuera de perfil son FAIL y no hay paquete', async t => {
+  const tl = await taller(t);
+  await hastaAprobarMaster(tl.productor);
+  const base = tl.etapas.entrega;
+  const casos: [EtapaDeEntrega, RegExp][] = [
+    [conInspeccion(base, { pixFmt: 'yuv444p' }), /pix_fmt.*FAIL.*yuv444p/],
+    [conInspeccion(base, { frecuenciaAudioHz: 44100 }), /frecuencia_audio.*FAIL.*44100/],
+    [conInspeccion(base, { faststart: false }), /faststart.*FAIL/],
+    [conInspeccion(base, { fpsReal: 50 }), /fps.*FAIL/],
+    [conInspeccion(base, { bytes: 5 * 1024 ** 3 }), /tamano.*FAIL/],
+    [{ ...base, verificador: { ...base.verificador, sondear: async ruta => ({ ...(await base.verificador.sondear(ruta)), duracionSegundos: 9 }) } }, /· duracion: FAIL \(medido 9;/],
+  ];
+  for (const [etapa, patron] of casos) {
+    const r = await tl.entregar(etapa);
+    bloqueado(r, patron);
+    assert.equal(r.estado === 'bloqueado' && r.reintentable, false, `${patron}: un FAIL no se reintenta solo`);
+  }
+  assert.deepEqual(await carpetasDeEntrega(tl.carpetaReel), []);
+});
+
+test('QC de entrega: una medición que no se pudo hacer es UNVERIFIED, sin paquete y reintentable', async t => {
+  const tl = await taller(t);
+  await hastaAprobarMaster(tl.productor);
+  const base = tl.etapas.entrega;
+  for (const etapa of [
+    conInspeccion(base, new Error('ffprobe devolvió una salida vacía')),
+    { ...base, verificador: { ...base.verificador, sondear: async () => { throw new Error('ffprobe devolvió una salida vacía'); } } },
+  ]) {
+    const r = await tl.entregar(etapa);
+    bloqueado(r, /UNVERIFIED.*ffprobe devolvió una salida vacía/);
+    assert.equal(r.estado === 'bloqueado' && r.reintentable, true);
+  }
+  assert.deepEqual(await carpetasDeEntrega(tl.carpetaReel), []);
+  assert.equal((await tl.entregar()).estado, 'entregado', 'con la medición correcta, entrega');
+});
+
+test('un registro de montaje sin capas de rótulo no se entrega: la entrega no las vuelve a dibujar', async t => {
+  const tl = await taller(t);
+  await hastaAprobarMaster(tl.productor);
+  const expediente = await tl.almacen.leer(REEL);
+  const montajes = expediente.montajes!.map(({ capas: _capas, ...m }) => m);
+  bloqueado(await tl.entregar(undefined, { ...expediente, montajes }), /capas de rótulo/);
+  assert.deepEqual(await carpetasDeEntrega(tl.carpetaReel), []);
+});
+
+test('cobertura: un timeline que usa un bruto descartado por la generación no se entrega', async t => {
+  const tl = await taller(t);
+  await hastaAprobarMaster(tl.productor);
+  const expediente = await tl.almacen.leer(REEL);
+  const gen = expediente.generacion!;
+  const tanda = gen.videos.find(v => v.clase === 'tanda')!;
+  const sinTanda = {
+    ...expediente,
+    generacion: { ...gen, videos: gen.videos.filter(v => v !== tanda), descartados: { fotogramas: [], videos: [tanda] } },
+  };
+  bloqueado(await tl.entregar(undefined, sinTanda), new RegExp(`timeline.*bruto:tanda:${tanda.planoId}`));
+  assert.deepEqual(await carpetasDeEntrega(tl.carpetaReel), []);
 });

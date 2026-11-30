@@ -371,6 +371,8 @@ test('cambiar un rótulo tras la parada 4: cero llamadas a Nano y Magi, nueva ve
   assert.deepEqual(rotulos.map(a => [Boolean(a.obsoleto), a.estado]), [[true, 'aprobado'], [false, 'aprobado']]);
   const vigente = rotulos.find(a => !a.obsoleto)!;
   assert.equal(vigente.activoId, 'rotulo:r1:v2');
+  const capas = (await tl.almacen.leer(REEL)).montajes!.find(m => m.version === 2)!.capas!;
+  assert.equal(vigente.sha256, capas[0]!.sha256, 'el tablero registra el PNG de la capa que compuso el montaje');
   assert.ok(anclados(await paqueteVigente(tl.almacen)).some(([capa]) => capa === 'rotulo-r1'), 'la capa aprobada está en el máster que se entrega');
 });
 
@@ -722,16 +724,21 @@ test('rechazar el lote conservado tras un cambio de plato descarta el replan: un
   await hastaEntrega(tl.productor);
   const plan = (await tl.almacen.leer(REEL)).produccion!.plan!.plan as { planos: { prompts: { fotograma: string } }[] };
   assert.ok(plan.planos.every(p => /encargo 2/.test(p.prompts.fotograma)), 'plan entero del concepto nuevo, sin planos del anterior');
-  // Los fotogramas y brutos del plan anterior siguen aprobados en el tablero de los platos sin cambio, pero la
-  // generación los descartó: la entrega v2 no los copia y los nombra en `excluidos`.
+  // Lo que la generación descartó al regenerar el plan (también de los platos sin cambio) queda obsoleto en el
+  // tablero, con motivo y evento; la entrega v2 no lo copia.
   const expediente = await tl.almacen.leer(REEL);
-  const { paquete } = await verificarPaqueteDeEntrega(expediente.comanda!.entrega!.ruta);
   const descartados = new Set([
     ...expediente.generacion!.descartados!.fotogramas.map(f => f.normalizado.sha256),
     ...expediente.generacion!.descartados!.videos.flatMap(v => (v.bruto ? [v.bruto.sha256] : [])),
   ]);
-  assert.ok(paquete.excluidos.length > 0);
-  assert.ok(paquete.excluidos.every(x => descartados.has(expediente.comanda!.tablero.activos.find(a => a.activoId === x.activoId)!.sha256)));
+  const enTablero = expediente.comanda!.tablero.activos.filter(a => descartados.has(a.sha256));
+  assert.ok(enTablero.some(a => a.procedencia.platoId === 'old-fashioned'), 'también de un plato sin cambio');
+  assert.ok(enTablero.every(a => a.obsoleto), JSON.stringify(enTablero.map(a => [a.activoId, a.obsoleto])));
+  assert.ok(enTablero.filter(a => a.procedencia.platoId !== 'espresso-martini').every(a => /descartado por un reinicio/.test(a.obsoleto!.motivo)));
+  const invalidados = bitacora(tl.carpeta).filter(e => e.tipo === 'activo_invalidado' && /descart/.test(String(e.motivo))).map(e => e.activoId);
+  assert.ok(enTablero.filter(a => a.procedencia.platoId === 'old-fashioned').every(a => invalidados.includes(a.activoId)));
+  const { paquete } = await verificarPaqueteDeEntrega(expediente.comanda!.entrega!.ruta);
+  assert.deepEqual(paquete.excluidos, []);
   assert.ok(!paquete.archivos.some(a => descartados.has(a.sha256)), 'nada descartado en el paquete');
   assert.deepEqual(paquete.archivos.filter(a => a.tipo === 'fotograma').length, 3);
 });
@@ -786,4 +793,22 @@ test('un máster con la pista AAC en silencio no se entrega: bloqueo con el moti
   const mediciones = tl.etapas.entrega.llamadas;
   assert.equal((await tl.productor.avanzarComanda(REEL)).paso, 'entrega');
   assert.equal(tl.etapas.entrega.llamadas, mediciones, 'sigue bloqueada sin volver a medir');
+});
+
+test('una medición del máster que falla (UNVERIFIED) no deja la comanda atascada: el siguiente avance la reintenta y entrega', async t => {
+  const tl = await taller(t, { entrega: { fallarMediciones: 1 } });
+  await tl.productor.crearComanda(tl.entrada);
+  let vista = await tl.productor.avanzarComanda(REEL);
+  for (let i = 0; i < 8 && vista.paradaPendiente; i++) {
+    await aprobarPendiente(tl.productor);
+    vista = await tl.productor.avanzarComanda(REEL);
+  }
+  assert.equal(vista.paso, 'entrega');
+  assert.match(vista.bloqueo?.motivo ?? '', /UNVERIFIED/);
+  assert.equal(vista.bloqueo?.reintentable, true);
+  assert.ok(!existsSync(join(tl.carpeta, 'reels', REEL, 'entrega', 'v1')), 'sin paquete');
+  vista = await tl.productor.avanzarComanda(REEL);
+  assert.equal(vista.paso, 'entregado');
+  assert.equal(vista.bloqueo, undefined);
+  assert.deepEqual(readdirSync(join(tl.carpeta, 'reels', REEL, 'entrega')), ['v1']);
 });

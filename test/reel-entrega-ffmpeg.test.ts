@@ -1,5 +1,5 @@
 /**
- * Fase 9 · tarea 7 · Integración con FFmpeg real: `montarReel` monta un bruto sintético pequeño (1 s) con un rótulo y
+ * Fase 9 · tarea 7 · Integración con FFmpeg real: `montarReel` monta un bruto sintético pequeño (540×960, 12,4 s) con un rótulo y
  * una pista de audio, `entregarReel` lo empaqueta con la etapa de entrega FFmpeg (portada y capas RGBA) y ffprobe
  * comprueba el máster entregado. Un máster con pista AAC en silencio bloquea la entrega por sonoridad (§12.1).
  * Sin red: `fetch` queda bloqueado.
@@ -37,10 +37,12 @@ const ejecutar = promisify(execFile);
 const REEL = 'reel-entrega-ffmpeg';
 const FECHA = '2026-11-30T10:00:00.000Z';
 const BRUTO = 'bruto:tanda:plano-1:sintetico';
+/** 12,4 s a 25 fps: dentro del perfil de entrega (12–15 s). */
+const DURACION = 310;
 const carpetaTipografias = new URL('../recursos/tipografias', import.meta.url).pathname;
 const catalogo = new CatalogoTipografico(carpetaTipografias);
 const rotulos = new RenderizadorDeRotulos(new MotorTexto(catalogo), catalogo);
-const entrega = crearEntregaFFmpeg({ rotulos });
+const entrega = crearEntregaFFmpeg();
 
 let carpeta = '';
 let carpetaReel = '';
@@ -58,15 +60,15 @@ before(async () => {
   carpeta = await mkdtemp(join(tmpdir(), 'fase9-entrega-ffmpeg-'));
   carpetaReel = join(carpeta, 'reels', REEL);
   await mkdir(join(carpetaReel, 'montaje'), { recursive: true });
-  await lavfi(join(carpetaReel, 'bruto.mp4'), ['color=c=0x203040:s=540x960:r=25:d=1.2'], ['-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p']);
-  await lavfi(join(carpetaReel, 'musica.wav'), ['sine=frequency=440:sample_rate=48000:duration=1.2,volume=-20dB'], ['-c:a', 'pcm_s16le']);
+  await lavfi(join(carpetaReel, 'bruto.mp4'), ['color=c=0x203040:s=540x960:r=25:d=12.6'], ['-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p']);
+  await lavfi(join(carpetaReel, 'musica.wav'), ['sine=frequency=440:sample_rate=48000:duration=12.6,volume=-20dB'], ['-c:a', 'pcm_s16le']);
   const paquete = PaqueteDeMontaje.parse({
     manifest: {
-      timelineId: `${REEL}-v1`, format: { width: 1080, height: 1920, fps: 25, durationFrames: 25 },
+      timelineId: `${REEL}-v1`, format: { width: 1080, height: 1920, fps: 25, durationFrames: DURACION },
       segments: [{
-        segmentId: 'lienzo.unico', shotId: 'plano-1', sourceAssetId: BRUTO, sourceInFrame: 0, sourceOutFrame: 25, timelineInFrame: 0, timelineOutFrame: 25,
+        segmentId: 'lienzo.unico', shotId: 'plano-1', sourceAssetId: BRUTO, sourceInFrame: 0, sourceOutFrame: DURACION, timelineInFrame: 0, timelineOutFrame: DURACION,
         speed: 1, transitionIn: { id: 'cut', durationFrames: 0 }, layers: { fondo: BRUTO, texto: ['rotulo-r1'], sujeto: null },
-        textoAnclado: [{ layerId: 'rotulo-r1', texto: 'Old Fashioned', typographyRef: 'r1', bandaId: 'lienzo', frameIn: 0, frameOut: 25 }],
+        textoAnclado: [{ layerId: 'rotulo-r1', texto: 'Old Fashioned', typographyRef: 'r1', bandaId: 'lienzo', frameIn: 0, frameOut: DURACION }],
         approvalRef: 'parada:control_tanda',
       }],
       audioTracks: ['musica'], graphics: [], renderProfile: 'reel-1080x1920-h264',
@@ -107,7 +109,7 @@ after(async () => {
 async function expedienteCon(master: { ruta: string; sha256: string }, montaje: RegistroDeMontaje): Promise<ExpedienteDeReel> {
   const elementos = [{ nombre: 'Old Fashioned', estado: 'servido en copa', recuento: 1, origen: 'NOTA' as const }];
   let comanda: ComandaDeReel = crearComanda({
-    reelId: REEL, privacidad: 'sintetico', local: 'hara', nota: 'Un Old Fashioned de la carta.', referencia: { ruta: 'referencia.mp4', duracionS: 1 },
+    reelId: REEL, privacidad: 'sintetico', local: 'hara', nota: 'Un Old Fashioned de la carta.', referencia: { ruta: 'referencia.mp4', duracionS: 12.4 },
     platos: [{
       platoId: 'old-fashioned', nombre: 'Old Fashioned',
       inventario: { estado: 'CONFIRMADO', elementos, huella: huellaDelInventario(elementos), confirmadoEn: FECHA, confirmadoPor: { via: 'terminal' } },
@@ -141,7 +143,7 @@ async function expedienteCon(master: { ruta: string; sha256: string }, montaje: 
     tablero = aprobarActivo(tablero, entrada.activoId, { persona: 'Ana', via: 'terminal', huella: 'f'.repeat(64), huellaVigente: 'f'.repeat(64), fecha: FECHA }).tablero;
   };
   aprobar({
-    activoId: BRUTO, ruta: bruto.ruta, sha256: bruto.sha256, medidas: { duracionS: 1.2 }, licencia: 'generado para el local (Magi 2)',
+    activoId: BRUTO, ruta: bruto.ruta, sha256: bruto.sha256, medidas: { duracionS: 12.6 }, licencia: 'generado para el local (Magi 2)',
     procedencia: { tipo: 'bruto_magi', fuente: 'magi:magi-2', platoId: 'old-fashioned', planoId: 'plano-1' },
   });
   aprobar(entradaDeRotulo(comanda.mezcla.rotulos[0]!, montaje.version));
@@ -181,6 +183,14 @@ test('entrega de un montaje real: máster 1080×1920 a 25 fps H.264/AAC en rango
   const capa = r.paquete.archivos.find(a => a.tipo === 'rotulo')!;
   const meta = await sharp(join(r.carpeta, capa.ruta)).metadata();
   assert.deepEqual([meta.format, meta.channels, meta.hasAlpha], ['png', 4, true], 'capa RGBA del rótulo');
+  // La capa es la que compuso el montaje (copia verificada), no un render nuevo.
+  assert.equal(registro.capas?.length, 1);
+  assert.deepEqual([capa.procedencia.modo, capa.sha256], ['copia', registro.capas![0]!.sha256]);
+  // QC de entrega medido sobre el archivo real: cada criterio pasa, con faststart, yuv420p y AAC a 48 kHz.
+  const medido = Object.fromEntries(r.paquete.validacion.criterios.map(c => [c.criterio, [c.estado, c.medido]]));
+  assert.deepEqual(Object.values(medido).map(([estado]) => estado), Array(12).fill('pasa'), JSON.stringify(medido));
+  assert.deepEqual([medido.pix_fmt![1], medido.frecuencia_audio![1], medido.faststart![1]], ['yuv420p', 48000, true]);
+  assert.ok(Math.abs((medido.duracion![1] as number) - 12.4) < 0.05);
 
   assert.equal(r.paquete.validacion.valido, true);
   assert.deepEqual(r.paquete.editable.estado, 'sin_editable');
@@ -194,14 +204,18 @@ test('un máster con pista AAC en silencio bloquea la entrega por sonoridad (§1
   const destino = join(carpetaReel, 'montaje', 'v2');
   await mkdir(destino, { recursive: true });
   const ruta = join(destino, 'master-v2.mp4');
-  await lavfi(ruta, ['color=c=gray:s=1080x1920:r=25:d=1', 'anullsrc=r=48000:cl=stereo'], [
-    '-t', '1', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest',
+  await lavfi(ruta, ['color=c=gray:s=1080x1920:r=25:d=12.4', 'anullsrc=r=48000:cl=stereo'], [
+    '-t', '12.4', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', '-movflags', '+faststart',
   ]);
   const mudo = await identidadDeArchivo(ruta);
   const antes = await readdir(join(carpetaReel, 'entrega')).catch(() => [] as string[]);
   const expediente = await expedienteCon(mudo, { ...registro, version: 2, master: { ...registro.master, ...mudo } });
   const r = await entregarReel({ expediente, llamadasDeModelo: [], carpetaReel }, entrega);
   assert.equal(r.estado, 'bloqueado');
-  if (r.estado === 'bloqueado') assert.ok(r.motivos.some(m => /lufs.*audio mudo/.test(m)), r.motivos.join(' · '));
+  if (r.estado === 'bloqueado') {
+    assert.ok(r.motivos.some(m => /lufs.*audio mudo/.test(m)), r.motivos.join(' · '));
+    assert.equal(r.motivos.filter(m => /FAIL|UNVERIFIED/.test(m)).every(m => /lufs|dbtp/.test(m)), true, 'solo falla la sonoridad');
+    assert.equal(r.reintentable, false, 'el silencio es un FAIL, no una medición pendiente');
+  }
   assert.deepEqual(await readdir(join(carpetaReel, 'entrega')).catch(() => [] as string[]), antes, 'no se crea ningún paquete');
 });

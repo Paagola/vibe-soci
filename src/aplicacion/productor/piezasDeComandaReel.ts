@@ -185,12 +185,17 @@ export function entradaDeBruto(v: RegistroMagi, platoId: string, fotogramas: rea
   };
 }
 
-/** Capa de un rótulo de la mezcla en una versión del máster: su «original» es la definición de la capa. */
-export function entradaDeRotulo(rotulo: ComandaDeReel['mezcla']['rotulos'][number], version: number): EntradaDeActivo {
+/**
+ * Capa de un rótulo de la mezcla en una versión del máster. Con `compuesta` (la capa PNG que conservó el montaje), su
+ * original es ese PNG; sin ella (montajes anteriores), la definición de la capa.
+ */
+export function entradaDeRotulo(
+  rotulo: ComandaDeReel['mezcla']['rotulos'][number], version: number, compuesta?: { ruta: string; sha256: string },
+): EntradaDeActivo {
   const caja = rotulo.caja;
   return {
-    activoId: `rotulo:${rotulo.rotuloId}:v${version}`, ruta: `mezcla/v${version}/${rotulo.rotuloId}`,
-    sha256: huella(['rotulo', rotulo, version]), medidas: { ancho: caja?.ancho ?? 1080, alto: caja?.alto ?? 1920 },
+    activoId: `rotulo:${rotulo.rotuloId}:v${version}`, ruta: compuesta?.ruta ?? `mezcla/v${version}/${rotulo.rotuloId}`,
+    sha256: compuesta?.sha256 ?? huella(['rotulo', rotulo, version]), medidas: { ancho: caja?.ancho ?? 1080, alto: caja?.alto ?? 1920 },
     licencia: 'texto de la comanda', procedencia: { tipo: 'rotulo', fuente: `mezcla:${rotulo.rotuloId}` },
   };
 }

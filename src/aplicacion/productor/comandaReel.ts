@@ -33,7 +33,7 @@ import { crearEtapasDeComanda } from './etapasDeComandaReel.js';
 import {
   magiEnCursoDelPlato, comoJson, corta, redondear, leerEstado, huellasDe, aplicar, aprobarEnTablero, vigentesDeTipo, encolar,
   bloquear, desbloquearSiResuelta, loteDe, existe, type Estado, type Resultado,
-  enExclusiva,
+  enExclusiva, obsoletarDescartados,
 } from './estadoDeComandaReel.js';
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -212,6 +212,10 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
       e.exp.orquestacion.peticionesAlProductor.forEach((peticion, i) => {
         encolar(e, { id: `orquestacion:${i}:${corta(huella(peticion))}`, origen: 'orquestacion', peticion });
       });
+      if (obsoletarDescartados(e, ahora())) {
+        await guardar(e, sesion);
+        return 'sigue';
+      }
       const aplicables = e.prod.cambiosPendientes.filter(c => !magiEnCursoDelPlato(e, c.platoId).length);
       if (aplicables.length) {
         for (const c of aplicables) {
@@ -219,6 +223,12 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
           s.aplicarPlato(e, c.platoId, c.cambios, ahora());
         }
         e.prod = { ...e.prod, cambiosPendientes: e.prod.cambiosPendientes.filter(c => !aplicables.includes(c)) };
+        await guardar(e, sesion);
+        return 'sigue';
+      }
+      if (e.prod.bloqueo?.reintentable) {
+        e.eventos.push({ tipo: 'reintento', quien: 'productor', registro: 'DECISION', motivo: `Se reintenta tras una medición pendiente: ${e.prod.bloqueo.motivo}` } as { tipo: string });
+        e.prod = { ...e.prod, bloqueo: undefined };
         await guardar(e, sesion);
         return 'sigue';
       }

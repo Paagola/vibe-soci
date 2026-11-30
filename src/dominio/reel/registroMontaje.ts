@@ -38,6 +38,11 @@ export const RegistroDeMontaje = z.strictObject({
     tintaEsperada: CajaPx.optional(), tintaMedida: CajaPx.optional(), desvioTintaPx: z.number().nonnegative().optional(),
     motivo: Texto.optional(),
   })),
+  /**
+   * Capas RGBA que el montaje compuso (rótulos y gráficos), conservadas en `capas-v<N>/` para el paquete de entrega.
+   * Opcional: los registros anteriores no las tienen (y entonces no se entregan, ni se vuelven a dibujar).
+   */
+  capas: z.array(z.strictObject({ ref: Texto, texto: Texto, ruta: Texto, sha256: Sha256, fotograma: EnteroNoNegativo.optional() })).optional(),
   editable: z.discriminatedUnion('estado', [
     z.strictObject({ estado: z.literal('editable'), motor: z.literal('tesseract'), ruta: Texto, sha256: Sha256, reaperturaVerificada: z.boolean() }),
     z.strictObject({ estado: z.literal('sin_editable'), motivo: Texto }),

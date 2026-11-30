@@ -2,7 +2,6 @@ import { z } from 'zod';
 import { ViaDeConfirmacion } from '../brief.js';
 import { EnteroNoNegativo, EnteroPositivo, Id, ReelId, Sha256, Texto } from './contratos/comun.js';
 import { gastoDeGeneracion, gastoMagiUsd, type GeneracionDeReel } from './generacion.js';
-import { Fallo } from './validadorTecnico.js';
 
 /**
  * Fase 9 · Paquete de entrega del reel y registro de gasto separado por proveedor. Contratos estables: la CLI
@@ -100,6 +99,102 @@ const Sonda = z.strictObject({
   ancho: EnteroPositivo, alto: EnteroPositivo, fps: z.number().positive(), fotogramas: EnteroPositivo,
   duracionSegundos: z.number().positive(), codecVideo: Texto, codecAudio: Texto.nullable(),
 });
+type Sonda = z.infer<typeof Sonda>;
+
+/** Lo que el QC de entrega mide del contenedor además de la sonda: formato de píxel, audio, faststart, fps real y tamaño. */
+export const InspeccionDelMaster = z.strictObject({
+  pixFmt: Texto.nullable(),
+  frecuenciaAudioHz: z.number().positive().nullable(),
+  /** El átomo `moov` va antes que `mdat`; null si no se encontró ninguno de los dos. */
+  faststart: z.boolean().nullable(),
+  /** `r_frame_rate`: con la media (`avg_frame_rate`), 25 fps constantes. */
+  fpsReal: z.number().positive().nullable(),
+  bytes: EnteroNoNegativo,
+});
+export type InspeccionDelMaster = z.infer<typeof InspeccionDelMaster>;
+
+// --- QC de entrega (skill `productor/qc-de-entrega`) ---
+
+export const CriterioDeEntrega = z.enum([
+  'dimensiones', 'fps', 'codec_video', 'pix_fmt', 'codec_audio', 'frecuencia_audio', 'faststart', 'duracion', 'duracion_plan',
+  'lufs', 'dbtp', 'tamano',
+]);
+export type CriterioDeEntrega = z.infer<typeof CriterioDeEntrega>;
+/** Regla 1-2 de la skill: cada criterio pasa o es FAIL; lo que no se pudo medir es UNVERIFIED (nunca «pasa»). */
+export const EstadoDeCriterio = z.enum(['pasa', 'FAIL', 'UNVERIFIED']);
+export const ResultadoDeCriterio = z.strictObject({
+  criterio: CriterioDeEntrega,
+  estado: EstadoDeCriterio,
+  medido: z.union([z.number(), z.string(), z.boolean()]).nullable(),
+  esperado: Texto,
+  detalle: Texto.optional(),
+});
+export type ResultadoDeCriterio = z.infer<typeof ResultadoDeCriterio>;
+
+/** Perfil de entrega del reel (skill qc-de-entrega). */
+export const PERFIL_DE_ENTREGA = {
+  ancho: 1080, alto: 1920, fps: 25, toleranciaFps: 0.01, codecVideo: 'h264', pixFmt: 'yuv420p', codecAudio: 'aac', frecuenciaAudioHz: 48_000,
+  duracionMinS: 12, duracionMaxS: 15, toleranciaPlanS: 1, lufsMin: -16, lufsMax: -14, picoMaxDbtp: -1, bytesMax: 4 * 1024 ** 3,
+} as const;
+
+export interface MedidasDeEntrega {
+  sonda?: Sonda;
+  sonoridad?: { integradoLufs: number | null; picoDbtp: number | null };
+  inspeccion?: InspeccionDelMaster;
+  /** Duración del plan de montaje (TimelineManifest): el máster debe quedar a ±1 s. */
+  duracionPlanS: number;
+  /** Por qué no se pudo medir cada grupo (sus criterios son UNVERIFIED). */
+  errores?: { sonda?: string; sonoridad?: string; inspeccion?: string };
+}
+
+/** Evalúa cada criterio del perfil de entrega con lo medido. Pura: la medición la hace el puerto. */
+export function evaluarQcDeEntrega(m: MedidasDeEntrega): ResultadoDeCriterio[] {
+  const P = PERFIL_DE_ENTREGA;
+  const sinMedir = (criterio: CriterioDeEntrega, esperado: string, error?: string): ResultadoDeCriterio =>
+    ({ criterio, estado: 'UNVERIFIED', medido: null, esperado, detalle: `no se pudo medir: ${error ?? 'sin medida'}` });
+  const criterio = (criterio: CriterioDeEntrega, esperado: string, medido: ResultadoDeCriterio['medido'], pasa: boolean, detalle?: string): ResultadoDeCriterio =>
+    ({ criterio, estado: pasa ? 'pasa' : 'FAIL', medido, esperado, ...(detalle && !pasa ? { detalle } : {}) });
+  const cercano = (a: number, b: number, t: number) => Math.abs(a - b) <= t;
+  const { sonda, sonoridad, inspeccion, errores = {} } = m;
+  const r: ResultadoDeCriterio[] = [];
+  const esperado = {
+    dimensiones: `${P.ancho}x${P.alto}`, fps: `${P.fps} fps constantes (media y real)`, codec_video: 'h264', pix_fmt: P.pixFmt, codec_audio: 'aac',
+    frecuencia_audio: `${P.frecuenciaAudioHz} Hz`, faststart: 'moov antes que mdat', duracion: `${P.duracionMinS}–${P.duracionMaxS} s`,
+    duracion_plan: `${m.duracionPlanS.toFixed(2)} ± ${P.toleranciaPlanS} s`, lufs: `${P.lufsMin}…${P.lufsMax} LUFS`, dbtp: `≤ ${P.picoMaxDbtp} dBTP`,
+    tamano: '≤ 4 GB',
+  } satisfies Record<CriterioDeEntrega, string>;
+  if (sonda) {
+    r.push(criterio('dimensiones', esperado.dimensiones, `${sonda.ancho}x${sonda.alto}`, sonda.ancho === P.ancho && sonda.alto === P.alto));
+  } else r.push(sinMedir('dimensiones', esperado.dimensiones, errores.sonda));
+  if (sonda && inspeccion?.fpsReal != null) {
+    r.push(criterio('fps', esperado.fps, sonda.fps, cercano(sonda.fps, P.fps, P.toleranciaFps) && cercano(inspeccion.fpsReal, sonda.fps, P.toleranciaFps),
+      `media ${sonda.fps} fps y real ${inspeccion.fpsReal} fps`));
+  } else r.push(sinMedir('fps', esperado.fps, errores.sonda ?? errores.inspeccion ?? 'sin fps real'));
+  if (sonda) r.push(criterio('codec_video', esperado.codec_video, sonda.codecVideo, sonda.codecVideo.toLowerCase() === P.codecVideo));
+  else r.push(sinMedir('codec_video', esperado.codec_video, errores.sonda));
+  if (inspeccion) r.push(criterio('pix_fmt', esperado.pix_fmt, inspeccion.pixFmt, inspeccion.pixFmt === P.pixFmt));
+  else r.push(sinMedir('pix_fmt', esperado.pix_fmt, errores.inspeccion));
+  if (sonda) r.push(criterio('codec_audio', esperado.codec_audio, sonda.codecAudio, sonda.codecAudio?.toLowerCase() === P.codecAudio, 'sin pista AAC'));
+  else r.push(sinMedir('codec_audio', esperado.codec_audio, errores.sonda));
+  if (inspeccion) r.push(criterio('frecuencia_audio', esperado.frecuencia_audio, inspeccion.frecuenciaAudioHz, inspeccion.frecuenciaAudioHz === P.frecuenciaAudioHz));
+  else r.push(sinMedir('frecuencia_audio', esperado.frecuencia_audio, errores.inspeccion));
+  if (inspeccion && inspeccion.faststart !== null) r.push(criterio('faststart', esperado.faststart, inspeccion.faststart, inspeccion.faststart));
+  else r.push(sinMedir('faststart', esperado.faststart, errores.inspeccion ?? 'no se encontraron los átomos moov y mdat'));
+  if (sonda) {
+    const d = Number(sonda.duracionSegundos.toFixed(3));
+    r.push(criterio('duracion', esperado.duracion, d, d >= P.duracionMinS && d <= P.duracionMaxS));
+    r.push(criterio('duracion_plan', esperado.duracion_plan, d, cercano(d, m.duracionPlanS, P.toleranciaPlanS)));
+  } else r.push(sinMedir('duracion', esperado.duracion, errores.sonda), sinMedir('duracion_plan', esperado.duracion_plan, errores.sonda));
+  if (sonoridad) {
+    const { integradoLufs: i, picoDbtp: tp } = sonoridad;
+    // §12.1: audio mudo (loudnorm da -inf) es FAIL, no una medida pendiente.
+    r.push(criterio('lufs', esperado.lufs, i, i !== null && i >= P.lufsMin && i <= P.lufsMax, i === null ? 'audio mudo o sin medida de LUFS integrados' : undefined));
+    r.push(criterio('dbtp', esperado.dbtp, tp, tp !== null && tp <= P.picoMaxDbtp, tp === null ? 'sin pico real medido (dBTP)' : undefined));
+  } else r.push(sinMedir('lufs', esperado.lufs, errores.sonoridad), sinMedir('dbtp', esperado.dbtp, errores.sonoridad));
+  if (inspeccion) r.push(criterio('tamano', esperado.tamano, inspeccion.bytes, inspeccion.bytes <= P.bytesMax));
+  else r.push(sinMedir('tamano', esperado.tamano, errores.inspeccion));
+  return r;
+}
 
 /** Manifiesto `entrega.json`: cada archivo con su ruta, SHA-256 y procedencia, enlazado al expediente. */
 export const PaqueteDeEntrega = z.strictObject({
@@ -117,8 +212,12 @@ export const PaqueteDeEntrega = z.strictObject({
   }),
   /** Validador técnico del máster medido al entregar (1080×1920, 25 fps, H.264/AAC, −16…−14 LUFS, ≤ −1 dBTP). */
   validacion: z.strictObject({
-    valido: z.literal(true), fallos: z.array(Fallo).max(0), sonda: Sonda,
+    valido: z.literal(true),
+    /** Cada criterio del perfil de entrega, medido; para entregar, todos pasan. */
+    criterios: z.array(ResultadoDeCriterio.extend({ estado: z.literal('pasa') })).length(CriterioDeEntrega.options.length),
+    sonda: Sonda,
     sonoridad: z.strictObject({ integradoLufs: z.number(), picoDbtp: z.number() }),
+    inspeccion: InspeccionDelMaster,
   }),
   editable: z.discriminatedUnion('estado', [
     z.strictObject({ estado: z.literal('editable'), motor: z.literal('tesseract'), ruta: Texto }),

@@ -157,7 +157,7 @@ export async function montarReel(datos: PaqueteDeMontaje, opciones: OpcionesMont
   const paqueteSha256 = huellaDelPaquete(paquete);
   const v = `v${opciones.version}`;
   await mkdir(opciones.salida, { recursive: true });
-  for (const nombre of [`montaje-${v}.json`, `audio-${v}.wav`, `corte-limpio-${v}.mp4`, `master-${v}.mp4`, `preview-${v}.mp4`, `proyecto-${v}.tsrct`]) {
+  for (const nombre of [`montaje-${v}.json`, `audio-${v}.wav`, `corte-limpio-${v}.mp4`, `master-${v}.mp4`, `preview-${v}.mp4`, `proyecto-${v}.tsrct`, `capas-${v}`]) {
     if (await access(join(opciones.salida, nombre)).then(() => true, () => false)) {
       throw Object.assign(new Error(`La versión ${v} ya existe y no se sobrescribe: ${nombre}`), { code: 'EEXIST' });
     }
@@ -200,7 +200,21 @@ export async function montarReel(datos: PaqueteDeMontaje, opciones: OpcionesMont
       }
     }
 
-    // 4. Editable Tesseract, o «sin editable» explícito.
+    // 4. Capas RGBA compuestas (rótulos y gráficos): se conservan para el paquete de entrega, con su SHA-256.
+    const carpetaCapas = join(opciones.salida, `capas-${v}`);
+    await mkdir(carpetaCapas);
+    const capas: NonNullable<RegistroDeMontaje['capas']> = [];
+    for (const rotulo of composicion.rotulos) {
+      if (!rotulo.capa) continue;
+      const ruta = join(carpetaCapas, `${rotulo.ref.replace(/[^a-zA-Z0-9_-]+/g, '_')}.png`);
+      await writeFile(ruta, rotulo.capa.png, { flag: 'wx' });
+      capas.push({
+        ref: rotulo.ref, texto: rotulo.texto, ruta, sha256: createHash('sha256').update(rotulo.capa.png).digest('hex'),
+        ...(rotulo.capa.fotograma !== undefined ? { fotograma: rotulo.capa.fotograma } : {}),
+      });
+    }
+
+    // 5. Editable Tesseract, o «sin editable» explícito.
     const disponibilidad = await deps.editor.disponible();
     let editable: RegistroDeMontaje['editable'];
     if (disponibilidad.disponible) {
@@ -225,7 +239,7 @@ export async function montarReel(datos: PaqueteDeMontaje, opciones: OpcionesMont
         ruta: audio.ruta, integradoLufs: audio.integradoLufs, picoDbtp: audio.picoDbtp, lraLu: audio.lraLu, normalizacion: audio.normalizacion,
         silencios: audio.silencios, pistas: audio.pistas, master: sonoridad!,
       } : null,
-      efectos: composicion.efectos, rotulos, editable,
+      efectos: composicion.efectos, rotulos, capas, editable,
       gastoGeneracion: { llamadasNanoBanana: 0, llamadasMagi: 0, usd: 0 },
       incidencias, cumple: incidencias.length === 0,
     });

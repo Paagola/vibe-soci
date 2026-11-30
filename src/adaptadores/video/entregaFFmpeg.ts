@@ -1,51 +1,74 @@
-import { writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
-import { planificarMontaje } from '../../dominio/reel/planDeMontaje.js';
+import { execFile } from 'node:child_process';
+import { open, stat } from 'node:fs/promises';
+import { promisify } from 'node:util';
+import { z } from 'zod';
+import type { InspeccionDelMaster } from '../../dominio/reel/entrega.js';
 import type { EtapaDeEntrega } from '../../puertos/EtapasDelReel.js';
 import { ejecutarFFmpeg } from './procesosVideo.js';
-import type { RenderizadorDeRotulos } from './rotulosRGBA.js';
 import { verificadorFFmpeg } from './verificacionMaster.js';
 
-const nombreSeguro = (valor: string) => valor.replace(/[^a-zA-Z0-9_-]+/g, '_');
+const ejecutar = promisify(execFile);
+
+const SalidaFfprobe = z.object({
+  streams: z.array(z.object({
+    codec_type: z.string().optional(), pix_fmt: z.string().optional(), sample_rate: z.string().optional(), r_frame_rate: z.string().optional(),
+  })),
+});
+
+const fraccion = (valor?: string) => {
+  const [n, d] = (valor ?? '').split('/').map(Number);
+  return n && d ? n / d : null;
+};
 
 /**
- * Etapa de entrega real: medidas del máster con `verificadorFFmpeg`, portada con FFmpeg (argumentos en array, `-n`:
- * nunca sobrescribe) y capas RGBA de los rótulos y gráficos con el mismo `RenderizadorDeRotulos` del montaje, desde el
- * plan del paquete (mismas entradas que el montador: mismas capas).
+ * Orden de los átomos de primer nivel de un MP4: `true` si `moov` va antes que `mdat` (faststart), `false` si va después,
+ * `null` si no aparece alguno de los dos. Solo lee las cabeceras (8 o 16 bytes por átomo).
  */
-export function crearEntregaFFmpeg(deps: { rotulos: RenderizadorDeRotulos }): EtapaDeEntrega {
+export async function moovAntesQueMdat(ruta: string): Promise<boolean | null> {
+  const archivo = await open(ruta, 'r');
+  try {
+    const { size } = await archivo.stat();
+    const cabecera = Buffer.alloc(16);
+    for (let posicion = 0; posicion + 8 <= size;) {
+      const { bytesRead } = await archivo.read(cabecera, 0, 16, posicion);
+      if (bytesRead < 8) return null;
+      const tipo = cabecera.toString('latin1', 4, 8);
+      if (tipo === 'moov') return true;
+      if (tipo === 'mdat') return false;
+      let largo = cabecera.readUInt32BE(0);
+      if (largo === 1 && bytesRead >= 16) largo = Number(cabecera.readBigUInt64BE(8));
+      else if (largo === 0) return null; // el átomo llega hasta el final
+      if (largo < 8) return null;
+      posicion += largo;
+    }
+    return null;
+  } finally {
+    await archivo.close();
+  }
+}
+
+/**
+ * Etapa de entrega real: medidas del máster con `verificadorFFmpeg`, inspección del contenedor con ffprobe y los átomos
+ * MP4, y portada con FFmpeg (argumentos en array, `-n`: nunca sobrescribe).
+ */
+export function crearEntregaFFmpeg(): EtapaDeEntrega {
   return {
     nombre: 'ffmpeg',
     verificador: verificadorFFmpeg,
+    async inspeccionar(master): Promise<InspeccionDelMaster> {
+      const { stdout } = await ejecutar('ffprobe', [
+        '-v', 'error', '-protocol_whitelist', 'file', '-show_entries', 'stream=codec_type,pix_fmt,sample_rate,r_frame_rate', '-of', 'json', master,
+      ], { timeout: 60_000, maxBuffer: 4 * 1024 * 1024 });
+      const { streams } = SalidaFfprobe.parse(JSON.parse(stdout));
+      const video = streams.find(s => s.codec_type === 'video');
+      const audio = streams.find(s => s.codec_type === 'audio');
+      return {
+        pixFmt: video?.pix_fmt ?? null, frecuenciaAudioHz: audio?.sample_rate ? Number(audio.sample_rate) : null,
+        faststart: await moovAntesQueMdat(master), fpsReal: fraccion(video?.r_frame_rate), bytes: (await stat(master)).size,
+      };
+    },
     async extraerPortada(master, segundo, destino) {
       await ejecutarFFmpeg(master, ['-loglevel', 'error', '-frames:v', '1', '-q:v', '2', '-n', destino], { antesEntrada: ['-ss', String(segundo)] });
-    },
-    async capasDeRotulo(paquete, carpeta) {
-      const plan = planificarMontaje(paquete);
-      const capas: { ref: string; ruta: string }[] = [];
-      const escribir = async (ref: string, png: Buffer) => {
-        const ruta = join(carpeta, `${nombreSeguro(ref)}.png`);
-        await writeFile(ruta, png, { flag: 'wx' });
-        capas.push({ ref, ruta });
-      };
-      for (const banda of plan.bandas) {
-        for (const segmento of banda.segmentos) {
-          for (const r of segmento.rotulos) {
-            const capa = await deps.rotulos.capa({ spec: r.spec, texto: r.texto, x: r.x, lineaDeBase: r.lineaDeBase, ancho: banda.region.ancho, alto: banda.region.alto });
-            await escribir(`${segmento.segmentId}/${r.layerId}`, capa.png);
-          }
-        }
-      }
-      for (const g of plan.graficos) {
-        const { params } = g.efecto;
-        const degradado = params.degradado as { desdeY: number; hastaY: number; opacidad: number } | undefined;
-        const capa = await deps.rotulos.capa({
-          spec: g.spec, texto: String(params.texto), x: g.x, lineaDeBase: g.lineaDeBase, ancho: plan.formato.width, alto: plan.formato.height,
-          ...(degradado ? { degradado } : {}),
-        });
-        await escribir(`grafico/${g.ref}`, capa.png);
-      }
-      return capas;
     },
   };
 }

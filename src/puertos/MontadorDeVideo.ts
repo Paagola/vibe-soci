@@ -27,6 +27,11 @@ export interface RotuloCompuesto {
   readonly mascaraTinta: Uint8Array;
   /** Fotogramas [desde, hasta) del montaje en que el rótulo está entero y sin fundidos; null si nunca lo está. */
   readonly legible: { readonly desde: number; readonly hasta: number } | null;
+  /**
+   * La capa RGBA (PNG) que se compuso. Si lo compuesto es una secuencia (título de HyperFrames), el fotograma `fotograma`
+   * de la secuencia en que el título ya ha entrado. El montaje la conserva para el paquete de entrega.
+   */
+  readonly capa?: { readonly png: Buffer; readonly fotograma?: number };
 }
 
 export interface CapaExportada {

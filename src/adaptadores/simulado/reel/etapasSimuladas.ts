@@ -7,8 +7,9 @@
  * - Generación: el Productor de generación real con los dobles de Nano, Magi y revisor (con contadores).
  * - Montaje: escribe un máster de bytes deterministas por paquete y versión (el doble Magi no devuelve MP4 reales).
  * - Crítica: un resultado fijo del bucle (pase, o parada con petición `gasto` de escalado a Argon si no se autoriza).
- * - Entrega: la sonda que el montaje simulado dejó junto al máster, sonoridad en rango (o la indicada), portada y capas
- *   de rótulo de bytes deterministas.
+ * - Montaje: además, una capa de rótulo de bytes deterministas por texto anclado (como las que conserva el real).
+ * - Entrega: la sonda que el montaje simulado dejó junto al máster, sonoridad en rango, contenedor en perfil (o lo
+ *   indicado) y portada de bytes deterministas; las primeras `fallarMediciones` mediciones lanzan.
  */
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
@@ -26,6 +27,7 @@ import type { PlanDeDireccionReel } from '../../../dominio/reel/contratos/direcc
 import { AnalisisDeReferencia } from '../../../dominio/reel/contratos/referencia.js';
 import { VisualReviewReport } from '../../../dominio/reel/contratos/revision.js';
 import { huella } from '../../../dominio/reel/huella.js';
+import type { InspeccionDelMaster } from '../../../dominio/reel/entrega.js';
 import { RegistroDeMontaje } from '../../../dominio/reel/registroMontaje.js';
 import type { AlmacenExpedientesReel } from '../../../puertos/AlmacenExpedientesReel.js';
 import type { LoteDeConceptosReel } from '../../../puertos/DirectorCreativo.js';
@@ -79,7 +81,12 @@ export interface OpcionesEtapasSimuladas {
   /** Gasto en modelos que se estima en la parada 1 (simulado: 0). */
   modelosUsd?: number;
   /** Medidas que el verificador simulado de la entrega devuelve (por defecto, las del montaje y −15 LUFS / −1,5 dBTP). */
-  entrega?: { sonda?: Partial<SondaDeVideo>; sonoridad?: { integradoLufs: number | null; picoDbtp: number | null } };
+  entrega?: {
+    sonda?: Partial<SondaDeVideo>; sonoridad?: { integradoLufs: number | null; picoDbtp: number | null };
+    inspeccion?: Partial<InspeccionDelMaster>;
+    /** Las n primeras mediciones del máster lanzan (ffprobe inestable bajo carga). */
+    fallarMediciones?: number;
+  };
   ahora?: () => Date;
 }
 
@@ -259,10 +266,21 @@ export function crearEtapasSimuladas(o: OpcionesEtapasSimuladas): EtapasSimulada
       const sonda = { ancho: 1080, alto: 1920, fps, fotogramas, duracionSegundos: fotogramas / fps, codecVideo: 'h264', codecAudio: 'aac' };
       const master = await archivo('master');
       await writeFile(rutaDeSonda(master.ruta), `${JSON.stringify(sonda)}\n`, { flag: 'wx' });
+      await mkdir(join(salida, `capas-v${version}`));
+      const capas = [];
+      const porCapa = [
+        ...paquete.manifest.segments.flatMap(s => s.textoAnclado.map(t => ({ ref: `${s.segmentId}/${t.layerId}`, texto: t.texto, firma: t.typographyRef }))),
+        ...paquete.manifest.graphics.map(ref => ({ ref, texto: String(paquete.efectos[ref]?.params.texto ?? ref), firma: huella(paquete.efectos[ref] ?? null) })),
+      ];
+      for (const { ref, texto, firma: f } of porCapa) {
+        const ruta = join(salida, `capas-v${version}`, `${ref.replace(/[^a-zA-Z0-9_-]+/g, '_')}.png`);
+        await writeFile(ruta, `capa RGBA simulada ${ref} «${texto}» (${f})\n`, { flag: 'wx' });
+        capas.push({ ref, texto, ...(await identidadDeArchivo(ruta)) });
+      }
       return RegistroDeMontaje.parse({
         version, timelineId: paquete.manifest.timelineId, paqueteSha256: firma, fecha: ahora().toISOString(),
         corteLimpio: { ...(await archivo('corte-limpio')), sonda }, master: { ...master, sonda, motor: 'ffmpeg' },
-        preview: await archivo('preview'), audio: null, efectos: [], rotulos: [],
+        preview: await archivo('preview'), audio: null, efectos: [], rotulos: [], capas,
         editable: { estado: 'sin_editable', motivo: 'Montaje simulado: no hay proyecto editable.' },
         gastoGeneracion: { llamadasNanoBanana: 0, llamadasMagi: 0, usd: 0 }, incidencias: [], cumple: true,
       });
@@ -317,23 +335,19 @@ export function crearEtapasSimuladas(o: OpcionesEtapasSimuladas): EtapasSimulada
     verificador: {
       async sondear(ruta) {
         entrega.llamadas++;
+        if (entrega.llamadas <= (o.entrega?.fallarMediciones ?? 0)) throw new Error('ffprobe devolvió una salida vacía (simulado)');
         const sonda = JSON.parse(await readFile(rutaDeSonda(ruta), 'utf8')) as SondaDeVideo;
         return { ...sonda, ...o.entrega?.sonda };
       },
       medirSonoridad: async () => o.entrega?.sonoridad ?? { integradoLufs: -15, picoDbtp: -1.5 },
     },
+    async inspeccionar(ruta) {
+      const { fps } = JSON.parse(await readFile(rutaDeSonda(ruta), 'utf8')) as SondaDeVideo;
+      const bytes = (await readFile(ruta)).length;
+      return { pixFmt: 'yuv420p', frecuenciaAudioHz: 48_000, faststart: true, fpsReal: fps, bytes, ...o.entrega?.inspeccion };
+    },
     async extraerPortada(master, segundo, destino) {
       await writeFile(destino, `portada simulada de ${(await identidadDeArchivo(master)).sha256} en ${segundo} s\n`, { flag: 'wx' });
-    },
-    async capasDeRotulo(paquete, carpeta) {
-      const capas = paquete.manifest.segments.flatMap(s => s.textoAnclado.map(t => ({ ref: `${s.segmentId}/${t.layerId}`, texto: t.texto })));
-      const salida = [];
-      for (const capa of capas) {
-        const ruta = join(carpeta, `${capa.ref.replace(/[^a-zA-Z0-9_-]+/g, '_')}.png`);
-        await writeFile(ruta, `capa RGBA simulada ${capa.ref} «${capa.texto}»\n`, { flag: 'wx' });
-        salida.push({ ref: capa.ref, ruta });
-      }
-      return salida;
     },
   };
 

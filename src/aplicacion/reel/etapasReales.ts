@@ -46,7 +46,7 @@ export interface DependenciasEtapasReales {
   economico?: boolean;
   generacion: ProductorGeneracionReel;
   montaje: DependenciasMontarReel;
-  /** Medidas, portada y capas de rótulo del paquete de entrega (real: `crearEntregaFFmpeg({ rotulos })`). */
+  /** Medidas, inspección del contenedor y portada del paquete de entrega (real: `crearEntregaFFmpeg()`). */
   entrega: EtapaDeEntrega;
   critica: {
     /** Lector OCR de los rótulos del máster (medición técnica). */
