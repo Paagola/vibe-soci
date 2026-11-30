@@ -9,7 +9,7 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import sharp from 'sharp';
 import { RAIZ, type Config } from '../src/config.js';
@@ -285,6 +285,43 @@ describe('API web · comanda del reel (simulado)', () => {
       assert.equal(r.status, 404, ruta);
       await r.arrayBuffer();
     }
+  });
+
+  it('medios: un JSON citado por el expediente (informe de críticos) no se sirve: solo imagen, vídeo y audio', async () => {
+    const exp = JSON.parse(readFileSync(join(carpetaDelReel('reel-web'), 'expediente.json'), 'utf8')) as Vista;
+    const informe = relative(carpetaDelReel('reel-web'), exp.comanda.informeCriticos.ruta);
+    assert.match(informe, /\.json$/);
+    const r = await fetch(`${base}/api/reels/reel-web/medios/${informe.split('/').map(encodeURIComponent).join('/')}`);
+    assert.equal(r.status, 404);
+    await r.arrayBuffer();
+    const v = await vista('reel-web');
+    assert.ok(Object.keys(v.medios.porRuta).every(ruta => !/\.jsonl?$/.test(ruta)), 'ninguna URL para JSON');
+  });
+
+  it('medios: una comanda que cita su propio expediente, su bitácora o archivos del proyecto fuera de diseno/ no los saca', async () => {
+    const propia = carpetaDelReel('reel-citas');
+    const fuera = join(RAIZ, 'plantillas', 'fotos', 'gamba-roja-de-palamos.png');
+    const citas = platos.map((p, i) => ({
+      ...(p as Record<string, unknown>), foto: [join(propia, 'expediente.json'), join(propia, 'bitacora.jsonl'), fuera][i],
+    }));
+    const creada = await pedir('POST', '/api/reels', { ...entrada('reel-citas'), platos: citas });
+    assert.equal(creada.status, 201, JSON.stringify(creada.datos));
+    assert.deepEqual(creada.datos.vista.medios.platos.map((p: Vista) => p.foto), [undefined, undefined, undefined]);
+    for (const ruta of [
+      '/api/reels/reel-citas/medios/expediente.json',
+      '/api/reels/reel-citas/medios/bitacora.jsonl',
+      `/api/reels/reel-citas/fuente?ruta=${encodeURIComponent(join(propia, 'expediente.json'))}`,
+      `/api/reels/reel-citas/fuente?ruta=${encodeURIComponent(fuera)}`,
+      `/api/reels/reel-citas/fuente?ruta=${encodeURIComponent(relative(process.cwd(), fuera))}`,
+    ]) {
+      const r = await fetch(`${base}${ruta}`);
+      assert.equal(r.status, 404, ruta);
+      await r.arrayBuffer();
+    }
+    // La referencia bajo diseno/ sí sale.
+    const referencia = await fetch(`${base}${creada.datos.vista.medios.referencia}`);
+    assert.equal(referencia.status, 200);
+    await referencia.arrayBuffer();
   });
 });
 

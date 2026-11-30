@@ -10,7 +10,8 @@
  *   GET  /api/reels/:id/eventos          SSE: `data: <vista>` al conectar y tras cada cambio; `event: agente`;
  *                                        `event: error` si un avance en segundo plano falla; latido cada 25 s
  *   GET  /api/reels/:id/medios/*ruta     archivos de la carpeta del reel citados por el expediente
- *   GET  /api/reels/:id/fuente?ruta=     insumos citados fuera de la carpeta (referencia, fotos, análisis)
+ *   GET  /api/reels/:id/fuente?ruta=     insumos citados fuera de la carpeta, bajo diseno/ o datos (referencia, fotos,
+ *                                        análisis); medios y fuentes: solo imagen, vídeo y audio
  *   GET  /api/reels/:id/entrega          { paquete, sha256, obsoleto? } del último paquete de entrega, o 404
  *
  * La «vista» es la `VistaDeComanda` del Productor más `trabajo` (avance en segundo plano) y `medios` (URLs).
@@ -88,7 +89,8 @@ export function rutasDeReels(estudio: Estudio): Router {
     for (const fn of oyentes.get(clave) ?? []) fn(error);
   };
   /** Raíces de las que puede salir un insumo citado fuera de la carpeta del reel. */
-  const raicesDeFuentes = () => [RAIZ, estudio.config.carpetaDatos, estudio.config.carpetaDatosSimulado];
+  // `diseno/` (referencias del repositorio) y las carpetas de datos (sus subidas incluidas): nunca el resto del proyecto.
+  const raicesDeFuentes = () => [join(RAIZ, 'diseno'), estudio.config.carpetaDatos, estudio.config.carpetaDatosSimulado];
 
   /** El reel del modo activo; 404 si el id no es válido, no hay expediente o no lleva comanda. */
   async function reelDe(req: Request): Promise<{ modo: ReelDelModo; reelId: string; exp: ExpedienteDeReel }> {

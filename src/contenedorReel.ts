@@ -79,6 +79,8 @@ export function crearEtapasRealesDelReel(config: Config, o: { marcaDelLocal: (lo
   return crearEtapasReales({
     router,
     modelosUsd: config.geminiTopeUsdReel ?? 0,
+    // Referencias locales: las del repositorio (diseno/) y las subidas del estudio (bajo la carpeta de datos).
+    raicesDeReferencia: [join(RAIZ, 'diseno'), config.carpetaDatos],
     analista: { analizar: async (...a) => (await (analista ??= crearAnalistaDeReferenciasReel({ router, biblioteca }))).analizar(...a) },
     director: crearDirectorCreativoReel({
       router, catalogo, recetas: new BibliotecaTratamientosFicheros(join(RECURSOS, 'tratamientos')).listar(),

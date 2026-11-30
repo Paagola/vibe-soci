@@ -2,15 +2,16 @@
  * Fase 9 · interfaz · Medios de la comanda del reel para la web: qué archivos cita el expediente, sus URLs y la
  * comprobación de que una URL pedida apunta a uno de ellos.
  *
+ * Solo se sirven imágenes, vídeos y audio (por extensión): nunca `expediente.json`, `bitacora.jsonl` ni otro JSON.
  * - `/api/reels/<id>/medios/<ruta relativa>`: archivos dentro de `<carpetaDatos>/reels/<id>/` que el expediente cita
- *   (fotogramas, brutos, máster, capas, informes) o que lista su paquete de entrega vigente.
+ *   (fotogramas, brutos, máster, capas) o que lista su paquete de entrega vigente.
  * - `/api/reels/<id>/fuente?ruta=<ruta citada>`: los insumos de la comanda que viven fuera de esa carpeta (vídeo de
- *   referencia, fotos de los platos, fotogramas del análisis), solo si el expediente los cita, son imagen/vídeo/audio y
- *   están dentro del proyecto o de una carpeta de datos del estudio.
+ *   referencia, fotos de los platos, fotogramas del análisis), solo si el expediente los cita y están dentro de las
+ *   carpetas de insumos del estudio (`diseno/` y las carpetas de datos con sus subidas), nunca en el resto del proyecto.
  * Nunca se sirve una ruta con `..`, absoluta, no citada o que, resuelta con sus enlaces, salga de su raíz.
  */
 import { realpath, stat } from 'node:fs/promises';
-import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { z } from 'zod';
 import type { VistaDeComanda } from '../aplicacion/productor/comandaReel.js';
 import { leerPaqueteDeEntrega } from '../aplicacion/reel/entregarReel.js';
@@ -40,7 +41,7 @@ export interface MediosDelReel {
 export interface CitasDelReel {
   carpeta: string;
   citadas: Set<string>;
-  /** Raíces de las que puede salir un insumo citado fuera de la carpeta del reel (proyecto y carpetas de datos). */
+  /** Raíces de las que puede salir un insumo citado fuera de la carpeta del reel (`diseno/`, datos y subidas). */
   raices: readonly string[];
   paquete?: { manifiesto: string; paquete: PaqueteDeEntrega };
 }
@@ -85,9 +86,9 @@ const urlDeMedio = (reelId: string, carpeta: string, abs: string) =>
 export function urlDeRuta(reelId: string, c: CitasDelReel, ruta: string | undefined): string | undefined {
   if (!ruta) return undefined;
   const abs = resolve(ruta);
-  if (!c.citadas.has(abs)) return undefined;
+  if (!c.citadas.has(abs) || !MEDIO.test(abs)) return undefined;
   if (dentro(c.carpeta, abs)) return urlDeMedio(reelId, c.carpeta, abs);
-  return MEDIO.test(abs) && c.raices.some(r => dentro(r, abs)) ? `/api/reels/${encodeURIComponent(reelId)}/fuente?ruta=${encodeURIComponent(ruta)}` : undefined;
+  return c.raices.some(r => dentro(r, abs)) ? `/api/reels/${encodeURIComponent(reelId)}/fuente?ruta=${encodeURIComponent(ruta)}` : undefined;
 }
 
 const AnalisisConFotogramas = z.object({
@@ -161,7 +162,7 @@ const SEGMENTO_VALIDO = (s: string) => s !== '' && s !== '.' && s !== '..' && !/
 export async function resolverMedio(c: CitasDelReel, segmentos: string[]): Promise<string | undefined> {
   if (!segmentos.length || !segmentos.every(SEGMENTO_VALIDO)) return undefined;
   const abs = resolve(c.carpeta, ...segmentos);
-  if (!dentro(c.carpeta, abs) || !c.citadas.has(abs)) return undefined;
+  if (!dentro(c.carpeta, abs) || !c.citadas.has(abs) || !MEDIO.test(abs)) return undefined;
   return archivoReal(abs, [c.carpeta]);
 }
 
@@ -169,6 +170,8 @@ export async function resolverMedio(c: CitasDelReel, segmentos: string[]): Promi
 export async function resolverFuente(c: CitasDelReel, ruta: string): Promise<string | undefined> {
   const abs = resolve(ruta);
   if (!c.citadas.has(abs) || dentro(c.carpeta, abs) || !MEDIO.test(abs)) return undefined;
+  // Un insumo de la carpeta de datos no puede ser el expediente de otro reel: las carpetas de reels nunca son fuente.
+  if (c.raices.some(r => dentro(join(r, 'reels'), abs))) return undefined;
   return archivoReal(abs, c.raices);
 }
 

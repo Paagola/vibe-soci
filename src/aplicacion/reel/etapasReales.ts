@@ -5,8 +5,11 @@
  * Recibe los objetos ya construidos (claves y adaptadores los monta el contenedor de la CLI o la web). Nunca se ejecuta
  * en `npm test`: las pruebas usan las etapas simuladas.
  */
-import { mkdir, readFile } from 'node:fs/promises';
-import { basename, join } from 'node:path';
+import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { mkdir, readFile, realpath } from 'node:fs/promises';
+import { basename, isAbsolute, join, relative, resolve } from 'node:path';
+import { adquirirReferenciaLocal, descargarReferencia } from '../../adaptadores/video/descargarReferencia.js';
 import { generarHojaComparada, generarPreviewMovil } from '../../adaptadores/video/hojaComparada.js';
 import { extraerFotogramas } from '../../adaptadores/video/herramientasReel.js';
 import { medirEvidenciaComparada } from '../../adaptadores/video/metricasComparadas.js';
@@ -37,8 +40,13 @@ export interface DependenciasEtapasReales {
   /** Tope de gasto en modelos del router para el reel: lo que la parada 1 estima para modelos. */
   modelosUsd: number;
   analista: Pick<AnalistaDeReferencias, 'analizar'>;
-  /** URL pública de la referencia (el analista la exige). Por defecto, la ruta de la comanda si es http(s). */
+  /** URL de procedencia de una referencia local (si no, `https://local.invalid/referencia/<sha256>.mp4`). */
   urlDeReferencia?: (entrada: ComandaDeEntrada) => string | undefined;
+  /**
+   * Carpetas de las que puede venir una referencia local (p. ej. `diseno/` y las subidas). Sin ellas solo vale una URL
+   * http(s). La referencia se adquiere siempre en la carpeta del reel con las garantías de la descarga de la Fase 4.
+   */
+  raicesDeReferencia?: readonly string[];
   /** Rótulos medidos de la referencia (0 o al menos 2). */
   rotulosDeReferencia?: (entrada: ComandaDeEntrada) => z.input<typeof RotuloDeReferencia>[];
   director: DirectorCreativoReel;
@@ -66,6 +74,40 @@ export interface DependenciasEtapasReales {
   };
 }
 
+/**
+ * La referencia de la comanda, adquirida en `<reel>/referencia/` antes de analizar, con la duración declarada:
+ * - URL http(s): `descargarReferencia` (MP4 íntegro, HLS solo con duración declarada, duración igual a la declarada);
+ * - archivo local bajo `raicesDeReferencia`: `adquirirReferenciaLocal` (copia propia con las mismas comprobaciones;
+ *   sin red). Su procedencia es `urlDeReferencia` o `https://local.invalid/referencia/<sha256>.mp4`, que nunca resuelve.
+ * Una copia ya adquirida (misma URL o mismo SHA-256, con la misma duración declarada) se reutiliza.
+ */
+async function adquirirReferencia(d: DependenciasEtapasReales, entrada: ComandaDeEntrada, carpeta: string): Promise<{ url: string; rutaVideo: string }> {
+  const { ruta, duracionS } = entrada.referencia;
+  await mkdir(carpeta, { recursive: true });
+  if (/^https?:\/\//i.test(ruta)) {
+    const rutaVideo = join(carpeta, `descargada-${huellaDeTexto(`${ruta}\n${duracionS}`).slice(0, 16)}.mp4`);
+    if (!existsSync(rutaVideo)) await descargarReferencia({ url: ruta, rutaSalida: rutaVideo, duracionDeclaradaSegundos: duracionS });
+    return { url: ruta, rutaVideo };
+  }
+  const origen = await realpath(resolve(ruta)).catch(() => undefined);
+  if (!origen) throw new Error(`La referencia ${ruta} no existe.`);
+  const raices = await Promise.all((d.raicesDeReferencia ?? []).map(r => realpath(resolve(r)).catch(() => undefined)));
+  if (!raices.some(r => r !== undefined && dentroDe(r, origen))) {
+    throw new Error(`La referencia ${ruta} está fuera de las carpetas permitidas para referencias locales.`);
+  }
+  const sha256 = createHash('sha256').update(await readFile(origen)).digest('hex');
+  // La copia se nombra por contenido y duración declarada: otra duración se vuelve a verificar.
+  const rutaVideo = join(carpeta, `local-${huellaDeTexto(`${sha256}\n${duracionS}`).slice(0, 16)}.mp4`);
+  if (!existsSync(rutaVideo)) await adquirirReferenciaLocal({ rutaOrigen: origen, rutaSalida: rutaVideo, duracionDeclaradaSegundos: duracionS });
+  return { url: d.urlDeReferencia?.(entrada) ?? `https://local.invalid/referencia/${sha256}.mp4`, rutaVideo };
+}
+
+const huellaDeTexto = (texto: string) => createHash('sha256').update(texto).digest('hex');
+const dentroDe = (raiz: string, ruta: string) => {
+  const r = relative(raiz, ruta);
+  return r !== '' && !r.startsWith('..') && !isAbsolute(r);
+};
+
 function presupuestoDe(d: DependenciasEtapasReales, contexto: ContextoDeEtapa) {
   return d.router.crearPresupuesto(contexto.gastoModelosUsd, evento => contexto.registrar(evento));
 }
@@ -85,12 +127,10 @@ export function crearEtapasReales(d: DependenciasEtapasReales): EtapasDelReel {
     modelosUsd: d.modelosUsd,
     analisis: {
       async analizar(entrada, contexto) {
-        const ruta = entrada.referencia.ruta;
-        const url = d.urlDeReferencia?.(entrada) ?? (/^https?:\/\//.test(ruta) ? ruta : undefined);
-        if (!url) throw new Error('El análisis real necesita la URL pública de la referencia (urlDeReferencia).');
+        const directorioSalida = join(contexto.carpeta, 'referencia');
+        const { url, rutaVideo } = await adquirirReferencia(d, entrada, directorioSalida);
         return d.analista.analizar({
-          url, ...(url === ruta ? {} : { rutaVideo: ruta }), directorioSalida: join(contexto.carpeta, 'referencia'),
-          rotulos: d.rotulosDeReferencia?.(entrada) ?? [],
+          url, rutaVideo, directorioSalida, rotulos: d.rotulosDeReferencia?.(entrada) ?? [],
         }, { reelId: contexto.reelId, revisionHash: contexto.revisionHash, privacidad: contexto.privacidad, presupuesto: presupuestoDe(d, contexto) });
       },
     },
