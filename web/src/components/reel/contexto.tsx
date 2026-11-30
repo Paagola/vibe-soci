@@ -78,9 +78,13 @@ export function ProveedorDeReel({ children }: { children: React.ReactNode }) {
     localStorage.setItem(CLAVE_PERSONA, p);
   }, []);
 
-  // Atrás/adelante del navegador: el reel sigue a la URL.
+  // Atrás/adelante del navegador: si la URL nombra un reel, se abre ese. Navegar por el resto de la web no
+  // cierra el reel activo (las rutas del chat no llevan `?reel=`); solo lo cierra `cerrar()`.
   useEffect(() => {
-    const alVolver = () => setReelId(idDeLaUrl());
+    const alVolver = () => {
+      const id = idDeLaUrl();
+      if (id) setReelId(id);
+    };
     window.addEventListener('popstate', alVolver);
     return () => window.removeEventListener('popstate', alVolver);
   }, []);
