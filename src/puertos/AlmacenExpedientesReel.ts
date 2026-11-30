@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import type { LlamadaDeModeloRegistrada } from '../dominio/reel/entrega.js';
 import type { ExpedienteDeReel } from '../dominio/reel/expediente.js';
 
 /** Otra sesión de escritura tiene el expediente (un solo escritor). Detectable por tipo o por `codigo`. */
@@ -14,6 +15,8 @@ export interface SesionDeExpedienteReel {
   leer(): Promise<ExpedienteDeReel>;
   guardar(expediente: ExpedienteDeReel): Promise<void>;
   gastoRegistradoUsd(): Promise<number>;
+  /** Llamadas a modelos (`llamada_modelo`) anotadas en la bitácora, con agente, encargo, modelo y cargo: suman `gastoRegistradoUsd`. */
+  llamadasDeModelo(): Promise<LlamadaDeModeloRegistrada[]>;
   registrar(evento: { tipo: string }): void;
 }
 

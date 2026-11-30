@@ -4,6 +4,7 @@
  */
 import type { ResultadoDelAnalista } from '../aplicacion/reel/analistaDeReferencias.js';
 import type { ResultadoBucle } from '../aplicacion/reel/arbitroDeReparacion.js';
+import type { VerificadorDeMaster } from '../aplicacion/reel/montarReel.js';
 import type { ProductorGeneracionReel } from '../aplicacion/reel/productorGeneracion.js';
 import type { ComandaDeEntrada } from '../dominio/reel/comanda.js';
 import type { AgentTask } from '../dominio/reel/contratos/agentes.js';
@@ -98,12 +99,26 @@ export interface EtapaDeCritica {
   criticar(entrada: EntradaDeCritica, contexto: ContextoDeEtapa): Promise<ResultadoBucle>;
 }
 
+/** Lo que `entregarReel` necesita medir y derivar del máster (real: FFmpeg; simulado: dobles deterministas). */
+export interface EtapaDeEntrega {
+  /** Herramienta que deriva portada y capas (queda en la procedencia de cada archivo derivado). */
+  readonly nombre: string;
+  /** Medidas objetivas del máster para el validador técnico de la entrega (real: `verificadorFFmpeg`). */
+  readonly verificador: Pick<VerificadorDeMaster, 'sondear' | 'medirSonoridad'>;
+  /** Fotograma del máster en `segundo`, en JPEG, en `destino` (real: FFmpeg con argumentos en array). Nunca sobrescribe. */
+  extraerPortada(master: string, segundo: number, destino: string): Promise<void>;
+  /** Capas RGBA (PNG) de los rótulos y gráficos del montaje, escritas en `carpeta` (que ya existe y está vacía). */
+  capasDeRotulo(paquete: PaqueteDeMontaje, carpeta: string): Promise<{ ref: string; ruta: string }[]>;
+}
+
 export interface EtapasDelReel {
   analisis: EtapaDeAnalisis;
   direccion: EtapaDeDireccion;
   generacion: EtapaDeGeneracion;
   montaje: EtapaDeMontaje;
   critica: EtapaDeCritica;
+  /** Paquete de entrega tras la parada 4 vigente (`entregarReel`). */
+  entrega: EtapaDeEntrega;
   /** Gasto en modelos que se estima en la parada 1 (tarifa y tope del router). */
   modelosUsd: number;
 }

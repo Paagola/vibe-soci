@@ -5,7 +5,7 @@
  * repositorio y un almacén de expedientes en una carpeta temporal.
  */
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -26,6 +26,7 @@ import type { z } from 'zod';
 import { MENSAJE_HUELLA_OBSOLETA, puertaDelTimeline } from '../src/dominio/reel/tableroDeActivos.js';
 import { PaqueteDeMontaje } from '../src/dominio/reel/contratos/paqueteMontaje.js';
 import { repararConAplicador } from '../src/aplicacion/reel/etapasReales.js';
+import { verificarPaqueteDeEntrega } from '../src/aplicacion/reel/entregarReel.js';
 import type { EntradaDeCritica } from '../src/puertos/EtapasDelReel.js';
 import type { AgentTask } from '../src/dominio/reel/contratos/agentes.js';
 
@@ -101,12 +102,12 @@ async function aprobarPendiente(productor: ProductorDeReel, persona = 'Ana'): Pr
   });
 }
 
-/** Avanza y aprueba cada parada que aparezca hasta llegar a `entrega`. Devuelve las paradas que se mostraron. */
+/** Avanza y aprueba cada parada que aparezca hasta que la comanda queda `entregado`. Devuelve las paradas que se mostraron. */
 async function hastaEntrega(productor: ProductorDeReel): Promise<string[]> {
   const vistas: string[] = [];
   for (let i = 0; i < 12; i++) {
     const vista = await productor.avanzarComanda(REEL);
-    if (vista.paso === 'entrega') return vistas;
+    if (vista.paso === 'entregado') return vistas;
     assert.ok(vista.paradaPendiente, `se detuvo sin parada en ${vista.paso}: ${vista.bloqueo?.motivo ?? ''}`);
     vistas.push(esInventario(vista) ? 'inventario' : vista.paradaPendiente.parada);
     await aprobarPendiente(productor);
@@ -135,7 +136,7 @@ const anclados = (paquete: PaqueteDeMontaje) => paquete.manifest.segments.flatMa
 const bitacora = (carpeta: string) => readFileSync(join(carpeta, 'reels', REEL, 'bitacora.jsonl'), 'utf8')
   .split('\n').filter(Boolean).map(l => JSON.parse(l) as { tipo: string; [k: string]: unknown });
 
-test('flujo completo: las cuatro paradas, aprobadas por la terminal, llevan la comanda a entrega', async t => {
+test('flujo completo: las cuatro paradas, aprobadas por la terminal, llevan la comanda a entregado con su paquete', async t => {
   const tl = await taller(t);
   const { productor } = tl;
   await productor.crearComanda(tl.entrada);
@@ -202,9 +203,18 @@ test('flujo completo: las cuatro paradas, aprobadas por la terminal, llevan la c
 
   await aprobarPendiente(productor);
   vista = await productor.avanzarComanda(REEL);
-  assert.equal(vista.paso, 'entrega');
+  assert.equal(vista.paso, 'entregado');
   assert.equal(vista.paradaPendiente, undefined);
+  assert.equal(vista.bloqueo, undefined);
   for (const p of PARADAS_DE_COMANDA) assert.equal(vista.paradas[p].estado, 'aprobada', p);
+  // Tras la parada 4 vigente, el Productor entrega: paquete v1 enlazado desde la comanda.
+  const entrega = (await tl.almacen.leer(REEL)).comanda!.entrega!;
+  assert.equal(entrega.ruta, join(tl.carpeta, 'reels', REEL, 'entrega', 'v1', 'entrega.json'));
+  const { paquete: entregado, incidencias } = await verificarPaqueteDeEntrega(entrega.ruta);
+  assert.deepEqual(incidencias, []);
+  assert.equal(entregado.expediente.master.sha256, (await tl.almacen.leer(REEL)).comanda!.master!.sha256);
+  assert.deepEqual([entregado.gasto.geminiUsd, entregado.gasto.higgsfieldUsd], [vista.gasto.gemini.totalUsd, vista.gasto.higgsfield.totalUsd]);
+  assert.equal(entregado.archivos.filter(a => a.tipo === 'bruto').length, 4);
 
   const expediente = await tl.almacen.leer(REEL);
   const comanda = expediente.comanda!;
@@ -237,7 +247,11 @@ test('flujo completo: las cuatro paradas, aprobadas por la terminal, llevan la c
   assert.equal(registro.filter(e => e.tipo === 'parada_aprobada').length, 4);
   assert.ok(registro.some(e => e.tipo === 'tanda_aprobada_por_parada' && /parada 3/.test(String(e.motivo))));
   assert.ok(tl.eventos.some(e => e.tipo === 'agente' && e.rol === 'reference_analyst'));
-  assert.ok(tl.eventos.some(e => e.tipo === 'comanda' && e.vista.paso === 'entrega'));
+  assert.ok(registro.some(e => e.tipo === 'entrega' && /v1/.test(String(e.motivo))));
+  assert.ok(tl.eventos.some(e => e.tipo === 'agente' && e.rol === 'editor' && e.zona === 'entrega'));
+  assert.ok(tl.eventos.some(e => e.tipo === 'comanda' && e.vista.paso === 'entregado'));
+  assert.equal((await productor.avanzarComanda(REEL)).paso, 'entregado', 'avanzar otra vez no vuelve a entregar');
+  assert.deepEqual(readdirSync(join(tl.carpeta, 'reels', REEL, 'entrega')), ['v1']);
 });
 
 test('una decisión con la huella caducada o sin vía humana se rechaza y la parada sigue pendiente', async t => {
@@ -310,6 +324,11 @@ test('cambiar un plato tras la parada 4 regenera solo sus planos y caduca las pa
     ['fuente_local', 'espresso-martini'], ['fotograma_nano', 'espresso-martini'], ['bruto_magi', 'espresso-martini'],
   ]);
   assert.equal(expediente.comanda!.versionMaster, 2);
+  assert.deepEqual(readdirSync(join(tl.carpeta, 'reels', REEL, 'entrega')).sort(), ['v1', 'v2'], 'el plato nuevo se entrega en una versión nueva');
+  const v2 = await verificarPaqueteDeEntrega(expediente.comanda!.entrega!.ruta);
+  assert.equal(v2.paquete.version, 2);
+  assert.ok(v2.paquete.archivos.every(a => a.procedencia.modo !== 'copia' || !a.procedencia.activoId
+    || !expediente.comanda!.tablero.activos.find(x => x.activoId === (a.procedencia as { activoId: string }).activoId)!.obsoleto), 'nada obsoleto en el paquete');
   vista = await productor.vista(REEL);
   assert.equal(vista.gasto.higgsfield.magiUsd, Number((MAGI_USD + 6 * 0.08).toFixed(4)), 'lo descartado sigue contando');
 });
@@ -339,7 +358,15 @@ test('cambiar un rótulo tras la parada 4: cero llamadas a Nano y Magi, nueva ve
   assert.deepEqual(anclados(await paqueteVigente(tl.almacen)), [['rotulo-r1', 'Espresso Martini']], 'el texto nuevo está en el manifiesto');
   await aprobarPendiente(productor);
   vista = await productor.avanzarComanda(REEL);
-  assert.equal(vista.paso, 'entrega');
+  assert.equal(vista.paso, 'entregado');
+  // El cambio de mezcla dejó obsoleta la entrega v1: la v2 entrega el máster nuevo y la v1 queda intacta.
+  const carpetaEntrega = join(tl.carpeta, 'reels', REEL, 'entrega');
+  assert.deepEqual(readdirSync(carpetaEntrega).sort(), ['v1', 'v2']);
+  const v1 = await verificarPaqueteDeEntrega(join(carpetaEntrega, 'v1', 'entrega.json'));
+  const v2 = await verificarPaqueteDeEntrega(join(carpetaEntrega, 'v2', 'entrega.json'));
+  assert.deepEqual([v1.incidencias, v2.incidencias], [[], []]);
+  assert.deepEqual([v1.paquete.expediente.master.sha256, v2.paquete.expediente.master.sha256], [anterior.sha256, master.sha256]);
+  assert.equal((await tl.almacen.leer(REEL)).comanda!.entrega!.ruta, join(carpetaEntrega, 'v2', 'entrega.json'));
   const rotulos = (await tl.almacen.leer(REEL)).comanda!.tablero.activos.filter(a => a.procedencia.tipo === 'rotulo');
   assert.deepEqual(rotulos.map(a => [Boolean(a.obsoleto), a.estado]), [[true, 'aprobado'], [false, 'aprobado']]);
   const vigente = rotulos.find(a => !a.obsoleto)!;
@@ -695,6 +722,18 @@ test('rechazar el lote conservado tras un cambio de plato descarta el replan: un
   await hastaEntrega(tl.productor);
   const plan = (await tl.almacen.leer(REEL)).produccion!.plan!.plan as { planos: { prompts: { fotograma: string } }[] };
   assert.ok(plan.planos.every(p => /encargo 2/.test(p.prompts.fotograma)), 'plan entero del concepto nuevo, sin planos del anterior');
+  // Los fotogramas y brutos del plan anterior siguen aprobados en el tablero de los platos sin cambio, pero la
+  // generación los descartó: la entrega v2 no los copia y los nombra en `excluidos`.
+  const expediente = await tl.almacen.leer(REEL);
+  const { paquete } = await verificarPaqueteDeEntrega(expediente.comanda!.entrega!.ruta);
+  const descartados = new Set([
+    ...expediente.generacion!.descartados!.fotogramas.map(f => f.normalizado.sha256),
+    ...expediente.generacion!.descartados!.videos.flatMap(v => (v.bruto ? [v.bruto.sha256] : [])),
+  ]);
+  assert.ok(paquete.excluidos.length > 0);
+  assert.ok(paquete.excluidos.every(x => descartados.has(expediente.comanda!.tablero.activos.find(a => a.activoId === x.activoId)!.sha256)));
+  assert.ok(!paquete.archivos.some(a => descartados.has(a.sha256)), 'nada descartado en el paquete');
+  assert.deepEqual(paquete.archivos.filter(a => a.tipo === 'fotograma').length, 3);
 });
 
 test('cambiar el inventario de un plato que cita el concepto conservado: el lote ya no se sostiene y se proponen conceptos nuevos', async t => {
@@ -729,4 +768,22 @@ test('un error del Director al planificar no deja la comanda atascada: bloqueo c
   vista = await tl.productor.avanzarComanda(REEL);
   assert.equal(vista.paso, 'parada_fotogramas');
   assert.equal(tl.etapas.direccion.llamadas.planificar, 2);
+});
+
+test('un máster con la pista AAC en silencio no se entrega: bloqueo con el motivo de sonoridad y sin paquete', async t => {
+  const tl = await taller(t, { entrega: { sonoridad: { integradoLufs: null, picoDbtp: null } } });
+  await tl.productor.crearComanda(tl.entrada);
+  let vista = await tl.productor.avanzarComanda(REEL);
+  for (let i = 0; i < 8 && vista.paradaPendiente; i++) {
+    await aprobarPendiente(tl.productor);
+    vista = await tl.productor.avanzarComanda(REEL);
+  }
+  assert.equal(vista.paso, 'entrega');
+  assert.match(vista.bloqueo?.motivo ?? '', /No se puede entregar: .*mudo/);
+  assert.equal((await tl.almacen.leer(REEL)).comanda!.entrega, undefined);
+  assert.ok(!existsSync(join(tl.carpeta, 'reels', REEL, 'entrega', 'v1')), 'sin paquete');
+  assert.ok(bitacora(tl.carpeta).some(e => e.tipo === 'comanda_bloqueada' && /mudo/.test(String(e.motivo))));
+  const mediciones = tl.etapas.entrega.llamadas;
+  assert.equal((await tl.productor.avanzarComanda(REEL)).paso, 'entrega');
+  assert.equal(tl.etapas.entrega.llamadas, mediciones, 'sigue bloqueada sin volver a medir');
 });

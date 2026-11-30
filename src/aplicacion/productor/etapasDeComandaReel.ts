@@ -1,6 +1,6 @@
 /**
  * Fase 9 · Etapas de la comanda del reel dentro del Productor: análisis, conceptos (parada 1), plan, generación
- * (paradas 2 y 3, gasto vigilado), montaje, crítica y parada 4, y la comprobación antes de entregar. Cada etapa trabaja
+ * (paradas 2 y 3, gasto vigilado), montaje, crítica y parada 4, y la entrega (`entregarReel`). Cada etapa trabaja
  * en la sesión de escritura del expediente; la generación abre las suyas (el Productor de generación es otro escritor).
  */
 import { readFile } from 'node:fs/promises';
@@ -24,6 +24,7 @@ import { ExpedienteOcupado, type AlmacenExpedientesReel, type SesionDeExpediente
 import type { ContextoDeEtapa, EntradaDeDireccion, EtapasDelReel } from '../../puertos/EtapasDelReel.js';
 import type { Via } from '../post/ganchos.js';
 import type { ResultadoBucle } from '../reel/arbitroDeReparacion.js';
+import { entregarReel } from '../reel/entregarReel.js';
 import { prepararGeneracion } from '../reel/prepararGeneracion.js';
 import { huellaDeEntradaFoto, type Conciliacion } from '../reel/productorGeneracion.js';
 import {
@@ -631,22 +632,30 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
     return 'para';
   }
 
-  /** Antes de entregar: la puerta del timeline y la aprobación vigente de la parada 4 (regla 7). */
+  /**
+   * Entrega: con la parada 4 vigente, `entregarReel` comprueba sus puertas (aprobación vigente, puerta del timeline,
+   * capas de rótulo aprobadas, originales íntegros y validador técnico del máster) y escribe el paquete `entrega/v<N>/`.
+   * Si una puerta no pasa, la comanda queda bloqueada con el motivo y sin paquete; un cambio de mezcla la desbloquea.
+   */
   async function comprobarEntrega(e: Estado, sesion: SesionDeExpedienteReel): Promise<Resultado> {
-    const h = huellasDe(e);
-    const paquete = e.prod.montaje && PaqueteDeMontaje.parse(JSON.parse(await readFile(e.prod.montaje.paquete.ruta, 'utf8')));
-    const puerta = paquete ? puertaDelTimeline(e.comanda.tablero, paquete.manifest) : { ok: false, incidencias: [] };
-    const rotulos = vigentesDeTipo(e.comanda, 'rotulo').filter(a => a.estado !== 'aprobado');
-    if (!aprobacionVigente(e.comanda, 'master', h) || !puerta.ok || rotulos.length) {
-      bloquear(e, {
-        motivo: `No se puede entregar: ${[
-          ...(aprobacionVigente(e.comanda, 'master', h) ? [] : ['la parada 4 no está vigente']),
-          ...puerta.incidencias.map(i => `${i.segmentId}: ${i.motivo}`), ...rotulos.map(r => `${r.activoId} sin aprobar`),
-        ].join(' · ')}`,
-      }, ahora());
+    const reelId = e.exp.reelId;
+    const resultado = await conAgente(reelId, 'editor', 'Prepara el paquete de entrega', 'entrega', async () => entregarReel({
+      expediente: { ...e.exp, comanda: e.comanda, produccion: e.prod }, llamadasDeModelo: await sesion.llamadasDeModelo(), carpetaReel: carpetaDe(reelId),
+    }, etapas.entrega, { ahora: () => new Date(ahora()) }));
+    if (resultado.estado === 'bloqueado') {
+      bloquear(e, { motivo: `No se puede entregar: ${resultado.motivos.join(' · ')}`, parada: 'master' }, ahora());
       await guardar(e, sesion);
+      return 'para';
     }
-    return 'para';
+    const { version, paquete, referencia } = resultado;
+    e.comanda = { ...e.comanda, entrega: referencia, paso: 'entregado' };
+    e.eventos.push({
+      tipo: 'entrega', quien: 'productor', registro: 'INFORME', version, ruta: referencia.ruta, sha256: referencia.sha256,
+      motivo: `Paquete de entrega v${version} del máster v${paquete.expediente.versionMaster}: ${paquete.archivos.length} archivos verificados; `
+        + `gasto Gemini ${paquete.gasto.geminiUsd} USD, Higgsfield ${paquete.gasto.higgsfieldUsd} USD.`,
+    } as { tipo: string });
+    await guardar(e, sesion);
+    return 'sigue';
   }
 
   /** Aplica un cambio de plato: invalida sus planos, el máster y las cuatro paradas; el lote y el plan se rehacen. */

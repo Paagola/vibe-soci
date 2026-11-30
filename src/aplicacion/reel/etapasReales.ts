@@ -18,7 +18,7 @@ import type { ComandaDeEntrada } from '../../dominio/reel/comanda.js';
 import type { AgentTask } from '../../dominio/reel/contratos/agentes.js';
 import type { Medidas } from '../../dominio/reel/validadorTecnico.js';
 import type { DirectorCreativoReel, EntradaDireccionReel } from '../../puertos/DirectorCreativo.js';
-import type { ContextoDeEtapa, EntradaDeCritica, EntradaDeDireccion, EtapasDelReel } from '../../puertos/EtapasDelReel.js';
+import type { ContextoDeEtapa, EntradaDeCritica, EntradaDeDireccion, EtapaDeEntrega, EtapasDelReel } from '../../puertos/EtapasDelReel.js';
 import type { LectorDeTexto } from '../../puertos/LectorDeTexto.js';
 import type { RotuloDeReferencia } from '../../puertos/MetrologiaDeReferencia.js';
 import { activosDeLaComanda, inventarioDeLaComanda } from '../productor/piezasDeComandaReel.js';
@@ -46,6 +46,8 @@ export interface DependenciasEtapasReales {
   economico?: boolean;
   generacion: ProductorGeneracionReel;
   montaje: DependenciasMontarReel;
+  /** Medidas, portada y capas de rótulo del paquete de entrega (real: `crearEntregaFFmpeg({ rotulos })`). */
+  entrega: EtapaDeEntrega;
   critica: {
     /** Lector OCR de los rótulos del máster (medición técnica). */
     lector: LectorDeTexto;
@@ -116,6 +118,7 @@ export function crearEtapasReales(d: DependenciasEtapasReales): EtapasDelReel {
     montaje: {
       montar: (paquete, { version, salida, raiz }) => montarReel(paquete, { raiz, salida, version }, d.montaje),
     },
+    entrega: d.entrega,
     critica: {
       async criticar(entrada, contexto) {
         let paquete = entrada.paquete;

@@ -5,7 +5,8 @@
  * (un solo escritor): avanzar es idempotente y reanudable sin repetir gasto.
  *
  * API: `crearComanda`, `avanzarComanda`, `decidir`, `vista` y `alEvento` (eventos `agente` y `comanda` para SSE).
- * Termina en el paso `entrega` (listo para entregar): el paquete de entrega lo añade la tarea 7.
+ * Termina en el paso `entregado`: tras la parada 4 vigente escribe el paquete de entrega (`entregarReel`) y lo enlaza
+ * desde la comanda (`comanda.entrega`).
  */
 
 import { join, resolve } from 'node:path';
