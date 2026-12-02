@@ -47,6 +47,26 @@ test('el corte limpio sale primero, con el formato del manifiesto y sin rótulos
   assert.match(corte.sha256, /^[a-f0-9]{64}$/);
 });
 
+test('una foto Nano cubre un inserto breve con un acercamiento de edición', async () => {
+  const ruta = join(carpeta, 'foto-inserto.png');
+  const marca = await sharp({ create: { width: 18, height: 40, channels: 3, background: '#ffffff' } }).png().toBuffer();
+  await sharp({ create: { width: 160, height: 280, channels: 3, background: '#203040' } })
+    .composite([{ input: marca, left: 18, top: 100 }]).png().toFile(ruta);
+  const original = plan.bandas[0]!.segmentos[0]!;
+  const inserto: PlanDeMontaje = {
+    ...plan, formato: { width: 160, height: 280, fps: 25, durationFrames: 12 }, audio: [], graficos: [],
+    bandas: [{ bandaId: 'lienzo', region: { x: 0, y: 0, ancho: 160, alto: 280 }, segmentos: [{
+      ...original, bandaId: 'lienzo', foto: true, origen: { assetId: 'foto', ruta, desde: 0, hasta: 12 },
+      destino: { desde: 0, hasta: 12 }, duracion: 12, sujeto: null, rotulos: [], capas: ['fondo'],
+    }] }],
+  };
+  const render = await montador.corteLimpio(inserto, {
+    destino: join(carpeta, 'inserto.mp4'), trabajo: join(carpeta, 'trabajo'), raiz: carpeta, audio: join(carpeta, 'mezcla.wav'),
+  });
+  assert.equal((await sondearMaster(render.ruta)).fotogramas, 12);
+  assert.notDeepEqual(await fotogramaRgb(render.ruta, 0), await fotogramaRgb(render.ruta, 11));
+});
+
 test('el máster valida 1080 × 1920, 25 fps, duración exacta y audio AAC', async () => {
   const sonda = await sondearMaster(master.ruta);
   assert.deepEqual([sonda.ancho, sonda.alto, sonda.fps, sonda.fotogramas, sonda.codecVideo, sonda.codecAudio], [1080, 1920, 25, 30, 'h264', 'aac']);

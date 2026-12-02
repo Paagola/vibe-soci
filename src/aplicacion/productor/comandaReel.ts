@@ -30,10 +30,11 @@ import type { ContextoDeEtapa, EtapasDelReel } from '../../puertos/EtapasDelReel
 import type { Via } from '../post/ganchos.js';
 import { type Conciliacion } from '../reel/productorGeneracion.js';
 import { crearEtapasDeComanda } from './etapasDeComandaReel.js';
+import { estimarGastoDeComanda } from './piezasDeComandaReel.js';
 import {
   magiEnCursoDelPlato, comoJson, corta, redondear, leerEstado, huellasDe, aplicar, aprobarEnTablero, vigentesDeTipo, encolar,
   bloquear, desbloquearSiResuelta, loteDe, existe, type Estado, type Resultado,
-  enExclusiva, obsoletarDescartados,
+  enExclusiva, obsoletarDescartados, analisisDe,
 } from './estadoDeComandaReel.js';
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -233,6 +234,13 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
         return 'sigue';
       }
       if (e.prod.bloqueo) {
+        const gen = e.exp.generacion;
+        // Las versiones anteriores volvían a bloquear sin asociar la aclaración ya contestada.
+        if (!e.prod.bloqueo.peticionId && gen?.motivo?.startsWith('Fotogramas descartados por la comprobación de salida:')
+          && e.prod.bloqueo.motivo.startsWith('La generación está bloqueada:')
+          && e.comanda.peticiones.some(p => p.id === `generacion:bloqueo:${corta(huella(gen.motivo ?? ''))}` && p.estado === 'respondida')) {
+          return 'generacion';
+        }
         const p = e.prod.bloqueo.peticionId && e.comanda.peticiones.find(x => x.id === e.prod.bloqueo!.peticionId);
         if (!p || p.estado === 'pendiente') return 'para';
         desbloquearSiResuelta(e, p.id);
@@ -242,7 +250,12 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
       const paso = siguientePasoDeComanda(e.comanda, huellasDe(e));
       if (e.prod.cambiosPendientes.length && paso !== 'generacion') return 'para';
       switch (paso) {
-        case 'bloqueado': case 'entregado': case 'parada_concepto': case 'parada_fotogramas': case 'parada_control_tanda':
+        case 'parada_concepto':
+          if (loteDe(e.prod) && e.prod.gastoEstimado?.totalUsd !== estimarGastoDeComanda(analisisDe(e.prod), etapas.modelosUsd).totalUsd) {
+            return s.etapaDeConceptos(e, sesion);
+          }
+          return 'para';
+        case 'bloqueado': case 'entregado': case 'parada_fotogramas': case 'parada_control_tanda':
           return 'para';
         case 'parada_master':
           return e.comanda.paradas.master.huellaMostrada === huellasDe(e).master ? 'para' : s.mostrarMaster(e, sesion);
@@ -285,7 +298,7 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
           const a = e.comanda.paradas[decision.parada].aprobacion!;
           if (decision.parada === 'fotogramas') {
             const shas = new Set(e.prod.insumos.shaFotogramas ?? []);
-            aprobarEnTablero(e, vigentesDeTipo(e.comanda, 'fotograma_nano').filter(x => shas.has(x.sha256)).map(x => x.activoId), a, h.fotogramas);
+            aprobarEnTablero(e, e.comanda.tablero.activos.filter(x => x.activoId.startsWith('fotograma:') && !x.obsoleto && shas.has(x.sha256)).map(x => x.activoId), a, h.fotogramas);
           } else if (decision.parada === 'control_tanda') {
             aprobarEnTablero(e, vigentesDeTipo(e.comanda, 'bruto_magi').filter(x => x.activoId.startsWith('bruto:control:')).map(x => x.activoId), a, h.control_tanda);
           } else if (decision.parada === 'master') {

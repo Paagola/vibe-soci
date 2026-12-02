@@ -25,6 +25,8 @@ export interface EntradaAnalisisBruto {
   duracionSegundos?: number;
   /** Placa limpia opcional (fondo sin sujeto) del mismo encuadre. */
   fondoVacio?: string;
+  /** Intervalo útil del bruto compartido, en segundos y con final excluido. */
+  ventana?: { inicio: number; fin: number };
 }
 
 export interface AnalisisBruto {
@@ -71,7 +73,10 @@ function mate(t: number, capa: Uint8Array, fondo: Uint8Array, ancho: number): Mu
 export async function analizarBrutoMagi(entrada: EntradaAnalisisBruto): Promise<AnalisisBruto> {
   const sondeo = await sondearVideo(entrada.archivo);
   const fps = sondeo.metadata.fps ?? 25;
-  const ultimo = Math.max(0, sondeo.duracionVideo - 1 / fps);
+  const inicio = entrada.ventana?.inicio ?? 0;
+  const fin = Math.min(entrada.ventana?.fin ?? sondeo.duracionVideo, sondeo.duracionVideo);
+  if (fin <= inicio) throw new Error('El intervalo de análisis queda fuera del bruto Magi.');
+  const ultimo = Math.max(0, fin - inicio - 1 / fps);
   const { contacto, salida } = tiemposMagi(entrada.contrato, entrada.duracionSegundos ?? sondeo.duracionVideo);
   const enClip = (t: number) => Number(Math.min(t, ultimo).toFixed(4));
   const instantes = new Set<number>();
@@ -87,7 +92,7 @@ export async function analizarBrutoMagi(entrada: EntradaAnalisisBruto): Promise<
     const rutas = new Map<number, string>();
     for (const [i, t] of orden.entries()) {
       const ruta = join(temporal, `muestra-${String(i).padStart(3, '0')}.png`);
-      await extraer(sondeo.archivo, t, fps, ruta);
+      await extraer(sondeo.archivo, inicio + t, fps, ruta);
       rutas.set(t, ruta);
     }
     const capas = await Promise.all(orden.map(t => gris(rutas.get(t)!, ancho, alto)));

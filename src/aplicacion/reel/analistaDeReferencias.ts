@@ -17,6 +17,34 @@ type Celda = AnalisisDeReferencia['tramos'][number]['porBanda'][number];
 type Contradiccion = z.output<typeof ContradiccionesDeReferencia>['contradicciones'][number];
 type FotogramaLeido = { t: number; rutaLocal: string; cambioRespectoAlAnterior: string; ficha: Celda['ficha']; aptitud: Celda['aptitud'] };
 type MedioPreparado = { medio: MedioDeModelo; colores: string[] };
+type Tramo = PreparacionTemporal['tramos'][number];
+type Muestra = Tramo['fotogramas'][number];
+type EvidenciaDeCelda = {
+  tramo: Tramo;
+  banda: BandaTemporal;
+  fotogramas: Tramo['fotogramas'];
+  anterior?: Muestra;
+  encuadre?: Muestra;
+  rotulos: RotuloMedido[];
+};
+
+const CELDAS_POR_LOTE = 6;
+
+function recogerCeldas(preparada: PreparacionTemporal, medidas: RotuloMedido[]): EvidenciaDeCelda[] {
+  const ultimas = new Map<string, Muestra>();
+  const { ancho, alto } = preparada.fuente;
+  return preparada.tramos.flatMap(tramo => preparada.bandas.map(banda => {
+    const fotogramas = tramo.evidencias.find(e => e.bandaId === banda.id)?.fotogramas;
+    if (fotogramas?.length !== 3 || fotogramas.some(f => !f.rutaLocal)) {
+      throw new Error(`Sin tres fotogramas de evidencia para ${tramo.id}/${banda.id}.`);
+    }
+    const anterior = ultimas.get(banda.id);
+    ultimas.set(banda.id, fotogramas[2]);
+    const rotulos = medidas.filter(({ medida, t }) => medida.bandaId === banda.id && t >= tramo.tIn && t < tramo.tOut);
+    const encuadre = banda.ancho !== ancho || banda.alto !== alto ? tramo.fotogramas[1] : undefined;
+    return { tramo, banda, fotogramas, anterior, encuadre, rotulos };
+  }));
+}
 
 export interface ResultadoDelAnalista {
   analisis: AnalisisDeReferencia;
@@ -68,59 +96,82 @@ export class AnalistaDeReferencias {
     const medidas = await this.deps.metrologia.medir(preparada, rotulos);
     const fichasPorCelda: ResultadoDelAnalista['fichasPorCelda'] = [];
     const decisiones: AnalisisDeReferencia['decisiones'] = [];
-    const tramos: AnalisisDeReferencia['tramos'] = [];
-    const previos = new Map<string, { t: number; medio: MedioDeModelo }>();
+    const tramos = preparada.tramos.map(({ id, tIn, tOut, fotogramas }) => ({ id, tIn, tOut, fotogramas, porBanda: [] as Celda[] }));
+    const tramoPorId = new Map(tramos.map(tramo => [tramo.id, tramo]));
     const fecha = (this.deps.ahora?.() ?? new Date()).toISOString();
+    const celdas = recogerCeldas(preparada, medidas);
 
-    for (const tramo of preparada.tramos) {
-      const porBanda: Celda[] = [];
-      for (const banda of preparada.bandas) {
-        const evidencia = tramo.evidencias.find(e => e.bandaId === banda.id);
-        if (evidencia?.fotogramas.length !== 3 || evidencia.fotogramas.some(f => !f.rutaLocal)) {
-          throw new Error(`Sin tres fotogramas de evidencia para ${tramo.id}/${banda.id}.`);
-        }
-        const muestras = await Promise.all(evidencia.fotogramas.map(f => this.deps.prepararMedio(f.rutaLocal, 'fotograma')));
-        if (muestras.some(({ medio, colores }) => !medio.data || !colores.length)) {
-          throw new Error(`Evidencia de imagen incompleta para ${tramo.id}/${banda.id}.`);
-        }
-        const anterior = previos.get(banda.id);
-        const rotulosDeBanda = medidas.filter(({ medida, t }) => medida.bandaId === banda.id && t >= tramo.tIn && t < tramo.tOut);
-        const medios = muestras.map(({ medio }) => medio);
-        if (anterior) medios.push(anterior.medio);
-        const tarea = `referencia:${tramo.id}:${banda.id}`;
-        const esquema = LecturaDeCelda.superRefine((lectura, ctx) => {
-          if (lectura.tramoId !== tramo.id || lectura.bandaId !== banda.id
-            || lectura.fotogramas.some((f, i) => f.id !== MomentosDeCelda[i])) {
-            ctx.addIssue({ code: 'custom', message: 'La celda debe referirse exactamente a los tres fotogramas de evidencia adjuntos en su orden.' });
-          }
+    for (let inicio = 0; inicio < celdas.length; inicio += CELDAS_POR_LOTE) {
+      const lote = celdas.slice(inicio, inicio + CELDAS_POR_LOTE);
+      const { lecturas, mediosPorRuta } = await this.leerLote(contexto, lote, 1 + inicio / CELDAS_POR_LOTE);
+      for (const [i, { tramo, banda, rotulos, fotogramas: evidencia }] of lote.entries()) {
+        const { fotogramas: observaciones, decisiones: decisionesDeCelda, tramoId, ...lectura } = lecturas[i]!;
+        const fotogramas = evidencia.map((muestra, j) => {
+          const observacion = observaciones[j]!;
+          const { colores } = mediosPorRuta.get(muestra.rutaLocal)!;
+          return {
+            ...muestra, aptitud: observacion.aptitud, cambioRespectoAlAnterior: observacion.cambioRespectoAlAnterior,
+            ficha: completarFicha(observacion, colores, banda, rotulos, fecha, lectura.queHaceElTexto.estado !== 'ausente'),
+          };
         });
-        const lectura = await this.ejecutar(contexto, tarea,
-          'Describe solo la celda de tramo y banda adjunta e identifica lo que cambia entre fotogramas. Escribe una ficha por cada imagen, sin estimar colores ni escalas.',
-          {
-            instrucciones: this.deps.instrucciones, tramo: { id: tramo.id, tIn: tramo.tIn, tOut: tramo.tOut }, banda,
-            muestras: evidencia.fotogramas.map(({ t }, i) => ({ id: MomentosDeCelda[i], t, adjunto: i + 1, coloresMedidos: muestras[i]!.colores })),
-            muestraAnteriorAlTramo: anterior && { t: anterior.t, adjunto: medios.length },
-            rotulos: rotulosDeBanda,
-          }, medios, esquema);
-        previos.set(banda.id, { t: evidencia.fotogramas[2].t, medio: medios[2]! });
-        const fotogramas = lectura.fotogramas.map((observacion, i) => ({
-          ...evidencia.fotogramas[i]!, aptitud: observacion.aptitud, cambioRespectoAlAnterior: observacion.cambioRespectoAlAnterior,
-          ficha: completarFicha(observacion, muestras[i]!.colores, banda, rotulosDeBanda, fecha, lectura.queHaceElTexto.estado !== 'ausente'),
-        }));
-        fichasPorCelda.push({ tramoId: tramo.id, bandaId: banda.id, fotogramas });
-        decisiones.push(...lectura.decisiones.map(decision => ({ ...decision, tramoId: tramo.id, bandaId: banda.id })));
-        porBanda.push({
-          bandaId: banda.id, queSeVe: lectura.queSeVe, queHaceElSujeto: lectura.queHaceElSujeto,
-          queHaceElTexto: lectura.queHaceElTexto, fondo: lectura.fondo, ficha: fotogramas[1]!.ficha, aptitud: fotogramas[1]!.aptitud,
-        });
+        fichasPorCelda.push({ tramoId, bandaId: banda.id, fotogramas });
+        decisiones.push(...decisionesDeCelda.map(decision => ({ ...decision, tramoId, bandaId: banda.id })));
+        tramoPorId.get(tramo.id)!.porBanda.push({ ...lectura, ficha: fotogramas[1]!.ficha, aptitud: fotogramas[1]!.aptitud });
       }
-      tramos.push({ id: tramo.id, tIn: tramo.tIn, tOut: tramo.tOut, fotogramas: tramo.fotogramas, porBanda });
     }
 
     const { fuente, cortes, bandas, hoja, hojaDesplazada } = preparada;
     const analisis = AnalisisDeReferencia.parse({ fuente, cortes, bandas, tramos, decisiones, tipografia: medidas.map(({ medida, t }) => ({ ...medida, tMedicion: t })) });
     const cotejo = await this.cotejar(contexto, analisis, hojaDesplazada);
     return { analisis, fichasPorCelda, hojas: { hoja, hojaDesplazada }, cotejo };
+  }
+
+  private async leerLote(contexto: ContextoAnalista, lote: EvidenciaDeCelda[], numero: number) {
+    // Los recortes compartidos y el encuadre completo de un mismo tramo se adjuntan una sola vez.
+    const rutas = new Set(lote.flatMap(({ fotogramas, anterior }) =>
+      (anterior ? [...fotogramas, anterior] : fotogramas).map(f => f.rutaLocal)));
+    for (const { encuadre } of lote) if (encuadre) rutas.add(encuadre.rutaLocal);
+    const archivos = [...rutas];
+    const preparados = await Promise.all(archivos.map(ruta => this.deps.prepararMedio(ruta, 'fotograma')));
+    const mediosPorRuta = new Map(archivos.map((ruta, i) => [ruta, preparados[i]!]));
+    const adjuntos = new Map(archivos.map((ruta, i) => [ruta, i + 1]));
+    if (preparados.some(({ medio, colores }) => !medio.data || !colores.length)) {
+      throw new Error(`Evidencia de imagen incompleta para el lote ${numero}.`);
+    }
+    const referenciar = ({ t, rutaLocal }: Muestra) => ({ t, adjunto: adjuntos.get(rutaLocal)! });
+    const celdas = lote.map(({ tramo, banda, fotogramas, anterior, encuadre, rotulos }) => ({
+      tramo: { id: tramo.id, tIn: tramo.tIn, tOut: tramo.tOut },
+      banda,
+      muestras: fotogramas.map(({ t, rutaLocal }, i) => ({
+        id: MomentosDeCelda[i], t, adjunto: adjuntos.get(rutaLocal), coloresMedidos: mediosPorRuta.get(rutaLocal)!.colores,
+      })),
+      muestraAnteriorAlTramo: anterior && referenciar(anterior),
+      contextoDeEncuadre: encuadre && referenciar(encuadre),
+      rotulos,
+    }));
+    const esquema = z.strictObject({ celdas: z.array(LecturaDeCelda).length(lote.length) }).superRefine(({ celdas: lecturas }, ctx) => {
+      for (const [i, { tramo, banda }] of lote.entries()) {
+        const lectura = lecturas[i];
+        if (lectura?.tramoId !== tramo.id || lectura.bandaId !== banda.id
+          || lectura.fotogramas.some((fotograma, j) => fotograma.id !== MomentosDeCelda[j])) {
+          ctx.addIssue({
+            code: 'custom', path: ['celdas', i],
+            message: `Se esperaba la celda ${tramo.id}/${banda.id} con los fotogramas de evidencia inicio, mitad y final en ese orden.`,
+          });
+        }
+      }
+    });
+    const { celdas: lecturas } = await this.ejecutar(contexto, `referencia:lote-${numero}`,
+      'Lee todas las celdas en el orden de entrada. Usa solo los adjuntos indicados para cada celda por su índice (desde 1). '
+      + 'Compara inicio, mitad, final y, si existe, la muestra anterior como contexto. Distingue movimiento del sujeto, movimiento de cámara y corte. '
+      + 'Si hay contextoDeEncuadre, ubica el recorte con las coordenadas de la banda en el fotograma completo de mitad. '
+      + 'Identifica con él lo que queda cortado o borroso y describe únicamente lo visible en la banda. '
+      + 'Entrega una ficha por muestra con frases concretas y breves. Evita repetir descripciones entre campos. '
+      + 'No estimes colores ni escalas que ya midió el código. Si algo no se distingue, indícalo.',
+      { instrucciones: this.deps.instrucciones, celdas }, preparados.map(({ medio }) => medio), esquema, {
+        ...PERFILES_DE_GENERACION.analisis, maxOutputTokens: PERFILES_DE_GENERACION.analisis.maxOutputTokens * lote.length,
+      });
+    return { lecturas, mediosPorRuta };
   }
 
   private async cotejar(
@@ -145,22 +196,23 @@ export class AnalistaDeReferencias {
     const { contradicciones } = await this.ejecutar(contexto, 'referencia:cotejo',
       'Contrasta cada descripción del primer paso con la hoja adjunta, desplazada 0,2 s. Marca contradicciones de escena, acción o texto con tramo, banda y marca temporal real. Identifica las bandas por coordenadas.',
       { bandas: analisis.bandas, ancho: analisis.fuente.ancho, alto: analisis.fuente.alto, paginas, tramos, tramosSinMuestra },
-      medios.map(({ medio }) => medio), esquema);
+      medios.map(({ medio }) => medio), esquema, PERFILES_DE_GENERACION.cotejo);
     const estado = contradicciones.length ? 'contradicciones' : tramosSinMuestra.length ? 'sin_evidencia' : 'coincide';
     return { estado, contradicciones, tramosSinMuestra };
   }
 
   private async ejecutar<T>(
     contexto: ContextoAnalista, taskId: string, objective: string, datos: unknown, medios: MedioDeModelo[], esquema: ZodType<T>,
+    generacion: NonNullable<AgentTask['generacion']>,
   ): Promise<T> {
     const tarea = AgentTask.parse({
       reelId: contexto.reelId, revisionHash: contexto.revisionHash, taskId,
       agentRole: 'reference_analyst', objective, inputs: [], allowedTools: [], allowedEffects: [],
-      outputSchema: taskId === 'referencia:cotejo' ? 'ContradiccionesDeReferencia' : 'LecturaDeCelda',
+      outputSchema: taskId === 'referencia:cotejo' ? 'ContradiccionesDeReferencia' : 'LecturaDeCeldas',
       modelPolicy: { preferred: 'hydrogen', maxEscalation: 'hydrogen' },
       budget: { maxToolCalls: 0, maxRenderSeconds: 0 },
       generacion: {
-        ...(taskId === 'referencia:cotejo' ? PERFILES_DE_GENERACION.cotejo : PERFILES_DE_GENERACION.analisis),
+        ...generacion,
         ...(contexto.maxOutputTokensPorEncargo === undefined ? {} : { maxOutputTokens: contexto.maxOutputTokensPorEncargo }),
       },
     });

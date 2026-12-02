@@ -112,10 +112,10 @@ export function ChatCampana({ localInicial, alCrear }: { localInicial?: string; 
     setError('');
   };
   const entrada = paso === 'objetivo' || paso === 'hecho' || paso === 'inicio';
-  return <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+  return <main className="movimiento-vista flex min-h-0 flex-1 flex-col overflow-y-auto">
     <div className="mx-auto w-full max-w-3xl space-y-5 px-4 py-6 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="flex items-center gap-2 font-serif text-2xl font-semibold"><CalendarDays className="size-5 text-acento" /> Planificar una campaña</h1>
+        <h1 className="flex items-center gap-2 font-display text-2xl font-semibold"><CalendarDays className="size-5 text-acento" /> Planificar una campaña</h1>
         {borrador.campana && <button type="button" className={boton} onClick={() => setBorrador(nuevo(r.local))}><RotateCcw className="mr-1 inline size-4" /> Nueva campaña</button>}
       </div>
       {!directorio && !error && <p role="status">Buscando los locales del estudio…</p>}

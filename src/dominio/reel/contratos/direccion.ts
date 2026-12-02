@@ -8,6 +8,7 @@ const PlanoPropuesto = z.strictObject({
   tramoId: Id,
   bandaId: Id,
   inicioFrame: EnteroNoNegativo,
+  grupoMagi: Id.optional().describe('Mismo ID para entre dos y cuatro encuadres consecutivos de un único gesto. Omítelo en planos independientes.'),
   elementos: z.array(Texto).min(1).describe('Nombres literales de elementos del inventario que intervienen en el plano.'),
   contrato: ShotContract.omit({ lighting: true }),
 });
@@ -64,6 +65,7 @@ export const FotografiaDeDireccion = z.strictObject({
 export type FotografiaDeDireccion = z.infer<typeof FotografiaDeDireccion>;
 
 export interface PlanDeDireccionReel {
+  montajeCompacto?: true;
   reelId: string;
   revisionHash: string;
   conceptoId: string;

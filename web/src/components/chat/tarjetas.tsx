@@ -1,6 +1,5 @@
 /** Las tarjetas que el director pone dentro de sus mensajes: hechos del plato, plan de la pieza, progreso y resultado. */
-import { useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Camera, Check, ChevronLeft, ChevronRight, Download, GalleryHorizontal, ImageIcon, Loader2, Minus, Plus, RotateCcw, Sparkles, X } from 'lucide-react';
 import { api, type Bloque, type Conversacion, type Elemento, type Formato, type Hechos, type Local, type Pieza } from '@/lib/api';
 import { cn } from '@/lib/utils';
@@ -12,7 +11,7 @@ import { AGENTES, MesaEnVivo } from './mesa';
 const marco = 'hoja rounded-xl border border-border';
 const boton = 'inline-flex items-center justify-center gap-1.5 rounded-lg px-4 h-9 text-sm font-medium transition-all active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none';
 const principal = cn(boton, 'h-11 rounded-full px-6 bg-primary text-primary-foreground font-display text-[17px] tracking-wide hover:brightness-95');
-const secundario = cn(boton, 'h-11 rounded-full px-5 border-2 border-cobalto text-cobalto font-semibold hover:bg-cobalto/10');
+const secundario = cn(boton, 'h-11 rounded-full px-5 border border-input text-acento font-semibold hover:bg-accent');
 /** Acciones de apoyo: sin borde, para no competir con la principal. */
 const discreto = 'inline-flex items-center gap-1.5 rounded-md px-2.5 h-8 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground';
 const campo = 'w-full rounded-lg border border-input bg-background/60 px-3 py-2 text-sm outline-none focus:border-ring focus:ring-1 focus:ring-ring/30';
@@ -249,8 +248,11 @@ export function TarjetaProgreso(p: { conversacion: Conversacion; pieza?: Pieza }
 
 export function VisorPieza(p: { conversacion: Conversacion; pieza: Pieza; mostrar?: number }) {
   const listas = useMemo(() => p.pieza.diapositivas.filter((d) => d.png), [p.pieza.diapositivas]);
-  const [i, setI] = useState(() => Math.max(0, listas.findIndex((d) => d.n === p.mostrar)));
-  const [grande, setGrande] = useState(false);
+  const [{ i, direccion }, seleccionar] = useState(() => ({
+    i: Math.max(0, listas.findIndex((d) => d.n === p.mostrar)),
+    direccion: 0,
+  }));
+  const ampliacion = useRef<HTMLDialogElement>(null);
   const [rueda, setRueda] = useState(false);
   // La composición se ve una vez por pieza en este navegador (y cuando se pide de nuevo).
   const clave = `compuesta-${p.pieza.id}`;
@@ -258,22 +260,12 @@ export function VisorPieza(p: { conversacion: Conversacion; pieza: Pieza; mostra
   useEffect(() => {
     sessionStorage.setItem(clave, '1');
   }, [clave]);
-  useEffect(() => {
-    if (!grande) return;
-    const tecla = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setGrande(false);
-      if (e.key === 'ArrowRight') setI((x) => Math.min(listas.length - 1, x + 1));
-      if (e.key === 'ArrowLeft') setI((x) => Math.max(0, x - 1));
-    };
-    document.addEventListener('keydown', tecla);
-    return () => document.removeEventListener('keydown', tecla);
-  }, [grande, listas.length]);
   if (!listas.length) return <div className={cn(marco, 'p-4 text-sm text-destructive')}>{p.pieza.error ?? 'No hay diapositivas.'}</div>;
   const actual = listas[Math.min(i, listas.length - 1)]!;
   const url = (r?: string) => (r ? api.archivo(p.conversacion.id, r) : '');
   const resumen = p.pieza.plan?.diapositivas[actual.n - 1]?.resumen;
   const ir = (k: number) => {
-    setI(k);
+    seleccionar(anterior => k === anterior.i ? anterior : { i: k, direccion: Math.sign(k - anterior.i) });
     setRepeticion(0);
   };
 
@@ -293,11 +285,13 @@ export function VisorPieza(p: { conversacion: Conversacion; pieza: Pieza; mostra
   );
 
   return (
-    <div className={cn(marco, 'overflow-hidden')}>
-      <div className="flex flex-col sm:flex-row">
-        <div className="flex shrink-0 justify-center p-4 sm:w-[348px] sm:items-start sm:pr-0">
-          <div className="mesa-de-luz relative w-full max-w-[316px] cursor-zoom-in rounded-xl p-2" onClick={() => setGrande(true)}>
-            <Composicion key={`${actual.n}-${repeticion}`} capas={(actual.capas ?? []).map(url)} final={url(actual.movil ?? actual.png)} alt={resumen ?? `Lámina ${actual.n}`} animar={repeticion > 0} />
+    <div className={cn(marco, 'visor-estudio overflow-hidden')}>
+      <div className="visor-estudio__interior">
+        <div className="flex min-w-0 justify-center p-4">
+          <div className="mesa-de-luz relative w-full max-w-[316px] rounded-xl p-2" data-direccion-lamina={direccion || undefined}>
+            <Composicion key={`${actual.n}-${repeticion}`} capas={(actual.capas ?? []).map(url)} final={url(actual.movil ?? actual.png)} alt={resumen ?? `Lámina ${actual.n}`} animar={repeticion > 0}
+              className={direccion && !repeticion ? 'movimiento-lamina' : undefined} />
+            <button type="button" aria-label="Ampliar lámina" className="absolute inset-2 cursor-zoom-in rounded-lg" onClick={() => ampliacion.current?.showModal()} />
             {flechas()}
           </div>
         </div>
@@ -327,9 +321,9 @@ export function VisorPieza(p: { conversacion: Conversacion; pieza: Pieza; mostra
             </div>
           )}
           {listas.length > 1 && (
-            <div className="flex flex-wrap gap-2" role="tablist" aria-label="Láminas">
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Láminas">
               {listas.map((d, k) => (
-                <button type="button" role="tab" aria-selected={k === i} aria-label={`Lámina ${d.n}`} key={d.n} onClick={() => ir(k)} className={cn('overflow-hidden rounded-[6px] ring-2 ring-offset-2 ring-offset-card transition', k === i ? 'ring-acento' : 'ring-transparent opacity-55 hover:opacity-100')}>
+                <button type="button" aria-pressed={k === Math.min(i, listas.length - 1)} aria-label={`Lámina ${d.n}`} key={d.n} onClick={() => ir(k)} className={cn('overflow-hidden rounded-[6px] ring-1 ring-offset-2 ring-offset-card transition', k === Math.min(i, listas.length - 1) ? 'ring-acento' : 'ring-transparent opacity-65 hover:opacity-100')}>
                   <img src={url(d.movil ?? d.png)} alt="" className="h-[72px] w-[54px] object-cover" />
                 </button>
               ))}
@@ -365,18 +359,23 @@ export function VisorPieza(p: { conversacion: Conversacion; pieza: Pieza; mostra
           alCerrar={() => setRueda(false)}
         />
       )}
-      {grande && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm animate-in fade-in duration-200" onClick={() => setGrande(false)}>
-          <div className="relative" onClick={(e) => e.stopPropagation()}>
-            <img src={url(actual.png)} alt="" className="max-h-[90vh] max-w-[92vw] rounded-md object-contain" />
+      <dialog ref={ampliacion} aria-label="Vista ampliada de la lámina" className="movimiento-dialogo m-auto max-h-none max-w-none bg-transparent p-0 text-foreground backdrop:bg-black/85"
+        onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close(); }}
+        onKeyDown={e => {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            ir(Math.max(0, Math.min(listas.length - 1, i + (e.key === 'ArrowRight' ? 1 : -1))));
+          }
+        }}>
+          <div className="relative" data-direccion-lamina={direccion || undefined}>
+            <img key={actual.n} src={url(actual.png)} alt={resumen ?? `Lámina ${actual.n}`} loading="lazy"
+              className={cn('max-h-[88dvh] max-w-[92vw] rounded-md object-contain', direccion !== 0 && 'movimiento-lamina')} />
             {flechas('p-2')}
+            <button type="button" autoFocus aria-label="Cerrar vista ampliada" className="absolute right-2 top-2 rounded-full bg-black/75 p-2 text-white hover:bg-black" onClick={() => ampliacion.current?.close()}>
+              <X className="size-5" />
+            </button>
           </div>
-          <button type="button" aria-label="Cerrar" className="absolute right-4 top-4 rounded-full bg-white/10 p-2 text-white hover:bg-white/20" onClick={() => setGrande(false)}>
-            <X className="size-5" />
-          </button>
-        </div>,
-        document.body,
-      )}
+      </dialog>
     </div>
   );
 }

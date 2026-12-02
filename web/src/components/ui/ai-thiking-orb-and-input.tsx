@@ -8,6 +8,7 @@ import "../../index.css";
 // Estudio: los textos, en castellano.
 const COPY = {
   placeholder: "¿Qué publicamos hoy?",
+  wait: "Preparando la respuesta",
   labels: ["Pensando", "Mirando", "Planificando", "Escribiendo"],
   done: "Listo",
   answerTitle: "El director",
@@ -601,18 +602,6 @@ function createRuntime(env: Env): Runtime {
       raf = requestAnimationFrame(step);
     });
 
-  /* ── thinking labels ── */
-  const labelLoop = async (sig: AbortSignal, ctl: { stop: boolean }) => {
-    let i = 0;
-    for (;;) {
-      await sleep(1150 / env.getSpeed(), sig);
-      if (sig.aborted || ctl.stop) return;
-      i = (i + 1) % COPY.labels.length;
-      orb.P.prog = i % 4;
-      env.ui.swapLabel(COPY.labels[i]);
-    }
-  };
-
   /* ── orchestrator ── */
   const run = async (text: string, sig: AbortSignal, cfg: RunCfg) => {
     const reduced = env.isReduced();
@@ -638,9 +627,7 @@ function createRuntime(env: Env): Runtime {
 
       /* think — until the answer settled AND the minimum time elapsed */
       env.ui.setPhase("think");
-      env.ui.live(COPY.labels[0]);
-      const ctl = { stop: false };
-      void labelLoop(sig, ctl);
+      env.ui.live(COPY.wait);
       const t0 = performance.now();
       const pending = Promise.resolve()
         .then(() => cfg.onSubmit(text))
@@ -649,7 +636,6 @@ function createRuntime(env: Env): Runtime {
       if (sig.aborted) throw ABORT;
       const body = got ?? COPY.answerBody;
       await sleep(cfg.minThink / env.getSpeed() - (performance.now() - t0), sig);
-      ctl.stop = true;
       if (sig.aborted) throw ABORT;
 
       const words = body.split(/\s+/).filter(Boolean);
@@ -689,7 +675,7 @@ function createRuntime(env: Env): Runtime {
       }
 
       env.ui.setPhase("answered");
-      env.ui.live("Answer ready: " + body);
+      env.ui.live("Respuesta lista: " + body);
       env.ui.focusAnswer();
     } catch (e) {
       if (e === ABORT) return;
@@ -804,7 +790,7 @@ const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : use
 export default function MorphOrb(props: MorphOrbProps) {
   const [phase, setPhaseState] = useState<Phase>("idle");
   const [value, setValue] = useState("");
-  const [lbl, setLbl] = useState<{ cur: string; prev: string | null; n: number }>({ cur: COPY.labels[0], prev: null, n: 0 });
+  const [lbl, setLbl] = useState<{ cur: string; prev: string | null; n: number }>({ cur: COPY.wait, prev: null, n: 0 });
   const [answer, setAnswer] = useState("");
   const [dbgSpeed, setDbgSpeed] = useState(1);
   const [debug] = useState(() => typeof window !== "undefined" && /[?&]debug(?:[=&]|$)/.test(window.location.search));
@@ -851,7 +837,7 @@ export default function MorphOrb(props: MorphOrbProps) {
       ui: {
         setPhase: (p) => { phaseRef.current = p; setPhaseState(p); },
         swapLabel: (name) => setLbl((l) => (l.cur === name ? l : { cur: name, prev: l.cur, n: l.n + 1 })),
-        resetLabel: () => setLbl((l) => ({ cur: COPY.labels[0], prev: null, n: l.n + 1 })),
+        resetLabel: () => setLbl((l) => ({ cur: COPY.wait, prev: null, n: l.n + 1 })),
         setAnswer: (s) => setAnswer(s),
         clearInput: () => setValue(""),
         live: (s) => { if (liveRef.current) liveRef.current.textContent = s; },
@@ -997,7 +983,7 @@ export default function MorphOrb(props: MorphOrbProps) {
               className="mo-field"
               type="text"
               value={value}
-              maxLength={200}
+              maxLength={4000}
               placeholder={COPY.placeholder}
               aria-label={COPY.placeholder}
               spellCheck={false}

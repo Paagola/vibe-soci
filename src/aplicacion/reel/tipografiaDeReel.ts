@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { buscarTipografia, type EntradaBuscador } from '../tipografia/buscarTipografia.js';
 import { normalizarTexto } from '../../dominio/inventario.js';
+import { pautaDeTomas } from '../../dominio/reel/pautaDeTomas.js';
 import { perfilDesdeMarca } from '../../dominio/marca/perfil.js';
 import type { BorradorDeDireccionReel, PlanDeDireccionReel } from '../../dominio/reel/contratos/direccion.js';
 import { TypographySpec, type TextoMedido } from '../../dominio/reel/contratos/index.js';
@@ -37,6 +38,7 @@ export function resolverRotulos(
   const preferida = tipografias.find(t => t.rol === 'ROTULO') ?? tipografias.find(t => t.rol === 'TEXTOS')
     ?? tipografias.find(t => t.rol === 'TITULOS');
   const fuentes = biblioteca.catalogo.listar();
+  const compacta = pautaDeTomas(referencia);
   const tokens = brief.tokens ?? { estilos: {}, colores: {} };
   const estilo = tokens.estilos.rotulo ?? tokens.estilos.secundario;
   const fuenteDeMarca = preferida?.fuente ?? estilo?.fuente ?? fuentes.find(f =>
@@ -55,7 +57,13 @@ export function resolverRotulos(
     if (medida !== undefined) indices.add(medida);
 
     const base = original && desdeLaMedida(original, original.bandaId ? [original.bandaId] : bandas);
-    const propuesta = rotulo.spec ?? base;
+    const fuenteDisponible = fuentes.find(f => f.id === fuenteDeMarca)
+      ?? fuentes.find(f => normalizarTexto(f.familia) === 'montserrat') ?? fuentes[0];
+    const propuesta = rotulo.spec ?? base ?? (compacta && fuenteDisponible ? TypographySpec.parse({
+      archivo: fuenteDisponible.archivo, familia: fuenteDisponible.familia, peso: 600, cuerpoPx: 54, color: '#FFFFFF',
+      posicionPorBanda: bandas.map(bandaId => ({ bandaId, x: 90, lineaDeBase: 1450 })),
+      aparicion: { tipo: 'directa' }, salida: { tipo: 'corte' },
+    }) : undefined);
     if (!propuesta) {
       // El mensaje vuelve al modelo en la corrección: debe decir exactamente qué añadir y dónde.
       const fuente = fuentes.find(f => f.id === fuenteDeMarca) ?? fuentes[0];
@@ -83,9 +91,12 @@ export function resolverRotulos(
     const sustituta = rotulo.spec ? undefined : fuentes.find(f => f.id === fuenteDeMarca)
       ?? fuentes.find(f => normalizarTexto(f.familia) === familia)
       ?? recomendadas.map(id => fuentes.find(f => f.id === id)).find(f => f !== undefined);
-    const fuente = coincidencia ?? sustituta;
+    const fuente = coincidencia ?? (!original && compacta
+      ? fuentes.find(f => normalizarTexto(f.familia) === familia) ?? fuenteDisponible
+      : sustituta);
     if (!fuente) throw new Error(`Fuente tipográfica fuera del catálogo en ${rotulo.id}.`);
-    const spec = { ...propuesta, familia: fuente.familia, archivo: fuente.archivo };
+    const spec = { ...propuesta, familia: fuente.familia, archivo: fuente.archivo,
+      ...(!coincidencia && !original && compacta ? { ejes: undefined, peso: 600, tratamiento: undefined } : {}) };
     const recomendado = spec.tratamiento && candidatos.find(c => c.apto && c.id === spec.tratamiento?.id);
     const colorDeMarca = estilo?.color.startsWith('@') ? tokens.colores[estilo.color.slice(1)] : estilo?.color;
     const conflictoMarca = (fuenteDeMarca && fuente.id !== fuenteDeMarca)

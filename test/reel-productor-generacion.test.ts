@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
@@ -14,6 +16,8 @@ import { analizadorBrutoSimulado, GeneradorVideoMagiSimulado } from '../src/adap
 import { RevisorVisualReelSimulado } from '../src/adaptadores/simulado/reel/RevisorVisualReelSimulado.js';
 import { gastoDeGeneracion } from '../src/dominio/reel/generacion.js';
 import type { GeneradorVideo } from '../src/puertos/GeneradorVideo.js';
+import { construirPaquete, estimadoTandaPendiente } from '../src/aplicacion/productor/piezasDeComandaReel.js';
+import { recortarMultitoma } from '../src/dominio/reel/multitoma.js';
 
 const revisionHash = 'a'.repeat(64);
 
@@ -119,6 +123,66 @@ test('Productor reanuda envío y consulta tras pérdidas sin duplicar el cargo n
   assert.equal(taller6.cargos(), 3);
   assert.equal((await reanudado.brutosParaMontaje('reel-a')).length, 2);
   assert.ok(taller6.video.envios.every(e => e.peticion.aspecto === '9:16' && e.peticion.audio === false));
+});
+
+test('multitoma: un control de 4 s se reutiliza con tres ventanas de montaje medidas a 25 fps', async t => {
+  const estudio = await taller(t);
+  const entrada = await estudio.alta('reel-a');
+  const [base] = entrada.plan.planos;
+  assert.ok(base);
+  const ids = ['agarre', 'detalle', 'frente'];
+  entrada.plan.planos = ids.map((shotId, i) => ({
+    ...base, tramoId: shotId, inicioFrame: 25 * i, grupoMagi: 'un-gesto',
+    contrato: { ...base.contrato, shotId, duration: { targetFrames: 25, fps: 25 } },
+  }));
+  entrada.plan.riesgo.shotId = 'detalle';
+  entrada.planos = ids.map(planoId => ({ ...entrada.planos[0]!, planoId }));
+  assert.equal(estimadoTandaPendiente(entrada.plan, []), 0.32);
+
+  const bruto = join(estudio.carpeta, 'multitoma.mp4');
+  await promisify(execFile)('ffmpeg', ['-nostdin', '-loglevel', 'error',
+    '-f', 'lavfi', '-i', 'color=0x203040:s=64x96:r=25:d=1.2',
+    '-f', 'lavfi', '-i', 'color=0xc0e0e0:s=64x96:r=25:d=1.44',
+    '-f', 'lavfi', '-i', 'color=0x182028:s=64x96:r=25:d=1.36',
+    '-filter_complex', '[0:v][1:v][2:v]concat=n=3:v=1:a=0', '-c:v', 'libx264', '-threads', '1', bruto]);
+  const proveedor = new GeneradorVideoMagiSimulado({ bruto: () => readFile(bruto) });
+  class RevisorConEncuadre extends RevisorVisualReelSimulado {
+    override async compararToma() {
+      return { ...(await super.compararToma()), mismoLado: true, mismaDistancia: true, mismoPuntoDeVista: true };
+    }
+  }
+  const productor = estudio.crearProductor(proveedor, { revisor: new RevisorConEncuadre() });
+  for (const parada of ['fotogramas', 'control', 'tanda']) await aprobar(productor, entrada, parada);
+  const final = await productor.avanzar(entrada);
+  assert.equal(final.estado, 'completo');
+  assert.equal(final.videos.length, 1);
+  assert.equal(gastoDeGeneracion(final).higgsfieldUsd, 0.32);
+  assert.equal(estimadoTandaPendiente(entrada.plan, final.videos), 0);
+  assert.equal(proveedor.envios.length, 1);
+  const { peticion } = proveedor.envios[0]!;
+  assert.equal(peticion.modo, 'reference-to-video');
+  assert.equal(peticion.duracion, 4);
+  assert.deepEqual(peticion.fotogramas.map(f => f.etiqueta), ids);
+  assert.match(peticion.prompt, /SHOT 3.*Image 3/);
+  const [montaje] = await productor.brutosParaMontaje('reel-a');
+  assert.ok(montaje);
+  assert.deepEqual(montaje.recortes?.map(({ desde, hasta }) => [desde, hasta]), [[2, 27], [35, 60], [70, 95]]);
+  const { paquete } = construirPaquete({
+    plan: entrada.plan, version: 1,
+    comanda: { entrada: { reelId: entrada.plan.reelId, local: 'Local de prueba' }, mezcla: { audio: null, rotulos: [], efectos: [] } },
+    analisis: { bandas: [] },
+    activos: montaje.recortes!.map(recorte => ({ planoId: recorte.planoId, activoId: 'bruto-compartido',
+      ruta: montaje.bruto.ruta, sha256: montaje.bruto.sha256, origen: 'magi', recorte })),
+  });
+  assert.equal(Object.keys(paquete.activos).length, 1);
+  assert.deepEqual(paquete.manifest.segments.map(s => [s.sourceInFrame, s.sourceOutFrame]), [[2, 27], [35, 60], [70, 95]]);
+});
+
+test('multitoma: exige todos los cortes y descarta intervalos sin margen de montaje', () => {
+  const tomas = ['agarre', 'detalle', 'frente'].map(planoId => ({ planoId, frames: 25 }));
+  assert.throws(() => recortarMultitoma(tomas, [31], 100), /se esperaban 3/);
+  assert.throws(() => recortarMultitoma(tomas, [8, 39, 72], 100), /se esperaban 3/);
+  assert.throws(() => recortarMultitoma(tomas, [31, 57], 100), /detalle.*necesita 25 útiles más margen/);
 });
 
 test('un fallo remoto registra importes separados y bloquea el resto de la tanda y el montaje', async t => {

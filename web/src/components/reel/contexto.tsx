@@ -17,6 +17,8 @@ export type EventoDelReel =
 
 export interface ReelActivo {
   reelId?: string;
+  chatPlegado: boolean;
+  plegarChat(plegado: boolean): void;
   vista?: VistaDeReelWeb;
   conexion: 'cerrada' | 'conectando' | 'abierta' | 'reconectando';
   agentes: AgenteEnElLienzo[];
@@ -62,7 +64,13 @@ function ponerEnLaUrl(id?: string) {
 const RELEER = new Set(['REVISION_OBSOLETA', 'FUERA_DE_PASO', 'TRABAJO_EN_CURSO']);
 
 export function ProveedorDeReel({ children }: { children: React.ReactNode }) {
-  const [reelId, setReelId] = useState(idDeLaUrl);
+  const [{ reelId, chatPlegado }, setLienzo] = useState(() => ({ reelId: idDeLaUrl(), chatPlegado: false }));
+  const cambiarReel = useCallback((id?: string) => {
+    setLienzo(anterior => anterior.reelId === id ? anterior : { reelId: id, chatPlegado: false });
+  }, []);
+  const plegarChat = useCallback((plegado: boolean) => {
+    setLienzo(anterior => anterior.chatPlegado === plegado ? anterior : { ...anterior, chatPlegado: plegado });
+  }, []);
   const [vista, setVista] = useState<VistaDeReelWeb>();
   const [conexion, setConexion] = useState<ReelActivo['conexion']>('cerrada');
   const [eventos, setEventos] = useState<AgenteEnElLienzo[]>([]);
@@ -83,11 +91,11 @@ export function ProveedorDeReel({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const alVolver = () => {
       const id = idDeLaUrl();
-      if (id) setReelId(id);
+      if (id) cambiarReel(id);
     };
     window.addEventListener('popstate', alVolver);
     return () => window.removeEventListener('popstate', alVolver);
-  }, []);
+  }, [cambiarReel]);
 
   // La vista viva del reel activo.
   useEffect(() => {
@@ -147,12 +155,12 @@ export function ProveedorDeReel({ children }: { children: React.ReactNode }) {
 
   const activar = useCallback((id: string) => {
     ponerEnLaUrl(id);
-    setReelId(id);
-  }, []);
+    cambiarReel(id);
+  }, [cambiarReel]);
   const cerrar = useCallback(() => {
     ponerEnLaUrl(undefined);
-    setReelId(undefined);
-  }, []);
+    cambiarReel();
+  }, [cambiarReel]);
 
   const refrescar = useCallback(async () => {
     if (!reelId) return;
@@ -215,7 +223,7 @@ export function ProveedorDeReel({ children }: { children: React.ReactNode }) {
 
   const valor: ReelActivo = {
     ...(reelId ? { reelId } : {}), ...(vista ? { vista } : {}), ...(aviso ? { aviso } : {}),
-    conexion, agentes, ocupado, persona, setPersona, activar, cerrar, crear, avanzar, decidir, refrescar,
+    chatPlegado, plegarChat, conexion, agentes, ocupado, persona, setPersona, activar, cerrar, crear, avanzar, decidir, refrescar,
     descartarAviso: () => setAviso(undefined), alEvento,
   };
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

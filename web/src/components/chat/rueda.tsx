@@ -20,7 +20,7 @@ export function Rueda(p: { titulo: string; items: WorksWheelItem[]; vertical?: b
     };
   }, [p]);
   return createPortal(
-    <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-md animate-in fade-in duration-300" role="dialog" aria-modal="true" aria-label={p.titulo}>
+    <div className="movimiento-rueda fixed inset-0 z-50 bg-background/95 backdrop-blur-md" role="dialog" aria-modal="true" aria-label={p.titulo}>
       <WorksWheel
         items={p.items}
         label={p.titulo}

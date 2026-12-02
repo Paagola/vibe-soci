@@ -69,7 +69,7 @@ export function TarjetaNuevoReel({ locales, cerrar }: { locales: Local[]; cerrar
     <form onSubmit={(e) => void enviar(e)} aria-labelledby="titulo-nuevo-reel" className="hoja grid gap-4 rounded-xl border border-border p-4 sm:p-5">
       <header className="flex items-center gap-2">
         <Clapperboard className="size-5 text-acento" />
-        <h2 id="titulo-nuevo-reel" className="mr-auto font-serif text-xl font-semibold">Nuevo reel</h2>
+        <h2 id="titulo-nuevo-reel" className="mr-auto font-display text-xl font-semibold">Nuevo reel</h2>
         <button type="button" onClick={cerrar} className="rounded-lg p-1.5 hover:bg-accent" aria-label="Cerrar el formulario"><X className="size-4" /></button>
       </header>
 

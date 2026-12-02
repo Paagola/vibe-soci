@@ -13,7 +13,8 @@ import sharp from 'sharp';
 import { ViaDeConfirmacion } from '../../dominio/brief.js';
 import { ErrorDeComanda, MENSAJE_SIN_VIA } from '../../dominio/reel/comanda.js';
 import { Texto } from '../../dominio/reel/contratos/comun.js';
-import { gastoMagiUsd, GeneracionDeReel, RegistroMagi, type ParadaGeneracion } from '../../dominio/reel/generacion.js';
+import { gastoMagiUsd, GeneracionDeReel, magiSinAcceso, RegistroMagi, videosDeMontaje, type ParadaGeneracion } from '../../dominio/reel/generacion.js';
+import { SEGUNDOS_MULTITOMA } from '../../dominio/reel/multitoma.js';
 import { MENSAJE_HUELLA_OBSOLETA } from '../../dominio/reel/tableroDeActivos.js';
 import type { AlmacenExpedientesReel, SesionDeExpedienteReel } from '../../puertos/AlmacenExpedientesReel.js';
 import type { ColaMagi } from '../../puertos/ColaMagi.js';
@@ -66,6 +67,12 @@ export class ProductorGeneracionReel {
     const prep = await prepararGeneracion(entrada);
     return this.o.almacen.conExpediente(entrada.plan.reelId, async sesion => {
       const c = await this.contexto(sesion, prep);
+      const sinAcceso = c.gen.videos.find(magiSinAcceso);
+      if (c.gen.estado === 'bloqueado' && sinAcceso) await this.pedirAccesoMagi(c, sinAcceso);
+      if (c.gen.estado === 'bloqueado' && !c.gen.videos.length && prep.montajeCompacto
+        && c.gen.motivo?.startsWith('Fotogramas descartados por la comprobación de salida:')) {
+        await this.recuperarInsertos(c);
+      }
       if (c.gen.estado === 'en_proceso' && !c.gen.solicitud) await this.seguir(c);
       return c.gen;
     });
@@ -116,6 +123,13 @@ export class ProductorGeneracionReel {
       } else {
         const registro = gen.videos.find(v => v.clave === objeto.clave);
         if (!registro || 'regenerarFotograma' in resolucion) throw new Error('La conciliación de vídeo indica un trabajo o su ausencia.');
+        if (magiSinAcceso(registro)) {
+          if (!('sinTrabajo' in resolucion)) throw new Error('El proveedor confirmó que no se creó un trabajo. Habilita Magi 2 antes de reintentar.');
+          gen.descartados ??= { fotogramas: [], videos: [] };
+          gen.descartados.videos.push(RegistroMagi.parse(registro));
+          registro.gasto.debitadoUsd = undefined;
+          registro.motivo = undefined;
+        }
         if ('trabajo' in resolucion) Object.assign(registro, { trabajo: resolucion.trabajo, estado: 'remoto' });
         else registro.estado = 'cotizado';
       }
@@ -129,11 +143,11 @@ export class ProductorGeneracionReel {
   /** Solo la tanda verificada y completa llega al montaje. */
   async brutosParaMontaje(reelId: string) {
     const gen = (await this.o.almacen.leer(reelId)).generacion;
-    const tanda = gen?.videos.filter(v => v.clase === 'tanda') ?? [];
+    const tanda = videosDeMontaje(gen?.videos ?? []);
     if (gen?.estado !== 'completo' || tanda.some(v => v.estado !== 'verificado' || !v.bruto)) {
       throw new Error(`La generación de ${reelId} no está completa y verificada: queda bloqueada para montaje.`);
     }
-    return tanda.map(v => ({ planoId: v.planoId, bruto: v.bruto!, revision: v.revision!, gasto: v.gasto }));
+    return tanda.map(v => ({ planoId: v.planoId, bruto: v.bruto!, revision: v.revision!, gasto: v.gasto, ...(v.recortes ? { recortes: v.recortes } : {}) }));
   }
 
   private async contexto(sesion: SesionDeExpedienteReel, prep: Preparada): Promise<Contexto> {
@@ -175,7 +189,7 @@ export class ProductorGeneracionReel {
     gen.revisionHash = prep.revisionHash;
     gen.fotogramas = fotogramas;
     const vigente = (v: RegistroMagi) => {
-      const plano = v.clase === 'control' ? prep.mayorRiesgo : prep.planos.find(p => p.planoId === v.planoId);
+      const plano = v.clase === 'control' ? prep.mayorRiesgo : prep.videos.find(p => p.planoId === v.planoId);
       if (!plano?.magi || plano.planoId !== v.planoId || v.cuentaId !== this.o.video.cuentaId) return false;
       try { return this.clave(c, plano, v.clase, this.peticion(c, plano, v.clase)) === v.clave; } catch { return false; }
     };
@@ -228,7 +242,8 @@ export class ProductorGeneracionReel {
       if (!this.aprobada(c, 'control')) return this.control(c);
       if (!this.aprobada(c, 'tanda')) return this.pedirTanda(c);
       for (const registro of c.gen.videos.filter(v => v.clase === 'tanda')) {
-        if (await procesarEnvioMagi(c, registro, this.planoDelEnvio(c, registro.planoId)) === 'espera') return;
+        if (await this.procesarMagi(c, registro) === 'espera') return;
+        if (magiSinAcceso(registro)) return this.pedirAccesoMagi(c, registro);
         if (registro.estado !== 'verificado') {
           return this.bloquear(c, `La tanda se detiene: ${registro.planoId} quedó ${registro.estado}. ${registro.motivo ?? ''}`.trim());
         }
@@ -257,6 +272,7 @@ export class ProductorGeneracionReel {
       if (c.gen.fotogramas.some(f => f.planoId === plano.planoId)) continue;
       await this.generarFotograma(c, plano);
     }
+    await this.recuperarInsertos(c);
     const descartes = c.gen.fotogramas.filter(f => f.revision.final === 'DESCARTA');
     if (descartes.length) {
       return this.bloquear(c, 'Fotogramas descartados por la comprobación de salida: '
@@ -279,6 +295,48 @@ export class ProductorGeneracionReel {
       },
     };
     await c.guardar();
+  }
+
+  /** Si solo falla un inserto fijo, presenta la fotografía original reencuadrada para revisión humana. */
+  private async recuperarInsertos(c: Contexto): Promise<void> {
+    if (!c.prep.montajeCompacto || c.gen.fotoEnCurso || c.gen.videos.length) return;
+    for (const [i, f] of c.gen.fotogramas.entries()) {
+      if (f.revision.final !== 'DESCARTA') continue;
+      const plano = c.prep.planos.find(p => p.planoId === f.planoId);
+      if (!plano || plano.contrato.medio !== 'foto') continue;
+      const detalle = /macro|detalle/i.test(plano.contrato.camera.size);
+      const fotosDelPlato = plano.referencias.filter(({ papel }) => papel !== 'estilo');
+      const fuentes = (detalle ? [plano.real] : fotosDelPlato).filter(({ ruta }, indice, todas) =>
+        todas.findIndex(fuente => fuente.ruta === ruta) === indice).slice(0, 2);
+      const anchoFoto = Math.round(plano.ancho * 0.9);
+      const altoFoto = Math.floor(plano.alto * (fuentes.length === 2 ? 0.34 : 0.54));
+      const capas = await Promise.all(fuentes.map(async (fuente, indice) => ({
+        input: await sharp(fuente.ruta).rotate().resize(anchoFoto, altoFoto, { fit: 'contain', background: '#161412' }).png().toBuffer(),
+        left: Math.floor((plano.ancho - anchoFoto) / 2),
+        top: Math.round(plano.alto * (fuentes.length === 2 ? 0.17 + indice * 0.36 : 0.29)),
+      })));
+      const carpetaPlano = plano.planoId.replace(/[^a-zA-Z0-9_.-]/g, '_');
+      const ruta = join(c.carpeta, 'fotogramas', carpetaPlano, 'inserto-documental.png');
+      await sharp({ create: { width: plano.ancho, height: plano.alto, channels: 3, background: '#161412' } }).composite(capas).png().toFile(ruta);
+      const evidencia = await identidadDeArchivo(ruta);
+      c.gen.descartados ??= { fotogramas: [], videos: [] };
+      c.gen.descartados.fotogramas.push(f);
+      c.gen.fotogramas[i] = {
+        planoId: plano.planoId, original: evidencia, normalizado: { ...evidencia, ancho: plano.ancho, alto: plano.alto },
+        modelo: 'composicion-documental', costeUsd: 0, fuentesDocumentales: fuentes.map(({ ruta, sha256 }) => ({ ruta, sha256 })),
+        huellaEntrada: huellaDeEntradaFoto(plano),
+        revision: {
+          fecha: this.ahora().toISOString(), revisor: 'Revisión humana pendiente', frente: plano.real.ruta, lista: f.revision.lista,
+          elementos: 'REVISAR', toma: 'SIN_COMPROBAR', final: 'REVISAR',
+          motivos: ['Inserto compuesto con fotografías originales. Revisa encuadre, continuidad y visibilidad del plato.'],
+          respuestas: { checklist: { elementos: [], seguro: false, anatomia: [], anadidos: [], textoNuevo: [], cambiados: [], copiadoDeReferencia: [] } },
+        },
+      };
+      c.gen.estado = 'en_proceso';
+      c.gen.motivo = undefined;
+      await c.guardar();
+      c.sesion.registrar({ tipo: 'inserto_documental', planoId: plano.planoId, costeUsd: 0 } as { tipo: string });
+    }
   }
 
   private async generarFotograma(c: Contexto, plano: PlanoParaGenerar): Promise<void> {
@@ -319,13 +377,15 @@ export class ProductorGeneracionReel {
       c.gen.videos.push(registro);
       await c.guardar();
     }
-    if (await procesarEnvioMagi(c, registro, this.planoDelEnvio(c, riesgo.planoId)) === 'espera') return;
+    if (await this.procesarMagi(c, registro) === 'espera') return;
+    if (magiSinAcceso(registro)) return this.pedirAccesoMagi(c, registro);
     if (registro.estado !== 'verificado') {
       return this.bloquear(c, `El control de 4 s de ${riesgo.planoId} quedó ${registro.estado}: ${registro.motivo ?? 'sin detalle'}`);
     }
     c.gen.solicitud = {
       parada: 'control',
-      huella: huella(['control', c.gen.huellaPlan, registro.clave, registro.bruto?.sha256, registro.revision]),
+      huella: huella(['control', c.gen.huellaPlan, registro.clave, registro.bruto?.sha256, registro.revision,
+        ...(registro.recortes ? [registro.recortes.map(({ planoId, desde, hasta }) => [planoId, desde, hasta])] : [])]),
       peticion: {
         tipo: 'revision_creativa', artefactoRef: `${c.reelId}/control/${riesgo.planoId}`,
         objetivo: `Revisa el control Magi de 4 s de ${riesgo.planoId} (${registro.revision?.direccion.motivo ?? ''}).`,
@@ -334,9 +394,27 @@ export class ProductorGeneracionReel {
     await c.guardar();
   }
 
+  private async pedirAccesoMagi(c: Contexto, registro: RegistroMagi): Promise<void> {
+    const intentos = c.gen.descartados?.videos.filter(v => v.clave === registro.clave && magiSinAcceso(v)).length ?? 0;
+    c.gen.estado = 'en_proceso';
+    c.gen.motivo = undefined;
+    c.gen.solicitud = {
+      parada: 'conciliacion',
+      huella: huella(['acceso-magi', registro.clave, intentos]),
+      objeto: { tipo: 'video', clave: registro.clave },
+      peticion: {
+        tipo: 'aclaracion',
+        objetivo: 'La cuenta de Higgsfield no tiene acceso a Magi 2 por API. El proveedor rechazó la operación antes de crear un trabajo o cobrar.',
+        pregunta: 'Cuando tengas acceso a Magi 2 por API, confirma que no existe un trabajo en el proveedor para reintentar esta misma toma.',
+      },
+    };
+    await c.guardar();
+  }
+
   private async pedirTanda(c: Contexto): Promise<void> {
+    const cubiertos = new Set(videosDeMontaje(c.gen.videos).map(v => v.planoId));
     for (const plano of c.prep.videos) {
-      if (c.gen.videos.some(v => v.clase === 'tanda' && v.planoId === plano.planoId)) continue;
+      if (cubiertos.has(plano.planoId)) continue;
       c.gen.videos.push(await this.cotizar(c, plano, 'tanda'));
     }
     const tanda = c.gen.videos.filter(v => v.clase === 'tanda');
@@ -360,14 +438,18 @@ export class ProductorGeneracionReel {
 
   private peticion(c: Contexto, plano: PlanoParaGenerar, clase: RegistroMagi['clase']): PeticionVideo {
     const magi = plano.magi!;
-    const fotogramas = magi.fotogramas.map(id => {
+    const secuencia = c.prep.secuencias.get(plano.planoId);
+    const ids = secuencia?.tomas.map(t => t.planoId) ?? magi.fotogramas;
+    const fotogramas = ids.map(id => {
       const aprobado = c.gen.fotogramas.find(f => f.planoId === id);
       if (!aprobado) throw new Error(`Falta el fotograma aprobado ${id} para el vídeo de ${plano.planoId}.`);
       return { ruta: aprobado.normalizado.ruta, sha256: aprobado.normalizado.sha256, etiqueta: id };
     });
     return PeticionVideo.parse({
-      modo: magi.modo, aspecto: plano.aspecto, resolucion: '1080p', audio: magi.audio, fotogramas,
-      duracion: clase === 'control' ? 4 : magi.duracion, prompt: clase === 'control' ? c.prep.promptControl : magi.prompt,
+      aspecto: plano.aspecto, resolucion: '1080p', fotogramas,
+      ...(secuencia
+        ? { modo: 'reference-to-video', audio: false, duracion: SEGUNDOS_MULTITOMA, prompt: secuencia.prompt }
+        : { modo: magi.modo, audio: magi.audio, duracion: clase === 'control' ? 4 : magi.duracion, prompt: clase === 'control' ? c.prep.promptControl : magi.prompt }),
     });
   }
 
@@ -384,9 +466,11 @@ export class ProductorGeneracionReel {
 
   /** Clave de idempotencia Magi: encargo, revisión, cuenta, plano, clase y parámetros (con el SHA-256 de cada fotograma). */
   private clave(c: Contexto, plano: PlanoParaGenerar, clase: RegistroMagi['clase'], parametros: PeticionVideo): string {
+    const tomas = c.prep.secuencias.get(plano.planoId)?.tomas;
     return huella({
       encargo: c.reelId, revision: c.gen.revisionHash, clase, planoId: plano.planoId, cuenta: this.o.video.cuentaId,
       parametros: { ...parametros, fotogramas: parametros.fotogramas.map(f => [f.etiqueta, f.sha256]) },
+      ...(tomas ? { tomas } : {}),
     });
   }
 
@@ -395,5 +479,10 @@ export class ProductorGeneracionReel {
     const aprobado = c.gen.fotogramas.find(f => f.planoId === planoId);
     if (!aprobado) throw new Error(`Falta el fotograma aprobado de ${planoId}.`);
     return { contrato: plano.contrato, elementos: plano.elementos, elementoQueSale: plano.elementoQueSale, fotogramaAprobado: aprobado.normalizado.ruta };
+  }
+
+  private procesarMagi(c: Contexto, registro: RegistroMagi) {
+    const secuencia = c.prep.secuencias.get(registro.planoId)?.tomas.map(toma => ({ ...toma, ...this.planoDelEnvio(c, toma.planoId) }));
+    return procesarEnvioMagi(c, registro, this.planoDelEnvio(c, registro.planoId), secuencia);
   }
 }

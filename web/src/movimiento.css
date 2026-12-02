@@ -1,0 +1,234 @@
+/* Pulsar, cambiar de estado, abrir una capa, entrar en una vista. */
+:root {
+  --mov-pulso: 110ms;
+  --mov-estado: 180ms;
+  --mov-panel: 300ms;
+  --mov-vista: 380ms;
+  --mov-llegada: cubic-bezier(.16, 1, .32, 1);
+  --mov-salida: cubic-bezier(.35, 0, .7, .45);
+}
+details[open] > summary .movimiento-desplegable { rotate: 180deg; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes mov-llegar {
+    from { opacity: var(--mov-inicio, .52); translate: var(--mov-x, 0px) var(--mov-y, 8px); }
+  }
+  @keyframes mov-velar {
+    from { opacity: 0; }
+  }
+  @keyframes mov-asomar {
+    from { opacity: .8; translate: 0 25%; }
+    72% { translate: 0 -3px; }
+    to { translate: 0 0; }
+  }
+  @keyframes mov-reflejo {
+    from { opacity: 0; translate: -46% 0; }
+    42% { opacity: .8; }
+    to { opacity: 0; translate: 48% 0; }
+  }
+  @keyframes mov-barra {
+    from { scale: 1 0; }
+  }
+  @keyframes mov-revelar-foto {
+    from { opacity: .44; }
+  }
+
+  /* Vista nueva y contenido cargado. Las zonas de scroll se quedan en su sitio. */
+  .movimiento-vista {
+    animation: mov-llegar var(--mov-vista) var(--mov-llegada) backwards;
+  }
+  .movimiento-vista[data-entrada="chat"] { --mov-x: 10px; --mov-y: 0px; }
+  .movimiento-vista[data-entrada="formulario"] { --mov-y: 14px; }
+  .movimiento-estado,
+  .estudio-shell [role="tabpanel"]:not([hidden]),
+  .estudio-shell details[open] > summary ~ *,
+  .lr-aviso {
+    animation: mov-llegar var(--mov-panel) var(--mov-llegada) backwards;
+    --mov-y: 5px;
+  }
+
+  /* El director se asoma dentro del recorte de papel. El reflejo se agota al llegar. */
+  .estudio-inicio__director {
+    --mov-inicio: .78;
+    --mov-y: 5px;
+    animation: mov-llegar var(--mov-vista) var(--mov-llegada) backwards;
+  }
+  .estudio-inicio__mascota-saludo {
+    animation: mov-asomar 570ms var(--mov-llegada) backwards;
+  }
+  .estudio-inicio__mascota-espera {
+    animation: mov-llegar var(--mov-panel) var(--mov-llegada) backwards;
+    --mov-y: 6px;
+  }
+  .estudio-inicio__director-mascota::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(113deg, transparent 39%, rgb(244 237 206 / .19) 49%, transparent 61%);
+    animation: mov-reflejo 660ms var(--mov-llegada) backwards;
+  }
+  .estudio-inicio .mo-surface { transition: border-color var(--mov-estado) var(--mov-llegada); }
+  .estudio-inicio .mo-ring { animation: none; }
+  .estudio-inicio .mo-root[data-phase="think"] .mo-ring { animation: mo-spin 3s linear infinite; }
+  .estudio-inicio .mo-root:not([data-phase="think"]) .mo-status :is(.mo-lab-t, .mo-dots i) { animation: none; }
+  .estudio-acceso-reels .animate-ping { animation-iteration-count: 2; }
+
+  /* El menú claro se abre desde el borde de la franja. */
+  .estudio-navegacion__boton { transition-duration: var(--mov-estado); }
+  .estudio-navegacion__simbolo { transition: scale var(--mov-pulso) var(--mov-llegada); }
+  .estudio-navegacion__boton:not(:disabled):active > .estudio-navegacion__simbolo { scale: .92; }
+  .estudio-navegacion__flecha {
+    transition: transform var(--mov-estado) var(--mov-llegada);
+  }
+  .estudio-navegacion__menu {
+    --mov-y: -8px;
+    --mov-recorte: inset(-26px -26px 100% -26px);
+    transform-origin: center top;
+  }
+  .movimiento-dialogo {
+    --mov-x: 0px;
+    --mov-y: 11px;
+    --mov-escala: .985;
+    transform-origin: center bottom;
+  }
+  .estudio-herramientas {
+    --mov-y: 16px;
+  }
+  .estudio-acceso-reels__lista {
+    animation: mov-llegar var(--mov-panel) var(--mov-llegada) backwards;
+    --mov-y: -7px;
+  }
+  .movimiento-rueda { animation: mov-velar var(--mov-panel) var(--mov-llegada) backwards; }
+
+  /* Diálogos y popovers conservan el cierre nativo, el foco y el orden de la capa superior. */
+  @supports (transition-behavior: allow-discrete) {
+    :is(.movimiento-dialogo, .estudio-navegacion__menu) {
+      opacity: 0;
+      translate: var(--mov-x, 0px) var(--mov-y, 0px);
+      scale: var(--mov-escala, 1);
+      transition-property: opacity, translate, scale, overlay, display;
+      transition-duration: var(--mov-estado);
+      transition-timing-function: var(--mov-salida);
+      transition-behavior: allow-discrete;
+    }
+    :is(.movimiento-dialogo[open], .estudio-navegacion__menu:popover-open) {
+      opacity: 1;
+      translate: 0 0;
+      scale: 1;
+      transition-duration: var(--mov-panel);
+      transition-timing-function: var(--mov-llegada);
+    }
+    :is(.movimiento-dialogo:not([open]), .estudio-navegacion__menu:not(:popover-open)) {
+      pointer-events: none;
+    }
+    .estudio-navegacion__menu {
+      opacity: 1;
+      clip-path: var(--mov-recorte);
+      transition-property: clip-path, translate, overlay, display;
+    }
+    .estudio-navegacion__menu:popover-open { clip-path: inset(-26px); }
+    .movimiento-dialogo::backdrop {
+      opacity: 0;
+      transition: opacity var(--mov-estado) var(--mov-salida), overlay var(--mov-estado) allow-discrete, display var(--mov-estado) allow-discrete;
+    }
+    .movimiento-dialogo[open]::backdrop {
+      opacity: 1;
+      transition-duration: var(--mov-panel);
+      transition-timing-function: var(--mov-llegada);
+    }
+    @starting-style {
+      :is(.movimiento-dialogo[open], .estudio-navegacion__menu:popover-open) {
+        opacity: 0;
+        translate: var(--mov-x, 0px) var(--mov-y, 0px);
+        scale: var(--mov-escala, 1);
+      }
+      .estudio-navegacion__menu:popover-open { opacity: 1; clip-path: var(--mov-recorte); }
+      .movimiento-dialogo[open]::backdrop { opacity: 0; }
+    }
+  }
+  @supports not (transition-behavior: allow-discrete) {
+    :is(.movimiento-dialogo[open], .estudio-navegacion__menu:popover-open) {
+      animation: mov-llegar var(--mov-panel) var(--mov-llegada) backwards;
+    }
+    .movimiento-dialogo[open]::backdrop { animation: mov-velar var(--mov-panel) var(--mov-llegada) backwards; }
+  }
+
+  /* La lámina entra hacia el lado elegido. Flechas, foco y lectura mantienen su posición. */
+  .movimiento-lamina { animation: mov-llegar var(--mov-panel) var(--mov-llegada) backwards; }
+  [data-direccion-lamina="1"] { --mov-x: 12px; --mov-y: 0px; }
+  [data-direccion-lamina="-1"] { --mov-x: -12px; --mov-y: 0px; }
+  .movimiento-barra-dato {
+    transform-origin: center bottom;
+    animation: mov-barra var(--mov-vista) var(--mov-llegada) backwards;
+  }
+
+  .estudio-shell :where(input:not([type="range"], [type="checkbox"], [type="radio"]), select, textarea) {
+    transition: border-color var(--mov-pulso), background-color var(--mov-estado), box-shadow var(--mov-estado);
+  }
+  .estudio-shell :where(summary, [role="tab"], .estudio-reel__abrir, .estudio-enlace) {
+    transition: color var(--mov-pulso), background-color var(--mov-estado), border-color var(--mov-estado);
+  }
+  .estudio-pieza__previa img[data-enfocada] {
+    animation: mov-revelar-foto var(--mov-panel) var(--mov-llegada) backwards;
+  }
+  .movimiento-desplegable { transition: rotate var(--mov-estado) var(--mov-llegada); }
+  .estudio-inicio__formatos button svg:last-child { transition: translate var(--mov-estado) var(--mov-llegada); }
+  :is(.estudio-shell, .lienzo-reel, .movimiento-rueda) button:not(:disabled):active > svg:first-child {
+    scale: .93;
+  }
+  :is(.estudio-shell, .lienzo-reel, .movimiento-rueda) button > svg:first-child {
+    transition: scale var(--mov-pulso) var(--mov-llegada);
+  }
+  .estudio-inicio .mo-send > svg:first-child {
+    transition: scale var(--mov-pulso) var(--mov-llegada), translate var(--mov-estado) var(--mov-llegada);
+  }
+
+  .lr-hud {
+    animation: mov-llegar var(--mov-vista) var(--mov-llegada) backwards;
+    --mov-y: -8px;
+  }
+  .lienzo-reel ~ .estudio-shell .estudio-mesa {
+    transition-duration: var(--mov-vista);
+    transition-timing-function: var(--mov-llegada);
+  }
+  .lr-mundo--suave { transition-duration: 540ms; }
+  .lr-tarjeta { transition-duration: var(--mov-panel); }
+
+  @media (hover: hover) and (pointer: fine) {
+    .estudio-inicio__formatos button:not(:disabled):hover svg:last-child { translate: 2px -2px; }
+    .estudio-inicio .mo-send[data-ready]:hover svg { translate: 0 -2px; }
+    .estudio-pieza__previa[data-apilada] img { transition-duration: var(--mov-panel); }
+    .estudio-pieza:hover .estudio-pieza__previa[data-apilada] img:first-of-type { transform: translateX(-22%) rotate(-10deg); }
+    .estudio-pieza:hover .estudio-pieza__previa[data-apilada] img:nth-of-type(2) { rotate: 3deg; }
+    .estudio-pieza__previa[data-apilada] img:nth-of-type(2) {
+      transition-property: transform, rotate;
+      transition-timing-function: var(--mov-llegada);
+    }
+    .estudio-reel__reproducir { transition: scale var(--mov-estado) var(--mov-llegada), background-color var(--mov-estado); }
+    .estudio-reel__reproducir:hover { scale: 1.07; }
+  }
+
+  @media (width < 640px) {
+    .estudio-navegacion__menu {
+      --mov-x: 0px;
+      --mov-y: 10px;
+      --mov-recorte: inset(100% -26px -26px -26px);
+      transform-origin: center bottom;
+    }
+    .movimiento-vista[data-entrada="chat"] { --mov-x: 0px; --mov-y: 6px; }
+    .movimiento-dialogo { --mov-y: 10px; }
+  }
+}
+
+/* El navegador deja enfocar, abrir y leer inmediatamente en el modo reducido. */
+@media (prefers-reduced-motion: reduce) {
+  :is(.estudio-shell, .lienzo-reel, .movimiento-rueda) :is(.animate-in, .animate-out, .animate-pulse, .animate-ping) {
+    animation: none;
+  }
+  .estudio-inicio .mo-status :is(.mo-in, .mo-out) { animation: none; }
+  .estudio-shell :is(button, input, select, textarea, summary, [role="tab"]) {
+    transition: none;
+  }
+}

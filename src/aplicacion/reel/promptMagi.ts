@@ -1,5 +1,6 @@
 import type { ShotContract } from '../../dominio/reel/contratos/plano.js';
 import { bordeDeSalidaMagi, tiemposMagi } from '../../dominio/reel/movimientoMagi.js';
+import { FPS_MULTITOMA, SEGUNDOS_MULTITOMA } from '../../dominio/reel/multitoma.js';
 
 function segundos(instante: number): string {
   return String(Number(instante.toFixed(6)));
@@ -32,5 +33,30 @@ export function compilarPromptMagi(contrato: ShotContract, duracionSegundos?: nu
     'Final state: ' + magiEnIngles.estadoFinal,
     ...magiEnIngles.continuidad, ...magiEnIngles.prohibiciones,
     'Keep the title area clear and render no text, titles, captions, or watermarks.',
+  ].join('\n');
+}
+
+export function compilarPromptMultitoma(contratos: readonly ShotContract[]): string {
+  const libres = FPS_MULTITOMA * SEGUNDOS_MULTITOMA - contratos.reduce((total, c) => total + c.duration.targetFrames, 0);
+  let inicio = 0;
+  let margenAnterior = 0;
+  const tomas = contratos.flatMap((contrato, i) => {
+    const ingles = contrato.magiEnIngles!;
+    const margen = Math.round((i + 1) * libres / contratos.length);
+    const fin = inicio + contrato.duration.targetFrames + margen - margenAnterior;
+    const bloque = [
+      `SHOT ${i + 1} [${segundos(inicio / FPS_MULTITOMA)}–${segundos(fin / FPS_MULTITOMA)} s] · Image ${i + 1} guides the exact camera size, angle and framing.`,
+      `Start: ${ingles.estadoInicial}. Action: ${ingles.gestoUnico}. Contact: ${ingles.agarreMano}. End: ${ingles.estadoFinal}.`,
+      `Camera: ${ingles.camara}. ${ingles.continuidad.join(' ')} ${ingles.prohibiciones.join(' ')}`,
+    ];
+    inicio = fin;
+    margenAnterior = margen;
+    return bloque;
+  });
+  return [
+    `Create exactly ${contratos.length} shots in ${SEGUNDOS_MULTITOMA} seconds, in the order of the numbered reference images.`,
+    'Use a clean hard cut at each listed boundary and no cuts inside shots. No morphs, fades, split screens or blended angles.',
+    'Preserve the same subject, hands, props and action across cuts. Continue the gesture at the prior state. Place the important part of each action in the middle of its shot. No titles or watermarks.',
+    ...tomas,
   ].join('\n');
 }

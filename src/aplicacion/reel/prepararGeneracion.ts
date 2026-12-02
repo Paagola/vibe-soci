@@ -9,7 +9,8 @@ import { ShotContract } from '../../dominio/reel/contratos/plano.js';
 import { MAX_REFERENCIAS_NANO } from '../../adaptadores/gemini/imagenGemini.js';
 import type { PapelReferencia } from '../../puertos/Foto.js';
 import { PeticionVideo } from '../../puertos/GeneradorVideo.js';
-import { compilarPromptMagi } from './promptMagi.js';
+import { compilarPromptMagi, compilarPromptMultitoma } from './promptMagi.js';
+import { agruparPlanosMagi, SEGUNDOS_MULTITOMA, type TomaMagi } from '../../dominio/reel/multitoma.js';
 import { huella } from '../../dominio/reel/huella.js';
 
 // La huella canónica vive en el dominio; se reexporta para los consumidores de la generación.
@@ -132,12 +133,30 @@ export async function prepararGeneracion(entrada: EntradaGeneracionReel) {
       fotogramas: referencias.map(p => p.real),
     });
   }
-  const videos = planos.filter(p => p.magi);
-  const mayorRiesgo = buscar(porId, entrada.plan.riesgo.shotId, 'el plano de mayor riesgo');
+  const grupos = agruparPlanosMagi(entrada.plan.planos, entrada.plan.montajeCompacto);
+  const secuencias = new Map<string, { tomas: TomaMagi[]; prompt: string }>();
+  const videos = grupos.map(grupo => {
+    const principal = buscar(porId, grupo[0]!.contrato.shotId, 'el primer plano del bruto');
+    if (grupo.length > 1) {
+      const tomas = grupo.map(p => ({ planoId: p.contrato.shotId, frames: p.contrato.duration.targetFrames }));
+      if (tomas.some(t => porId.get(t.planoId)!.aspecto !== principal.aspecto)) throw new Error('Las tomas de un bruto necesitan el mismo aspecto.');
+      const prompt = compilarPromptMultitoma(grupo.map(p => p.contrato));
+      PeticionVideo.parse({
+        modo: 'reference-to-video', aspecto: principal.aspecto, resolucion: '1080p', duracion: SEGUNDOS_MULTITOMA,
+        audio: false, prompt, fotogramas: tomas.map(t => porId.get(t.planoId)!.real),
+      });
+      secuencias.set(principal.planoId, { tomas, prompt });
+    }
+    return principal;
+  });
+  const riesgo = buscar(porId, entrada.plan.riesgo.shotId, 'el plano de mayor riesgo');
+  const mayorRiesgo = videos.find(p => secuencias.get(p.planoId)?.tomas.some(t => t.planoId === riesgo.planoId)) ?? riesgo;
   if (videos.length && !mayorRiesgo.magi) throw new Error('El control de 4 s requiere un plano de riesgo en vídeo.');
   const promptControl = mayorRiesgo.magi ? compilarPromptMagi(mayorRiesgo.contrato, 4) : undefined;
   const revisionHash = entrada.plan.revisionHash;
-  return { revisionHash, planos, videos, mayorRiesgo, promptControl, huellaPlan: huella([revisionHash, planos, promptControl]) };
+  const gruposParaHuella = [...secuencias];
+  return { revisionHash, planos, videos, mayorRiesgo, promptControl, secuencias, montajeCompacto: entrada.plan.montajeCompacto,
+    huellaPlan: huella([revisionHash, planos, promptControl, ...(gruposParaHuella.length ? [gruposParaHuella] : [])]) };
 }
 
 export type PlanoParaGenerar = Awaited<ReturnType<typeof prepararGeneracion>>['planos'][number];

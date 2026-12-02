@@ -19,6 +19,9 @@ import type { RevisorVisual } from '../../puertos/RevisorVisual.js';
 import type { AnalisisBruto, EntradaAnalisisBruto } from '../../adaptadores/video/analizarBrutoMagi.js';
 import { huella, identidadDeArchivo } from './prepararGeneracion.js';
 import { revisarImagenReel } from './revisionDeSalidaReel.js';
+import { FPS_MULTITOMA, recortarMultitoma, type TomaMagi } from '../../dominio/reel/multitoma.js';
+import { detectarCortes } from '../../adaptadores/video/herramientasReel.js';
+import { ejecutarFFmpeg, sondearVideo } from '../../adaptadores/video/procesosVideo.js';
 
 export type AnalizadorBruto = (entrada: EntradaAnalisisBruto) => Promise<Pick<AnalisisBruto, 'direccion' | 'fotogramas'>>;
 
@@ -47,7 +50,9 @@ const TERMINALES = new Set<RegistroMagi['estado']>(['verificado', 'rechazado', '
 const carpetaSegura = (texto: string) => texto.replace(/[^a-zA-Z0-9_.-]/g, '_');
 
 /** 'espera' si hay que volver más tarde (turno ocupado, trabajo en curso, respuesta perdida o conciliación pendiente). */
-export async function procesarEnvioMagi(c: ContextoEnvio, registro: RegistroMagi, plano: PlanoDelEnvio): Promise<'espera' | 'fin'> {
+export async function procesarEnvioMagi(
+  c: ContextoEnvio, registro: RegistroMagi, plano: PlanoDelEnvio, secuencia?: readonly (TomaMagi & PlanoDelEnvio)[],
+): Promise<'espera' | 'fin'> {
   if (TERMINALES.has(registro.estado)) return 'fin';
   const turno = { cuentaId: registro.cuentaId, reelId: c.reelId, clave: registro.clave };
   if (!(await c.cola.reservar(turno))) return 'espera';
@@ -95,14 +100,57 @@ export async function procesarEnvioMagi(c: ContextoEnvio, registro: RegistroMagi
   }
 
   // descargable: se baja, se guarda con huella y se analiza antes de liberar el turno.
-  const bytes = await c.video.descargar(registro.urlVideo!).catch(() => undefined);
-  if (!bytes) return 'espera';
   const carpeta = join(c.carpeta, 'brutos', `${registro.clase}-${carpetaSegura(registro.planoId)}-${registro.clave.slice(0, 12)}`);
-  await mkdir(join(carpeta, 'muestras'), { recursive: true });
-  const ruta = join(carpeta, 'bruto.mp4');
-  await writeFile(ruta, bytes);
-  registro.bruto = await identidadDeArchivo(ruta);
-  await c.guardar();
+  if (!registro.bruto) {
+    const bytes = await c.video.descargar(registro.urlVideo!).catch(() => undefined);
+    if (!bytes) return 'espera';
+    await mkdir(join(carpeta, 'muestras'), { recursive: true });
+    const original = join(carpeta, 'bruto.mp4');
+    await writeFile(original, bytes);
+    const ruta = secuencia ? join(carpeta, 'bruto-25fps.mp4') : original;
+    if (secuencia) {
+      await ejecutarFFmpeg(original, ['-map', '0:v:0', '-vf', `setpts=PTS-STARTPTS,fps=${FPS_MULTITOMA}`,
+        '-an', '-c:v', 'libx264', '-crf', '16', '-pix_fmt', 'yuv420p', '-y', ruta]);
+    }
+    registro.bruto = await identidadDeArchivo(ruta);
+    await c.guardar();
+  }
+  const ruta = registro.bruto.ruta;
+  if (secuencia) {
+    if (!registro.recortes) {
+      const { duracionVideo } = await sondearVideo(ruta);
+      const { cortes } = await detectarCortes({ rutaVideo: ruta, umbral: 0.18 });
+      try {
+        registro.recortes = recortarMultitoma(secuencia,
+          cortes.map(corte => Math.round(corte.tiempoSegundos * FPS_MULTITOMA)), Math.round(duracionVideo * FPS_MULTITOMA));
+      } catch (error) {
+        return terminar('rechazado', (error as Error).message);
+      }
+      await c.guardar();
+    }
+    for (const [indice, recorte] of registro.recortes.entries()) {
+      const toma = secuencia[indice]!;
+      if (!recorte.revision) {
+        const muestras = join(carpeta, 'muestras', String(indice + 1));
+        await mkdir(muestras, { recursive: true });
+        const analisis = await c.analizar({
+          archivo: ruta, carpetaFotogramas: muestras, contrato: toma.contrato, duracionSegundos: toma.frames / FPS_MULTITOMA,
+          ventana: { inicio: recorte.desde / FPS_MULTITOMA, fin: recorte.hasta / FPS_MULTITOMA },
+        });
+        if (!analisis.direccion.aprobada) return terminar('rechazado', `${toma.planoId}: ${analisis.direccion.motivo}`);
+        recorte.revision = await revisarImagenReel(c.revisor, {
+          real: toma.fotogramaAprobado, generada: analisis.fotogramas.contacto,
+        }, toma.elementos, { detectorManos: c.detectorManos });
+        await c.guardar();
+      }
+      const encuadre = recorte.revision.respuestas.toma;
+      if (recorte.revision.final === 'DESCARTA' || !encuadre?.mismoLado || !encuadre.mismaDistancia || !encuadre.mismoPuntoDeVista) {
+        return terminar('rechazado', `${toma.planoId}: el plano medido no coincide con la referencia o el inventario aprobado.`);
+      }
+    }
+    registro.revision = { direccion: { aprobada: true, motivo: `${registro.recortes.length} tomas comprobadas en sus intervalos medidos.` } };
+    return terminar('verificado');
+  }
 
   const analisis = await c.analizar({
     archivo: ruta, carpetaFotogramas: join(carpeta, 'muestras'), contrato: plano.contrato, duracionSegundos: registro.parametros.duracion,

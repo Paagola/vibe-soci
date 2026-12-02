@@ -62,17 +62,36 @@ async function configurar(salidas: unknown[]) {
   return { modelo, inactivo, analizar: () => analista.analizar({ ...solicitud, directorioSalida }, contexto) };
 }
 
-test('Hydrogen recibe evidencia del MP4 por celda, entrega fichas medidas y coteja con la hoja desplazada', async () => {
-  const { modelo, inactivo, analizar } = await configurar([...respuestas(), { contradicciones: [] }]);
+function lotes(incorrecta = false) {
+  const celdas = respuestas(incorrecta);
+  return [{ celdas: celdas.slice(0, 6) }, { celdas: celdas.slice(6) }];
+}
+
+test('Hydrogen agrupa las celdas y coteja con la hoja desplazada en una llamada independiente', async () => {
+  const { modelo, inactivo, analizar } = await configurar([...lotes(), { contradicciones: [] }]);
   const { analisis, fichasPorCelda, cotejo } = await analizar();
   assert.equal(cotejo.estado, 'coincide');
   assert.equal(fichasPorCelda.length, 9);
   assert.ok(fichasPorCelda.every(celda => celda.fotogramas.length === 3));
   assert.equal(inactivo.llamadas.length, 0);
-  assert.ok(modelo.llamadas.slice(0, 9).every(llamada => llamada.tarea.modelPolicy.maxEscalation === 'hydrogen'
-    && (llamada.contexto.medios?.length ?? 0) >= 3));
+  assert.equal(modelo.llamadas.length, 3);
+  const [primeraLlamada, segundaLlamada] = modelo.llamadas;
+  assert.ok(primeraLlamada && segundaLlamada);
+  assert.equal(primeraLlamada.contexto.medios?.length, 20);
+  assert.equal(segundaLlamada.contexto.medios?.length, 13);
+  const { celdas } = segundaLlamada.contexto.datos as { celdas: Array<{
+    muestras: Array<{ adjunto: number }>;
+    muestraAnteriorAlTramo: { adjunto: number };
+    contextoDeEncuadre: { t: number; adjunto: number };
+  }> };
+  assert.deepEqual(celdas[0]?.muestras.map(muestra => muestra.adjunto), [1, 2, 3]);
+  assert.equal(celdas[0]?.muestraAnteriorAlTramo.adjunto, 4);
+  assert.deepEqual(celdas[1]?.muestras.map(muestra => muestra.adjunto), [5, 6, 7]);
+  assert.deepEqual(celdas.map(celda => celda.contextoDeEncuadre),
+    celdas.map(() => ({ t: preparado.tramos[2]!.fotogramas[1].t, adjunto: 13 })));
+  assert.ok(modelo.llamadas.every(llamada => llamada.tarea.modelPolicy.maxEscalation === 'hydrogen'));
   assert.equal(modelo.llamadas.at(-1)?.contexto.medios?.length, 1);
-  assert.deepEqual(modelo.llamadas[0]?.tarea.generacion, PERFILES_DE_GENERACION.analisis);
+  assert.ok(primeraLlamada.tarea.generacion!.maxOutputTokens > segundaLlamada.tarea.generacion!.maxOutputTokens);
   assert.deepEqual(modelo.llamadas.at(-1)?.tarea.generacion, PERFILES_DE_GENERACION.cotejo);
   assert.ok(analisis.tipografia.every(rotulo => rotulo.tMedicion !== undefined));
   assert.match(analisis.tramos[1]!.porBanda[0]!.queSeVe, /rodaja.*espuma/i);
@@ -91,7 +110,7 @@ test('el cotejo conserva la evidencia y marca las lecturas erróneas de los tram
     { tramoId: 'tramo-2', bandaId: 'banda-1', t: 5.4, detalle: 'Se depositan cítricos con pinzas; cambia el fondo y el encuadre.' },
     { tramoId: 'tramo-3', bandaId: 'banda-3', t: 7, detalle: 'Sobre el nuevo fondo se vierte líquido sobre la crema.' },
   ];
-  const { analizar } = await configurar([...respuestas(true), { contradicciones }]);
+  const { analizar } = await configurar([...lotes(true), { contradicciones }]);
   const salida = await analizar();
   assert.equal(salida.cotejo.estado, 'contradicciones');
   assert.deepEqual(salida.cotejo.contradicciones, contradicciones);
@@ -100,8 +119,17 @@ test('el cotejo conserva la evidencia y marca las lecturas erróneas de los tram
 });
 
 test('un resultado no puede citar un fotograma que no se adjuntó', async () => {
-  const celda = respuestas()[0]!;
+  const lote = lotes()[0]!;
+  const celda = lote.celdas[0]!;
   const mal = { ...celda, fotogramas: [celda.fotogramas[0], celda.fotogramas[0], celda.fotogramas[2]] };
-  const { analizar } = await configurar([mal, mal]);
+  const salida = { celdas: [mal, ...lote.celdas.slice(1)] };
+  const { analizar } = await configurar([salida, salida]);
   await assert.rejects(analizar(), /evidencia|fotograma/i);
+});
+
+test('el analista rechaza un lote con una celda repetida aunque tenga la longitud correcta', async () => {
+  const celdas = lotes()[0]!.celdas;
+  const salida = { celdas: [celdas[0], celdas[0], ...celdas.slice(2)] };
+  const { analizar } = await configurar([salida, salida]);
+  await assert.rejects(analizar(), /celda|evidencia/i);
 });

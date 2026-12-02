@@ -5,6 +5,7 @@ import { Inventario, ViaDeConfirmacion } from '../../dominio/brief.js';
 import { AgentTask, AnalisisDeReferencia, ConceptosDeReel } from '../../dominio/reel/contratos/index.js';
 import { PeticionAlProductor, RolDeAgente } from '../../dominio/reel/contratos/agentes.js';
 import type { PlanDeDireccionReel } from '../../dominio/reel/contratos/direccion.js';
+import { pautaDeTomas } from '../../dominio/reel/pautaDeTomas.js';
 import type { DirectorCreativoReel, EntradaDireccionReel } from '../../puertos/DirectorCreativo.js';
 import type { ModelRouter } from './modelRouter.js';
 import { esquemaDeEscaleta, prepararFotografia, unirDireccion, validarEscaleta } from './escaletaDeDireccion.js';
@@ -28,6 +29,9 @@ const objetivoConceptos = [
 const objetivoPlan = [
   'Desarrolla exclusivamente el concepto elegido en orden de montaje.',
   'Usa las obligaciones de cada tramo y banda. Declara las omisiones y cambios de medio o de aparición en desviaciones.',
+  'Para un inserto breve con sujeto quieto o solo movimiento de cámara, usa foto. Reserva vídeo para acciones reales como elevar, verter o cortar, aunque sean cortas. Evita encargar vídeo para cada corte.',
+  'Para entre dos y cuatro encuadres breves y consecutivos de un único gesto, asigna el mismo grupoMagi. Ejemplo: agarre de un roll, continuación en detalle y remate frontal. Cada encuadre conserva su shotId y su propio fotograma de referencia. Omite grupoMagi en los demás planos.',
+  'Con produccionCompacta, respeta los máximos de planos, brutos y segundos por bruto. Un grupoMagi cuenta como un solo bruto. Monta en un único carril vertical. Omite con motivo los tramos o bandas redundantes.',
   'Identifica el plano más difícil para el control de 4 segundos. El código asigna los rótulos medidos a las celdas.',
 ].join(' ');
 
@@ -35,8 +39,10 @@ const objetivoPlanos = [
   'Completa los contratos de plano de la escaleta. Usa los activos exactos permitidos.',
   'Describe estados, contacto, trayectoria, salida y continuidad. Para los rótulos al paso incluye fondo, sujeto y máscara.',
   'Para cada plano de vídeo completa magiEnIngles en inglés con el mismo sujeto, estados, gesto único, agarre, cámara, continuidad y exclusiones. Si no hay agarre, indícalo. Conserva los nombres de producto confirmados.',
+  'En grupoMagi usa exactamente el mismo subjectIdentity y primer sourceAsset en todos los contratos. Describe solo la fase del gesto de esa toma y empieza donde acabó la anterior. Planifica unas 25 imágenes útiles por toma a 25 fps, o unas 20 si agrupas cuatro. Usa encuadres claramente distintos. Reserva al menos cuatro fotogramas de margen por toma dentro de los cuatro segundos del bruto.',
   'Cuando haya contacto, indica contactoFrame dentro del plano. Si el sujeto sale por completo, indica el borde del cuadro y antesDelFrame. Da una trayectoria medible con fondo y cámara estables.',
   'Propón TypographySpec solo para rótulos nuevos o adaptaciones. Justifica los cambios en desviacionesTipograficas. El código compila luz, tipografía medida y prompts.',
+  'En producción compacta usa targetFrames a 25 fps para la duración útil de los planos de vídeo. El montaje encadena en orden de escaleta y ajusta solo las fotos al tiempo disponible. Compón rótulos en coordenadas del lienzo vertical 1080 × 1920.',
 ].join(' ');
 
 const RespuestaDeConceptos = ConceptosDeReel.extend({
@@ -74,21 +80,33 @@ export function crearDirectorCreativoReel(dependencias: DependenciasDeDireccion)
     objetivo: string, esquema: ZodType<T>, contextoAdicional: object = {}, validarSalida?: (salida: T) => void): Promise<T> {
     const { reelId, revisionHash, brief, inventario, referencia, presupuesto, privacidad } = entrada;
     const agentRole = rolPorEtapa[etapa];
+    const compacta = pautaDeTomas(referencia);
+    const material = compacta ? {
+      fuente: referencia.fuente, bandas: referencia.bandas, tipografia: referencia.tipografia,
+      tramos: referencia.tramos.map(tramo => ({
+        id: tramo.id, tIn: tramo.tIn, tOut: tramo.tOut, fotogramas: tramo.fotogramas,
+        porBanda: tramo.porBanda.map(({ ficha, aptitud: _aptitud, ...banda }) => ({ ...banda, lecturaFotografica: ficha.lecturaFotografica })),
+      })),
+    } : referencia;
+    const perfil = PERFILES_DE_GENERACION[etapa];
     const tarea = AgentTask.parse({
       reelId, revisionHash, taskId: `director:${etapa}`, agentRole, objective: objetivo,
       inputs: ['brief', 'inventario', 'referencia', ...(etapa === 'conceptos' ? [] : ['concepto-elegido']),
         ...(etapa === 'planos' ? ['escaleta-validada'] : [])],
       allowedTools: [], allowedEffects: [], outputSchema: `reel/direccion-${etapa}`,
-      modelPolicy: { preferred: 'hydrogen', maxEscalation: entrada.economico ? 'hydrogen' : 'neon' },
+      modelPolicy: { preferred: 'hydrogen', maxEscalation: entrada.economico || compacta ? 'hydrogen' : 'neon' },
       budget: { maxToolCalls: 0, maxRenderSeconds: 0 },
-      generacion: PERFILES_DE_GENERACION[etapa],
+      generacion: compacta ? {
+        ...perfil, margenThinkingTokens: 4096,
+        maxOutputTokens: etapa === 'planos' ? Math.min(perfil.maxOutputTokens, compacta.planos * 2000) : perfil.maxOutputTokens,
+      } : perfil,
     });
     const skills = await skillResolver.resolver({
       rol: agentRole, encargo: etapa, modo: entrada.modo ?? 'comercial', tipoDeMaterial: entrada.tipoDeMaterial ?? 'producto',
     });
     const resultado = await router.ejecutar(tarea, {
       privacidad,
-      datos: { brief, inventario, referencia, skills, restanteUsd: presupuesto.restanteUsd, ...contextoAdicional },
+      datos: { brief, inventario, referencia: material, skills, restanteUsd: presupuesto.restanteUsd, ...contextoAdicional },
     }, esquema, presupuesto, { tipoTarea: 'direccion_creativa', validarSalida });
     if (resultado.status !== 'completed') {
       throw new Error(resultado.issues[0]?.description ?? `Dirección: ${resultado.status}.`);
@@ -163,7 +181,9 @@ export function crearDirectorCreativoReel(dependencias: DependenciasDeDireccion)
       const { asignaciones, esquema } = prepararFotografia(escaleta, obligaciones);
       let plan!: PlanDeDireccionReel;
       await ejecutar(entrada, 'planos', objetivoPlanos, esquema,
-        { ...contexto, escaleta, asignaciones, activosPermitidos: obligaciones.activos }, salida => {
+        { ...contexto, escaleta, asignaciones, activosPermitidos: obligaciones.activos, produccionCompacta: obligaciones.produccionCompacta,
+          fuentesDelCatalogo: obligaciones.produccionCompacta ? dependencias.catalogo.listar().map(({ familia, archivo }) => ({ familia, archivo })) : undefined,
+        }, salida => {
           plan = compilarDireccion(entrada, concepto.id, unirDireccion(escaleta, salida, asignaciones), dependencias, obligaciones);
         });
       return plan;

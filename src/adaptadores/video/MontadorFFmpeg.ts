@@ -173,6 +173,14 @@ export class MontadorFFmpeg implements MontadorDeVideo {
 
   async #segmentoLimpio(segmento: SegmentoPlanificado, region: Region, fps: number, raiz: string, ruta: string) {
     const fuente = resolve(raiz, segmento.origen.ruta);
+    if (segmento.foto) {
+      const { width, height } = await sharp(fuente).metadata();
+      const avance = `on/${Math.max(1, segmento.duracion - 1)}`;
+      const zoom = `zoompan=z='1+0.03*${avance}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=${segmento.duracion}:s=${region.ancho}x${region.alto}:fps=${fps}`;
+      const filtros = [encuadre(width, height, region), 'scale=iw*2:ih*2', zoom, 'setsar=1', 'format=yuv420p'];
+      await ffmpeg([{ ruta: fuente, tipo: 'imagen' }], ['-loglevel', 'error', '-vf', filtros.join(','), '-an', '-frames:v', String(segmento.duracion), ...CALIDAD.intermedio, ruta]);
+      return;
+    }
     const { metadata } = await sondearVideo(fuente);
     const filtros = [
       `trim=start_frame=${segmento.origen.desde}:end_frame=${segmento.origen.hasta}`, 'setpts=PTS-STARTPTS',

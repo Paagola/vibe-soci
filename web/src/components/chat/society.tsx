@@ -1,10 +1,9 @@
 /**
- * Las piezas de la identidad de Society en el chat (repos/society-idea/society-identidad-editorial):
- * - el titular: condensada enorme en mayúsculas y una palabra en serif cursiva, con su destello cobalto;
- * - la píldora de cristal líquido que enseña qué está haciendo el agente, paso a paso.
+ * La tipografía y los estados de Society en el chat.
  */
 import type { Conversacion } from '@/lib/api';
 import { cn } from '@/lib/utils';
+import { MascotaSociety } from './mascota';
 
 export function Destello({ className }: { className?: string }) {
   return (
@@ -14,13 +13,13 @@ export function Destello({ className }: { className?: string }) {
   );
 }
 
-/** «ELIGE *el concepto*»: lo grande en Anton, el acento en Playfair cursiva. */
+/** Titular DynaPuff de Society con peso de énfasis para la segunda parte. */
 export function Titular(p: { grande: string; cursiva?: string; tamano?: 'md' | 'lg' | 'xl'; className?: string; destello?: boolean }) {
   const tam = p.tamano === 'xl' ? 'text-[64px] sm:text-[84px]' : p.tamano === 'lg' ? 'text-[44px]' : 'text-[34px]';
   return (
-    <h3 className={cn('font-display', tam, p.className)}>
+    <h3 className={cn('titulo-society', tam, p.className)}>
       {p.grande}
-      {p.cursiva && <span className="serif-cursiva ml-[0.18em] text-[0.92em]">{p.cursiva}</span>}
+      {p.cursiva && <span className="titulo-enfasis ml-[0.18em] text-[0.92em]">{p.cursiva}</span>}
       {p.destello !== false && <Destello className="ml-1" />}
     </h3>
   );
@@ -54,21 +53,17 @@ export function actividadDe(c?: Conversacion): { texto: string; detalle?: string
   return undefined;
 }
 
-/** La píldora de cristal líquido: el cobalto se mueve dentro y el texto se releva cuando cambia de tarea. */
 export function AgenteTrabajando({ c }: { c?: Conversacion }) {
   const a = actividadDe(c);
   return (
-    <div aria-live="polite" className={cn('pointer-events-none mx-auto flex w-full max-w-[720px] justify-center transition-all duration-500', a ? 'opacity-100' : 'h-0 opacity-0')}>
+    <div role="status" aria-atomic="true" className={cn('estudio-director-estado', !a && 'h-0')}>
       {a && (
-        <div className="cristal relative flex h-11 items-center gap-3 overflow-hidden rounded-full pl-3 pr-5">
-          <div aria-hidden="true" className="liquido absolute inset-0 opacity-70" />
-          <span aria-hidden="true" className="relative flex size-6 items-center justify-center rounded-full bg-cobalto shadow-[0_0_18px_rgb(36_64_224/0.9)]">
-            <span className="size-2 animate-ping rounded-full bg-papel" />
+        <div className="cristal estudio-director-estado__ficha movimiento-estado">
+          <MascotaSociety pose="espera" />
+          <span className="estudio-director-estado__texto">
+            <span key={a.texto} className="relevo">{a.texto}</span>
+            {a.detalle && <small>{a.detalle}</small>}
           </span>
-          <span key={a.texto} className="relevo relative max-w-[30rem] truncate text-sm font-semibold text-papel">
-            {a.texto}
-          </span>
-          {a.detalle && <span className="relative text-xs text-papel/70">{a.detalle}</span>}
         </div>
       )}
     </div>

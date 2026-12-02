@@ -36,12 +36,11 @@ export function PanelDeHerramientas(p: { herramientas: Herramienta[]; abrir: (h:
   return (
     <dialog ref={dialogo} aria-label="Herramientas" onClose={p.cerrar} onClick={e => {
       if (e.target === e.currentTarget) e.currentTarget.close();
-    }} className="fixed inset-auto bottom-0 left-0 m-0 w-full max-w-none bg-transparent p-0 text-foreground backdrop:bg-black/60 sm:bottom-auto sm:left-[7.75rem] sm:top-1/2 sm:w-[min(46rem,calc(100vw-8.75rem))] sm:-translate-y-1/2">
-      <div className="flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-border bg-popover shadow-2xl sm:rounded-2xl motion-safe:animate-in motion-safe:fade-in duration-200">
+    }} className="estudio-herramientas movimiento-dialogo fixed inset-auto bottom-0 left-0 m-0 w-full max-w-none bg-transparent p-0 text-foreground backdrop:bg-black/60 sm:bottom-auto sm:top-1/2">
+      <div className="flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-border bg-popover shadow-2xl sm:rounded-2xl">
         <div className="flex items-center gap-3 border-b border-border px-5 py-4">
           <div className="min-w-0 flex-1">
             <h2 className="text-base font-semibold">Herramientas</h2>
-            <p className="text-sm text-muted-foreground">Elige una y se abre su formulario en el chat.</p>
           </div>
           <button type="button" onClick={() => dialogo.current?.close()} aria-label="Cerrar" className="rounded-lg p-2 text-muted-foreground hover:bg-accent hover:text-foreground">
             <X className="size-5" />
@@ -54,7 +53,6 @@ export function PanelDeHerramientas(p: { herramientas: Herramienta[]; abrir: (h:
           </label>
         </div>
         <div className="overflow-y-auto px-5 py-4">
-          {!visibles.length && <p className="text-sm text-muted-foreground">No hay herramientas que coincidan.</p>}
           {GRUPOS.map((g) => {
             const del = visibles.filter((h) => h.grupo === g.id);
             if (!del.length) return null;
@@ -64,18 +62,18 @@ export function PanelDeHerramientas(p: { herramientas: Herramienta[]; abrir: (h:
                   <h3 className="text-sm font-semibold">{g.nombre}</h3>
                   <span className="text-xs text-tenue">{g.detalle}</span>
                 </div>
-                <div className="grid gap-2 sm:grid-cols-2">
+                <div className="grid divide-y divide-border border-y border-border sm:grid-cols-2 sm:divide-y-0">
                   {del.map((h) => {
                     const Icono = iconoDe(h.icono);
                     return (
-                      <button type="button" key={h.id} onClick={() => void usar(h)} disabled={Boolean(abriendo)} className="hoja group flex items-start gap-3 rounded-xl border border-border p-3 text-left transition hover:border-acento/60 hover:bg-accent disabled:opacity-60">
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground transition group-hover:text-acento">
+                      <button type="button" key={h.id} onClick={() => void usar(h)} disabled={Boolean(abriendo)} className="group flex min-h-16 items-start gap-3 rounded-md px-2 py-3 text-left transition hover:bg-accent disabled:opacity-60">
+                        <span className="flex size-6 shrink-0 items-center justify-center text-muted-foreground transition group-hover:text-acento">
                           {abriendo === h.id ? <Loader2 className="size-4 animate-spin" /> : <Icono className="size-4" />}
                         </span>
                         <span className="min-w-0">
                           <span className="flex items-center gap-2 text-sm font-medium">
                             {h.nombre}
-                            {h.coste ? <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">{h.coste}</span> : <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">gratis</span>}
+                            {h.coste && <span className="shrink-0 text-xs font-normal text-muted-foreground">{h.coste}</span>}
                           </span>
                           <span className="mt-0.5 line-clamp-2 block text-xs text-muted-foreground">{h.descripcion}</span>
                         </span>

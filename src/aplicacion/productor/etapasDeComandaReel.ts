@@ -15,8 +15,10 @@ import { ConceptosDeReel } from '../../dominio/reel/contratos/conceptos.js';
 import type { PlanDeDireccionReel } from '../../dominio/reel/contratos/direccion.js';
 import { PaqueteDeMontaje } from '../../dominio/reel/contratos/paqueteMontaje.js';
 import { AnalisisDeReferencia } from '../../dominio/reel/contratos/referencia.js';
-import { type GeneracionDeReel } from '../../dominio/reel/generacion.js';
+import { magiSinAcceso, videosDeMontaje, type GeneracionDeReel } from '../../dominio/reel/generacion.js';
+import { agruparPlanosMagi } from '../../dominio/reel/multitoma.js';
 import { huella } from '../../dominio/reel/huella.js';
+import { pautaDeTomas } from '../../dominio/reel/pautaDeTomas.js';
 import { RegistroDeMontaje } from '../../dominio/reel/registroMontaje.js';
 import type { RolDeHerramienta } from '../../dominio/reel/roles.js';
 import { puertaDelTimeline, sustituirActivo } from '../../dominio/reel/tableroDeActivos.js';
@@ -103,8 +105,20 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
     }
   }
 
-  const entradaDeDireccion = (e: Estado): EntradaDeDireccion =>
-    ({ comanda: e.comanda.entrada, analisis: analisisDe(e.prod), motivosDeRechazo: e.prod.motivosDeRechazo });
+  const entradaDeDireccion = (e: Estado): EntradaDeDireccion => {
+    const comanda = e.comanda.entrada;
+    const idDelCotejo = e.prod.analisis && `analisis:${corta(e.prod.analisis.huella)}`;
+    const respuesta = e.comanda.peticiones.find(p => p.id === idDelCotejo && p.estado === 'respondida')?.resolucion?.respuesta;
+    const analisis = analisisDe(e.prod);
+    const notas = [comanda.nota];
+    if (respuesta) notas.push(`Revisión humana del análisis de la referencia (prevalece en los puntos que corrige): ${respuesta}`);
+    if (pautaDeTomas(analisis) && comanda.mezcla.rotulos.length) {
+      notas.push(`Rótulos a situar en la escaleta. Conserva cada identificador y texto: ${JSON.stringify(comanda.mezcla.rotulos.map(({ rotuloId, texto }) => ({ rotuloId, texto })))}`);
+    }
+    return {
+      comanda: { ...comanda, nota: notas.join('\n') }, analisis, motivosDeRechazo: e.prod.motivosDeRechazo,
+    };
+  };
   const inventariosDe = (e: Estado) =>
     e.comanda.entrada.platos.map(p => ({ platoId: p.platoId, nombre: p.nombre, estado: p.inventario.estado, elementos: p.inventario.elementos }));
 
@@ -274,9 +288,11 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
   function contenidoControl(gen: GeneracionDeReel, estimadoTandaUsd: number, plan: PlanDeDireccionReel) {
     const control = gen.videos.find(v => v.clase === 'control');
     return comoJson({
-      control: control && { planoId: control.planoId, estado: control.estado, bruto: control.bruto, revision: control.revision, gasto: control.gasto, prompt: control.parametros.prompt },
+      control: control && { planoId: control.planoId, estado: control.estado, bruto: control.bruto, revision: control.revision,
+        recortes: control.recortes, gasto: control.gasto, prompt: control.parametros.prompt },
       estimadoTandaUsd,
-      tanda: plan.planos.filter(p => p.contrato.medio === 'video').map(p => p.contrato.shotId),
+      tanda: agruparPlanosMagi(plan.planos, plan.montajeCompacto).map(g => g[0]!.contrato.shotId)
+        .filter(id => !(control?.estado === 'verificado' && control.recortes && control.planoId === id)),
     });
   }
 
@@ -288,7 +304,13 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
       return platoDelPlano(e.comanda.entrada, plano).platoId;
     };
     const fuenteDe = (platoId: string) => vigentesDeTipo(e.comanda, 'fuente_local').filter(a => a.procedencia.platoId === platoId).map(a => a.activoId);
-    for (const f of gen.fotogramas) registrarEnTablero(e, entradaDeFotograma(f, platoDe(f.planoId), fuenteDe(platoDe(f.planoId))), fecha);
+    for (const f of gen.fotogramas) {
+      const platoId = platoDe(f.planoId);
+      const fuentes = f.fuentesDocumentales
+        ? vigentesDeTipo(e.comanda, 'fuente_local').filter(a => f.fuentesDocumentales!.some(fuente => fuente.sha256 === a.sha256)).map(a => a.activoId)
+        : fuenteDe(platoId);
+      registrarEnTablero(e, entradaDeFotograma(f, platoId, fuentes), fecha);
+    }
     for (const v of gen.videos.filter(x => x.estado === 'verificado' && x.bruto)) {
       registrarEnTablero(e, entradaDeBruto(v, platoDe(v.planoId), gen.fotogramas), fecha);
     }
@@ -387,6 +409,15 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
       }
       if (gen.estado === 'bloqueado') {
         const id = `generacion:bloqueo:${corta(huella(gen.motivo ?? ''))}`;
+        const recuperable = prep.montajeCompacto && !gen.videos.length
+          && gen.motivo?.startsWith('Fotogramas descartados por la comprobación de salida:')
+          && prep.planos.some(p => p.contrato.medio === 'foto'
+            && gen.fotogramas.some(f => f.planoId === p.planoId && f.revision.final === 'DESCARTA'));
+        if ((recuperable || gen.videos.some(magiSinAcceso)) && e.comanda.peticiones.some(p => p.id === id && p.estado === 'respondida')) {
+          e.prod = { ...e.prod, bloqueo: undefined };
+          await guardar(e, sesion);
+          return avanzarConGasto();
+        }
         const peticion = encolar(e, {
           id, origen: 'generacion',
           peticion: { tipo: 'aclaracion', objetivo: `La generación se detuvo: ${gen.motivo ?? 'sin motivo'}`, pregunta: '¿Cambias el plato afectado o cómo seguimos?' },
@@ -409,7 +440,7 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
           await guardar(e, sesion);
           return 'para';
         }
-        const tanda = gen.videos.filter(v => v.clase === 'tanda');
+        const tanda = videosDeMontaje(gen.videos);
         aprobarEnTablero(e, tanda.map(idDeBruto), a3, h.control_tanda);
         e.prod = { ...e.prod, insumos: { ...e.prod.insumos, shaBrutos: tanda.map(v => v.bruto!.sha256) } };
         e.comanda = { ...e.comanda, paso: 'montaje' };
@@ -482,18 +513,21 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
     }
     const gen = e.exp.generacion;
     const plan = planDe(e.prod)!;
+    const videos = videosDeMontaje(gen?.videos ?? []).filter(v => v.estado === 'verificado' && v.bruto);
     const activos: BrutoParaMontaje[] = [];
     for (const plano of plan.planos) {
       const id = plano.contrato.shotId;
-      const bruto = gen?.videos.find(v => v.clase === 'tanda' && v.planoId === id && v.estado === 'verificado' && v.bruto);
+      const bruto = videos.find(v => v.recortes ? v.recortes.some(r => r.planoId === id) : v.planoId === id);
       const fotograma = gen?.fotogramas.find(f => f.planoId === id);
-      if (bruto) activos.push({ planoId: id, activoId: idDeBruto(bruto), ruta: bruto.bruto!.ruta, sha256: bruto.bruto!.sha256, origen: 'magi' });
+      if (bruto) activos.push({ planoId: id, activoId: idDeBruto(bruto), ruta: bruto.bruto!.ruta, sha256: bruto.bruto!.sha256, origen: 'magi',
+        recorte: bruto.recortes?.find(r => r.planoId === id) });
       else if (plano.contrato.medio === 'foto' && fotograma) {
-        activos.push({ planoId: id, activoId: idDeFotograma(fotograma), ruta: fotograma.normalizado.ruta, sha256: fotograma.normalizado.sha256, origen: 'nano' });
+        activos.push({ planoId: id, activoId: idDeFotograma(fotograma), ruta: fotograma.normalizado.ruta, sha256: fotograma.normalizado.sha256,
+          origen: fotograma.fuentesDocumentales ? 'local' : 'nano' });
       }
     }
-    if (!activos.length) {
-      bloquear(e, { motivo: 'No hay brutos ni fotogramas aprobados que montar.' }, fecha);
+    if (activos.length !== plan.planos.length) {
+      bloquear(e, { motivo: 'Faltan brutos o fotogramas aprobados del plan de montaje.' }, fecha);
       await guardar(e, sesion);
       return 'para';
     }

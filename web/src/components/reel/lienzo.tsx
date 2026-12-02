@@ -72,16 +72,17 @@ const limitar = (k: number) => Math.min(K_MAX, Math.max(K_MIN, k));
 /** Lo que no se arrastra: controles, vídeos con controles, enlaces y notas. */
 const INTERACTIVO = 'button, a, input, textarea, select, label, video[controls], [role="radio"], .lr-nota, .lr-controles';
 
-/** El hueco libre del lienzo (sin la barra lateral ni el chat flotante), en píxeles de la ventana. */
+/** El hueco libre del lienzo (sin la navegación, los mandos ni el chat flotante), en píxeles de la ventana. */
 function hueco(plegado: boolean): { izq: number; der: number; arr: number; aba: number } {
   const chat = document.querySelector('.estudio-mesa')?.getBoundingClientRect();
   const ancho = window.innerWidth;
   const estrecho = ancho < 768;
+  const barra = document.querySelector('.estudio-navegacion')?.getBoundingClientRect();
   return {
-    izq: estrecho ? 8 : 72,
+    izq: 12,
     der: !plegado && chat && !estrecho ? chat.left - 16 : ancho - 16,
-    arr: (document.querySelector('.lr-hud')?.getBoundingClientRect().bottom ?? 56) + 16,
-    aba: !plegado && chat && estrecho ? chat.top - 8 : window.innerHeight - 16,
+    arr: (document.querySelector('.lr-mandos')?.getBoundingClientRect().bottom ?? 56) + 16,
+    aba: !plegado && chat && estrecho ? chat.top - 8 : (ancho < 640 && barra ? barra.top : window.innerHeight) - 16,
   };
 }
 
@@ -94,7 +95,7 @@ export function LienzoDeReel() {
 }
 
 function Lienzo() {
-  const { reelId, vista: v, conexion, agentes, aviso, descartarAviso, avanzar, cerrar } = useReel();
+  const { reelId, vista: v, conexion, agentes, aviso, descartarAviso, avanzar, cerrar, chatPlegado: plegado, plegarChat } = useReel();
   const posiciones = useMemo(disposicion, []);
   const mundo = useMemo(() => limitesDelMundo(posiciones), [posiciones]);
   const ventana = useRef<HTMLDivElement>(null);
@@ -124,7 +125,6 @@ function Lienzo() {
   }, [pintar]);
   const [suave, setSuave] = useState(false);
   const [seguir, setSeguir] = useState(true);
-  const [plegado, setPlegado] = useState(false);
   const punteros = useRef(new Map<number, { x: number; y: number }>());
 
   const estados = useMemo(() => (v ? estadosDeNodos(v) : undefined), [v]);
@@ -155,8 +155,8 @@ function Lienzo() {
   // vuelve a abrir). Solo al llegar una nueva, para no pelear con quien lo abre a propósito.
   const espera = v ? [v.paradaPendiente?.huella, ...v.peticiones.filter((p) => p.estado === 'pendiente').map((p) => p.huella)].filter(Boolean).join(',') : '';
   useEffect(() => {
-    if (espera && window.innerWidth < 768) setPlegado(true);
-  }, [espera]);
+    if (espera && window.innerWidth < 768) plegarChat(true);
+  }, [espera, plegarChat]);
 
   // Seguir al nodo activo (al abrir, al cambiar de paso, al plegar el chat).
   useEffect(() => {
@@ -287,39 +287,41 @@ function Lienzo() {
         </div>
       </div>
 
-      <div className="lr-hud cristal pointer-events-auto fixed left-[4.75rem] top-3 z-[5] flex max-w-[calc(100vw-6rem)] flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[1.25rem] px-3.5 py-2 text-papel max-md:left-2">
-        <span className="flex items-baseline gap-1.5">
-          <span className="font-display text-xl">Reel</span>
-          <span className="serif-cursiva max-w-40 truncate text-base">{reelId}</span>
-        </span>
-        <span className="flex items-center gap-1.5 text-xs text-papel/80" aria-live="polite">
-          <span className={cn('size-2 rounded-full', conexion === 'abierta' ? 'bg-[#12a36b]' : conexion === 'cerrada' ? 'bg-[#ff5a36]' : 'lr-parpadeo bg-mostaza')} title={`Conexión ${conexion}`} />
-          {v ? ETIQUETA_DE_PASO[v.paso] : conexion === 'cerrada' ? 'Sin conexión' : 'Conectando…'}
-          {v?.trabajo.avanzando && <span className="text-papel/60">· trabajando</span>}
-        </span>
-        {v && <span className="text-xs tabular-nums text-papel/80">Gasto {formatoUsd(v.gasto.totalUsd)}{v.gasto.estimado ? <span className="text-papel/50"> / {formatoUsd(v.gasto.estimado.totalUsd)}</span> : null}</span>}
-        <span className="flex items-center gap-1">
-          {accion && (
-            <button type="button" onClick={() => void avanzar()} className="inline-flex items-center gap-1 rounded-full bg-mostaza px-3 py-1 text-xs font-semibold text-tinta">
-              <Play className="size-3" /> {accion}
-            </button>
-          )}
-          <BotonHud etiqueta="Seguir el paso activo" activo={seguir} onClick={() => { setSeguir(true); centrar(activo); }}><Crosshair className="size-3.5" /></BotonHud>
-          <BotonHud etiqueta="Alejar" onClick={() => zoom(1 / 1.25)}><Minus className="size-3.5" /></BotonHud>
-          <span className="w-10 text-center text-[11px] tabular-nums text-papel/70">{porcentaje}%</span>
-          <BotonHud etiqueta="Acercar" onClick={() => zoom(1.25)}><Plus className="size-3.5" /></BotonHud>
-          <BotonHud etiqueta="Ver todo el recorrido" onClick={encajar}><Maximize2 className="size-3.5" /></BotonHud>
-          <BotonHud etiqueta={plegado ? 'Mostrar el chat' : 'Plegar el chat'} activo={!plegado} onClick={() => setPlegado((x) => !x)}><MessageSquare className="size-3.5" /></BotonHud>
-          <BotonHud etiqueta="Cerrar el reel" onClick={cerrar}><X className="size-3.5" /></BotonHud>
-        </span>
-      </div>
-
-      {aviso && (
-        <div role="status" className="lr-aviso cristal pointer-events-auto fixed left-[4.75rem] top-[4.25rem] z-[5] flex max-w-md items-start gap-2 rounded-xl px-3.5 py-2 text-sm text-papel max-md:left-2">
-          <span className="min-w-0 flex-1">{aviso}</span>
-          <button type="button" aria-label="Cerrar el aviso" onClick={descartarAviso} className="shrink-0 text-papel/70 hover:text-papel"><X className="size-4" /></button>
+      <div className="lr-mandos">
+        <div className="lr-hud cristal pointer-events-auto flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[1.25rem] px-3.5 py-2 text-papel">
+          <span className="flex items-baseline gap-1.5">
+            <span className="font-display text-xl">Reel</span>
+            <span className="font-medium max-w-40 truncate text-base">{reelId}</span>
+          </span>
+          <span className="flex items-center gap-1.5 text-xs text-papel/80" aria-live="polite">
+            <span className={cn('size-2 rounded-full', conexion === 'abierta' ? 'bg-[#12a36b]' : conexion === 'cerrada' ? 'bg-[#ff5a36]' : 'lr-parpadeo bg-mostaza')} title={`Conexión ${conexion}`} />
+            {v ? ETIQUETA_DE_PASO[v.paso] : conexion === 'cerrada' ? 'Sin conexión' : 'Conectando…'}
+            {v?.trabajo.avanzando && <span className="text-papel/60">· trabajando</span>}
+          </span>
+          {v && <span className="text-xs tabular-nums text-papel/80">Gasto {formatoUsd(v.gasto.totalUsd)}{v.gasto.estimado ? <span className="text-papel/50"> / {formatoUsd(v.gasto.estimado.totalUsd)}</span> : null}</span>}
+          <span className="lr-hud__controles flex flex-wrap items-center gap-1">
+            {accion && (
+              <button type="button" onClick={() => void avanzar()} className="inline-flex items-center gap-1 rounded-full bg-mostaza px-3 py-1 text-xs font-semibold text-tinta">
+                <Play className="size-3" /> {accion}
+              </button>
+            )}
+            <BotonHud etiqueta="Seguir el paso activo" activo={seguir} onClick={() => { setSeguir(true); centrar(activo); }}><Crosshair className="size-3.5" /></BotonHud>
+            <BotonHud etiqueta="Alejar" onClick={() => zoom(1 / 1.25)}><Minus className="size-3.5" /></BotonHud>
+            <span className="w-10 text-center text-[11px] tabular-nums text-papel/70">{porcentaje}%</span>
+            <BotonHud etiqueta="Acercar" onClick={() => zoom(1.25)}><Plus className="size-3.5" /></BotonHud>
+            <BotonHud etiqueta="Ver todo el recorrido" onClick={encajar}><Maximize2 className="size-3.5" /></BotonHud>
+            <BotonHud etiqueta={plegado ? 'Mostrar el chat' : 'Plegar el chat'} activo={!plegado} onClick={() => plegarChat(!plegado)}><MessageSquare className="size-3.5" /></BotonHud>
+            <BotonHud etiqueta="Cerrar el reel" onClick={cerrar}><X className="size-3.5" /></BotonHud>
+          </span>
         </div>
-      )}
+
+        {aviso && (
+          <div role="status" className="lr-aviso cristal pointer-events-auto flex items-start gap-2 rounded-xl px-3.5 py-2 text-sm text-papel">
+            <span className="min-w-0 flex-1">{aviso}</span>
+            <button type="button" aria-label="Cerrar el aviso" onClick={descartarAviso} className="shrink-0 text-papel/70 hover:text-papel"><X className="size-4" /></button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

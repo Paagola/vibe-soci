@@ -5,24 +5,27 @@
  * - Portada: el orbe (escribes, piensa mientras responde el director y la respuesta se despliega) y tres maneras de
  *   empezar.
  * - Conversación: los mensajes con sus tarjetas (ficha del plato, plan, progreso, pieza, herramientas y encargos).
- * - Navegación lateral: acciones de creación, gestión y catálogo de herramientas.
+ * - Navegación: destinos del estudio, creación y herramientas.
  * La conversación vive en el servidor y llega por SSE.
  */
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Markdown from 'react-markdown';
-import { CalendarDays, Camera, Clapperboard, ClipboardList, GalleryHorizontalEnd, Sparkles, Square, Wand2 } from 'lucide-react';
+import { GalleryHorizontalEnd, Square, Wand2 } from 'lucide-react';
 import { ChatCampana } from '@/components/chat/campana';
 import { PanelAgencia } from '@/components/agencia';
 import { PromptInput } from '@/components/ui/ai-chat-input';
 import { TarjetaReferencias } from '@/components/chat/referencias';
 import { TarjetaConceptos } from '@/components/chat/conceptos';
-import MorphOrb from '@/components/ui/ai-thiking-orb-and-input';
 import { PanelDeHerramientas } from '@/components/chat/bandeja';
 import { NavegacionEstudio } from '@/components/chat/navegacion';
+import { InicioEstudio } from '@/components/chat/inicio';
+import { AccesoAReels, useListaDeReels } from '@/components/reel/acceso';
+import { useReel } from '@/components/reel/contexto';
 import { TarjetaEncargo } from '@/components/chat/encargo';
 import { TarjetaHerramienta } from '@/components/chat/herramienta';
 import { Historial, Recorrido } from '@/components/chat/lateral';
 import { AgenteTrabajando } from '@/components/chat/society';
+import { MascotaSociety } from '@/components/chat/mascota';
 import { MesaDeEdicion } from '@/components/chat/mesa';
 import { TarjetaNuevoReel } from '@/components/chat/nuevo-reel';
 import { TarjetaHechos, TarjetaPlan, TarjetaProgreso, VisorPieza } from '@/components/chat/tarjetas';
@@ -44,10 +47,13 @@ const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const rutaCampana = '/campanas/nueva';
 
 export default function App() {
+  const { lista: reels, error: errorReels } = useListaDeReels();
+  const { reelId, plegarChat } = useReel();
   const [conversacion, setConversacion] = useState<Conversacion>();
   const [locales, setLocales] = useState<Local[]>([]);
   const [herramientas, setHerramientas] = useState<Herramienta[]>([]);
-  const [conversaciones, setConversaciones] = useState<ResumenConversacion[]>([]);
+  const [conversaciones, setConversaciones] = useState<ResumenConversacion[]>();
+  const [errorConversaciones, setErrorConversaciones] = useState(false);
   const [chatCampana, setChatCampana] = useState(location.pathname === rutaCampana);
   const [localChatCampana, setLocalChatCampana] = useState<string>();
   const [panel, setPanel] = useState(false);
@@ -56,10 +62,12 @@ export default function App() {
   const [revision, refrescarPanel] = useState(0);
   const gestionar = (local?: string) => { setLocalAgencia(local); setAgenciaAbierta(true); };
   const nuevaCampana = (local?: string) => {
+    plegarChat(false);
     setAgenciaAbierta(false);
     historialMovil.current?.close();
     setLocalChatCampana(local);
     setChatCampana(true);
+    setReelNuevo(false);
     verActividad(false);
     setConversacion(undefined);
     if (location.pathname !== rutaCampana) history.pushState(null, '', rutaCampana);
@@ -82,10 +90,14 @@ export default function App() {
   }
   const foto = useRef<HTMLInputElement>(null);
 
-  const refrescarLista = useCallback(() => api.conversaciones().then(setConversaciones, () => {}), []);
+  const refrescarLista = useCallback(() => api.conversaciones().then(
+    lista => { setConversaciones(lista); setErrorConversaciones(false); },
+    () => { setErrorConversaciones(true); },
+  ), []);
 
   const abrir = useCallback(
     async (id?: string) => {
+      plegarChat(false);
       historialMovil.current?.close();
       verActividad(false);
       setChatCampana(false);
@@ -106,12 +118,14 @@ export default function App() {
         history.replaceState(null, '', '/');
       }
     },
-    [],
+    [plegarChat],
   );
 
   useEffect(() => {
     const sincronizar = () => {
       if (location.pathname === '/panel' || location.pathname === rutaCampana) {
+        plegarChat(false);
+        setReelNuevo(false);
         verActividad(location.pathname === '/panel');
         setChatCampana(location.pathname === rutaCampana);
       } else void abrir(idDeLaRuta());
@@ -123,7 +137,7 @@ export default function App() {
     const atras = sincronizar;
     window.addEventListener('popstate', atras);
     return () => window.removeEventListener('popstate', atras);
-  }, [abrir, refrescarLista]);
+  }, [abrir, plegarChat, refrescarLista]);
 
   useEffect(() => {
     if (!conversacion?.id) return;
@@ -132,7 +146,7 @@ export default function App() {
 
   // El historial se pone al día cuando cambia el título de la conversación abierta.
   useEffect(() => {
-    void refrescarLista();
+    if (conversacion?.id) void refrescarLista();
   }, [conversacion?.id, conversacion?.titulo, refrescarLista]);
 
   useEffect(() => {
@@ -149,8 +163,10 @@ export default function App() {
   };
 
   const mostrarChat = (c: Conversacion) => {
+    plegarChat(false);
     verActividad(false);
     setChatCampana(false);
+    setReelNuevo(false);
     setPortada(false);
     if (idDeLaRuta() !== c.id) history.pushState(null, '', `/c/${c.id}`);
   };
@@ -207,37 +223,55 @@ export default function App() {
 
   const ocupado = enviando || Boolean(conversacion?.pensando);
   const verPanel = () => {
+    plegarChat(false);
     if (!actividad) history.pushState(null, '', '/panel');
     verActividad(true);
     setChatCampana(false);
+    setReelNuevo(false);
   };
+  const iniciarReel = async () => {
+    if (actividad || chatCampana) await abrir();
+    plegarChat(false);
+    setReelNuevo(true);
+  };
+  const mostrarInicio = portada && !actividad && !chatCampana && !reelNuevo;
+  const puedeCrearPieza = herramientas.some(h => h.id === 'pieza');
+  const puedeAbrirEncargo = herramientas.some(h => h.id === 'encargo');
+  const verConversaciones = () => { void refrescarLista(); historialMovil.current?.showModal(); };
+  const accesoReels = !reelId && !!reels?.length ? <AccesoAReels lista={reels} /> : null;
 
   return (
-    <div className="flex h-dvh overflow-x-clip">
+    <div className="estudio-shell flex h-dvh flex-col overflow-clip">
       <dialog ref={historialMovil} id="historial" aria-labelledby="titulo-historial"
         onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close(); }}
-        className="m-auto max-h-[90dvh] w-[min(42rem,94vw)] overflow-hidden rounded-2xl border border-border bg-popover text-foreground shadow-xl backdrop:bg-black/60">
-        <Historial conversaciones={conversaciones} actual={actividad || chatCampana || portada ? undefined : conversacion?.id}
+        className="movimiento-dialogo m-auto max-h-[90dvh] w-[min(42rem,94vw)] overflow-hidden rounded-2xl border border-border bg-popover text-foreground shadow-xl backdrop:bg-black/60">
+        <Historial conversaciones={conversaciones ?? []} actual={actividad || chatCampana || portada ? undefined : conversacion?.id}
           abrir={id => void abrir(id)} cerrar={() => historialMovil.current?.close()}
           gestionar={() => { historialMovil.current?.close(); gestionar(); }} />
       </dialog>
       <NavegacionEstudio
-        inicio={portada && !actividad && !chatCampana}
+        inicio={mostrarInicio}
+        viendoConversacion={!actividad && !chatCampana && !reelNuevo && !portada && Boolean(conversacion)}
         viendoPanel={actividad}
+        creandoReel={reelNuevo}
+        planeandoCampana={chatCampana}
         catalogoAbierto={panel}
         campanasAbiertas={agenciaAbierta}
-        puedeCrearPieza={herramientas.some(h => h.id === 'pieza')}
-        puedeAbrirEncargo={herramientas.some(h => h.id === 'encargo')}
+        puedeCrearPieza={puedeCrearPieza}
+        puedeAbrirEncargo={puedeAbrirEncargo}
         nueva={() => void abrir()}
         foto={() => foto.current?.click()}
         pieza={() => abrirPorId('pieza')}
+        reel={() => void iniciarReel()}
         encargo={() => abrirPorId('encargo')}
-        conversaciones={() => { void refrescarLista(); historialMovil.current?.showModal(); }}
+        nuevaCampana={() => nuevaCampana()}
+        conversaciones={verConversaciones}
         campanas={() => gestionar()}
         panel={verPanel}
         catalogo={() => setPanel(true)}
       />
-      <div className="estudio-mesa flex min-w-0 flex-1 flex-col">
+      <div className="estudio-mesa flex min-h-0 min-w-0 flex-1 flex-col">
+        {!mostrarInicio && accesoReels && <div className="estudio-utilidad">{accesoReels}</div>}
         {!actividad && !chatCampana && !portada && conversacion && (
           <header className="estudio-cabecera flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-border px-4 py-3 sm:px-6">
             <h1 className="max-w-full truncate text-sm font-semibold">{conversacion.titulo}</h1>
@@ -249,28 +283,19 @@ export default function App() {
 
         {actividad ? <Suspense fallback={<p role="status" className="p-6">Cargando panel…</p>}><PanelEstudio gestionar={gestionar} revision={revision} /></Suspense> : chatCampana ? <ChatCampana key={localChatCampana ?? 'chat-campana'} localInicial={localChatCampana} alCrear={() => refrescarPanel(n => n + 1)} /> : reelNuevo ? (
           <main className="min-h-0 flex-1 overflow-y-auto">
-            <div className="mx-auto max-w-3xl px-4 pb-10 pt-6"><TarjetaNuevoReel locales={locales} cerrar={() => setReelNuevo(false)} /></div>
+            <div className="movimiento-vista mx-auto max-w-3xl px-4 pb-10 pt-6" data-entrada="formulario"><TarjetaNuevoReel locales={locales} cerrar={() => setReelNuevo(false)} /></div>
           </main>
         ) : portada ? (
-          <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-            <div className="min-h-60 flex-1">
-              <MorphOrb onSubmit={preguntarDesdeElOrbe} minThinkMs={1800} onAnswered={() => setTimeout(() => setPortada(false), 2200)} onContinue={() => setPortada(false)} />
-            </div>
-            <div className="shrink-0 px-4 pb-6 sm:pb-8">
-              <div className="mx-auto grid max-w-5xl gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                <Inicio icono={<CalendarDays className="size-5" />} titulo="Campañas del local" texto="Cuéntanos qué quieres conseguir y recibe un calendario de publicaciones." onClick={() => nuevaCampana()} />
-                <Inicio icono={<Camera className="size-5" />} titulo="Empieza con una foto" texto="Sube la foto del plato: el director la mira y te propone su ficha." onClick={() => foto.current?.click()} />
-                <Inicio icono={<Sparkles className="size-5" />} titulo="Post o carrusel" texto="Cada diapositiva con su foto y su diseño. Ves el plan y el coste antes." onClick={() => abrirPorId('pieza')} />
-                <Inicio icono={<ClipboardList className="size-5" />} titulo="Encargo paso a paso" texto="Editorial, cartel, por capas o director F3, con todas sus paradas." onClick={() => abrirPorId('encargo')} />
-                <Inicio icono={<Clapperboard className="size-5" />} titulo="Nuevo reel" texto="Sube un vídeo de referencia y tus platos: el lienzo muestra cada paso y sus paradas." onClick={() => setReelNuevo(true)} />
-              </div>
-              {error && <p className="mt-2 text-center text-sm text-destructive">{error}</p>}
-            </div>
-          </main>
+          <InicioEstudio conversaciones={conversaciones} reels={reels} accesoReels={accesoReels} error={error} preguntar={preguntarDesdeElOrbe}
+            errorConversaciones={errorConversaciones} errorReels={errorReels} repetirLectura={() => void refrescarLista()}
+            alResponder={() => setTimeout(() => setPortada(false), 2200)} continuar={() => setPortada(false)}
+            historial={verConversaciones} abrir={id => void abrir(id)} foto={() => foto.current?.click()}
+            pieza={() => abrirPorId('pieza')} reel={() => void iniciarReel()} encargo={() => abrirPorId('encargo')}
+            campana={() => nuevaCampana()} puedeCrearPieza={puedeCrearPieza} puedeAbrirEncargo={puedeAbrirEncargo} />
         ) : (
           <>
             <main key={conversacion?.id} className="min-h-0 flex-1 overflow-y-auto">
-              <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-6 px-4 pb-10 pt-6 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-8 motion-safe:duration-300">
+              <div className="movimiento-vista mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-6 px-4 pb-10 pt-6" data-entrada="chat">
                 {conversacion?.encargoCampana && <details className="hoja rounded-xl border border-border p-4" open={!conversacion.piezas.length}>
                   <summary className="cursor-pointer font-semibold">Encargo del director · {conversacion.encargoCampana.brief?.campana ?? conversacion.titulo}</summary>
                   <p className="mt-3 whitespace-pre-line text-sm">{conversacion.encargoCampana.indicaciones}</p>
@@ -286,7 +311,7 @@ export default function App() {
                 <div ref={fin} />
               </div>
             </main>
-            <footer className="shrink-0 space-y-3 px-4 pb-4 pt-2 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-8 motion-safe:duration-300">
+            <footer className="movimiento-vista shrink-0 space-y-3 px-4 pb-4 pt-2" data-entrada="chat">
               <AgenteTrabajando {...(conversacion ? { c: conversacion } : {})} />
               <PromptInput
                 onSubmit={enviar}
@@ -313,18 +338,6 @@ export default function App() {
   );
 }
 
-function Inicio(p: { icono: React.ReactNode; titulo: string; texto: string; onClick: () => void }) {
-  return (
-    <button type="button" onClick={p.onClick} className="hoja group flex items-start gap-3 rounded-xl border border-border p-3 text-left transition hover:border-acento/60 hover:bg-accent sm:flex-col sm:p-4">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground transition group-hover:text-acento">{p.icono}</span>
-      <span className="grid gap-1">
-        <span className="text-sm font-semibold">{p.titulo}</span>
-        <span className="text-xs leading-relaxed text-muted-foreground">{p.texto}</span>
-      </span>
-    </button>
-  );
-}
-
 function BurbujaMensaje({ m, c, locales, herramientas, nuevo }: { m: Mensaje; c: Conversacion; locales: Local[]; herramientas: Herramienta[]; nuevo: boolean }) {
   const imagenes = m.imagenes.map((id) => c.imagenes.find((i) => i.id === id)).filter((i): i is Conversacion['imagenes'][number] => Boolean(i));
   if (m.rol === 'usuario') {
@@ -343,8 +356,8 @@ function BurbujaMensaje({ m, c, locales, herramientas, nuevo }: { m: Mensaje; c:
   }
   return (
     <div className={cn('flex gap-3', nuevo && 'hoja-entra')}>
-      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-papel font-[family-name:var(--font-serif)] text-base font-extrabold italic text-tinta" aria-hidden="true">
-        s
+      <span className="estudio-director-avatar" aria-hidden="true">
+        <MascotaSociety pose="saludo" />
       </span>
       <div className="grid min-w-0 flex-1 gap-3">
         {m.texto && (

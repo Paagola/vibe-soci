@@ -75,6 +75,7 @@ const DRAG_UNITS = 420;
 const SETTLE = 140;
 /** Fraction of the remaining distance closed each frame. 1 = no smoothing. */
 const EASE = 0.12;
+const SNAP_EPSILON = 0.002;
 
 const clamp = (v: number, lo: number, hi: number) =>
   Math.min(hi, Math.max(lo, v));
@@ -128,6 +129,7 @@ export function WorksWheel({
   // everything else is written to the DOM, so turning the wheel is not a render.
   const turn = React.useRef(0);
   const target = React.useRef(0);
+  const requestDraw = React.useRef<(() => void) | null>(null);
   const [active, setActive] = React.useState(0);
   const [stage, setStage] = React.useState<Stage>({ w: 0, h: 0 });
 
@@ -180,16 +182,17 @@ export function WorksWheel({
     };
   }, [stage, count, cardRatio, cardHeight]);
 
-  // One pass per frame: ease toward the target, then write every transform.
+  // Draw only while the wheel turns, or when its geometry changes.
   React.useEffect(() => {
     if (!stage.h) return;
     let frame = 0;
     const { ringR, ringScale, drumR, bow } = metrics;
 
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(draw); };
     const draw = () => {
-      frame = requestAnimationFrame(draw);
+      frame = 0;
       const gap = target.current - turn.current;
-      if (Math.abs(gap) < 0.0005) turn.current = target.current;
+      if (Math.abs(gap) < SNAP_EPSILON) turn.current = target.current;
       else turn.current += gap * (reduced ? 1 : EASE);
 
       const t = turn.current;
@@ -230,15 +233,21 @@ export function WorksWheel({
       if (titleRef.current) titleRef.current.style.opacity = String(m);
       const near = clamp(Math.round(pos), 0, last);
       setActive((prev) => (prev === near ? prev : near));
+      if (turn.current !== target.current) schedule();
     };
 
-    frame = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(frame);
+    requestDraw.current = schedule;
+    schedule();
+    return () => {
+      requestDraw.current = null;
+      cancelAnimationFrame(frame);
+    };
   }, [metrics, stage.h, count, last, reduced]);
 
   const to = React.useCallback(
     (next: number) => {
       target.current = clamp(next, 0, last + 1);
+      requestDraw.current?.();
     },
     [last],
   );

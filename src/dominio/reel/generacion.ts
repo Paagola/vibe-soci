@@ -3,6 +3,7 @@ import { ViaDeConfirmacion } from '../brief.js';
 import { RevisionAutomatica } from '../comprobacionSalida.js';
 import { PeticionAlProductor } from './contratos/agentes.js';
 import { Id, Sha256, Texto } from './contratos/comun.js';
+import { MAX_TOMAS_MULTITOMA } from './multitoma.js';
 
 const Importe = z.number().nonnegative();
 /** Paradas humanas de la Fase 6: fotogramas generados, control de 4 s del plano de mayor riesgo y gasto de la tanda. */
@@ -36,6 +37,7 @@ const RegistroFotograma = z.object({
   revision: RevisionAutomatica,
   /** Prompt efectivo enviado a Nano Banana Pro (paquete de entrega). Opcional para expedientes anteriores. */
   prompt: Texto.optional(),
+  fuentesDocumentales: z.array(Evidencia).min(1).optional(),
   /** Huella de lo que produjo el fotograma (contrato, prompt, referencias, foto real, elementos y banda): decide si se conserva al cambiar el plan. */
   huellaEntrada: Sha256.optional(),
 });
@@ -46,6 +48,10 @@ const RevisionBruto = z.object({
   direccion: z.object({ aprobada: z.boolean(), motivo: Texto }),
   muestras: z.object({ inicio: MuestraRevisada, contacto: MuestraRevisada, salida: MuestraRevisada }).optional(),
 });
+const RecorteMagi = z.object({
+  planoId: Id, desde: z.int().nonnegative(), hasta: z.int().positive(),
+  revision: RevisionAutomatica.optional(),
+}).refine(r => r.hasta > r.desde);
 
 export const RegistroMagi = z.object({
   /** Clave de idempotencia: encargo, revisión, activos aprobados y parámetros. */
@@ -64,10 +70,18 @@ export const RegistroMagi = z.object({
   trabajo: TrabajoRemoto.optional(),
   urlVideo: z.url().optional(),
   bruto: Evidencia.optional(),
+  /** Tramos útiles de un único archivo normalizado a 25 fps. */
+  recortes: z.array(RecorteMagi).min(2).max(MAX_TOMAS_MULTITOMA).optional(),
   revision: RevisionBruto.optional(),
   motivo: Texto.optional(),
 });
 export type RegistroMagi = z.infer<typeof RegistroMagi>;
+
+export function magiSinAcceso(v: RegistroMagi): boolean {
+  return v.estado === 'fallido' && !v.trabajo && v.gasto.debitadoUsd === 0
+    && Boolean(v.motivo?.startsWith('Envío rechazado sin cargo:') && v.motivo.includes('HTTP 403')
+      && v.motivo.includes('model_unavailable'));
+}
 
 export const GeneracionDeReel = z.object({
   revisionHash: Sha256,
@@ -92,6 +106,11 @@ export const GeneracionDeReel = z.object({
   motivo: Texto.optional(),
 });
 export type GeneracionDeReel = z.infer<typeof GeneracionDeReel>;
+
+/** Un control que valida el mismo bruto multitoma sirve también para el montaje. No se factura dos veces. */
+export function videosDeMontaje(videos: readonly RegistroMagi[]): RegistroMagi[] {
+  return videos.filter(v => v.clase === 'tanda' || (v.estado === 'verificado' && v.recortes?.length));
+}
 
 /** Gasto de vídeo de un expediente: lo debitado si el proveedor lo informa (si no, lo cotizado), menos lo reembolsado. */
 export function gastoMagiUsd(videos: readonly RegistroMagi[]): number {

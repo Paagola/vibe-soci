@@ -92,7 +92,8 @@ export function obsoletarDescartados(e: Estado, fecha: string): boolean {
   const vigentes = new Set(shas(gen));
   const descartados = new Set(shas(gen.descartados).filter(sha => !vigentes.has(sha)));
   const ids = e.comanda.tablero.activos
-    .filter(a => !a.obsoleto && (a.procedencia.tipo === 'fotograma_nano' || a.procedencia.tipo === 'bruto_magi') && descartados.has(a.sha256))
+    .filter(a => !a.obsoleto && descartados.has(a.sha256)
+      && (a.procedencia.tipo === 'fotograma_nano' || a.procedencia.tipo === 'bruto_magi' || a.procedencia.fuente === 'composicion-documental'))
     .map(a => a.activoId);
   if (!ids.length) return false;
   const r = invalidarActivos(e.comanda.tablero, ids, 'descartado por un reinicio de la generación: ya no es de la versión vigente', fecha);

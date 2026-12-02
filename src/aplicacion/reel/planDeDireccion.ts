@@ -3,6 +3,7 @@ import { normalizarTexto } from '../../dominio/inventario.js';
 import { luzSolicitada, pautaDeLuz } from '../../dominio/luzFotografica.js';
 import { hechosDelInventarioParaPrompt, textoDeMarca } from '../../dominio/promptFiel.js';
 import type { BorradorDeDireccionReel, PlanDeDireccionReel } from '../../dominio/reel/contratos/direccion.js';
+import { agruparPlanosMagi } from '../../dominio/reel/multitoma.js';
 import { ShotContract } from '../../dominio/reel/contratos/index.js';
 import type { EntradaDireccionReel } from '../../puertos/DirectorCreativo.js';
 import { esDesviacionDeAparicion, etiquetaDePlano, mascarasDeCelda, rotulosDeCelda } from './escaletaDeDireccion.js';
@@ -52,11 +53,44 @@ function describeZoomSobreFoto(texto: string): boolean {
   return new RegExp(`${zoom}[^.;,]{0,30}${foto}|${foto}[^.;,]{0,30}${zoom}`).test(afirmaciones);
 }
 
+/** Ajusta solo los insertos fijos. Conserva el orden de escaleta y la duración de los gestos en vídeo. */
+export function encadenarTomasCompactas(planos: BorradorDeDireccionReel['planos'], duracionS: number) {
+  const fps = 25;
+  const total = Math.round(duracionS * fps);
+  const videos = planos.filter(p => p.contrato.medio === 'video');
+  const fotos = planos.filter(p => p.contrato.medio === 'foto');
+  const disponible = total - videos.reduce((suma, p) => suma + p.contrato.duration.targetFrames, 0);
+  if (!fotos.length ? disponible !== 0 : disponible < fotos.length) {
+    throw new Error(`La escaleta necesita una foto para completar el montaje o más espacio para el vídeo: ${disponible} frames disponibles para ${fotos.length} insertos.`);
+  }
+  const pesoTotal = fotos.reduce((suma, p) => suma + p.contrato.duration.targetFrames, 0);
+  const extras = disponible - fotos.length;
+  let inicioFrame = 0;
+  let pesoAcumulado = 0;
+  let extraAnterior = 0;
+  return planos.map(plano => {
+    const { contrato } = plano;
+    let targetFrames = contrato.duration.targetFrames;
+    if (contrato.medio === 'foto') {
+      pesoAcumulado += targetFrames;
+      const extra = Math.round(pesoAcumulado * extras / pesoTotal);
+      targetFrames = 1 + extra - extraAnterior;
+      extraAnterior = extra;
+    }
+    const resultado = { ...plano, inicioFrame, contrato: { ...contrato, duration: { fps, targetFrames } } };
+    inicioFrame += targetFrames;
+    return resultado;
+  });
+}
+
 export function compilarDireccion(
   entrada: EntradaDireccionReel, conceptoId: string, borrador: BorradorDeDireccionReel, biblioteca: BibliotecaTipograficaReel,
   obligaciones = precompilarDireccion(entrada),
 ): PlanDeDireccionReel {
-  const { planos, rotulos, riesgo, desviaciones } = borrador;
+  const { rotulos, riesgo, desviaciones } = borrador;
+  const compacta = obligaciones.produccionCompacta;
+  const planos = compacta ? encadenarTomasCompactas(borrador.planos, entrada.referencia.fuente.duracion) : borrador.planos;
+  const brutos = agruparPlanosMagi(planos, Boolean(compacta));
   const tramos = new Map(entrada.referencia.tramos.map(t => [t.id, t]));
   const idsPlano = idsUnicos(planos.map(p => p.contrato.shotId), 'plano');
   const idsRotulo = idsUnicos(rotulos.map(r => r.id), 'rótulo');
@@ -68,6 +102,13 @@ export function compilarDireccion(
 
   const representados = new Set(planos.map(claveDeCelda));
   const celdas = new Map(obligaciones.celdas.map(c => [claveDeCelda(c), c]));
+  if (compacta) {
+    const videos = planos.filter(p => p.contrato.medio === 'video');
+    if (planos.length > compacta.planos || brutos.length > compacta.videos
+      || videos.some(({ contrato: { duration } }) => duration.targetFrames / duration.fps > compacta.segundosMaximosPorVideo)) {
+      throw new Error(`Producción compacta: máximo ${compacta.planos} planos, ${compacta.videos} brutos de vídeo y ${compacta.segundosMaximosPorVideo} s montados por bruto.`);
+    }
+  }
   for (const celda of celdas.values()) {
     if (!representados.has(claveDeCelda(celda)) && !desviaciones.some(d =>
       d.tipo === 'omision_tramo' && d.tramoId === celda.tramoId && (d.bandaId === undefined || d.bandaId === celda.bandaId))) {
@@ -122,7 +163,7 @@ export function compilarDireccion(
     const { contrato } = plano;
     const zoomSobreFoto = [contrato.initialState, contrato.action, contrato.finalState, contrato.camera.movement]
       .some(describeZoomSobreFoto);
-    if ((tramo.medio ?? 'video') === 'video' && (contrato.medio !== 'video' || zoomSobreFoto)
+    if (celdas.get(claveDeCelda(plano))?.medio === 'video' && (contrato.medio !== 'video' || zoomSobreFoto)
       && !desviaciones.some(d => d.tipo === 'medio' && d.shotId === contrato.shotId)) {
       throw new Error(`El tramo ${tramo.id} procede de vídeo y exige vídeo en ${contrato.shotId} o una desviación de medio anotada.`);
     }
@@ -147,7 +188,7 @@ export function compilarDireccion(
     return { ...plano, rotulosAlPaso, elementos: elementos.map(e => e.nombre), contrato: completo,
       pautaDeLuz: { modo, lectura, pauta }, prompts: construirPrompts(completo, hechos, pauta) };
   });
-  return { reelId: entrada.reelId, revisionHash: entrada.revisionHash, conceptoId,
+  return { reelId: entrada.reelId, revisionHash: entrada.revisionHash, conceptoId, ...(compacta ? { montajeCompacto: true } : {}),
     planos: resultado.sort((a, b) => a.inicioFrame - b.inicioFrame),
     rotulos: rotulosCompilados, desviaciones, riesgo: { ...riesgo, duracionSegundos: 4 } };
 }

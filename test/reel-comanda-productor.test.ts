@@ -436,16 +436,28 @@ test('un escalado a Argon sin autorización queda como petición de gasto en la 
 
 test('un análisis que no coincide bloquea la comanda con una aclaración que el chat responde', async t => {
   const tl = await taller(t, { cotejo: 'contradicciones' });
+  const proponerConceptos = tl.etapas.direccion.proponerConceptos;
+  let notaDeDireccion: string | undefined;
+  tl.etapas.direccion.proponerConceptos = (entrada, contexto) => {
+    notaDeDireccion = entrada.comanda.nota;
+    return proponerConceptos(entrada, contexto);
+  };
   await tl.productor.crearComanda(tl.entrada);
   let vista = await tl.productor.avanzarComanda(REEL);
   assert.equal(vista.paso, 'bloqueado');
   assert.equal(vista.peticiones[0]?.peticion.tipo, 'aclaracion');
   assert.equal(vista.bloqueo?.peticionId, vista.peticiones[0]!.id);
-  vista = await tl.productor.decidir(REEL, { tipo: 'mensaje', persona: 'Ana', via: 'web', texto: 'Sigue: la referencia vale así.' });
+  const aclaracion = 'En el tramo 10, el vaso asciende dentro del cuadro.';
+  vista = await tl.productor.decidir(REEL, { tipo: 'mensaje', persona: 'Ana', via: 'web', texto: aclaracion });
   assert.equal(vista.peticiones[0]!.estado, 'respondida');
-  assert.equal(vista.peticiones[0]!.resolucion?.respuesta, 'Sigue: la referencia vale así.');
+  assert.equal(vista.peticiones[0]!.resolucion?.respuesta, aclaracion);
   vista = await tl.productor.avanzarComanda(REEL);
   assert.equal(vista.paso, 'parada_concepto');
+  await aprobarPendiente(tl.productor);
+  await tl.productor.avanzarComanda(REEL);
+  assert.ok(notaDeDireccion?.startsWith(tl.entrada.nota));
+  assert.ok(notaDeDireccion?.includes(aclaracion));
+  assert.equal(tl.etapas.analisis.llamadas, 1);
   assert.ok(bitacora(tl.carpeta).some(e => e.tipo === 'mensaje' && e.via === 'web'));
 });
 

@@ -39,6 +39,7 @@ export interface SegmentoPlanificado {
   readonly duracion: number;
   readonly speed: number;
   readonly reverse: boolean;
+  readonly foto?: true;
   readonly transicion: { readonly entrada: EntradaDeEfecto; readonly frames: number; readonly params: Record<string, unknown> };
   readonly capas: readonly ('fondo' | 'texto' | 'sujeto')[];
   readonly sujeto: { readonly mascaraRef: string; readonly mascara: MascaraDelSujeto; readonly fondoVacio?: { readonly ruta: string; readonly frame: number | 'ultimo' } } | null;
@@ -135,6 +136,9 @@ export function planificarMontaje(datos: PaqueteDeMontaje): PlanDeMontaje {
         origen: { assetId: segmento.sourceAssetId, ruta: activos[segmento.sourceAssetId]!.ruta, desde: segmento.sourceInFrame, hasta: segmento.sourceOutFrame },
         destino: { desde: segmento.timelineInFrame, hasta: segmento.timelineOutFrame }, duracion,
         speed: segmento.speed, reverse: segmento.reverse ?? false, transicion,
+        ...((activos[segmento.sourceAssetId]!.origen === 'nano'
+            || (activos[segmento.sourceAssetId]!.origen === 'local' && /\.png$/i.test(activos[segmento.sourceAssetId]!.ruta)))
+          ? { foto: true as const } : {}),
         capas: ['fondo', ...(rotulos.length ? ['texto' as const] : []), ...(sujeto ? ['sujeto' as const] : [])],
         sujeto, rotulos, approvalRef: segmento.approvalRef,
       };

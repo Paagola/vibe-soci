@@ -3,194 +3,6 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Barra lateral del estudio: una pestaña negra pegada al borde izquierdo de la web. Arriba y abajo se ensancha con una
-   curva cóncava (::before / ::after) para fundirse con el borde. Solo iconos; el nombre se despliega a la derecha al
-   pasar el ratón o al enfocar con teclado. La opción actual es un círculo blanco con el icono negro; «Nueva» es el
-   círculo amarillo con el más. */
-.estudio-lateral {
-  /* Cristal claro de Society: velo blanco translúcido sobre un degradado amarillo (arriba) y azul (abajo), con desenfoque
-     y filo especular blanco. Los iconos van en tinta. */
-  --tinta: #16161a;
-  --velo: rgb(255 255 255 / .62);
-  --amarillo: rgb(245 197 24 / .8);
-  --azul: rgb(16 51 239 / .62);
-  --filo: rgb(255 255 255 / .95);
-  --grano: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .1  0 0 0 0 .1  0 0 0 0 .15  0 0 0 .55 -.12'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
-  --desenfoque: blur(22px) saturate(170%);
-  --curva: 1.5rem;
-  --radio: 1.75rem;
-  position: relative;
-  isolation: isolate;
-  z-index: 20;
-  align-self: center;
-  display: flex;
-  flex: 0 0 auto;
-  flex-direction: column;
-  width: 3.5rem;
-  margin-left: 0;
-  padding: .5rem;
-  border-radius: 0 var(--radio) var(--radio) 0;
-  color: var(--tinta);
-  box-shadow: 8px 14px 34px -12px rgb(12 16 40 / .45);
-}
-
-/* Una sola pieza de cristal: el cuerpo y las dos curvas que lo funden con el borde (arriba y abajo) comparten el mismo
-   desenfoque, el mismo relleno y el mismo degradado; la silueta la da una máscara. Es hermana de los botones, no su
-   ancestra, para que las píldoras de los nombres puedan tener su propio desenfoque. */
-.estudio-lateral::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: calc(var(--curva) * -1) 0;
-  pointer-events: none;
-  -webkit-backdrop-filter: var(--desenfoque);
-  backdrop-filter: var(--desenfoque);
-  /* Como el fondo de la referencia: manchas suaves de color con grano, aquí amarillo arriba y azul abajo. */
-  background:
-    linear-gradient(to left, var(--filo) 0 1.5px, transparent 1.5px),
-    var(--grano),
-    radial-gradient(140% 30% at 85% 2%, var(--amarillo), transparent 72%),
-    radial-gradient(120% 26% at 10% 30%, rgb(255 226 120 / .45), transparent 70%),
-    radial-gradient(130% 26% at 5% 62%, rgb(110 150 255 / .4), transparent 70%),
-    radial-gradient(150% 36% at 80% 99%, var(--azul), transparent 72%),
-    var(--velo);
-  -webkit-mask:
-    radial-gradient(circle at 100% 0, transparent calc(var(--curva) - .5px), #000 var(--curva)) 0 0 / var(--curva) var(--curva),
-    radial-gradient(circle at 100% 100%, transparent calc(var(--curva) - .5px), #000 var(--curva)) 0 100% / var(--curva) var(--curva),
-    linear-gradient(#000 0 0) 0 var(--curva) / calc(100% - var(--radio)) calc(100% - 2 * var(--curva)),
-    linear-gradient(#000 0 0) 100% calc(var(--curva) + var(--radio)) / var(--radio) calc(100% - 2 * var(--curva) - 2 * var(--radio)),
-    radial-gradient(circle at 0 100%, #000 calc(var(--radio) - .5px), transparent var(--radio)) 100% var(--curva) / var(--radio) var(--radio),
-    radial-gradient(circle at 0 0, #000 calc(var(--radio) - .5px), transparent var(--radio)) 100% calc(100% - var(--curva)) / var(--radio) var(--radio);
-  -webkit-mask-repeat: no-repeat;
-  mask:
-    radial-gradient(circle at 100% 0, transparent calc(var(--curva) - .5px), #000 var(--curva)) 0 0 / var(--curva) var(--curva),
-    radial-gradient(circle at 100% 100%, transparent calc(var(--curva) - .5px), #000 var(--curva)) 0 100% / var(--curva) var(--curva),
-    linear-gradient(#000 0 0) 0 var(--curva) / calc(100% - var(--radio)) calc(100% - 2 * var(--curva)),
-    linear-gradient(#000 0 0) 100% calc(var(--curva) + var(--radio)) / var(--radio) calc(100% - 2 * var(--curva) - 2 * var(--radio)),
-    radial-gradient(circle at 0 100%, #000 calc(var(--radio) - .5px), transparent var(--radio)) 100% var(--curva) / var(--radio) var(--radio),
-    radial-gradient(circle at 0 0, #000 calc(var(--radio) - .5px), transparent var(--radio)) 100% calc(100% - var(--curva)) / var(--radio) var(--radio);
-  mask-repeat: no-repeat;
-}
-
-.estudio-lateral__grupo {
-  display: grid;
-  justify-items: center;
-  gap: .25rem;
-}
-
-.estudio-lateral__grupo + .estudio-lateral__grupo {
-  margin-top: .4rem;
-  padding-top: .4rem;
-  border-top: 1px solid rgb(22 22 26 / .16);
-}
-
-.estudio-lateral__boton {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 50%;
-  color: var(--tinta);
-  cursor: pointer;
-}
-
-.estudio-lateral__boton:focus-visible {
-  outline: 2px solid var(--tinta);
-  outline-offset: 2px;
-}
-
-.estudio-lateral__boton:disabled {
-  opacity: .35;
-  cursor: default;
-}
-
-.estudio-lateral__aro {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  color: inherit;
-  transition: background-color .18s ease, color .18s ease, transform .18s ease;
-}
-
-.estudio-lateral__aro > svg {
-  width: 1.15rem;
-  height: 1.15rem;
-}
-
-.estudio-lateral__boton:not(:disabled):hover .estudio-lateral__aro {
-  background: rgb(255 255 255 / .55);
-}
-
-.estudio-lateral__boton:not(:disabled):active .estudio-lateral__aro {
-  transform: scale(.92);
-}
-
-/* Lo actual: círculo blanco, icono negro. */
-.estudio-lateral__boton:not(:disabled):is([aria-current], [aria-expanded="true"]) .estudio-lateral__aro {
-  background: #fff;
-  color: var(--tinta);
-  box-shadow: 0 2px 8px rgb(12 16 40 / .28), 0 0 0 1px rgb(12 16 40 / .06);
-}
-
-/* Crear algo nuevo: círculo amarillo con el más. */
-.estudio-lateral__boton[data-principal] .estudio-lateral__aro {
-  background: #f5c518;
-  color: var(--tinta);
-  box-shadow: 0 0 0 2px #fff, 0 3px 10px rgb(12 16 40 / .3);
-}
-.estudio-lateral__boton[data-principal]:not(:disabled):hover .estudio-lateral__aro {
-  background: #ffd43b;
-}
-.estudio-lateral__boton[data-principal][aria-current] .estudio-lateral__aro {
-  box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--tinta), 0 3px 10px rgb(12 16 40 / .3);
-}
-
-/* El nombre se despliega a la derecha como una píldora negra unida a la barra. */
-.estudio-lateral__etiqueta {
-  position: absolute;
-  top: 50%;
-  left: calc(100% + .5rem);
-  padding: .45rem .9rem .45rem .8rem;
-  border-radius: 999px;
-  background: linear-gradient(to bottom, rgb(255 255 255 / .8), rgb(255 255 255 / .62));
-  -webkit-backdrop-filter: var(--desenfoque);
-  backdrop-filter: var(--desenfoque);
-  color: var(--tinta);
-  font-size: .8125rem;
-  font-weight: 500;
-  line-height: 1;
-  white-space: nowrap;
-  box-shadow: inset 0 1.5px 0 var(--filo), inset 0 0 0 1px rgb(255 255 255 / .5), 6px 8px 22px -8px rgb(12 16 40 / .5);
-  opacity: 0;
-  transform: translate(-.5rem, -50%) scaleX(.85);
-  transform-origin: left center;
-  pointer-events: none;
-  transition: opacity .16s ease, transform .2s cubic-bezier(.2, .8, .2, 1);
-}
-
-.estudio-lateral__boton:is(:hover, :focus-visible) .estudio-lateral__etiqueta {
-  opacity: 1;
-  transform: translate(0, -50%);
-}
-
-@media (height < 40rem) {
-  .estudio-lateral { padding-block: .35rem; }
-  .estudio-lateral__boton { width: 2.25rem; height: 2.25rem; }
-  .estudio-lateral__grupo { gap: .125rem; }
-}
-
-@media (width < 640px) {
-  .estudio-lateral { width: 3.1rem; padding-inline: .325rem; --curva: 1.125rem; --radio: 1.5rem; }
-  .estudio-lateral__etiqueta { display: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .estudio-lateral__aro, .estudio-lateral__etiqueta { transition: none; }
-}
-
 /* Tema del estudio: superficies sólidas en niveles y UN solo color de acento (azul sereno) para lo que se puede hacer.
    Jerarquía, de abajo arriba:
      fondo (--background) < barra lateral (--lateral) < superficie (--card) < superficie elevada (--popover, --muted)
@@ -224,31 +36,30 @@
 }
 
 .dark {
-  /* Society, modo oscuro (repos/society-idea/society-identidad-editorial/diseno-web/sistema.css): tinta con textura de
-     papel, hojas de papel para lo que dice el agente, cobalto para lo activo y mostaza para la única acción principal. */
-  --background: #141414;
-  --lateral: #1f1e1b;
+  /* Grafito, papel, mostaza y cobalto de Society. La navegación conserva su óptica propia. */
+  --background: #151518;
+  --lateral: #1b1b20;
   --foreground: #ece8dc;
-  --card: #f4f1e8;
-  --card-foreground: #141414;
-  --popover: #1f1e1b;
+  --card: #232329;
+  --card-foreground: #ece8dc;
+  --popover: #202026;
   --popover-foreground: #ece8dc;
   --primary: #f5c518;
   --primary-foreground: #141414;
-  --secondary: #262521;
+  --secondary: #2a2a32;
   --secondary-foreground: #ece8dc;
-  --muted: #1f1e1b;
-  --muted-foreground: #a8a397;
-  --tenue: #a29e93;
+  --muted: #1b1b20;
+  --muted-foreground: #b7b3bd;
+  --tenue: #a7a3ad;
   --accent: rgba(236, 232, 220, 0.1);
   --accent-foreground: #ece8dc;
   --destructive: #ff6a4d;
   --destructive-foreground: #141414;
-  --exito: #ece8dc;
-  --border: rgba(236, 232, 220, 0.16);
-  --input: rgba(236, 232, 220, 0.24);
-  --ring: #9ba8ff;
-  --acento: #9ba8ff;
+  --exito: #a2c6af;
+  --border: rgb(236 232 220 / .14);
+  --input: rgb(236 232 220 / .32);
+  --ring: #b5c3ff;
+  --acento: #abb6ed;
   --cobalto: #2440e0;
   --mostaza: #f5c518;
   --papel: #ece8dc;
@@ -256,6 +67,16 @@
   --mesa: #f4f1e8;
   --mesa-foreground: #141414;
   --mesa-tenue: #5e5a52;
+  --estudio-mate: #111114;
+  --estudio-campo: #19191e;
+  --estudio-filo: rgb(236 232 220 / .2);
+  --estudio-satin: linear-gradient(153deg, #303037, #222227 47%, #212128 78%, #262833);
+  --estudio-perla: linear-gradient(145deg, #f3ead0, #e1d9c4 48%, #c7cbdc);
+  --estudio-perla-hover: linear-gradient(145deg, #fbf2da, #ece5d2 48%, #d7ddf0);
+  --estudio-radio: 16px;
+  --estudio-rapido: var(--mov-estado) var(--mov-llegada);
+  --society-azul: #1033ef;
+  --society-papel: #f2f1ec;
 }
 
 @layer base {
@@ -305,9 +126,8 @@
   --color-mesa: var(--mesa);
   --color-mesa-foreground: var(--mesa-foreground);
   --color-mesa-tenue: var(--mesa-tenue);
-  --font-sans: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
-  --font-display: "Anton", "Impact", "Arial Narrow Bold", sans-serif;
-  --font-serif: "Playfair Display", Georgia, serif;
+  --font-sans: "Nunito", "Helvetica Neue", Arial, sans-serif;
+  --font-display: "DynaPuff", "Nunito", sans-serif;
   --color-cobalto: var(--cobalto);
   --color-mostaza: var(--mostaza);
   --color-papel: var(--papel);
@@ -315,114 +135,72 @@
 }
 
 @font-face {
-  font-family: "Anton";
-  src: url("/fuentes/Anton.woff2") format("woff2");
+  font-family: "DynaPuff";
+  src: url("/fuentes/dynapuff-latin-ext-wght-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
   font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-  font-family: "Playfair Display";
-  src: url("/fuentes/PlayfairDisplay-italic.woff2") format("woff2");
+  font-family: "DynaPuff";
+  src: url("/fuentes/dynapuff-latin-wght-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Nunito";
+  src: url("/fuentes/nunito-latin-ext-wght-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 200 1000;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Nunito";
+  src: url("/fuentes/nunito-latin-wght-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 200 1000;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Nunito";
+  src: url("/fuentes/nunito-latin-wght-italic.woff2") format("woff2");
   font-style: italic;
-  font-weight: 400 900;
+  font-weight: 200 1000;
   font-display: swap;
-}
-@font-face {
-  font-family: "Schibsted Grotesk";
-  src: url("/fuentes/SchibstedGrotesk.woff2") format("woff2");
-  font-weight: 400 900;
-  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* La mesa del chat: la sala con manchas suaves de amarillo y azul, como el cristal de la barra lateral. */
-.estudio-mesa {
-  background:
-    radial-gradient(55% 42% at 92% 0%, rgb(245 197 24 / .16), transparent 70%),
-    radial-gradient(50% 50% at 0% 100%, rgb(16 51 239 / .24), transparent 70%),
-    radial-gradient(40% 32% at 62% 100%, rgb(110 150 255 / .1), transparent 70%);
-}
-.estudio-cabecera {
-  background: linear-gradient(to bottom, rgb(255 255 255 / .1), rgb(255 255 255 / .04));
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  backdrop-filter: blur(18px) saturate(160%);
-  box-shadow: inset 0 -1px 0 rgb(255 255 255 / .12);
-}
-
-/* ───────── Society: titulares, hojas de papel y cristal líquido ───────── */
-
-/* El titular de Society: condensada enorme en mayúsculas y una palabra en serif cursiva. */
-.font-display {
+.titulo-society {
   font-family: var(--font-display);
-  text-transform: uppercase;
-  letter-spacing: 0.005em;
-  line-height: 0.92;
+  font-weight: 620;
+  letter-spacing: -.025em;
+  line-height: 1.08;
 }
-.serif-cursiva {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-weight: 800;
-  text-transform: none;
-  letter-spacing: -0.01em;
-}
-
-/* La sala: tinta con la textura de papel oscuro de Society. */
-.dark body {
-  background-color: var(--tinta);
-  background-image: url("/society/papel-oscuro.webp");
-  background-size: 720px auto;
-}
+.titulo-enfasis { font-weight: 500; }
 
 @layer components {
-  /* Las tarjetas: papel y cristal claro a la vez. El papel pone la fibra; el cristal, el desenfoque de lo que hay detrás,
-     el filo especular y la sombra suave. */
   .hoja {
-    background-color: color-mix(in srgb, var(--card) 84%, transparent);
+    background: var(--card);
     color: var(--card-foreground);
-    -webkit-backdrop-filter: blur(18px) saturate(160%);
-    backdrop-filter: blur(18px) saturate(160%);
-    box-shadow:
-      inset 0 1.5px 0 rgb(255 255 255 / .9),
-      inset 0 0 0 1px rgb(255 255 255 / .3),
-      0 1px 2px rgb(12 16 40 / .12),
-      0 18px 36px -22px rgb(0 0 0 / .6);
   }
 
-  /* Los controles de una hoja de papel usan los colores de la superficie clara. */
   .dark .hoja {
-    color-scheme: light;
-    --foreground: var(--card-foreground);
-    --muted-foreground: #5e5a52;
-    --tenue: #655f55;
-    --border: rgba(20, 20, 20, 0.14);
-    --input: rgba(20, 20, 20, 0.36);
-    --background: #fbf9f3;
-    --secondary: #e8e3d5;
-    --secondary-foreground: var(--card-foreground);
-    --muted: #ebe6d8;
-    --accent: #e0e4f8;
-    --accent-foreground: var(--card-foreground);
-    --destructive: #b8321c;
-    --exito: #2440e0;
-    --popover: var(--card);
-    --popover-foreground: var(--card-foreground);
-    --ring: var(--cobalto);
-    --acento: var(--cobalto);
-    background-image: url("/society/papel.webp");
-    background-size: 640px auto;
-    background-blend-mode: multiply;
+    color: var(--foreground);
   }
 }
 
 /* Cristal líquido: translúcido, con brillo especular arriba y un borde que refracta. Para lo que flota. */
 .cristal {
   position: relative;
-  background: linear-gradient(135deg, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.04) 45%, rgb(255 255 255 / 0.08));
-  -webkit-backdrop-filter: blur(22px) saturate(170%);
-  backdrop-filter: blur(22px) saturate(170%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.32),
-    inset 0 -1px 0 rgb(255 255 255 / 0.05),
-    inset 0 0 0 1px rgb(255 255 255 / 0.1),
-    0 18px 50px -20px rgb(0 0 0 / 0.7);
+  background: linear-gradient(155deg, rgb(53 51 49 / .94), rgb(32 32 41 / .92));
+  -webkit-backdrop-filter: blur(12px) saturate(115%);
+  backdrop-filter: blur(12px) saturate(115%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .19), 0 8px 26px -16px #000;
 }
 .cristal::before {
   content: "";
@@ -430,36 +208,21 @@
   inset: 0;
   border-radius: inherit;
   padding: 1px;
-  background: linear-gradient(160deg, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0) 35%, rgb(36 64 224 / 0.35) 85%, rgb(255 255 255 / 0.25));
+  background: linear-gradient(155deg, rgb(240 226 190 / .36), transparent 45%, rgb(171 182 237 / .38));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
   pointer-events: none;
 }
 
-/* El agente trabajando: una gota de cobalto líquido que se mueve dentro de la píldora de cristal. */
-.liquido {
-  background:
-    radial-gradient(40% 120% at 20% 50%, rgb(36 64 224 / 0.85), transparent 70%),
-    radial-gradient(35% 110% at 75% 50%, rgb(90 120 255 / 0.6), transparent 70%),
-    radial-gradient(30% 90% at 50% 50%, rgb(245 197 24 / 0.35), transparent 70%);
-  background-size: 200% 100%;
-  filter: blur(10px);
-  animation: liquido 3.2s ease-in-out infinite alternate;
-}
-@keyframes liquido {
-  0% { background-position: 0% 50%, 100% 50%, 50% 50%; transform: scaleX(1); }
-  50% { transform: scaleX(1.08); }
-  100% { background-position: 100% 50%, 0% 50%, 30% 50%; transform: scaleX(0.96); }
-}
 /* El texto de lo que hace el agente cambia con un pequeño relevo. */
-.relevo { animation: relevo 420ms cubic-bezier(0.2, 0.7, 0.1, 1) both; }
-@keyframes relevo { from { opacity: 0; transform: translateY(60%); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+.relevo { animation: relevo var(--mov-estado) var(--mov-llegada) both; }
+@keyframes relevo { from { opacity: .48; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 /* Una hoja nueva del agente cae sobre la mesa y se asienta (solo las que llegan; no al recargar). */
-.hoja-entra { animation: hoja-entra 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both; transform-origin: 30% 0; }
-@keyframes hoja-entra { from { opacity: 0; transform: translateY(14px) rotate(-1.2deg) scale(0.985); } to { opacity: 1; transform: none; } }
+.hoja-entra { animation: hoja-entra var(--mov-vista) var(--mov-llegada) both; transform-origin: 30% 0; }
+@keyframes hoja-entra { from { opacity: 0; transform: translateY(9px) rotate(-.65deg) scale(0.992); } to { opacity: 1; transform: none; } }
 /* Destello de Society junto a los titulares. */
-.destello { color: var(--cobalto); animation: destello 2.6s ease-in-out infinite; transform-origin: center; }
+.destello { color: var(--cobalto); animation: destello 540ms var(--mov-llegada); transform-origin: center; }
 @keyframes destello { 0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; } 50% { transform: scale(0.82) rotate(18deg); opacity: 0.75; } }
 
 /* ───────── La composición: el único momento que se mueve solo (diseno/UI-ESTUDIO.md) ─────────
@@ -581,7 +344,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .capa, .barrido, .foto-llega, .fotografiando, .componiendo::after, .liquido, .relevo, .hoja-entra, .destello, .seleccion, .disparo, .clic, .presencia { animation: none !important; }
+  .capa, .barrido, .foto-llega, .fotografiando, .componiendo::after, .relevo, .hoja-entra, .destello, .seleccion, .disparo, .clic, .presencia { animation: none !important; }
   .barrido, .disparo, .clic { display: none; }
 }
 
@@ -1092,15 +855,15 @@
 .lr-roto { visibility: hidden; }
 .lr-mundo--suave { transition: transform 700ms cubic-bezier(0.45, 0.05, 0.2, 1); }
 
-/* El estudio, encima: solo reciben el puntero sus piezas (barra lateral, chat, diálogos y paneles). */
+/* El estudio, encima: solo reciben el puntero sus piezas (navegación, chat, diálogos y paneles). */
 .lienzo-reel ~ * { position: relative; z-index: 1; pointer-events: none; }
 .lienzo-reel ~ * > * { pointer-events: auto; }
 .lienzo-reel ~ * .estudio-mesa {
   position: fixed;
-  top: .75rem;
+  top: calc(var(--estudio-nav-superior) + 12px);
   right: .75rem;
   bottom: .75rem;
-  width: min(30rem, calc(100vw - 6rem));
+  width: var(--estudio-chat-reel-ancho);
   border-radius: 1.5rem;
   overflow: hidden;
   background-color: rgb(20 20 20 / .78);

@@ -101,7 +101,7 @@ export function NotaDePeticion({ p, giro }: { p: PeticionWeb; giro: number }) {
     <aside aria-label={`Petición: ${ROTULO_DE_PETICION(p)}`} className="lr-nota w-60 p-3.5 text-tinta" style={{ '--giro': `${giro}deg` } as React.CSSProperties} onPointerDown={(e) => e.stopPropagation()}>
       <p className="font-display text-lg">{ROTULO_DE_PETICION(p)}</p>
       <p className="mt-1 text-xs leading-snug">{p.peticion.objetivo}</p>
-      {p.peticion.pregunta && <p className="serif-cursiva mt-1.5 text-sm">«{p.peticion.pregunta}»</p>}
+      {p.peticion.pregunta && <p className="italic mt-1.5 text-sm">«{p.peticion.pregunta}»</p>}
       {p.peticion.estimadoUsd !== undefined && <p className="mt-1.5 text-xs font-semibold">{formatoUsd(p.peticion.estimadoUsd)}</p>}
       {conciliar.length ? (
         <Conciliacion p={p} opciones={conciliar} />

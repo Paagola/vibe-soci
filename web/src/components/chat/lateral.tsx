@@ -34,7 +34,7 @@ export function Historial({ conversaciones, actual, abrir, cerrar, gestionar }: 
   return <section className="flex max-h-[85dvh] flex-col">
     <header className="grid shrink-0 gap-4 border-b border-border p-4 sm:p-6">
       <div className="flex items-center gap-2">
-        <h2 id="titulo-historial" className="mr-auto font-serif text-xl font-semibold sm:text-2xl">Conversaciones</h2>
+        <h2 id="titulo-historial" className="mr-auto font-display text-xl font-semibold sm:text-2xl">Conversaciones</h2>
         <button type="button" className="inline-flex items-center gap-1 rounded-xl bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground" onClick={() => abrir()}><Plus className="size-4" /> Nueva</button>
         <button type="button" className="rounded-lg p-2 hover:bg-accent" aria-label="Cerrar conversaciones" onClick={cerrar}><X className="size-5" /></button>
       </div>
@@ -57,7 +57,7 @@ export function Historial({ conversaciones, actual, abrir, cerrar, gestionar }: 
           const Icono = tipo ? iconos[tipo] : MessageSquare;
           return <li key={c.id}><button type="button" onClick={() => abrir(c.id)} aria-current={c.id === actual ? 'page' : undefined}
             className={cn('grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl p-2 text-left hover:bg-accent', c.id === actual && 'bg-accent')}>
-            <span className="rounded-lg bg-secondary p-2"><Icono className="size-4 text-acento" /></span>
+            <span className="p-2"><Icono aria-hidden="true" className="size-4 text-muted-foreground" /></span>
             <span className="min-w-0"><span className="block truncate text-sm font-medium">{c.titulo}</span>
               {(tipo || c.campana) && <span className="block truncate text-xs text-muted-foreground">{[tipo && tipoVisible[tipo], c.campana].filter(Boolean).join(' · ')}</span>}
             </span>

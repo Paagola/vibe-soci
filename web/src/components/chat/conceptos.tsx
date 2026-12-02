@@ -78,7 +78,7 @@ export function TarjetaConceptos(p: { conversacion: Conversacion; bloque: Bloque
       <div className="grid gap-px border-t border-border bg-border md:grid-cols-3">
         {b.conceptos.map((c, i) => (
           <div key={i} className="flex flex-col gap-2 bg-card p-4">
-            <div className="text-sm font-semibold uppercase tracking-wide text-cobalto">{c.nombre}</div>
+            <div className="text-sm font-semibold text-acento">{c.nombre}</div>
             <div className="rounded-xl bg-cobalto px-3 py-3 font-display text-[28px] text-white">{c.titular}</div>
             <p className="text-sm text-muted-foreground">{c.idea}</p>
             <p className="text-xs text-tenue">
@@ -90,7 +90,7 @@ export function TarjetaConceptos(p: { conversacion: Conversacion; bloque: Bloque
                 <li key={k}>{l}</li>
               ))}
             </ol>
-            <button type="button" className={cn(boton, 'mt-auto h-10 rounded-full border-2 border-cobalto font-semibold text-cobalto hover:bg-cobalto hover:text-white')} disabled={ocupado !== undefined} onClick={() => void elegir(i)}>
+            <button type="button" className={cn(boton, 'mt-auto h-10 rounded-full border border-input font-semibold text-acento hover:bg-accent')} disabled={ocupado !== undefined} onClick={() => void elegir(i)}>
               {ocupado === i ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} Elegir {formatoDelConcepto(c.laminas.length).toLowerCase()}
             </button>
           </div>

@@ -13,8 +13,10 @@ import type { PlanDeDireccionReel } from '../../dominio/reel/contratos/direccion
 import { PaqueteDeMontaje, BANDA_LIENZO } from '../../dominio/reel/contratos/paqueteMontaje.js';
 import type { AnalisisDeReferencia } from '../../dominio/reel/contratos/referencia.js';
 import { huella } from '../../dominio/reel/huella.js';
+import { admiteFoto, pautaDeTomas } from '../../dominio/reel/pautaDeTomas.js';
 import type { EstimacionDeGasto } from '../../dominio/reel/produccionDeComanda.js';
-import type { RegistroFotograma, RegistroMagi } from '../../dominio/reel/generacion.js';
+import { videosDeMontaje, type RegistroFotograma, type RegistroMagi } from '../../dominio/reel/generacion.js';
+import { agruparPlanosMagi, SEGUNDOS_MULTITOMA, type RecorteMagi } from '../../dominio/reel/multitoma.js';
 import type { EntradaDeActivo } from '../../dominio/reel/tableroDeActivos.js';
 import type { Contrato } from '../../dominio/reel/validadorTecnico.js';
 import type { EntradaGeneracionReel } from '../reel/prepararGeneracion.js';
@@ -34,22 +36,25 @@ export function estimarFotogramaUsd(prompt: string, referencias: number): number
 }
 
 /**
- * Gasto estimado de la parada 1, antes de tener el plan: un fotograma Nano por celda tramo × banda de la referencia
- * (cota alta de prompt y referencias), el control Magi de 4 s y la tanda por la duración de cada celda en vídeo, y el
- * tope de modelos del router.
+ * Cota antes del plan: fotogramas Nano, control Magi de 4 s, tanda y tope de modelos.
+ * Con cortes rápidos, aplica los mismos límites que valida el plan de dirección.
  */
 export function estimarGastoDeComanda(analisis: AnalisisDeReferencia, modelosUsd: number): EstimacionDeGasto {
-  const celdas = analisis.tramos.flatMap(t => analisis.bandas.map(() => t));
+  const celdas = analisis.tramos.flatMap(t => t.porBanda.map(banda => ({ tramo: t, banda })));
+  const compacta = pautaDeTomas(analisis);
   const nanoPorFotogramaUsd = redondear(estimarUsd(MODELO_NANO, TOKENS_PROMPT_MAXIMOS + MAX_REFERENCIAS_NANO * TOKENS_POR_REFERENCIA, '2K'));
-  const enVideo = celdas.filter(t => t.medio !== 'foto');
-  const segundosTanda = enVideo.reduce((s, t) => s + segundosMagi(t.tOut - t.tIn), 0);
-  const geminiImagenesUsd = redondear(celdas.length * nanoPorFotogramaUsd);
-  const higgsfieldControlUsd = enVideo.length ? redondear(4 * TARIFA_MAGI_USD_POR_SEGUNDO) : 0;
+  const enVideo = celdas.filter(({ tramo, banda }) => tramo.medio !== 'foto' && !admiteFoto(banda));
+  const fotogramas = compacta ? Math.min(celdas.length, compacta.planos) : celdas.length;
+  const segundosTanda = compacta
+    ? compacta.videos * compacta.segundosMaximosPorVideo
+    : enVideo.reduce((s, { tramo }) => s + segundosMagi(tramo.tOut - tramo.tIn), 0);
+  const geminiImagenesUsd = redondear(fotogramas * nanoPorFotogramaUsd);
+  const higgsfieldControlUsd = segundosTanda ? redondear(4 * TARIFA_MAGI_USD_POR_SEGUNDO) : 0;
   const higgsfieldTandaUsd = redondear(segundosTanda * TARIFA_MAGI_USD_POR_SEGUNDO);
   const geminiUsd = redondear(geminiImagenesUsd + modelosUsd);
   const higgsfieldUsd = redondear(higgsfieldControlUsd + higgsfieldTandaUsd);
   return {
-    fotogramas: celdas.length, nanoPorFotogramaUsd, geminiImagenesUsd, segundosTanda, higgsfieldControlUsd, higgsfieldTandaUsd,
+    fotogramas, nanoPorFotogramaUsd, geminiImagenesUsd, segundosTanda, higgsfieldControlUsd, higgsfieldTandaUsd,
     modelosUsd: redondear(modelosUsd), geminiUsd, higgsfieldUsd, totalUsd: redondear(geminiUsd + higgsfieldUsd),
     tarifas: { modeloNano: MODELO_NANO, magiUsdPorSegundo: TARIFA_MAGI_USD_POR_SEGUNDO },
   };
@@ -120,7 +125,8 @@ export function entradaDeGeneracion(plan: PlanDeDireccionReel, comanda: ComandaD
     if (!inventario.has(normalizarTexto(e.nombre))) inventario.set(normalizarTexto(e.nombre), comparable);
   }
   return {
-    plan, bandas: bandasDelLienzo(analisis), inventario: [...inventario.values()],
+    plan, bandas: plan.montajeCompacto ? analisis.bandas.map(({ id }) => ({ id, ancho: 1080, alto: 1920 })) : bandasDelLienzo(analisis),
+    inventario: [...inventario.values()],
     activos: Object.fromEntries(Object.entries(activos).map(([id, { ruta, etiqueta }]) => [id, { ruta, etiqueta }])),
     planos: plan.planos.map(plano => {
       const plato = platoDelPlano(comanda, plano);
@@ -136,10 +142,10 @@ export function entradaDeGeneracion(plan: PlanDeDireccionReel, comanda: ComandaD
 
 /** Gasto Magi de la tanda que falta por cobrar (planos en vídeo sin bruto de tanda ya enviado o conservado). */
 export function estimadoTandaPendiente(plan: PlanDeDireccionReel, videos: readonly RegistroMagi[]): number {
-  const enviados = new Set(videos.filter(v => v.clase === 'tanda' && v.estado !== 'cotizado').map(v => v.planoId));
-  const segundos = plan.planos
-    .filter(p => p.contrato.medio === 'video' && !enviados.has(p.contrato.shotId))
-    .reduce((s, p) => s + segundosMagi(duracionDelPlano(p)), 0);
+  const enviados = new Set(videosDeMontaje(videos).filter(v => v.estado !== 'cotizado').map(v => v.planoId));
+  const segundos = agruparPlanosMagi(plan.planos, plan.montajeCompacto)
+    .filter(([primero]) => !enviados.has(primero!.contrato.shotId))
+    .reduce((s, grupo) => s + (grupo.length > 1 ? SEGUNDOS_MULTITOMA : segundosMagi(duracionDelPlano(grupo[0]!))), 0);
   return redondear(segundos * TARIFA_MAGI_USD_POR_SEGUNDO);
 }
 
@@ -169,10 +175,12 @@ export const idDeFotograma = (f: RegistroFotograma) => `fotograma:${f.planoId}:$
 export const idDeBruto = (v: RegistroMagi) => `bruto:${v.clase}:${v.planoId}:${corta(v.bruto!.sha256)}`;
 
 export function entradaDeFotograma(f: RegistroFotograma, platoId: string, fuentes: readonly string[]): EntradaDeActivo {
+  const documental = Boolean(f.fuentesDocumentales?.length);
   return {
     activoId: idDeFotograma(f), ruta: f.normalizado.ruta, sha256: f.normalizado.sha256,
-    medidas: { ancho: f.normalizado.ancho, alto: f.normalizado.alto }, licencia: 'generado para el local (Nano Banana Pro)',
-    procedencia: { tipo: 'fotograma_nano', fuente: `nano:${f.modelo}`, platoId, planoId: f.planoId, derivadoDe: [...fuentes] },
+    medidas: { ancho: f.normalizado.ancho, alto: f.normalizado.alto },
+    licencia: documental ? 'composición para revisión interna a partir de las fotos de la comanda' : 'generado para el local (Nano Banana Pro)',
+    procedencia: { tipo: documental ? 'fuente_local' : 'fotograma_nano', fuente: documental ? 'composicion-documental' : `nano:${f.modelo}`, platoId, planoId: f.planoId, derivadoDe: [...fuentes] },
   };
 }
 
@@ -202,7 +210,10 @@ export function entradaDeRotulo(
 
 // --- Paquete de montaje ---
 
-export interface BrutoParaMontaje { planoId: string; activoId: string; ruta: string; sha256: string; origen: 'magi' | 'nano' }
+export interface BrutoParaMontaje {
+  planoId: string; activoId: string; ruta: string; sha256: string; origen: 'magi' | 'nano' | 'local';
+  recorte?: Pick<RecorteMagi, 'desde' | 'hasta'>;
+}
 
 /**
  * Por qué la pista de la mezcla no puede entrar en el montaje (ruta comercial), o `undefined` si puede. Nunca se da por
@@ -230,11 +241,15 @@ export interface PaqueteConstruido {
  * plan (o la que la mezcla nombra en `typographyRef`). Lo que no se puede anclar se devuelve en `sinAnclar`.
  */
 export function construirPaquete(o: {
-  plan: PlanDeDireccionReel; comanda: ComandaDeReel; analisis: AnalisisDeReferencia; activos: readonly BrutoParaMontaje[]; version: number;
+  plan: PlanDeDireccionReel;
+  comanda: Pick<ComandaDeReel, 'mezcla'> & { entrada: Pick<ComandaDeEntrada, 'reelId' | 'local'> };
+  analisis: Pick<AnalisisDeReferencia, 'bandas'>;
+  activos: readonly BrutoParaMontaje[];
+  version: number;
 }): PaqueteConstruido {
   const { plan, comanda, analisis } = o;
   const usadas = analisis.bandas.filter(b => plan.planos.some(p => p.bandaId === b.id));
-  const conBandas = usadas.length > 1;
+  const conBandas = !plan.montajeCompacto && usadas.length > 1;
   const altoTotal = usadas.reduce((s, b) => s + b.alto, 0);
   let y = 0;
   const bandas = conBandas ? usadas.map((b, i) => {
@@ -243,9 +258,12 @@ export function construirPaquete(o: {
     y += alto;
     return banda;
   }) : [];
-  const tipografias = Object.fromEntries(plan.rotulos.map(r => [r.id, r.spec]));
+  const tipografias = Object.fromEntries(plan.rotulos.map(({ id, spec }) => [
+    id, !conBandas ? { ...spec, posicionPorBanda: [{ ...spec.posicionPorBanda[0]!, bandaId: BANDA_LIENZO }] } : spec,
+  ]));
   const mezclaDe = (id: string) => comanda.mezcla.rotulos.find(r => r.rotuloId === id);
   const textoDe = (id: string) => mezclaDe(id)?.texto ?? plan.rotulos.find(r => r.id === id)?.texto;
+  const rotulosDelPlano = (plano: PlanoDelPlan) => [...new Set([...plano.contrato.capas.texto, ...plano.rotulosAlPaso])];
   const ids = new Set<string>();
   const segments = plan.planos.flatMap(plano => {
     const activo = o.activos.find(a => a.planoId === plano.contrato.shotId);
@@ -258,7 +276,7 @@ export function construirPaquete(o: {
     ids.add(segmentId);
     const inicio = plano.inicioFrame;
     const fin = inicio + frames;
-    const anclados = plano.rotulosAlPaso.flatMap(id => {
+    const anclados = rotulosDelPlano(plano).flatMap(id => {
       const ref = mezclaDe(id)?.typographyRef ?? id;
       const texto = textoDe(id);
       if (!texto || !tipografias[ref]?.posicionPorBanda.some(p => p.bandaId === banda)) return [];
@@ -268,7 +286,8 @@ export function construirPaquete(o: {
       return [{ layerId: `rotulo-${id}`, texto, typographyRef: ref, bandaId: banda, frameIn, frameOut }];
     });
     return [{
-      segmentId, shotId: plano.contrato.shotId, sourceAssetId: activo.activoId, sourceInFrame: 0, sourceOutFrame: frames,
+      segmentId, shotId: plano.contrato.shotId, sourceAssetId: activo.activoId,
+      sourceInFrame: activo.recorte?.desde ?? 0, sourceOutFrame: activo.recorte?.hasta ?? frames,
       timelineInFrame: inicio, timelineOutFrame: fin, ...(bandaId ? { bandaId } : {}), speed: 1,
       transitionIn: { id: 'cut', durationFrames: 0 },
       layers: { fondo: activo.activoId, texto: anclados.map(t => t.layerId), sujeto: null }, textoAnclado: anclados,
@@ -279,7 +298,7 @@ export function construirPaquete(o: {
     .filter(r => !segments.some(s => s.textoAnclado.some(t => t.layerId === `rotulo-${r.rotuloId}`)))
     .map(r => {
       const ref = r.typographyRef ?? r.rotuloId;
-      const enPlano = plan.planos.some(p => p.rotulosAlPaso.includes(r.rotuloId));
+      const enPlano = plan.planos.some(p => rotulosDelPlano(p).includes(r.rotuloId));
       return {
         rotuloId: r.rotuloId,
         motivo: !enPlano ? `el plan no sitúa el rótulo ${r.rotuloId} en ningún plano`

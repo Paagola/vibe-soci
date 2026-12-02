@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
-import { ArrowUpRight, CalendarDays, ChevronDown, Plus, Repeat2, X } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, ChevronDown, GalleryHorizontalEnd, Plus, Repeat2, Square, X } from 'lucide-react';
 import { agencia, type AgendaLocal, type Campana, type PiezaCampana } from '@/lib/agencia';
 
 const campo = 'mt-1 block w-full rounded-lg border border-input bg-background px-3 py-2 text-sm';
@@ -59,7 +59,7 @@ export function PanelAgencia({ cerrar, localInicial, nueva }: { cerrar: () => vo
 
   const nombreLocal = directorio?.locales.find(l => l.slug === local)?.nombre ?? 'Local';
   return (
-    <dialog ref={dialogo} aria-labelledby="titulo-agencia" onCancel={cerrar} className="m-auto max-h-[94dvh] w-[min(52rem,96vw)] overflow-y-auto rounded-2xl border border-border bg-popover p-0 text-foreground shadow-2xl backdrop:bg-black/65">
+    <dialog ref={dialogo} aria-labelledby="titulo-agencia" onCancel={cerrar} className="movimiento-dialogo m-auto max-h-[94dvh] w-[min(52rem,96vw)] overflow-y-auto rounded-2xl border border-border bg-popover p-0 text-foreground shadow-2xl backdrop:bg-black/65">
       <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-border bg-popover px-4 py-3 sm:px-6">
         <CalendarDays className="size-5 text-acento" aria-hidden="true" />
         <h1 id="titulo-agencia" className="min-w-0 flex-1 text-lg font-semibold">Campañas del local</h1>
@@ -73,7 +73,7 @@ export function PanelAgencia({ cerrar, localInicial, nueva }: { cerrar: () => vo
             <details className="relative min-w-0 flex-1 sm:max-w-64" onToggle={e => setSelectorAbierto(e.currentTarget.open)}>
               <summary className={desplegable + ' rounded-lg border border-input bg-background px-3 py-2'} aria-label={'Cambiar local · ' + nombreLocal}>
                 <span className="min-w-0 flex-1 truncate">{nombreLocal}</span>
-                <ChevronDown size={14} className="shrink-0 group-open:rotate-180" aria-hidden="true" />
+                <ChevronDown size={14} className="shrink-0 movimiento-desplegable" aria-hidden="true" />
               </summary>
               {selectorAbierto && <ul className="absolute z-10 mt-1 max-h-60 w-full min-w-44 overflow-y-auto rounded-lg border border-border bg-popover p-1 shadow-lg">
                 {directorio.locales.map(l => <li key={l.slug}><button type="button" aria-current={l.slug === local ? 'true' : undefined}
@@ -198,7 +198,7 @@ export function CalendarioLocal({ local, simulado, campanaInicial }: { local: st
 
   return <>
     {pendientes.length > 0 && <details className="rounded-xl border border-border px-3 py-2.5">
-      <summary className={desplegable}>Pendientes en otras campañas <span className="rounded-full bg-acento/10 px-2 text-xs text-acento">{pendientes.length}</span><ChevronDown size={14} className="ml-auto group-open:rotate-180" aria-hidden="true" /></summary>
+      <summary className={desplegable}>Pendientes en otras campañas <span className="rounded-full bg-acento/10 px-2 text-xs text-acento">{pendientes.length}</span><ChevronDown size={14} className="ml-auto movimiento-desplegable" aria-hidden="true" /></summary>
       <ul className="mt-2 divide-y divide-border">
         {pendientes.map(({ c, p, i }) => <li key={c.id + '-' + i} className="flex items-center justify-between gap-2 py-2 text-sm">
           <div className="min-w-0"><p className="truncate font-medium">{c.nombre}</p><p className="text-xs text-muted-foreground">{fechaCorta.format(fechaLocal(p.fecha))} · {formato(p)} · {estadoPieza(p, simulado).texto}</p></div>
@@ -216,11 +216,11 @@ export function CalendarioLocal({ local, simulado, campanaInicial }: { local: st
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             {campanaInicial && <p className="mb-1 text-xs font-semibold text-exito" role="status">Calendario preparado</p>}
-            <h2 className="break-words font-serif text-2xl font-semibold leading-tight sm:text-3xl">{actual.nombre}</h2>
+            <h2 className="break-words font-display text-2xl font-semibold leading-tight sm:text-3xl">{actual.nombre}</h2>
             <p className="mt-1 text-sm text-muted-foreground">{actual.solicitud.objetivo}</p>
           </div>
           {!campanaInicial && agenda.campanas.length > 1 && <details className="rounded-lg border border-border px-3 py-2">
-            <summary className={desplegable}>Cambiar campaña <ChevronDown size={14} className="group-open:rotate-180" aria-hidden="true" /></summary>
+            <summary className={desplegable}>Cambiar campaña <ChevronDown size={14} className="movimiento-desplegable" aria-hidden="true" /></summary>
             <select aria-label="Cambiar campaña" className={campo + ' max-w-60'} value={actual.id} disabled={espera} onChange={e => {
               setSeleccion(e.target.value);
               setError('');
@@ -236,7 +236,7 @@ export function CalendarioLocal({ local, simulado, campanaInicial }: { local: st
           </details>}
         </div>
         <details key={actual.id} className="rounded-lg border border-border px-3 py-2.5">
-          <summary className={desplegable}>Ver estrategia <ChevronDown size={14} className="ml-auto group-open:rotate-180" aria-hidden="true" /></summary>
+          <summary className={desplegable}>Ver estrategia <ChevronDown size={14} className="ml-auto movimiento-desplegable" aria-hidden="true" /></summary>
           <div className="mt-3 space-y-2 text-sm text-muted-foreground">
             {actual.fundamento && <p>{actual.fundamento}</p>}
             <p>{actual.estrategia}</p>
@@ -257,7 +257,7 @@ export function CalendarioLocal({ local, simulado, campanaInicial }: { local: st
       <summary className={desplegable}>
         <Repeat2 size={16} className="shrink-0 text-acento" aria-hidden="true" />
         <span>Próximo calendario · {fechaCorta.format(fechaLocal(agenda.renovacion.proxima))}</span>
-        <ChevronDown size={14} className="ml-auto shrink-0 group-open:rotate-180" aria-hidden="true" />
+        <ChevronDown size={14} className="ml-auto shrink-0 movimiento-desplegable" aria-hidden="true" />
       </summary>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
         <p className="text-muted-foreground">{agenda.renovacion.objetivo}</p>
@@ -277,22 +277,29 @@ function DetallePieza({ rutaEntrega, pieza, ocupado, simulado, abrir, guardar }:
   const carrusel = pieza.formato === 'carrusel';
   const estado = estadoPieza(pieza, simulado);
   const fecha = fechaLocal(pieza.fecha);
-  return <div className="hoja relative rounded-xl border border-border">
+  const miniatura = pieza.conversacion && pieza.imagenesDirector?.[0]
+    ? api.archivo(pieza.conversacion, pieza.imagenesDirector[0])
+    : undefined;
+  const Icono = carrusel ? GalleryHorizontalEnd : Square;
+  return <div className="agenda-publicacion relative rounded-xl border border-border">
     <details>
       <summary className={desplegable + ' min-w-0 gap-3 p-3' + (!simulado ? ' pr-16 sm:pr-28' : '')}>
-        <time dateTime={pieza.fecha} aria-label={mostrarFecha(pieza.fecha)} className="grid size-11 shrink-0 content-center rounded-lg bg-secondary text-center leading-none">
+        <time dateTime={pieza.fecha} aria-label={mostrarFecha(pieza.fecha)} className="agenda-publicacion__fecha">
           <span className="text-base font-semibold tabular-nums">{fecha.getDate()}</span>
           <span className="mt-1 text-[10px] font-medium uppercase text-muted-foreground">{mesCorto.format(fecha).replace('.', '')}</span>
         </time>
+        <span className="agenda-publicacion__medio" aria-hidden="true">
+          {miniatura ? <img src={miniatura} alt="" loading="lazy" decoding="async" onError={e => { e.currentTarget.hidden = true; }} /> : <Icono size={17} strokeWidth={1.5} />}
+        </span>
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="font-semibold">{formato(pieza)}</span>
             {carrusel && <span className="text-xs text-muted-foreground">{pieza.laminas} láminas</span>}
-            <span className={'rounded-full px-2 py-0.5 text-xs font-medium ' + estado.estilo}>{estado.texto}</span>
+            <span className={'rounded px-1.5 py-0.5 text-xs font-medium ' + estado.estilo}>{estado.texto}</span>
           </span>
           <span className="mt-1 line-clamp-1 font-normal text-muted-foreground">{pieza.proposito}</span>
         </span>
-        <ChevronDown size={16} className="shrink-0 text-muted-foreground group-open:rotate-180" aria-hidden="true" />
+        <ChevronDown size={16} className="shrink-0 text-muted-foreground movimiento-desplegable" aria-hidden="true" />
       </summary>
       <div className="space-y-4 border-t border-border px-4 py-3">
         <dl className="grid gap-3 text-sm sm:grid-cols-2">
@@ -308,7 +315,7 @@ function DetallePieza({ rutaEntrega, pieza, ocupado, simulado, abrir, guardar }:
           {pieza.guion.map((_, i) => <a className={boton} key={i} href={rutaEntrega + String(i + 1).padStart(2, '0') + '.png'}>Descargar imagen {i + 1}</a>)}</div>}
         {pieza.avisoProduccion && <p className="text-sm text-muted-foreground">{pieza.avisoProduccion} Puedes reintentar en el estudio.</p>}
         <details className="border-t border-border pt-3">
-          <summary className={desplegable}>Resultado de la publicación <ChevronDown size={14} className="group-open:rotate-180" aria-hidden="true" /></summary>
+          <summary className={desplegable}>Resultado de la publicación <ChevronDown size={14} className="movimiento-desplegable" aria-hidden="true" /></summary>
           <form className="mt-3" onSubmit={(e) => { e.preventDefault(); guardar(Number(valor), nota, semanal); }}>
             <fieldset disabled={ocupado} className="space-y-2">
               <legend className="sr-only">Resultado de la publicación</legend>

@@ -1,4 +1,5 @@
 import { normalizarTexto } from '../../dominio/inventario.js';
+import { admiteFoto, pautaDeTomas } from '../../dominio/reel/pautaDeTomas.js';
 import type { EntradaDireccionReel } from '../../puertos/DirectorCreativo.js';
 
 interface CoordenadaDeCelda {
@@ -14,7 +15,7 @@ export function precompilarDireccion({ referencia, brief, inventario }: EntradaD
   const { fps } = referencia.fuente;
   const tramos = referencia.tramos;
   const celdas = tramos.flatMap(tramo => tramo.porBanda.map(banda => ({
-    tramoId: tramo.id, bandaId: banda.bandaId, medio: tramo.medio ?? 'video' as const,
+    tramoId: tramo.id, bandaId: banda.bandaId, medio: tramo.medio === 'foto' || admiteFoto(banda) ? 'foto' as const : 'video' as const,
     inicioReferenciaFrame: Math.round(tramo.tIn * fps),
     duracionReferenciaFrames: Math.round(tramo.tOut * fps) - Math.round(tramo.tIn * fps),
     estadoTexto: banda.queHaceElTexto.estado,
@@ -60,6 +61,7 @@ export function precompilarDireccion({ referencia, brief, inventario }: EntradaD
     celdasCandidatas: elegibles,
   }));
   return {
+    produccionCompacta: pautaDeTomas(referencia),
     celdas: celdas.map(celda => {
       const asignados = rotulos.filter(r => r.celdasObligatorias.some(c => claveDeCelda(c) === claveDeCelda(celda)));
       const posibles = rotulos.filter(r => !asignados.includes(r) && r.celdasCandidatas.some(c => claveDeCelda(c) === claveDeCelda(celda)));

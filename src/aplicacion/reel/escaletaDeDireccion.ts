@@ -43,6 +43,11 @@ export function validarEscaleta(escaleta: EscaletaDeDireccion, obligaciones: Obl
   const elementos = new Set(obligaciones.elementos.map(normalizarTexto));
   const ids = new Set<string>();
   const errores: string[] = [];
+  const compacta = obligaciones.produccionCompacta;
+  const brutos = new Set(planos.filter(p => p.medio === 'video').map(p => p.grupoMagi ? `grupo:${p.grupoMagi}` : `plano:${p.shotId}`));
+  if (compacta && (planos.length > compacta.planos || brutos.size > compacta.videos)) {
+    errores.push(`Producción compacta: máximo ${compacta.planos} planos y ${compacta.videos} brutos de vídeo.`);
+  }
   for (const plano of planos) {
     const celda = celdas.get(claveDeCelda(plano));
     const etiqueta = etiquetaDePlano(plano);

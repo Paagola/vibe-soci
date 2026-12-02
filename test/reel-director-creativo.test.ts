@@ -6,6 +6,8 @@ import { test } from 'node:test';
 import { CatalogoTipografico } from '../src/adaptadores/compositor/tipografias.js';
 import { ProveedorModeloSimulado } from '../src/adaptadores/simulado/ProveedorModeloSimulado.js';
 import { crearDirectorCreativoReel } from '../src/aplicacion/reel/directorCreativo.js';
+import { encadenarTomasCompactas } from '../src/aplicacion/reel/planDeDireccion.js';
+import { estimarGastoDeComanda } from '../src/aplicacion/productor/piezasDeComandaReel.js';
 import { ModelRouter, PresupuestoDeModelos, type EventoDeModelo } from '../src/aplicacion/reel/modelRouter.js';
 import { leerConfig } from '../src/config.js';
 import { crearContenedor } from '../src/contenedor.js';
@@ -13,12 +15,42 @@ import { Marca } from '../src/dominio/modelos.js';
 import { huellaDelInventario } from '../src/dominio/inventario.js';
 import { perfilDesdeMarca } from '../src/dominio/marca/perfil.js';
 import { AnalisisDeReferencia } from '../src/dominio/reel/contratos/index.js';
+import { admiteFoto } from '../src/dominio/reel/pautaDeTomas.js';
 import { MODELOS_GEMINI_REEL } from '../src/dominio/reel/tarifasGemini.js';
 import type { EntradaDireccionReel } from '../src/puertos/DirectorCreativo.js';
 
 const referencia = AnalisisDeReferencia.parse(JSON.parse(readFileSync(
   new URL('../diseno/reel/piloto-cocteles/referencia/analisis.json', import.meta.url), 'utf8',
 )));
+
+test('los cortes rápidos limitan los brutos y una acción en el sitio sigue requiriendo vídeo', () => {
+  const tramo = referencia.tramos[0]!;
+  const banda = {
+    ...tramo.porBanda[0]!,
+    queHaceElSujeto: { verbo: 'reposar', direccion: 'sin_desplazamiento' as const, saleDeCuadro: false },
+    queHaceElTexto: { estado: 'ausente' as const, como: 'Sin rótulo' },
+  };
+  assert.ok(admiteFoto(banda));
+  assert.ok(!admiteFoto({ ...banda, queHaceElSujeto: { ...banda.queHaceElSujeto, verbo: 'verter' } }));
+  assert.ok(!admiteFoto({ ...banda, queHaceElSujeto: { ...banda.queHaceElSujeto, direccion: 'arriba' } }));
+  const rapida = {
+    ...referencia, fuente: { ...referencia.fuente, duracion: 14 },
+    tramos: Array.from({ length: 28 }, (_, i) => ({ ...tramo, tIn: i / 2, tOut: (i + 1) / 2 })),
+  };
+  const gasto = estimarGastoDeComanda(rapida, 4);
+  assert.equal(gasto.fotogramas, 4);
+  assert.equal(gasto.segundosTanda, 6);
+  assert.equal(gasto.totalUsd, 5.5284);
+});
+
+test('el carril compacto ajusta las fotos a la duración total y conserva los fotogramas del gesto', () => {
+  const [base] = crearBorrador().planos;
+  assert.ok(base);
+  const foto = { ...base, contrato: { ...base.contrato, medio: 'foto' as const, duration: { fps: 25, targetFrames: 12 } } };
+  const video = { ...base, contrato: { ...base.contrato, medio: 'video' as const, duration: { fps: 25, targetFrames: 75 } } };
+  const plan = encadenarTomasCompactas([foto, video, foto], 6);
+  assert.deepEqual(plan.map(p => [p.inicioFrame, p.contrato.duration.targetFrames]), [[0, 38], [38, 75], [113, 37]]);
+});
 const elementos = [{ nombre: 'rodaja de naranja', estado: 'cortada', recuento: 1, origen: 'NOTA' as const }];
 const conceptos = { conceptos: [
   { id: 'gesto', titular: 'Guarnición', gancho: 'Mira el gesto', mecanismo: 'demostracion',
