@@ -1,0 +1,134 @@
+{
+  "tipo": "demostracion_programatica_local",
+  "fecha": "2026-12-02",
+  "marca": {
+    "nombre": "Mesa del Olmo",
+    "ficticia": true
+  },
+  "formato": {
+    "ancho": 1080,
+    "alto": 1920,
+    "fps": 30,
+    "frames": 990,
+    "duracionSegundos": 33
+  },
+  "disenoBase": "../sistema-efectos-propios/02-sistema-creativo-astra.md",
+  "bloques": [
+    {
+      "frames": [
+        0,
+        300
+      ],
+      "familia": "oficio.testigo",
+      "realizacion": "corte_y_banda_partida",
+      "fuente": 2439,
+      "desdeFuenteSegundos": 0.5
+    },
+    {
+      "frames": [
+        300,
+        600
+      ],
+      "familia": "eleccion.doblez",
+      "realizacion": "dos_platos_simultaneos",
+      "fuentes": [
+        3085,
+        2433
+      ],
+      "desdeFuenteSegundos": [
+        0.2,
+        0.5
+      ]
+    },
+    {
+      "frames": [
+        600,
+        720
+      ],
+      "familia": "encuentro.hueco",
+      "derivadaDe": "reserva.hueco",
+      "realizacion": "vino_y_espacio_liberado",
+      "fuente": 2448,
+      "desdeFuenteSegundos": 2
+    },
+    {
+      "frames": [
+        720,
+        900
+      ],
+      "familia": "encuentro.hueco",
+      "derivadaDe": "reserva.hueco",
+      "realizacion": "mesa_y_llamada_a_compartir",
+      "fuente": 12161,
+      "desdeFuenteSegundos": 2
+    },
+    {
+      "frames": [
+        900,
+        990
+      ],
+      "familia": "firma",
+      "realizacion": "cierre_tipografico_y_creditos"
+    }
+  ],
+  "fuentes": [
+    {
+      "id": 2439,
+      "pagina": "https://mixkit.co/free-stock-video/cutting-a-pork-chop-2439/",
+      "sha256": "8b313cb9e97ea44952baf1aa69a8a5ff9ee22a76ad99d7e6b338394ae5f2c943",
+      "licencia": "Mixkit Stock Video Free License"
+    },
+    {
+      "id": 3085,
+      "pagina": "https://mixkit.co/free-stock-video/vegan-looking-food-on-a-plate-3085/",
+      "sha256": "d42362d8a84a7b213708ae134b78671dac8b8b87e2beb9fe8c16f456ebf49732",
+      "licencia": "Mixkit Stock Video Free License"
+    },
+    {
+      "id": 2448,
+      "pagina": "https://mixkit.co/free-stock-video/pouring-red-wine-2448/",
+      "sha256": "8432a6002a279202218d65f6631fe09aa2080c7a41c20c78fbeaaf7789d1726f",
+      "licencia": "Mixkit Stock Video Free License"
+    },
+    {
+      "id": 12161,
+      "pagina": "https://mixkit.co/free-stock-video/couple-preparing-for-dinner-12161/",
+      "sha256": "58d85f8cff1ff4e2467c9d9dfe9dac80ea1dcf5c5f90d451cef3d567787393b9",
+      "licencia": "Mixkit Stock Video Free License"
+    },
+    {
+      "id": 2433,
+      "pagina": "https://mixkit.co/free-stock-video/fork-in-fettuccine-2433/",
+      "sha256": "9bedd18890ee4485fe290b2d9f8adfe809455ac39d4e37407443842ba19a8db4",
+      "licencia": "Mixkit Stock Video Free License"
+    }
+  ],
+  "musica": {
+    "titulo": "Soul Jazz",
+    "autor": "Francisco Alvear",
+    "proveedor": "Mixkit",
+    "pagina": "https://mixkit.co/free-stock-music/jazz/",
+    "descarga": "https://assets.mixkit.co/music/652/652.mp3",
+    "licencia": "Mixkit Stock Music Free License",
+    "licenciaUrl": "https://mixkit.co/license/modal/musicFree/",
+    "archivo": "fuentes/soul-jazz-652.mp3",
+    "sha256": "7d239cd91ff509c4d074cd48f6323443349fdb524d7065c193213bb075ae250a",
+    "fechaConsulta": "2026-12-02",
+    "uso": "Banda sonora de obra audiovisual de demostración para web. Sin uso TV/radio/CD/videojuegos ni registro como propia."
+  },
+  "audio": {
+    "desdeSegundos": 14,
+    "hastaSegundos": 47,
+    "fundidoEntradaSegundos": 0.5,
+    "fundidoSalidaDesde": 30.8,
+    "fundidoSalidaDuracion": 2.2,
+    "lufsObjetivo": -15.5,
+    "truePeakObjetivo": -1.8
+  },
+  "limites": [
+    "No hay negocio ni canal de reservas reales: el CTA invita a compartir el plan.",
+    "Papel y mantel son formas graficas 2D; no simulacion fisica.",
+    "No ejecuta el circuito autonomo Hydrogen, ni registra las familias en produccion.",
+    "Video base de stock con permiso de edicion; las escenas no son generadas con IA."
+  ]
+}

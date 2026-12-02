@@ -1,0 +1,55 @@
+{
+  "fecha": "2026-12-02",
+  "metodo": "Inspección de la etiqueta de licencia junto a la descarga en las páginas archivadas.",
+  "fuentes": [
+    {
+      "id": 2597,
+      "pagina": "https://mixkit.co/free-stock-video/outdoor-restaurant-seating-on-cobbled-street-2597/",
+      "evidencia": "diseno/reel/demo-pinterest-restaurante/fuentes/licencias/mixkit-2597.html",
+      "sha256Evidencia": "da0bde183f6be0b1a17761e82ced610eced6fedef5fce94e88063390c0de3e02",
+      "etiquetaFreeEnPagina": true
+    },
+    {
+      "id": 2436,
+      "pagina": "https://mixkit.co/free-stock-video/texture-of-a-fettuccine-alfredo-macro-close-up-2436/",
+      "evidencia": "diseno/reel/demo-pinterest-restaurante/fuentes/licencias/mixkit-2436.html",
+      "sha256Evidencia": "5c08112886d611ba3aaba2d4350bc1a43d9063a12ed2b3b3d46d819120bf616e",
+      "etiquetaFreeEnPagina": true
+    },
+    {
+      "id": 1669,
+      "pagina": "https://mixkit.co/free-stock-video/a-chef-covering-dough-with-flour-1669/",
+      "evidencia": "diseno/reel/demo-pinterest-restaurante/fuentes/licencias/mixkit-1669.html",
+      "sha256Evidencia": "35ea1bb21cdc9f966017ac7a19281b321f7890597045f4ae68f1f0446a2d2c22",
+      "etiquetaFreeEnPagina": true
+    },
+    {
+      "id": 4672,
+      "pagina": "https://mixkit.co/free-stock-video/waiter-serving-meat-stew-in-a-restaurant-4672/",
+      "evidencia": "diseno/reel/demo-pinterest-restaurante/fuentes/licencias/mixkit-4672.html",
+      "sha256Evidencia": "05a621deced7902c2117e54518978bffbf4e573e2f3847b5ae985d19caf47dbc",
+      "etiquetaFreeEnPagina": true
+    },
+    {
+      "id": 12166,
+      "pagina": "https://mixkit.co/free-stock-video/placing-a-plate-of-spaghetti-bolognese-on-a-table-12166/",
+      "evidencia": "diseno/reel/demo-pinterest-restaurante/fuentes/licencias/mixkit-12166.html",
+      "sha256Evidencia": "6c2864fb29dfb596f6203b131ec6683368e8b1a3d20c5f47e3b37c333c0ba634",
+      "etiquetaFreeEnPagina": true
+    },
+    {
+      "id": 3804,
+      "pagina": "https://mixkit.co/free-stock-video/stewing-tomato-sauce-3804/",
+      "evidencia": "diseno/reel/demo-pinterest-restaurante/fuentes/licencias/mixkit-3804.html",
+      "sha256Evidencia": "42a453dd30026be38e73b1886e3fc7e2829ac153f9da494e16c309cdfc647768",
+      "etiquetaFreeEnPagina": true
+    },
+    {
+      "id": 4982,
+      "pagina": "https://mixkit.co/free-stock-video/coffee-beans-falling-on-a-layer-of-more-beans-4982/",
+      "evidencia": "diseno/reel/demo-pinterest-restaurante/fuentes/licencias/mixkit-4982.html",
+      "sha256Evidencia": "b0d08513ad42430a65a865d0d9db5b9c4a731a01da2ca9750dbdd996a6d23784",
+      "etiquetaFreeEnPagina": true
+    }
+  ]
+}

@@ -1,0 +1,691 @@
+{
+  "fuente": "https://www.instagram.com/p/DYtiljVlOxT/",
+  "cuenta": "@osteriarenata",
+  "fechaConsulta": "2026-12-02",
+  "fechaPublicacionVerificada": null,
+  "origenPinterestVerificado": null,
+  "formula": "El original dispone de 302 imágenes a 25 fps; el máster dispone de 453 a 30 fps. Un fotograma original n se alinea con ceil(1,5 × n). El último de cada intervalo se compara con el último fotograma propio anterior al siguiente intervalo.",
+  "bandas": [
+    "superior",
+    "central",
+    "inferior"
+  ],
+  "cambiosInspeccionados": [
+    2,
+    17,
+    31,
+    34,
+    37,
+    44,
+    47,
+    53,
+    58,
+    88,
+    114,
+    128,
+    140,
+    152,
+    183,
+    212,
+    221,
+    230,
+    237
+  ],
+  "tramos": [
+    {
+      "titulo": "Llega el plato",
+      "referencia": [
+        0,
+        17
+      ],
+      "master": [
+        0,
+        26
+      ],
+      "muestras": [
+        {
+          "referencia": 0,
+          "master": 0,
+          "queSeVe": "El primer fotograma está negro; el borde del plato surge por la derecha en f2."
+        },
+        {
+          "referencia": 8,
+          "master": 12,
+          "queSeVe": "El plato asoma dentro de la celda derecha y el resto de la pantalla permanece negro."
+        },
+        {
+          "referencia": 16,
+          "master": 25,
+          "queSeVe": "La mano y el plato ya se distinguen sobre la madera de la celda lateral."
+        }
+      ],
+      "porBanda": [
+        {
+          "banda": "superior",
+          "contenido": "Negro."
+        },
+        {
+          "banda": "central",
+          "contenido": "El plato aparece a la derecha y una mano lo acerca a la celda central."
+        },
+        {
+          "banda": "inferior",
+          "contenido": "Negro."
+        }
+      ],
+      "adaptacion": "La boloñesa se presenta mayor en el centro y retrocede manteniendo su eje.",
+      "evidencia": "comparativa-1.jpg"
+    },
+    {
+      "titulo": "Cruce de dos celdas",
+      "referencia": [
+        17,
+        31
+      ],
+      "master": [
+        26,
+        47
+      ],
+      "muestras": [
+        {
+          "referencia": 17,
+          "master": 26,
+          "queSeVe": "La mano empuja desde la derecha. Queda madera visible en el lado de llegada."
+        },
+        {
+          "referencia": 23,
+          "master": 35,
+          "queSeVe": "La celda contigua enseña la continuación de la tabla y el plato cruza el límite."
+        },
+        {
+          "referencia": 30,
+          "master": 46,
+          "queSeVe": "El plato queda centrado y el antebrazo aún atraviesa la celda derecha."
+        }
+      ],
+      "porBanda": [
+        {
+          "banda": "superior",
+          "contenido": "Negro."
+        },
+        {
+          "banda": "central",
+          "contenido": "El brazo continúa en la derecha y el plato entra en el cuadrado vecino."
+        },
+        {
+          "banda": "inferior",
+          "contenido": "Negro."
+        }
+      ],
+      "adaptacion": "La anchura del plano de mesa se contrae. El tenedor aparece a la derecha.",
+      "evidencia": "comparativa-1.jpg"
+    },
+    {
+      "titulo": "Servicio escalonado",
+      "referencia": [
+        31,
+        58
+      ],
+      "master": [
+        47,
+        87
+      ],
+      "muestras": [
+        {
+          "referencia": 31,
+          "master": 47,
+          "queSeVe": "La banda superior se activa primero en el centro y deja ver una superficie gris."
+        },
+        {
+          "referencia": 44,
+          "master": 66,
+          "queSeVe": "La bandeja central y el postre superior coinciden con la mano y el nuevo plato inferior."
+        },
+        {
+          "referencia": 57,
+          "master": 86,
+          "queSeVe": "La tabla, los platos de la fila baja y los dos huecos de arriba ya dejan solo una esquina vacía."
+        }
+      ],
+      "porBanda": [
+        {
+          "banda": "superior",
+          "contenido": "Entran bandeja y plato redondo en instantes distintos."
+        },
+        {
+          "banda": "central",
+          "contenido": "Se descubre la tabla de corte junto al emplatado inicial."
+        },
+        {
+          "banda": "inferior",
+          "contenido": "Un brazo y dos platos entran en huecos alternos."
+        }
+      ],
+      "adaptacion": "Harina y guiso arriba, ensalada, vino y pan abajo. Cada toma avanza con su reloj.",
+      "evidencia": "comparativa-1.jpg"
+    },
+    {
+      "titulo": "Los nueve huecos",
+      "referencia": [
+        58,
+        88
+      ],
+      "master": [
+        87,
+        132
+      ],
+      "muestras": [
+        {
+          "referencia": 58,
+          "master": 87,
+          "queSeVe": "El plato que entra por la esquina superior derecha completa las nueve celdas."
+        },
+        {
+          "referencia": 72,
+          "master": 108,
+          "queSeVe": "Los platos ya ocupan tres filas y las manos completan los gestos en las ventanas."
+        },
+        {
+          "referencia": 87,
+          "master": 131,
+          "queSeVe": "El mosaico de platos se conserva hasta que cambia la banda de arriba al cuadro siguiente."
+        }
+      ],
+      "porBanda": [
+        {
+          "banda": "superior",
+          "contenido": "Las tres acciones quedan juntas sobre superficies de tonos distintos."
+        },
+        {
+          "banda": "central",
+          "contenido": "Las manos y el corte cambian dentro de los tres límites de la retícula."
+        },
+        {
+          "banda": "inferior",
+          "contenido": "Los tres platos completan la fila en movimiento."
+        }
+      ],
+      "adaptacion": "Los nueve encuadres mantienen los gestos. El tenedor empalma con la pasta en macro.",
+      "evidencia": "comparativa-1.jpg"
+    },
+    {
+      "titulo": "Cortina verde",
+      "referencia": [
+        88,
+        114
+      ],
+      "master": [
+        132,
+        171
+      ],
+      "muestras": [
+        {
+          "referencia": 88,
+          "master": 132,
+          "queSeVe": "La primera fila cambia a una superficie gris; las dos inferiores aún muestran el servicio."
+        },
+        {
+          "referencia": 100,
+          "master": 150,
+          "queSeVe": "El verde lleno de recovecos baja con un borde claro y tapa parte de los últimos platos."
+        },
+        {
+          "referencia": 113,
+          "master": 170,
+          "queSeVe": "La textura verde ocupa las nueve celdas, con las divisiones finas todavía visibles."
+        }
+      ],
+      "porBanda": [
+        {
+          "banda": "superior",
+          "contenido": "El borde de bandeja entra desde arriba y trae una textura verde."
+        },
+        {
+          "banda": "central",
+          "contenido": "Las piezas verdes invaden las celdas centrales por el borde descendente."
+        },
+        {
+          "banda": "inferior",
+          "contenido": "El último borde tapa los platos inferiores y completa el verde."
+        }
+      ],
+      "adaptacion": "Un paño fotográfico de hojas de albahaca baja como un solo plano.",
+      "evidencia": "comparativa-2.jpg"
+    },
+    {
+      "titulo": "Trama oscura",
+      "referencia": [
+        114,
+        128
+      ],
+      "master": [
+        171,
+        192
+      ],
+      "muestras": [
+        {
+          "referencia": 114,
+          "master": 171,
+          "queSeVe": "Un corte sustituye en los tres tercios la pasta verde por hileras de nidos oscuros."
+        },
+        {
+          "referencia": 120,
+          "master": 180,
+          "queSeVe": "Se ven cintas enroscadas y orientaciones distintas en un mismo plano continuo."
+        },
+        {
+          "referencia": 127,
+          "master": 191,
+          "queSeVe": "Los nidos oscuros llegan hasta los cuatro extremos justo antes del corte a amarillo."
+        }
+      ],
+      "porBanda": [
+        {
+          "banda": "superior",
+          "contenido": "Las cintas oscuras sustituyen de golpe la pasta verde."
+        },
+        {
+          "banda": "central",
+          "contenido": "Los nidos forman una textura continua detrás de las divisiones."
+        },
+        {
+          "banda": "inferior",
+          "contenido": "Las hileras de pasta oscura llenan también la última fila."
+        }
+      ],
+      "adaptacion": "Granos de café en movimiento ocupan el mismo campo de color oscuro.",
+      "evidencia": "comparativa-2.jpg"
+    },
+    {
+      "titulo": "Conchas doradas",
+      "referencia": [
+        128,
+        140
+      ],
+      "master": [
+        192,
+        210
+      ],
+      "muestras": [
+        {
+          "referencia": 128,
+          "master": 192,
+          "queSeVe": "El amarillo y las aristas de las conchas sustituyen a las cintas oscuras en todo el cuadro."
+        },
+        {
+          "referencia": 133,
+          "master": 200,
+          "queSeVe": "La luz cálida dibuja las estrías de las piezas y la retícula sigue alineada."
+        },
+        {
+          "referencia": 139,
+          "master": 209,
+          "queSeVe": "La superficie dorada ocupa todavía toda la banda central antes de la primera ventana."
+        }
+      ],
+      "porBanda": [
+        {
+          "banda": "superior",
+          "contenido": "El segundo corte duro cambia los nidos por pasta amarilla."
+        },
+        {
+          "banda": "central",
+          "contenido": "Las piezas estriadas se leen en una escala uniforme en toda la cuadrícula."
+        },
+        {
+          "banda": "inferior",
+          "contenido": "El amarillo ocupa la banda inferior sin un cambio de encuadre."
+        }
+      ],
+      "adaptacion": "Conchiglie fotografiadas con estrías, luz cálida y desplazamiento mínimo.",
+      "evidencia": "comparativa-2.jpg"
+    },
+    {
+      "titulo": "Ventana derecha",
+      "referencia": [
+        140,
+        152
+      ],
+      "master": [
+        210,
+        228
+      ],
+      "muestras": [
+        {
+          "referencia": 140,
+          "master": 210,
+          "queSeVe": "La ventana de la derecha descubre una mano sobre masa y corta las conchas."
+        },
+        {
+          "referencia": 145,
+          "master": 218,
+          "queSeVe": "La acción sigue avanzando en ese cuadrado con dos celdas doradas a su izquierda."
+        },
+        {
+          "referencia": 151,
+          "master": 227,
+          "queSeVe": "La mano continúa visible en la derecha y el material amarillo aún ocupa toda la izquierda."
+        }
+      ],
+      "porBanda": [
+        {
+          "banda": "superior",
+          "contenido": "Sigue la pasta fija."
+        },
+        {
+          "banda": "central",
+          "contenido": "La primera celda de la franja derecha abre un gesto manual sobre masa."
+        },
+        {
+          "banda": "inferior",
+          "contenido": "Sigue la pasta fija."
+        }
+      ],
+      "adaptacion": "Se abre la derecha del plano continuo de cuchillo y tenedor.",
+      "evidencia": "comparativa-2.jpg"
+    },
+    {
+      "titulo": "Dos ventanas",
+      "referencia": [
+        152,
+        183
+      ],
+      "master": [
+        228,
+        275
+      ],
+      "muestras": [
+        {
+          "referencia": 152,
+          "master": 228,
+          "queSeVe": "Una segunda ventana abre el centro y prolonga horizontalmente la tira de masa."
+        },
+        {
+          "referencia": 167,
+          "master": 251,
+          "queSeVe": "La mano atraviesa la zona intermedia y se entiende el trabajo sobre la mesa oscura."
+        },
+        {
+          "referencia": 182,
+          "master": 274,
+          "queSeVe": "Las dos celdas contiguas muestran el mismo antebrazo; queda una celda dorada a la izquierda."
+        }
+      ],
+      "porBanda": [
+        {
+          "banda": "superior",
+          "contenido": "La textura amarilla conserva su posición."
+        },
+        {
+          "banda": "central",
+          "contenido": "La segunda celda descubre la continuidad horizontal del gesto y el antebrazo."
+        },
+        {
+          "banda": "inferior",
+          "contenido": "La textura amarilla conserva su posición."
+        }
+      ],
+      "adaptacion": "La cuchilla aparece en la celda central y el tenedor permanece a la derecha.",
+      "evidencia": "comparativa-3.jpg"
+    },
+    {
+      "titulo": "Gesto en franja",
+      "referencia": [
+        183,
+        212
+      ],
+      "master": [
+        275,
+        318
+      ],
+      "muestras": [
+        {
+          "referencia": 183,
+          "master": 275,
+          "queSeVe": "La ventana izquierda completa la franja. El borde de la mesa continúa por las tres celdas."
+        },
+        {
+          "referencia": 197,
+          "master": 296,
+          "queSeVe": "Se ven dos manos doblando o trabajando la masa sobre la tabla a la vez."
+        },
+        {
+          "referencia": 211,
+          "master": 317,
+          "queSeVe": "El antebrazo llena la parte derecha de la franja. El fondo superior e inferior sigue amarillo."
+        }
+      ],
+      "porBanda": [
+        {
+          "banda": "superior",
+          "contenido": "Continúa la pasta."
+        },
+        {
+          "banda": "central",
+          "contenido": "La apertura completa deja ver las manos y la masa de un extremo al otro."
+        },
+        {
+          "banda": "inferior",
+          "contenido": "Continúa la pasta."
+        }
+      ],
+      "adaptacion": "El corte de la carne se lee en una única toma de anchura completa.",
+      "evidencia": "comparativa-3.jpg"
+    },
+    {
+      "titulo": "Primera columna",
+      "referencia": [
+        212,
+        221
+      ],
+      "master": [
+        318,
+        332
+      ],
+      "muestras": [
+        {
+          "referencia": 212,
+          "master": 318,
+          "queSeVe": "La parte izquierda cambia a un vehículo que cruza por delante de la fachada."
+        },
+        {
+          "referencia": 216,
+          "master": 324,
+          "queSeVe": "El movimiento del vehículo descubre más calle mientras las dos columnas derechas siguen con pasta."
+        },
+        {
+          "referencia": 220,
+          "master": 331,
+          "queSeVe": "La primera columna ya enseña la fachada y la calzada; la franja de masa continúa a su derecha."
+        }
+      ],
+      "porBanda": [
+        {
+          "banda": "superior",
+          "contenido": "Un vehículo y la calle desplazan la pasta en el tercio izquierdo."
+        },
+        {
+          "banda": "central",
+          "contenido": "El lateral izquierdo del plano exterior interrumpe el gesto manual."
+        },
+        {
+          "banda": "inferior",
+          "contenido": "La calle entra en la columna izquierda."
+        }
+      ],
+      "adaptacion": "La terraza entra por la izquierda y comparte plano con la franja de cuchillo.",
+      "evidencia": "comparativa-3.jpg"
+    },
+    {
+      "titulo": "Segunda columna",
+      "referencia": [
+        221,
+        230
+      ],
+      "master": [
+        332,
+        345
+      ],
+      "muestras": [
+        {
+          "referencia": 221,
+          "master": 332,
+          "queSeVe": "Entra la columna del medio y aparece otro trozo del frontal y del vehículo."
+        },
+        {
+          "referencia": 225,
+          "master": 338,
+          "queSeVe": "El autobús continúa y empieza a dejar ver el letrero sobre la entrada."
+        },
+        {
+          "referencia": 229,
+          "master": 344,
+          "queSeVe": "Dos columnas forman una imagen de calle y la de la derecha conserva el montaje de cocina."
+        }
+      ],
+      "porBanda": [
+        {
+          "banda": "superior",
+          "contenido": "Se revela parte del letrero sobre el local."
+        },
+        {
+          "banda": "central",
+          "contenido": "Más calle y fachada aparecen bajo el mismo movimiento del vehículo."
+        },
+        {
+          "banda": "inferior",
+          "contenido": "La calzada sustituye las dos primeras terceras partes de la pasta."
+        }
+      ],
+      "adaptacion": "La segunda columna revela el punto de fuga común de las mesas y el empedrado.",
+      "evidencia": "comparativa-3.jpg"
+    },
+    {
+      "titulo": "Tercera columna",
+      "referencia": [
+        230,
+        237
+      ],
+      "master": [
+        345,
+        356
+      ],
+      "muestras": [
+        {
+          "referencia": 230,
+          "master": 345,
+          "queSeVe": "El último tercio de fachada y calzada reemplaza la textura y el gesto restante."
+        },
+        {
+          "referencia": 233,
+          "master": 350,
+          "queSeVe": "La calle se lee de lado a lado. El final del autobús cruza la tercera columna."
+        },
+        {
+          "referencia": 236,
+          "master": 355,
+          "queSeVe": "Se distingue el comercio, su letrero y el todoterreno estacionado delante de la entrada."
+        }
+      ],
+      "porBanda": [
+        {
+          "banda": "superior",
+          "contenido": "Se completa la fachada."
+        },
+        {
+          "banda": "central",
+          "contenido": "El vehículo atraviesa el último tercio de la imagen."
+        },
+        {
+          "banda": "inferior",
+          "contenido": "La calzada sustituye la última columna de conchas."
+        }
+      ],
+      "adaptacion": "Las tres columnas proceden de una sola imagen de calle y sincronizan el movimiento.",
+      "evidencia": "comparativa-4.jpg"
+    },
+    {
+      "titulo": "El lugar",
+      "referencia": [
+        237,
+        302
+      ],
+      "master": [
+        356,
+        453
+      ],
+      "muestras": [
+        {
+          "referencia": 237,
+          "master": 356,
+          "queSeVe": "El autobús termina de salir por la derecha. La cámara mantiene la posición sobre el local."
+        },
+        {
+          "referencia": 269,
+          "master": 404,
+          "queSeVe": "Un coche blanco cruza delante del letrero y del todoterreno que sigue aparcado."
+        },
+        {
+          "referencia": 301,
+          "master": 452,
+          "queSeVe": "El coche casi sale a la derecha y se mantiene el encuadre completo de la fachada."
+        }
+      ],
+      "porBanda": [
+        {
+          "banda": "superior",
+          "contenido": "La copa del árbol y el rótulo físico OSTERIA RENATA permanecen sobre la fachada."
+        },
+        {
+          "banda": "central",
+          "contenido": "La entrada y el todoterreno se mantienen, pasa un coche claro."
+        },
+        {
+          "banda": "inferior",
+          "contenido": "El coche cruza sobre la calzada y sale por la derecha."
+        }
+      ],
+      "adaptacion": "La cámara recorre una terraza sin letrero legible. La firma Nueve Cubiertos entra sobre el centro.",
+      "evidencia": "comparativa-4.jpg"
+    }
+  ],
+  "tipografia": {
+    "referencia": "Letrero físico OSTERIA RENATA en el exterior, sin rótulos animados superpuestos identificados en la comida.",
+    "propia": "Marca nueva en Bodoni Moda y Jost. La escala y el estilo se eligieron para una marca ficticia y se comprueban en la captura final.",
+    "emparejamientoAutomatico": "UNVERIFIED; se diseñó una firma propia y no se ejecutó medirTexto ni emparejarFuente sobre la fachada."
+  },
+  "revision": {
+    "visual": "Contraste visual completado sobre los 14 trípticos y 19 entradas; el original y el máster usan materiales, formato y encuadres distintos.",
+    "manos": "UNVERIFIED para detección con MediaPipe. La herramienta solo figura como catalogada. Se inspeccionaron visualmente el emplatado, la mano en el corte y los gestos de servicio.",
+    "incidenciasResueltas": [
+      {
+        "timecodeIn": 0,
+        "timecodeOut": 1.75,
+        "evidenceFrames": [
+          0,
+          12,
+          24,
+          36,
+          48,
+          66
+        ],
+        "repairOwner": "composición",
+        "suggestedRepair": "Ampliar el gesto de entrada y extraer el clip vertical sin deformarlo. Ajustar el anclaje durante el repliegue.",
+        "regeneratingRequired": false,
+        "resolucion": "Se normalizó el original a 864 × 1536 y se volvió a renderizar el máster."
+      },
+      {
+        "timecodeIn": 4.4,
+        "timecodeOut": 5.7,
+        "evidenceFrames": [
+          150,
+          169
+        ],
+        "repairOwner": "color",
+        "suggestedRepair": "Contener la saturación del verde para conservar la continuidad de luz con la cocina.",
+        "regeneratingRequired": false,
+        "resolucion": "Saturación 0,84 y luminosidad 0,96 aplicadas al original antes de componer."
+      }
+    ]
+  }
+}

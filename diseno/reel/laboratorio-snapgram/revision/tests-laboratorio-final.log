@@ -1,0 +1,14 @@
+✔ impide catalogar otra resolución o cadencia como si fuera esta referencia (4.583242ms)
+✔ rechaza eventos fuera de 185 frames, IDs duplicados y categorías que puedan escapar de la carpeta (4.555543ms)
+✔ una respuesta de audio sin tiempos o descripción no se puede interpolar como ficha válida (1.873617ms)
+✔ el motor rechaza identificadores, fotogramas y parámetros peligrosos para el rasterizador (5.33595ms)
+✔ la flecha tiene una ventana semiabierta, se mueve y se puede reproducir tras otro render (2.16172ms)
+✔ el trazo reducido conserva su tinta y devuelve una región que cubre la geometría escalada (93.040468ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 437.348879

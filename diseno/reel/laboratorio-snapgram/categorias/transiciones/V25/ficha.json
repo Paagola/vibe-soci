@@ -1,0 +1,61 @@
+{
+  "id": "V25",
+  "categoria": "transiciones",
+  "panel": "C",
+  "desdeFrame": 162,
+  "hastaFrame": 168,
+  "nombre": "Franja vertical monocroma con ruido",
+  "accion": "Una franja gris texturizada atraviesa el panel, dejando brevemente versión monocroma del grafo.",
+  "trayectoria": "Franja vertical barrida horizontalmente por la composición.",
+  "velocidad": "Muy rápida, unos 6 frames/0,2 s; estimado.",
+  "acabado": "Grano visible, desaturación, bordes rectos y ligera distorsión.",
+  "tipografia": "Texto se desatura dentro de la franja.",
+  "desdeSegundos": 5.4,
+  "hastaSegundos": 5.6,
+  "duracionFrames": 6,
+  "coordenadas": "px del panel 360×640; x derecha, y abajo",
+  "certeza": {
+    "existencia": "observación visual directa",
+    "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+    "velocidades": "estimaciones visuales, no tracking óptico",
+    "fuenteTipografica": "familia aparente, no identificada exactamente"
+  },
+  "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+  "sonido": {
+    "archivo": "categorias/transiciones/V25/audio-mezcla.wav",
+    "aislado": false,
+    "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+  },
+  "evidencia": {
+    "fotogramas": [
+      {
+        "frame": 162,
+        "tiempoSegundos": 5.4,
+        "rutaImagen": "categorias/transiciones/V25/frame-0162.png"
+      },
+      {
+        "frame": 163,
+        "tiempoSegundos": 5.433333333333334,
+        "rutaImagen": "categorias/transiciones/V25/frame-0163.png"
+      },
+      {
+        "frame": 164,
+        "tiempoSegundos": 5.466666666666667,
+        "rutaImagen": "categorias/transiciones/V25/frame-0164.png"
+      },
+      {
+        "frame": 166,
+        "tiempoSegundos": 5.533333333333333,
+        "rutaImagen": "categorias/transiciones/V25/frame-0166.png"
+      },
+      {
+        "frame": 167,
+        "tiempoSegundos": 5.566666666666666,
+        "rutaImagen": "categorias/transiciones/V25/frame-0167.png"
+      }
+    ],
+    "hoja": "categorias/transiciones/V25/hoja.png",
+    "clip": "categorias/transiciones/V25/referencia.mp4"
+  },
+  "estado": "catalogado_pendiente"
+}

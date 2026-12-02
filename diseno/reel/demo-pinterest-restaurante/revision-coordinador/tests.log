@@ -1,0 +1,1694 @@
+
+> estudio-contenido@0.1.0 test
+> tsx --test test/*.test.ts
+
+✔ la agencia conserva las mediciones y permisos al reiniciar, recupera un fallo y prepara una vez el periodo vigente (299.273386ms)
+✔ la API sirve el calendario del local, aísla la simulación y rechaza una petición con el modo obsoleto (624.447402ms)
+✔ el siguiente calendario aprende solo de recuentos comparables, también cuando uno es cero (58.517691ms)
+✔ la agenda simulada cubre cada semana con hechos propios, fechas reales y guion completo (82.073908ms)
+✔ el calendario rechaza días repetidos, fuente heredada, semanas vacías y formatos incoherentes (8.661243ms)
+✔ Argon vuelve a revisar la edición de Hydrogen y rechaza si persiste el defecto (43.075914ms)
+✔ la edición conserva el calendario y rechaza precios ajenos a la fuente antes de revisar (49.012043ms)
+✔ el dato narrativo abre un carrusel aunque se haya añadido el último a la ficha (3.411217ms)
+✔ una mención o enlace nuevo en la invitación no se admite y el editor conserva la acción acordada (20.1722ms)
+✔ una historia nace de su propósito y conserva ese motivo tras la edición (11.250956ms)
+✔ el seguimiento de una historia mantiene su formato y la acción medida aunque cambie el objetivo (2.191211ms)
+▶ Puntos 3 y 4 · ficha automática y aptitud de la imagen
+  ✔ un mockup, una marca de agua o un collage se rechazan; una captura con interfaz se acepta con aviso (5.181026ms)
+  ✔ un post limpio recibe su ficha (GEMINI); un mockup con marca de agua se rechaza y la orden pide otra referencia (114.65397ms)
+  ✔ la orden ya no se para por una referencia sin ficha: el analista la escribe y sigue (246.137523ms)
+  ✔ el analista de Gemini lleva las familias, el ejemplo y el esquema, y valida la respuesta (859.51667ms)
+✔ Puntos 3 y 4 · ficha automática y aptitud de la imagen (1261.660368ms)
+▶ reparacionLocalizada (dominio)
+  ✔ rótulo en elaboracion/old-fashioned ⇒ una tarea de editor con [segmento, capa de texto] y nada más (7.423237ms)
+  ✔ el emparejamiento de la evidencia manda sobre el tiempo; el segmentId de la incidencia manda sobre todo (1.063606ms)
+  ✔ capa sujeto: el assetRef del sujeto; sin sujeto separado, el fondo que lo integra (1.109506ms)
+  ✔ sin segmento resoluble no hay tarea global: ReparacionNoLocalizada (0.815704ms)
+  ✔ validarAlcance rechaza el reel entero, ningún segmento o todos los segmentos (2.525712ms)
+  ✔ fallos del validador ⇒ incidencias de origen validador y tareas localizadas (1.845609ms)
+  ✔ fallo del validador con tramoDeReferencia ⇒ la incidencia lleva el tramo de la referencia y conserva el segmentId (1.600008ms)
+✔ reparacionLocalizada (dominio) (18.318991ms)
+▶ arbitrar (Neon simulado)
+  ✔ Neon recibe ambos informes, los fallos y la referencia al máster; su reparación localizada pasa tal cual (20.395701ms)
+  ✔ «regenerar el reel entero» se rechaza y se sustituye por la tarea localizada (4.184521ms)
+  ✔ fallo rotulo-fuera-de-zona del validador ⇒ tarea de editor del segmento de ese rótulo (3.494217ms)
+  ✔ tramoDeReferencia: la incidencia del validador cae en la celda del crítico y comparte su tarea (7.375636ms)
+  ✔ problemaSinResolver sin autorización ⇒ ninguna llamada a Argon y escaladoPendiente (8.231341ms)
+  ✔ problemaSinResolver con autorización ⇒ el router escala a Argon (2.708314ms)
+✔ arbitrar (Neon simulado) (47.593236ms)
+▶ arbitrar · completed con problemaSinResolver, fusión y fallo de Neon
+  ✔ sin autorizador ⇒ una sola llamada (Neon), ninguna a Argon, escaladoPendiente (2.304911ms)
+  ✔ autorizador que niega ⇒ se le pregunta con encargo, problema y estimado; ninguna llamada a Argon (4.11212ms)
+  ✔ autorizador que concede ⇒ el router escala a Argon sin repetir Neon (3.863119ms)
+  ✔ incidencias con el mismo segmento, capa y rol ⇒ una sola tarea con los objetivos fusionados (6.743833ms)
+  ✔ FalloDeModelo de Neon ⇒ tareas deterministas de todas las incidencias (2.275811ms)
+✔ arbitrar · completed con problemaSinResolver, fusión y fallo de Neon (20.632802ms)
+▶ ejecutarBucleDeCritica
+  ✔ tres suspensos ⇒ parada humana revision_creativa con el corte de la ronda 3 y las incidencias de las 3 rondas (100.020397ms)
+  ✔ aprobado en la ronda 2 ⇒ termina sin tercera ronda (39.862898ms)
+  ✔ sin tareas: se llama a reparar con los fallos globales y, si devuelve otro corte, el bucle sigue (37.610387ms)
+  ✔ sin tareas y reparar devuelve el mismo corte ⇒ parada revision_creativa «sin reparación posible: mismo corte» (14.394272ms)
+  ✔ con tareas y el mismo corte devuelto, el bucle llega a la ronda 3 (37.039384ms)
+  ✔ Neon falla en cada ronda ⇒ el bucle no se cae y repara con tareas deterministas (11.648658ms)
+  ✔ desviaciones aceptadas: cada ronda y el resultado aprobado las devuelven (16.366082ms)
+  ✔ desviaciones aceptadas: la parada las lista en el resultado y en el objetivo de la PeticionAlProductor (77.740186ms)
+  ✔ un crítico que no completa (status blocked) ⇒ parada_humana con motivo, sin lanzar (7.787339ms)
+  ✔ un crítico que falla (FalloDeModelo) en la ronda 2 ⇒ parada_humana con las incidencias de la ronda 1 (8.556043ms)
+  ✔ las incidencias del validador del bucle llevan el tramo de la referencia de la evidencia de la ronda (30.373951ms)
+  ✔ escalado a Argon sin autorización y sin tareas ⇒ parada_humana con la petición de gasto (no revision_creativa) (2.921515ms)
+  ✔ escalado a Argon pendiente con tareas ⇒ el bucle repara y sigue; la petición queda en el arbitraje (15.152575ms)
+  ✔ con autorizarArgon que concede ⇒ escalado a Argon y ninguna petición de gasto (6.18813ms)
+  ✔ una ruta que no es Id se cita saneada en artefactoRef (2.723213ms)
+✔ ejecutarBucleDeCritica (412.334549ms)
+▶ crearBrief
+  ✔ carrusel sin tomas: versión 1, CODIGO, inventario propuesto, origen por la nota y plan por defecto (4.154821ms)
+  ✔ un lienzo distinto no pasa el parse (6.12983ms)
+  ✔ una clave extra en la raíz o en hechos no pasa (3.223116ms)
+  ✔ reglas del plan: post de 1 diapositiva; post con 2 no pasa; carrusel cuya última no es cierre no pasa (18.08429ms)
+  ✔ con tomas: detalle TOMA_NUEVA y FOTO_DEL_DUENO, y presupuesto 3 fotos y 15 llamadas (1.295006ms)
+✔ crearBrief (35.107774ms)
+▶ confirmarInventario
+  ✔ sin una vía válida lanza ErrorDeUsuario (11.395656ms)
+  ✔ con terminal: versión 2, CONFIRMADO, vía y huella de los elementos (5.562527ms)
+✔ confirmarInventario (17.294986ms)
+▶ cambiarBrief
+  ✔ con inventario confirmado y otro inventario lanza (1.139006ms)
+  ✔ cambiar solo idea funciona y sube la versión (5.591628ms)
+  ✔ cambiar hechos.nota lanza (0.307201ms)
+✔ cambiarBrief (7.415836ms)
+▶ actualizarInventarioPropuesto
+  ✔ sin cambios devuelve el mismo objeto (3.331516ms)
+  ✔ con otro recuento sube la versión (1.008805ms)
+  ✔ sobre un inventario confirmado lanza (7.379436ms)
+✔ actualizarInventarioPropuesto (16.14938ms)
+▶ huella del inventario
+  ✔ una huella mal no pasa el parse (1.716009ms)
+✔ huella del inventario (1.886809ms)
+▶ textos para los especialistas y la parada
+  ✔ contextoDelBrief trae la nota, el elemento y la regla de marca (9.600948ms)
+  ✔ resumenParaLaParada distingue propuesto de confirmado (4.781424ms)
+  ✔ presupuestoAutorizado usa la fórmula de la especificación (0.164901ms)
+✔ textos para los especialistas y la parada (14.761373ms)
+▶ AlmacenBriefFicheros
+  ✔ leer sin brief devuelve undefined; guardar v1 y leer devuelve lo mismo (62.37851ms)
+  ✔ guardar otra v1 lanza; guardar v2 crea brief.v002.json y brief.json es la v2; sin temporales (37.363885ms)
+  ✔ anotar dos entradas y bitacora las devuelve en orden; una línea basura hace lanzar (37.185185ms)
+✔ AlmacenBriefFicheros (181.1369ms)
+▶ F3.3 · detalles del carrusel con su propia foto
+  ✔ con la portada recortada, la toma va recortada con el mismo filo y el mismo fondo (patrón flojo y papel) (8.696143ms)
+  ✔ con dos tomas, ningún detalle es un recorte de la portada; con una, el recorte completa la serie (5.97313ms)
+  ✔ con la portada en foto, la toma va en una banda de foto (0.863105ms)
+✔ F3.3 · detalles del carrusel con su propia foto (30.23315ms)
+▶ Cartel editorial
+  ✔ compila el plan archivado con la foto elegida, conserva el nombre y respeta una corrección al reanudar (14890.749798ms)
+  ✔ preserva la portada sobria y elige el producto que nombró la persona para una portada gráfica nueva (1043.389274ms)
+  ✔ acepta el ajuste de lectura del cartel y conserva los ajustes de banda en planes anteriores sin cartel (22.274311ms)
+✔ Cartel editorial (15962.125011ms)
+✔ la entrega conserva el orden y se recupera si faltaba un archivo sin duplicar la salida (127.402732ms)
+▶ chat del estudio
+  ✔ foto → hechos → plan → aprobación → carrusel; nada se genera antes de aprobar (1164.577386ms)
+  ✔ sin director (sin clave) la conversación lo dice en un mensaje de error, sin romperse (62.44691ms)
+  ✔ no deja salir de la carpeta de la conversación (13.797168ms)
+✔ chat del estudio (1245.384287ms)
+▶ piezas del calendario de campaña
+  ✔ abre una vez, fija el local y espera la referencia para decidir el concepto con el brief íntegro hasta el presupuesto (441.879438ms)
+  ✔ produce una historia en vertical y conserva su formato en la entrega (445.383116ms)
+  ✔ una ficha sustituida exige corroborar el plato original y un fallo del plan se reintenta solo al reabrir (273.580599ms)
+  ✔ mantiene los chats anteriores y hace visible la ausencia de director sin consumir imágenes (41.385697ms)
+✔ piezas del calendario de campaña (1207.686777ms)
+▶ chat del estudio · estética de referencia
+  ✔ antes del plan se eligen referencias; la elegida pasa a ser la referencia de la conversación (105.184599ms)
+  ✔ «ninguna» planifica sin referencia; un fallo de la búsqueda no bloquea la pieza (128.638612ms)
+  ✔ elegir una estética pendiente conserva el plato de su tarjeta y respeta el nuevo plato abierto en el chat (131.725626ms)
+✔ chat del estudio · estética de referencia (366.384541ms)
+▶ chat del estudio · producción con criterio (sesión, revisión, foto sola, acabado)
+  ✔ si el diseño falla, el carrusel conserva texto en portada y cierre sobre las tomas ya generadas (1089.914779ms)
+  ✔ una lámina de dato conserva su texto incluso cuando falla la primera maqueta (645.803169ms)
+  ✔ cuando la foto tapa el título o la firma, comprueba el texto reparado a tamaño móvil (1036.419824ms)
+  ✔ una maqueta sin texto obligatorio se queda en error aunque exista una foto nueva (1019.415444ms)
+  ✔ si el proveedor devuelve la referencia recomprimida, repite una vez y detiene la entrega (280.444233ms)
+  ✔ la primera toma va sola y es la continuidad de las demás; el director repite la que no vale y deja sin texto la que se sostiene sola (748.973158ms)
+  ✔ una foto con dominante excesiva se repite con la corrección en el prompt, y una moderada la neutraliza el código (1218.197288ms)
+  ✔ una lámina «solo foto» del plan no se maqueta, y si el texto no cabe sin tapar una foto nueva, va la foto sola (963.544057ms)
+  ✔ si el segundo intento sale peor, se queda el primero; el cierre nunca va sin texto; y cada lámina conoce las maquetas de las demás (1267.412285ms)
+  ✔ la portada lleva un titular creativo: describir el plato no vale (0.606003ms)
+  ✔ antes del plan, tres conceptos: el cliente elige uno y el plan lo sigue; si fallan, se planifica igual (314.936961ms)
+  ✔ si una maqueta de recorte deja el producto diminuto en una foto nueva, se rehace a sangre con la misma foto (897.993553ms)
+  ✔ el plan de un carrusel: portada y cierre con texto, y como mucho N−2 láminas solas (0.584903ms)
+  ✔ con referencia, el director la analiza una vez y el plan la recibe con su ficha (188.676436ms)
+  ✔ conserva una fuente de luz motivada y mantiene el control de franjas y de las otras tomas (831.114421ms)
+  ✔ una reparación que pasa de foto a sangre a plato recortado sobre color degrada la pieza (0.389302ms)
+✔ chat del estudio · producción con criterio (sesión, revisión, foto sola, acabado) (10506.266325ms)
+▶ plan de una pieza
+  ✔ la lectura de un dato exige que se vea la cifra exacta en la lámina (0.338302ms)
+  ✔ mantiene la voz principal del carrusel aunque cambie la maqueta (0.320802ms)
+  ✔ un carrusel no repite la foto real ni el esqueleto en dos seguidas (1.153806ms)
+  ✔ el coste cuenta las fotos nuevas y las reparaciones (y en un ajuste, solo lo que se rehace) (1.627008ms)
+✔ plan de una pieza (3.838019ms)
+▶ chat del estudio · formato aprobado
+  ✔ produce con el plato y el local del plan después de confirmar otro en la conversación, incluso en planes antiguos (1030.279609ms)
+  ✔ mantiene la selección de la ficha y produce todas las láminas de un concepto antiguo aunque el selector dijera post (391.695342ms)
+✔ chat del estudio · formato aprobado (1422.361052ms)
+▶ chat del estudio · plan con JSON roto
+  ✔ repite el plan hasta tres veces si la respuesta llega con formato roto, y luego lo dice (41.155104ms)
+✔ chat del estudio · plan con JSON roto (41.422505ms)
+▶ edición de diseño en el chat
+  ✔ un ajuste de tipografía mal clasificado como PROPONER_PIEZA cambia el post existente sin plan ni foto (22.876414ms)
+  ✔ dos peticiones simultáneas no cobran ni publican dos revisiones sobre la misma base (45.737727ms)
+  ✔ una referencia antigua en otra lámina bloquea la reentrega antes de cualquier gasto (25.549627ms)
+  ✔ un chip en la segunda lámina conserva las otras tres y un fallo posterior preserva toda la entrega (42.825212ms)
+✔ edición de diseño en el chat (137.433582ms)
+✔ conserva errores, recupera solo versiones completas y versiona únicamente la página corregida (5878.375768ms)
+▶ F1.5 · recorte tras un texto
+  ✔ va justo detrás de la tinta de la última letra, apoyado en la línea base y a escala de la mayúscula (204.388271ms)
+  ✔ si el texto se mueve, el grano lo sigue (113.52204ms)
+  ✔ se pinta: hay píxeles claros del grano justo detrás de la frase (854.165559ms)
+✔ F1.5 · recorte tras un texto (1294.613851ms)
+▶ F1.5 · punto negro del retoque
+  ✔ el negro de la foto pasa a ser el carbón de la marca: no hay escalón con el fondo liso (387.002939ms)
+  ✔ con contraste también: el contraste no se lleva el negro por debajo del punto negro (460.745089ms)
+✔ F1.5 · punto negro del retoque (849.388736ms)
+▶ F3 · azar determinista
+  ✔ la misma semilla da la misma secuencia, y la semilla de un texto es estable (4.376421ms)
+  ✔ el ruido de valor es continuo, está entre 0 y 1 y no depende del orden en que se pida (8.54314ms)
+✔ F3 · azar determinista (190.718606ms)
+▶ F3 · color
+  ✔ contraste WCAG: 21 entre blanco y negro, 1 entre un color y sí mismo (0.335902ms)
+  ✔ OKLab va y vuelve sin perder el color, y mezclar en él da un punto medio limpio (1.216906ms)
+  ✔ saca la paleta dominante de una imagen, con sus pesos, y siempre la misma (47.342325ms)
+  ✔ solo cuentan los píxeles válidos (los del sujeto), y una foto sin color vivo no da acento (3.752617ms)
+  ✔ elige la tinta que más contrasta y dice cuándo ninguna llega (0.650003ms)
+✔ F3 · color (54.031057ms)
+▶ F3 · giro libre
+  ✔ un texto girado conserva su centro y su caja es la del bloque ya girado (1212.678862ms)
+  ✔ un giro pequeño inclina el texto: el final queda más abajo que el principio (sentido horario) (503.17109ms)
+  ✔ un recorte girado gira de verdad alrededor de su centro, y su sombra con él (594.883027ms)
+✔ F3 · giro libre (2311.553083ms)
+▶ F3 · tinta impresa
+  ✔ quita un poco de tinta, de forma desigual, sin salirse de la letra, y siempre igual (2146.423699ms)
+  ✔ el registro añade una segunda impresión desplazada, en su color (1572.13947ms)
+  ✔ en un texto pequeño no se aplica y se avisa (819.610195ms)
+✔ F3 · tinta impresa (4543.84779ms)
+▶ F3 · corte tipográfico
+  ✔ parte la palabra en dos mitades que se deslizan a lo largo del corte, sin perder tinta (1588.871345ms)
+✔ F3 · corte tipográfico (1589.201446ms)
+▶ F3 · capas recortadas por el sujeto
+  ✔ «fuera» deja el texto solo donde no está el sujeto; «dentro», solo donde está; juntos son el texto entero (2268.198147ms)
+  ✔ el recorte invisible no pinta nada, pero sigue contando como sujeto en las medidas (439.909881ms)
+  ✔ también recorta formas y patrones (un bloque de color detrás del plato de una foto a sangre) (399.548681ms)
+  ✔ «cruza» avisa cuando el titular no toca al producto, y no cuando lo pisa (656.696956ms)
+✔ F3 · capas recortadas por el sujeto (3765.644772ms)
+▶ F3 · sello
+  ✔ el texto del centro se ajusta solo: cabe dentro de la forma, y un texto más largo sale más pequeño (205.146518ms)
+  ✔ con varias líneas, `peso` reparte el tamaño; y el anillo deja menos sitio al centro (236.790774ms)
+  ✔ las formas: la estrella tiene sus puntas, el óvalo es más ancho que alto, y la sombra dura lo desplaza (776.514451ms)
+  ✔ un sello con el texto demasiado pequeño es un error, y uno que se sale de la zona segura avisa (214.887266ms)
+✔ F3 · sello (1433.88001ms)
+▶ F3 · patrón
+  ✔ palabra repetida: llena su caja en filas, no pinta fuera de ella y las filas en contorno llevan menos tinta (381.872593ms)
+  ✔ el desfase desplaza cada fila, y el patrón girado gira con su caja (481.202986ms)
+  ✔ puntos: el campo se desvanece hacia donde se le dice (543.839196ms)
+  ✔ cuadros: cuadros enteros que cubren la mitad; rayas: el grosor que se pide (353.817754ms)
+✔ F3 · patrón (1761.685636ms)
+▶ F3 · trama de semitonos
+  ✔ la cobertura crece con el radio y un punto de radio pleno llena su celda (133.513763ms)
+✔ F3 · trama de semitonos (133.724863ms)
+▶ F3 · trazo a mano
+  ✔ una pincelada es un contorno relleno, determinista, que no es una recta de grosor constante (5.96903ms)
+  ✔ el subrayado va bajo la última línea del texto y ocupa su ancho; el círculo lo rodea (1127.448692ms)
+  ✔ la flecha señala un punto del sujeto y lo sigue cuando el sujeto se mueve (661.701182ms)
+  ✔ una mancha es una curva cerrada que ocupa su caja, siempre la misma para la misma semilla (2.05811ms)
+✔ F3 · trazo a mano (1797.626915ms)
+▶ Dirección de arte por capas · ventana fotográfica y eco de lettering
+  ✔ recorta respecto al marco desplazado, conserva el encuadre y deja los vértices editables (309.484635ms)
+  ✔ rechaza una ventana sin superficie o con vértices fuera del marco (2.157011ms)
+  ✔ exporta el papel, los filetes y la cápsula como geometría editable (122.598608ms)
+  ✔ conserva en el texto del SVG la variante óptica y los rasgos escogidos para la fuente (361.300392ms)
+  ✔ difumina solo la capa indicada, conserva letras editables y comprueba el sangrado del texto informativo (1475.645519ms)
+✔ Dirección de arte por capas · ventana fotográfica y eco de lettering (2272.561471ms)
+▶ F3 · reproducción a tinta de una foto
+  ✔ duotono: todos los colores quedan entre las dos tintas (305.119113ms)
+  ✔ trama: sin papel solo hay tinta o transparencia; con papel, solo tinta o papel (1532.867902ms)
+  ✔ el desenfoque ablanda los bordes (699.122067ms)
+✔ F3 · reproducción a tinta de una foto (2538.264989ms)
+▶ F3 · tipografía
+  ✔ las fuentes del catálogo existen, tienen su licencia OFL al lado y todos los caracteres del español (510.964834ms)
+  ✔ las cuatro familias nuevas cubren los dos huecos pendientes: didona condensada y manuscrita monolineal (22.267511ms)
+  ✔ los rasgos OpenType se aplican si la fuente los tiene y se ignoran si no (14.692773ms)
+  ✔ el estilo de una intención lleva los rasgos hasta el render (636.269756ms)
+✔ F3 · tipografía (1184.742576ms)
+▶ F3 · papel
+  ✔ es gris neutro de media (no cambia el color de la marca), con textura, y determinista (728.904316ms)
+✔ F3 · papel (729.43252ms)
+▶ F3 · medidas de oficio
+  ✔ los niveles de tamaño se cuentan por saltos de más de un 25 % (0.508702ms)
+  ✔ el documento resuelto lleva las medidas, y una pieza plana da aviso de jerarquía (15.531277ms)
+  ✔ avisa de demasiadas palabras, voces, gestos y recursos (1.235006ms)
+  ✔ cuenta gestos y recursos de las capas nuevas (4.146821ms)
+✔ F3 · medidas de oficio (21.983109ms)
+▶ F3 · lo anterior no cambia
+  ✔ una intención sin nada de lo nuevo se resuelve sin ninguna de las claves nuevas (30.619552ms)
+✔ F3 · lo anterior no cambia (30.884953ms)
+▶ F3.3 · filo de pegatina
+  ✔ el recorte con «filo» crece el grosor por cada lado y el borde nuevo es del color pedido (564.609902ms)
+✔ F3.3 · filo de pegatina (564.981603ms)
+▶ F3.3 · patrón de línea de olas
+  ✔ pinta arcos finos, solo dentro de su caja, y flojo con la opacidad pedida (512.213642ms)
+✔ F3.3 · patrón de línea de olas (512.467643ms)
+▶ F3.3 · la rama dibujada a tinta
+  ✔ pinta tinta dentro de su caja y nada fuera (156.313976ms)
+✔ F3.3 · la rama dibujada a tinta (156.730078ms)
+▶ F1 · retícula y zona segura
+  ✔ pasa celdas y fracciones a píxeles (6.995933ms)
+  ✔ la zona segura del feed deja libre lo que recorta el 4:5 (0.249101ms)
+✔ F1 · retícula y zona segura (287.728167ms)
+▶ F1 · motor de texto
+  ✔ «ancho»: la palabra ocupa exactamente el ancho de la caja (139.557263ms)
+  ✔ «eje-ancho»: las mayúsculas llenan el alto y el eje de anchura de la fuente llena el ancho (84.2718ms)
+  ✔ parte las líneas sin dejar «de», «en», «una»… al final ni una palabra sola en la última (160.419562ms)
+  ✔ las dos fuentes tienen todos los caracteres del español (4.847923ms)
+✔ F1 · motor de texto (396.987986ms)
+▶ F1 · resolutor
+  ✔ «detrás»: mueve el titular hasta que el plato tape lo pedido en su parte más tapada (391.784362ms)
+  ✔ avisa del solape, la zona segura, el tamaño mínimo y la ampliación excesiva (104.115995ms)
+  ✔ el mínimo de lectura en el móvil es de 22 px de mayúscula: una línea de 24 px de cuerpo no llega (revisión 08/11) (76.999466ms)
+  ✔ avisa si dos textos apilados van pegados o montados, y no si respiran o están lado a lado (revisión 08/11) (10.49805ms)
+  ✔ «alineadoCon»: el recorte se queda en el mismo sitio y a la misma escala que su foto, aunque se salga del marco (10.089748ms)
+✔ F1 · resolutor (594.626425ms)
+▶ F1 · renderizador
+  ✔ pinta cada capa aparte, a 1080 × 1440, y siempre igual (7735.416306ms)
+  ✔ cambiar el titular solo repinta el titular; cambiar la foto no repinta los textos (7482.620107ms)
+  ✔ el SVG editable lleva el texto como texto y el exacto como trazos (2088.289757ms)
+  ✔ mide el contraste real del texto con su fondo (2122.335726ms)
+✔ F1 · renderizador (19429.941303ms)
+▶ F1 · componer y guardar una versión
+  ✔ guarda la versión entera, exporta a 3:4 y 4:5, avisa del activo de prueba y no sobrescribe (3799.936554ms)
+✔ F1 · componer y guardar una versión (3800.305055ms)
+▶ Comprobación de salida · la regla del dominio con las respuestas reales del prototipo
+  ✔ V1 (tercera cabeza): DESCARTA por recuento y anatomía (13.133463ms)
+  ✔ DAK 2 (texto inventado en el papel): DESCARTA por texto nuevo (3.094514ms)
+  ✔ café 1 (posavasos): DESCARTA por elemento añadido (3.536517ms)
+  ✔ V3D (tres colas): el checklist solo no lo ve; con la anatomía por teselas que cuente 3 colas, DESCARTA (4.727323ms)
+  ✔ V3 (bien): PASA, y con la misma toma que la foto subida, DESCARTA (0.505603ms)
+  ✔ si el revisor no está seguro, REVISAR (nunca PASA sin más) (1.078805ms)
+  ✔ sin la pregunta de la toma, la toma queda SIN_COMPROBAR y no descarta (0.207901ms)
+✔ Comprobación de salida · la regla del dominio con las respuestas reales del prototipo (29.845541ms)
+▶ Comprobación de salida · caso de uso con un revisor falso
+  ✔ pregunta lo que toca, decide y guarda la revisión sin tocar el veredicto humano ni los campos desconocidos (25.862423ms)
+  ✔ sin piezas no hay pasada de anatomía; con --sin-guardar no escribe; y solo revisa fotos generadas (6.32963ms)
+✔ Comprobación de salida · caso de uso con un revisor falso (68.224824ms)
+▶ Comprobación de salida · teselas y lista
+  ✔ cuatro recortes 2×2 que se solapan y cubren la foto entera (113.230938ms)
+  ✔ la lista y las piezas salen de la propuesta de foto nueva (3.163315ms)
+✔ Comprobación de salida · teselas y lista (117.731659ms)
+▶ F3.2 (punto 8) · el aire que pidió el director de foto
+  ✔ si la zona pedida no queda libre de plato, se descarta (y se reintenta si quedan intentos) (0.191501ms)
+✔ F3.2 (punto 8) · el aire que pidió el director de foto (0.274901ms)
+▶ F3.2 (punto 9) · lo copiado de la referencia descarta
+  ✔ un texto, un logotipo o un objeto de @image2 en la foto nueva es motivo de descarte (0.133001ms)
+✔ F3.2 (punto 9) · lo copiado de la referencia descarta (0.191901ms)
+▶ F3.2 · la misma disposición que la foto subida no es otra toma
+  ✔ aunque cambien la cámara y el fondo, si los elementos están colocados igual, se descarta (0.112501ms)
+✔ F3.2 · la misma disposición que la foto subida no es otra toma (0.164801ms)
+✔ el cierre del navegador no permite aprobar mientras se guarda una corrección de la comanda (2166.05174ms)
+▶ F1.5 · perfil de marca v2
+  ✔ el perfil de Etxebarri es válido y cada dato dice de dónde sale (146.596027ms)
+  ✔ desde el marca.json de la web solo saca lo que hay; el resto queda pendiente (4.480123ms)
+✔ F1.5 · perfil de marca v2 (153.37626ms)
+▶ F1.5 · aprendizaje: hipótesis, observada, confirmada
+  ✔ una valoración es una hipótesis; dos piezas, observada; tres, confirmada (8.246341ms)
+  ✔ las votaciones de un script, del crítico o de una medida no se convierten en preferencia del dueño (0.653503ms)
+  ✔ el criterio del estudio no es el gusto de un restaurante, y viceversa (0.595303ms)
+  ✔ si las valoraciones humanas se contradicen, queda en duda y no se aplica (0.376202ms)
+  ✔ las observaciones del estudio (valoración de la F1) son válidas y están confirmadas (16.455182ms)
+  ✔ una valoración admite motivos estructurados, y las antiguas sin ellos siguen siendo válidas (2.201711ms)
+✔ F1.5 · aprendizaje: hipótesis, observada, confirmada (30.477151ms)
+▶ F1.5 · recuperación de conocimiento
+  ✔ lee la cabecera y rechaza fases desconocidas (1.151906ms)
+  ✔ el director recibe solo lo que toca en cada fase (57.337484ms)
+✔ F1.5 · recuperación de conocimiento (59.006993ms)
+✔ el consumo conserva el mes local del envío, separa estimaciones y excluye rechazos y tier gratuito del gasto (43.448616ms)
+✔ detecta la fotografía tras recompresión, espejo, giro, exposición y recorte centrado para el feed (741.639777ms)
+✔ permite una toma diferente del mismo producto y colores planos próximos con píxeles distintos (181.311799ms)
+▶ Productor · huella del inventario
+  ✔ no cambia con el orden, las tildes ni las mayúsculas; sí con un recuento o cortados (1.399007ms)
+  ✔ textoDelInventario sigue el formato de la especificación (0.291001ms)
+✔ Productor · huella del inventario (2.954314ms)
+▶ Productor · diferencia de inventario
+  ✔ detecta un añadido, un quitado y un cambio de recuento (1.418907ms)
+✔ Productor · diferencia de inventario (1.658808ms)
+▶ Productor · caso rollitos (propuesta de foto)
+  ✔ CONFIRMADO: cambio de inventario y contradicción con la nota (3.596917ms)
+  ✔ PROPUESTO: sin problema de inventario, pero sí la contradicción con la nota (1.165606ms)
+  ✔ tomas: una del inventario pasa; una ajena genera «La toma de detalle» (2.154411ms)
+✔ Productor · caso rollitos (propuesta de foto) (8.750044ms)
+▶ Productor · cotejo de textos
+  ✔ «Rollitos de papel de arroz» se marca; «Gunkan de toro» no (1.138406ms)
+  ✔ precio: sin constar en la nota se marca; con la cifra en la nota no (0.844904ms)
+  ✔ afirmación comercial: se marca salvo que conste en la marca (0.453802ms)
+✔ Productor · cotejo de textos (2.805314ms)
+▶ Productor · lista con inventario
+  ✔ añade el inventario confirmado debajo de la lista (0.215601ms)
+✔ Productor · lista con inventario (0.299002ms)
+▶ Productor · bitácora
+  ✔ rechaza una clave extra (3.577418ms)
+  ✔ nuevaEntrada pone la fecha dada (0.264601ms)
+✔ Productor · bitácora (3.966619ms)
+✔ desviación anotada en el plan no genera incidencia (5.678529ms)
+✔ PlanAnotado: cada anotación exige un motivo no vacío (1.89751ms)
+✔ PlanAnotado: cada anotación declara qué reglas anula (al menos una, de luz/movimiento/video) (0.400102ms)
+✔ anotada: true sin entrada en el plan genera incidencia mayor (0.239201ms)
+✔ la incidencia de desviación copia tiempo y fotogramas y asigna editor (0.13ms)
+✔ desviación no anotada genera incidencia mayor (0.137401ms)
+✔ criterioDePase aprueba con 8,5 en todo y validación válida (0.285602ms)
+✔ rechaza por 8,4 en un solo tramo (0.247801ms)
+✔ rechaza por 8,4 de calidad y el mensaje usa coma decimal (0.224602ms)
+✔ editorial con 8,5 exacto aprueba y con 8,4 no (0.289801ms)
+✔ NaN no aprueba (0.150401ms)
+✔ aIssueDeRevision produce un issue válido de VisualReviewReport (3.001415ms)
+✔ rechaza por validación inválida (0.463502ms)
+✔ rechaza si falta un crítico o sus puntuaciones (1.223406ms)
+✔ incidencia mayor bloquea (0.358602ms)
+✔ decidirBucle continúa tras ronda 1 y 2 (2.977514ms)
+✔ decidirBucle valida numeración, máximo y vacío (1.099505ms)
+✔ decidirBucle aprueba en ronda 2 (0.410702ms)
+✔ parada humana tras 3 rondas fallidas con incidencias acumuladas (0.438702ms)
+✔ parada humana: incidencias idénticas de varias rondas una sola vez; desviaciones aceptadas de la última ronda (1.157406ms)
+▶ Crítica editorial de páginas compuestas
+  ✔ envía originales y páginas en un único lote con los bytes exactos, versión, hechos y ficha (118.136186ms)
+  ✔ acota las incidencias a páginas vistas, versiones exactas y cambios realizables (16.857683ms)
+  ✔ pide corregir el JSON si el modelo usa una versión ausente (70.131047ms)
+  ✔ rechaza sin transporte un encargo sin confirmar, una página que falta o bytes que no sean JPEG (31.943058ms)
+  ✔ permite simular una corrección validada o una pieza que ya funciona (9.359646ms)
+✔ Crítica editorial de páginas compuestas (250.626143ms)
+▶ críticos comparados (Hydrogen, contextos aislados)
+  ✔ aislamiento: el marcador de fidelidad (en un medio y en su informe) no llega al editorial ni en claro ni en base64 (66.044128ms)
+  ✔ copias profundas: mutar las entradas compartidas durante y después de las pasadas no cambia los contextos capturados (11.292056ms)
+  ✔ proveedores separados por crítico: cada uno recibe solo su pasada y el editorial nunca ve el marcador (10.14975ms)
+  ✔ editorial: exige las dos lecturas y una lectura por incidencia (15.697378ms)
+  ✔ una incidencia del modelo fuera de esperados se rechaza (7.216136ms)
+  ✔ criticarPorSeparado corre las dos pasadas sin compartir estado (7.691238ms)
+  ✔ ejes separados: rúbrica alta y parecido bajo ⇒ calidad ≥ 8,5 y parecido < 8,5 (1.95181ms)
+  ✔ parecido: la comparación de fichas cuenta si hay ficha del máster y de la referencia; si falta, se anota (5.362626ms)
+  ✔ techo de evidencia: rótulo delante en una banda ⇒ esa banda ≤ 5 e incidencia mayor; la otra conserva la nota alta (18.25699ms)
+  ✔ desviación no anotada ⇒ incidencia mayor en la crítica final (4.666823ms)
+  ✔ una incidencia sin responsable se rechaza: FalloDeModelo (6.896634ms)
+  ✔ la respuesta debe cubrir exactamente la rejilla esperada; si no, se rechaza (6.317831ms)
+  ✔ una celda faltante del máster (rejilla de la referencia) se exige puntuar y queda en 0 UNVERIFIED (10.064849ms)
+  ✔ el inventario debe estar confirmado para el crítico de fidelidad (2.648913ms)
+  ✔ los informes producidos parsean con VisualReviewReport (una entrada por tramo/banda) (8.836244ms)
+✔ críticos comparados (Hydrogen, contextos aislados) (191.358849ms)
+▶ datos reales de los locales
+  ✔ cada datos/locales/*/marca.json pasa el esquema Marca de la app (si hay datos) (46.640932ms)
+  ✔ el almacén de locales lista todos los locales reales sin fallar (lo que pide la portada de la web) (5.644928ms)
+✔ datos reales de los locales (53.920267ms)
+▶ decoradores del productor: brief como contexto
+  ✔ el director de foto recibe el brief y el resto del encargo igual (8.596843ms)
+  ✔ sin brief el director de foto recibe el encargo sin la clave contexto (0.279402ms)
+  ✔ el director de diseño recibe el brief, y sin brief no recibe la clave (3.096015ms)
+  ✔ el crítico recibe el brief, y sin brief no recibe la clave (0.267001ms)
+✔ decoradores del productor: brief como contexto (13.543867ms)
+▶ decoradores del productor: revisor con inventario confirmado
+  ✔ con inventario, la lista empieza por la original y añade el inventario confirmado (0.433202ms)
+  ✔ sin inventario, la lista es la original exacta (0.127301ms)
+✔ decoradores del productor: revisor con inventario confirmado (0.762704ms)
+▶ decoradores del productor: presupuesto de llamadas
+  ✔ si antesDeLlamar lanza, todos los métodos rechazan y el envuelto no se llama (1.009405ms)
+  ✔ si no lanza, cuenta una llamada por método con el quien correcto (0.703003ms)
+✔ decoradores del productor: presupuesto de llamadas (3.540018ms)
+▶ decoradores del productor: nombre
+  ✔ cada decorador conserva el nombre del envuelto (0.501003ms)
+✔ decoradores del productor: nombre (0.716403ms)
+▶ adaptador real de Gemini con el brief
+  ✔ añade el brief al cuerpo enviado a Gemini (506.643313ms)
+  ✔ sin contexto, el cuerpo no contiene el brief (443.5844ms)
+  ✔ con inventario pide la frase y la revisión del encuadre de cada elemento (523.114294ms)
+✔ adaptador real de Gemini con el brief (1474.171611ms)
+▶ F3 · los textos solo dicen lo que consta
+  ✔ acepta citas literales y palabras de los datos (singular y plural) (26.003229ms)
+  ✔ rechaza una palabra que no consta, una cifra inventada y una cita que no está en su fuente (0.980605ms)
+  ✔ el titular creativo solo si el encargo lo permite, corto y sin reclamos; nada del post de referencia (6.864934ms)
+✔ F3 · los textos solo dicen lo que consta (35.216175ms)
+▶ F3.3 · la flecha de una anotación se ve
+  ✔ más gruesa en las estéticas de color que en las editoriales (con 4 px no se veía) (34.763372ms)
+✔ F3.3 · la flecha de una anotación se ve (35.021274ms)
+▶ F3 · de la propuesta a la intención
+  ✔ compila una propuesta rica en una intención válida, con la silueta del plato y las relaciones medibles (2.845914ms)
+  ✔ dice lo que no se puede hacer: color o voz fuera de la lista, plato recortado sin máscara, sin decir qué toma de la referencia (3.454817ms)
+  ✔ un texto en la fila 1 o la 16 se sale de la zona segura (salvo un titular que sangra) (4.615223ms)
+  ✔ avisa si ningún texto toca al plato (titular encima y foto debajo: la plantilla) (1.053805ms)
+✔ F3 · de la propuesta a la intención (12.422462ms)
+▶ F3 · mapa de la foto
+  ✔ sitúa el plato, encuentra zonas libres fuera de él (oscura arriba, clara abajo) y el color del plato (52.823762ms)
+  ✔ el mayor rectángulo libre se busca entero y no se pisan entre sí (0.517502ms)
+  ✔ el medidor de sharp encuadra la foto y la máscara como caerán a sangre (148.355636ms)
+✔ F3 · mapa de la foto (208.333033ms)
+▶ F3 · el caso de uso: colores, voces y reintento
+  ✔ añade el color del plato y la voz manuscrita del estudio, sin repetir lo que la marca ya tiene (6.782434ms)
+  ✔ si la primera propuesta inventa, se le devuelve con los problemas y la segunda pasa (14.05917ms)
+  ✔ el salto de escala y el cruce son obligatorios si la foto lo permite, salvo una excepción razonada (27.735837ms)
+  ✔ lo que el código sabe arreglar (contraste, escala) lo arregla sin volver a llamar al director (8.800244ms)
+  ✔ la crítica visual mira la pieza pintada y su corrección se adopta solo si pasa todo lo medible (5.776829ms)
+  ✔ la firma del local es obligatoria, salvo excepción razonada (2.669713ms)
+  ✔ COBERTURA fuera de rango es un error: el código prueba el titular al otro lado antes de devolverlo (6.990635ms)
+  ✔ el titular simulado sale literal de la nota, sin acabar en una palabra gramatical (0.461602ms)
+✔ F3 · el caso de uso: colores, voces y reintento (73.906667ms)
+▶ F3 · director de diseño con Gemini (fetch falso)
+  ✔ manda el esquema en las instrucciones fijas, los hechos y el mapa en el mensaje, dos imágenes pequeñas, y valida la respuesta (350.445238ms)
+✔ F3 · director de diseño con Gemini (fetch falso) (350.83924ms)
+▶ F3 · la orden única con el director de diseño (simulado) y el compositor de verdad
+  ✔ ya no se para en INTENCION: el director la escribe, pasa las comprobaciones y la pieza se compone (5072.523358ms)
+  ✔ la propuesta rica (detrás del plato, sello, anotación con flecha, tinta) se compone sin errores (14817.230933ms)
+  ✔ si la crítica visual dice que no llega y no hay corrección que pase, queda EN REVISIÓN con su borrador, no HECHO (6865.847462ms)
+  ✔ si la propuesta no pasa, deja el borrador y la propuesta, se para, y no vuelve a llamar al director al relanzar (2906.815117ms)
+✔ F3 · la orden única con el director de diseño (simulado) y el compositor de verdad (29704.245477ms)
+▶ F3.2 · el plato que sale de su foto, compilado
+  ✔ «sobreLaFoto» es un recorte alineado con la foto en marco; el marco que sangra llega a los cantos y abajo (1.274906ms)
+✔ F3.2 · el plato que sale de su foto, compilado (1.372806ms)
+▶ F3.2 (punto 8) · aire medido con el mapa
+  ✔ aireEn: la mitad de arriba de la foto sintética está libre de plato y la de abajo, en parte, no (35.448175ms)
+✔ F3.2 (punto 8) · aire medido con el mapa (36.35628ms)
+▶ Punto 10 · la estética en el diseño
+  ✔ un mecanismo que no es de la estética se devuelve; la intención lleva la estética y sus límites al compositor (78.127687ms)
+✔ Punto 10 · la estética en el diseño (78.268789ms)
+▶ Punto 1 · carrusel en la orden única
+  ✔ portada del director, detalles de la misma foto y cierre con la firma, con la misma estética, en un plan de varias diapositivas (15901.261404ms)
+  ✔ F3.3 (punto 11): cada detalle con su propia foto; la primera parada dice cuántas fotos y el gasto; cada toma se comprueba aparte y la que no pasa vuelve al recorte (35960.069182ms)
+  ✔ F3.3 (punto 11): la foto adicional del dueño orienta una toma nueva para el detalle (34930.595141ms)
+  ✔ F3.3: --sin-toma quita una toma y --portada-toma hace la portada con otra; la foto confirmada queda para el cierre (36048.778104ms)
+  ✔ una foto de más que no corresponde a ningún elemento no deja confirmar (0.440602ms)
+✔ Punto 1 · carrusel en la orden única (122898.370062ms)
+▶ dominante amarilla
+  ✔ mide los blancos: neutra, corregible o excesiva (178.145483ms)
+  ✔ neutraliza una dominante moderada (los blancos vuelven a ser blancos) y deja en paz una foto neutra (105.278423ms)
+  ✔ los prompts no piden luz cálida (pero respetan el dorado de la comida) y piden blancos neutros (0.938205ms)
+✔ dominante amarilla (286.39712ms)
+✔ Gemini corrige el peso del sello y distingue giro libre de rotación de lectura al retocar capas (96.187077ms)
+✔ recoloca el texto editado si invade otro y conserva el titular y la foto (2173.737681ms)
+✔ edita el render real, conserva los píxeles de fondo y el acabado, y añade una sola imagen como capa editable (8692.562922ms)
+✔ los parches parciales conservan dimensiones, rechazan propiedades desconocidas y quitan solo capas nombradas (16.03008ms)
+▶ F0 · modo simulado y modo real separados
+  ✔ las piezas, los locales y los votos simulados no aparecen en el modo real (206.081822ms)
+  ✔ un trabajo de una pieza simulada no bloquea a la pieza real con el mismo id (1.898709ms)
+✔ F0 · modo simulado y modo real separados (258.599083ms)
+▶ F0 · subidas a Higgsfield
+  ✔ una subida que falla no se queda en la caché: el siguiente envío la vuelve a intentar (2.909714ms)
+✔ F0 · subidas a Higgsfield (3.255816ms)
+▶ F0 · escrituras a la vez sobre la misma pieza
+  ✔ un voto hecho mientras se generan las demás diapositivas no se pierde (678.394864ms)
+  ✔ importar una imagen mientras se envía la misma diapositiva: cada una se queda con su versión (522.28219ms)
+  ✔ veinte cambios a la vez sobre la misma pieza se guardan todos (91.155352ms)
+✔ F0 · escrituras a la vez sobre la misma pieza (1293.039513ms)
+▶ F0 · los cambios pasan las reglas
+  ✔ un cambio en el que el director inventa un precio se rechaza antes de gastar (118.518488ms)
+  ✔ las cifras que escribe el dueño en su comentario sí valen (172.901657ms)
+  ✔ el cambio tiene que partir de la imagen anterior, caber y escribir sus textos tal cual (0.673203ms)
+✔ F0 · los cambios pasan las reglas (292.651252ms)
+▶ F0 · límite diario por zona horaria
+  ✔ una imagen de las 00:40 en España cuenta para ese día, aunque en UTC sea el anterior (0.887005ms)
+  ✔ respeta el horario de verano (0.322001ms)
+  ✔ una zona horaria que no existe se rechaza al leer la configuración (7.599737ms)
+✔ F0 · límite diario por zona horaria (9.004145ms)
+▶ Pendientes de F0 · votos automáticos
+  ✔ los votos automáticos se conservan en el archivo, pero el director solo aprende de los humanos (9.263746ms)
+✔ Pendientes de F0 · votos automáticos (9.495447ms)
+▶ F0 · el director recibe la proporción real
+  ✔ el feed se describe como 3:4 con la zona segura 4:5, no como 4:5 (0.501503ms)
+✔ F0 · el director recibe la proporción real (0.597903ms)
+▶ Punto 10 · catálogo de estéticas
+  ✔ cada familia F1–F10 tiene su estética, y cada estética sale de familias reales (1.189906ms)
+  ✔ avisa si la estética elegida choca con la familia de la referencia (0.367202ms)
+  ✔ los límites de oficio miden contra la estética: lo que en editorial avisa, en maximalismo cabe (1.149306ms)
+  ✔ la foto: la frase de la estética va en el prompt y el director de foto la conoce (0.908105ms)
+  ✔ el diseño: el director recibe los mecanismos, el color y los límites de la estética (0.342301ms)
+✔ Punto 10 · catálogo de estéticas (5.421127ms)
+▶ F3.3 · elementos gráficos y tratamientos por estética
+  ✔ maximalismo admite muchos elementos; editorial sereno, casi ninguno (0.189601ms)
+✔ F3.3 · elementos gráficos y tratamientos por estética (0.323102ms)
+✔ da al titular breve de cartel peso real y tinta impresa, sin alterar la firma ni el apoyo (138.025184ms)
+✔ reserva más ancho para un titular corto sin forzarlo si la dirección pide sobriedad (91.351253ms)
+✔ conserva la voz fina en una pieza sobria y el literal íntegro en un titular largo (19.608897ms)
+▶ Estudio de arte · partir líneas
+  ✔ corta por los separadores y no deja palabras vacías al final de una línea (0.272201ms)
+✔ Estudio de arte · partir líneas (0.743803ms)
+▶ Estudio de arte · compilar la receta
+  ✔ PRODUCTO_SOBRE_COLOR: coloca titular, producto, apoyo y firma sin problemas (20.982504ms)
+  ✔ CARTEL: coloca titular, producto, apoyo y firma sin problemas (22.075209ms)
+  ✔ COLUMNA: coloca titular, producto, apoyo y firma sin problemas (19.815198ms)
+  ✔ MARCO: coloca titular, producto, apoyo y firma sin problemas (21.027705ms)
+  ✔ EDITORIAL: coloca titular, producto, apoyo y firma sin problemas (20.627502ms)
+  ✔ la firma es un invariante: en una voz que no es de la marca, se rechaza (16.043879ms)
+  ✔ la tinta de cada texto contrasta con el campo de color (16.07858ms)
+  ✔ fuera de PATRON la repetición es fondo: una tinta que grita se calla a ~1,45:1 con el campo (Torre, lote-1) (38.31019ms)
+  ✔ en CARTEL el titular nunca va «aparte»: el producto tapa las letras (17.914089ms)
+  ✔ el sello va donde quepa sin tapar otro texto; si no cabe, se quita con una nota (la dirección no se pierde) (43.308115ms)
+  ✔ ESCENA: la imagen generada va a sangre encima del campo y los textos miden su tinta contra ella (48.672641ms)
+  ✔ las anotaciones que no caben se quitan si cabe alguna; la dirección no se pierde (27.487237ms)
+  ✔ una foto sin máscara no se puede recortar: se pide otro esqueleto (16.395582ms)
+✔ Estudio de arte · compilar la receta (329.922136ms)
+▶ Estudio de arte · rúbrica y variedad
+  ✔ la nota va de 0 a 100 y la compuerta de fidelidad la anula (0.284901ms)
+  ✔ dos direcciones con el mismo esqueleto son variaciones, no direcciones (1.163506ms)
+✔ Estudio de arte · rúbrica y variedad (1.662108ms)
+▶ Estudio de arte · corpus de referencias
+  ✔ lee las filas de las tablas del README (0.506903ms)
+  ✔ elige posts con operaciones ejecutables, del tipo de local primero, sin repetir operación (0.463502ms)
+✔ Estudio de arte · corpus de referencias (1.173506ms)
+▶ Estudio de arte · máscara principal
+  ✔ quita otro objeto cortado por el borde que toca al principal por una cintura (145.04502ms)
+  ✔ no quita las piezas sueltas de un conjunto que no tocan el borde (las tazas junto a la bandeja) (40.529101ms)
+  ✔ no toca una máscara de una sola pieza (35.121774ms)
+✔ Estudio de arte · máscara principal (221.414898ms)
+▶ Estudio de arte · imágenes de un canal (regresión: sharp devuelve 3 canales al leer un gris en crudo)
+  ✔ la rejilla de la silueta tiene lado × lado valores y su forma (23.208315ms)
+  ✔ la inserción protegida restaura lo protegido y conserva lo añadido fuera (49.867148ms)
+✔ Estudio de arte · imágenes de un canal (regresión: sharp devuelve 3 canales al leer un gris en crudo) (73.394464ms)
+▶ Estudio de arte · arreglos del código tras pintar
+  ✔ un texto pequeño sin contraste sobre la foto a sangre: velo oscuro en su lado y tinta clara (lote-1) (0.694803ms)
+  ✔ el titular (o un texto sobre un campo liso) solo cambia de tinta, sin velo (0.665904ms)
+  ✔ si la foto ya tenía velo en el otro lado, quedan los dos (0.285102ms)
+✔ Estudio de arte · arreglos del código tras pintar (2.302911ms)
+▶ estudio de arte · legibilidad del titular a 360 px
+  ✔ tolera una letra confundida por el OCR, pero no una palabra tapada (1.445107ms)
+✔ estudio de arte · legibilidad del titular a 360 px (1.525308ms)
+▶ estudio de arte · textos que explican
+  ✔ un «parentesco» o una idea demasiado largos se recortan en lugar de tumbar el plan (Argon, 23/11) (0.460602ms)
+✔ estudio de arte · textos que explican (0.530302ms)
+▶ puntuarMovimiento
+  ✔ misma dirección, misma salida y amplitud parecida ⇒ ≥ 8,5 (0.836704ms)
+  ✔ dirección contraria pesa más que la salida, y esta más que la amplitud (0.239802ms)
+  ✔ recorte rígido frente a referencia no rígida ⇒ ≤ 5; duplicado ⇒ ≤ 2 (0.160801ms)
+  ✔ sin desplazamiento en ambos: la amplitud compara la energía (0.168301ms)
+✔ puntuarMovimiento (2.597212ms)
+▶ esEquivalente y claveDeTecho
+  ✔ equivalente = vídeo real ∧ trayectoria (dirección y amplitud) ≥ 8,5 ∧ sin duplicado; la salida de cuadro no decide (0.272702ms)
+  ✔ claveDeTecho: tramo de la referencia y banda del máster (0.160601ms)
+✔ esEquivalente y claveDeTecho (0.598203ms)
+▶ compararLuz
+  ✔ misma luz ⇒ no supera; banda oscura frente a clara ⇒ supera (0.261602ms)
+✔ compararLuz (0.484403ms)
+▶ techosDeEvidencia
+  ✔ evidencia conforme ⇒ techos 10 y sin incidencias (2.124211ms)
+  ✔ no equivalente (imagen fija donde la referencia es vídeo) ⇒ parecido ≤ 3, calidad ≤ 5, incidencia image_operator con la acción (1.843309ms)
+  ✔ referencia quieta y no vídeo: equivale si el movimiento se parece, aunque el máster sea imagen fija (0.721604ms)
+  ✔ vídeo real con acción distinta de la referencia ⇒ no equivalente: image_operator además de motion_director (0.843305ms)
+  ✔ sujeto rígido (recorte animado) ⇒ incidencia motion_director «el sujeto no es un recorte animado» (0.582603ms)
+  ✔ sujeto duplicado de otra banda ⇒ movimiento ≤ 2 e incidencia mayor image_operator que nombra la banda de origen (0.643603ms)
+  ✔ movimiento < 8,5 ⇒ parecido ≤ puntuación; incidencia motion_director siempre mayor (desviación no anotada) (0.907305ms)
+  ✔ error tipográfico > 3 % ⇒ calidad ≤ 6 en las bandas del rótulo; incidencia editor/texto con la fuente medida (5.550528ms)
+  ✔ rótulo en un tramo sin evidencia de tramo ⇒ celda UNVERIFIED y ninguna incidencia con tiempo/fotogramas inventados (0.679803ms)
+  ✔ tinta sin medir (errorAnchoPct nulo) ⇒ calidad 0 UNVERIFIED, sin incidencia (0.431002ms)
+  ✔ rótulo delante del sujeto donde la referencia lo tapa ⇒ calidad y parecido ≤ 5; incidencia editor/texto con máscara (0.634303ms)
+  ✔ rótulo delante igual que en la referencia ⇒ sin techo (0.449502ms)
+  ✔ luz distinta sin anotar ⇒ parecido ≤ 5 e incidencia desviacion_no_anotada (4.410921ms)
+  ✔ luz distinta anotada en el plan ⇒ sin incidencia y sin techo de parecido por esa regla (0.971705ms)
+  ✔ sin evidencia de un tramo/banda esperado ⇒ techo 0 con UNVERIFIED (0.643403ms)
+✔ techosDeEvidencia (22.24641ms)
+▶ techosDeEvidencia · desviación anotada (ruling tarea 8)
+  ✔ sin plan, las dos celdas reciben las reglas 1, 2 y 5 (control) (0.925705ms)
+  ✔ la anotación con anula [video, movimiento, luz] anula 1, 2 y 5 solo en su celda y deja el motivo en techo.motivos (0.823904ms)
+  ✔ la anotación no anula tipografía (3), capas (4) ni UNVERIFIED (6) (0.883404ms)
+  ✔ anotación con anula [luz]: anula la regla 5 pero no el movimiento (2) ni la equivalencia (1) (0.973504ms)
+  ✔ anotación con anula [movimiento]: anula rigidez, duplicado y movimiento; no la equivalencia ni la luz (0.829104ms)
+  ✔ anotación con anula [video]: anula solo la no equivalencia (0.661803ms)
+✔ techosDeEvidencia · desviación anotada (ruling tarea 8) (5.429727ms)
+▶ aplicarTechos
+  ✔ baja un 9,2 simulado a su techo y añade las incidencias de evidencia (1.767909ms)
+  ✔ no duplica incidencias ya presentes y respeta una nota del modelo menor que el techo (1.089905ms)
+  ✔ puntuación de un tramo/banda sin techo ⇒ 0 (UNVERIFIED) (0.333401ms)
+✔ aplicarTechos (3.372417ms)
+▶ aceptación sobre el fixture real de cócteles (sin vídeo)
+  ✔ v2 suspende con las incidencias del piloto (4.00412ms)
+  ✔ v3: sin incidencias de tipografía ni de capas (0.992605ms)
+  ✔ equivalencia del v2: apertura de clover y old-fashioned sí; espresso (duplicado), elaboración y servicio no (0.160401ms)
+  ✔ detector de duplicados fijado: v2 espresso ← clover; v2 old-fashioned, v3 y referencia sin duplicado (0.131201ms)
+✔ aceptación sobre el fixture real de cócteles (sin vídeo) (5.457627ms)
+▶ rejillaEsperada (análisis de la referencia × máster, por orden)
+  ✔ máster completo ⇒ 9 celdas con el tramo de la referencia y la banda del máster, sin faltantes ni sobrantes (0.362702ms)
+  ✔ máster con un tramo menos ⇒ esperados = tramos × bandas y el tramo sin equivalente queda en faltantes (0.138301ms)
+  ✔ máster con una banda menos ⇒ la celda sigue esperada (con el id de banda de la referencia) y faltante (0.152401ms)
+  ✔ máster con un tramo que la referencia no tiene ⇒ sobrantes, sin romper (0.1303ms)
+  ✔ la celda faltante no tiene evidencia ⇒ techo 0 UNVERIFIED; EvidenciaComparada admite faltantes/sobrantes y su ausencia (1.503808ms)
+✔ rejillaEsperada (análisis de la referencia × máster, por orden) (2.467012ms)
+▶ flujo completo en simulado
+  ✔ crea local y pieza, propone, planifica, genera, corrige, valora y exporta (1095.035134ms)
+  ✔ no deja crear una pieza sin foto de plato ni con fotos que no existen (1.374806ms)
+✔ flujo completo en simulado (1156.742239ms)
+▶ forma: sin ella, nada cambia
+  ✔ ancho: los mismos píxeles y los mismos SVG que antes de la Fase B (399.930284ms)
+  ✔ ancho-por-linea: los mismos píxeles y los mismos SVG que antes de la Fase B (369.173132ms)
+  ✔ eje-ancho: los mismos píxeles y los mismos SVG que antes de la Fase B (370.571738ms)
+  ✔ caja: los mismos píxeles y los mismos SVG que antes de la Fase B (322.055198ms)
+  ✔ fijo: los mismos píxeles y los mismos SVG que antes de la Fase B (322.950202ms)
+  ✔ derretida2: los mismos píxeles y los mismos SVG que antes de la Fase B (1274.647124ms)
+  ✔ papel: los mismos píxeles y los mismos SVG que antes de la Fase B (5367.802241ms)
+  ✔ corte: los mismos píxeles y los mismos SVG que antes de la Fase B (739.682072ms)
+  ✔ una forma neutra (todo a su valor por defecto) pinta lo mismo que no tenerla (765.750601ms)
+✔ forma: sin ella, nada cambia (9936.222813ms)
+▶ forma: la misma geometría al medir, ajustar y pintar
+  ✔ escalaX estrecha la letra: con ajuste «ancho» el cuerpo crece y el bloque sigue ocupando justo la caja (700.261576ms)
+  ✔ inclinación y ajustes por letra: la caja medida es la de la tinta pintada (357.559575ms)
+  ✔ escalaY cambia la altura de mayúscula: el ajuste «alto» da un cuerpo mayor y las mayúsculas llenan la caja (1052.234424ms)
+  ✔ trackingPorLinea: cada línea con su espaciado; uno por línea o un error claro (1146.376891ms)
+  ✔ los ajustes por letra cuentan las letras sin espacios y a través de las líneas; fuera de rango es un error claro (882.494379ms)
+  ✔ una letra agrandada empuja a las siguientes (no se monta) y el trazo es la suma de sus letras (4.458122ms)
+  ✔ el SVG exacto lleva la letra transformada (igual que el PNG); el editable, la escala y la inclinación en el <text> (1000.387262ms)
+✔ forma: la misma geometría al medir, ajustar y pintar (5146.13714ms)
+▶ forma: las comprobaciones miden la letra donde queda
+  ✔ LETRA_PERDIDA: una letra que la escala horizontal saca del lienzo se detecta (sin forma, cabe) (25.488726ms)
+  ✔ LETRA_TAPADA: una letra que se baja sobre el plato se detecta (sin bajarla, el plato no la toca) (284.109709ms)
+  ✔ SEPARACION: la letra más alta (escalaY) acerca dos textos apilados y se avisa (37.522186ms)
+  ✔ el tratamiento recibe las letras con su forma: la antigua sobre una letra estrecha ocupa menos (6649.783181ms)
+✔ forma: las comprobaciones miden la letra donde queda (7355.574781ms)
+▶ Plantilla de foto nueva
+  ✔ monta el prompt con la estructura del de la gamba (1.808909ms)
+  ✔ la cámara nueva tiene que quedar a más de 30° de la foto subida (1.169206ms)
+  ✔ otra toma sin subir 30°: dos cambios entre lado, distancia y altura (09/11, caso DAK a 5°) (0.268402ms)
+  ✔ una foto pequeña obliga a anotar la resolución en los defectos (0.319902ms)
+  ✔ las instrucciones de foto van aparte de las de diseño y no fijan macro, 10° ni clave baja (0.489103ms)
+✔ Plantilla de foto nueva (5.871929ms)
+▶ Texto en arco (F10): circulo-texto con arco parcial
+  ✔ con arco 180 y giro −90 todas las letras quedan en la mitad de arriba (se leen derechas) (85.632225ms)
+  ✔ sin arco sigue siendo la vuelta entera, como un sello (13.122965ms)
+✔ Texto en arco (F10): circulo-texto con arco parcial (99.068191ms)
+▶ F3.2 (punto 5) · recuento: piezas enteras, cortadas por el borde y dudosas
+  ✔ lo cortado y lo dudoso se dice aparte para que lo mire una persona (6.637933ms)
+✔ F3.2 (punto 5) · recuento: piezas enteras, cortadas por el borde y dudosas (8.444841ms)
+▶ F3.2 (punto 9) · la referencia al generador como @image2, solo de estilo
+  ✔ sin opciones, el prompt es el de siempre; con «estiloDeReferencia», lleva el papel de @image2 tal cual (0.456902ms)
+  ✔ con una referencia F1 o F3 pide un fondo limpio y uniforme para recortar (0.299101ms)
+  ✔ el director de foto sabe que el generador verá la referencia (0.257102ms)
+✔ F3.2 (punto 9) · la referencia al generador como @image2, solo de estilo (1.276506ms)
+▶ franjas planas de las fotos generadas
+  ✔ mide la franja negra lisa de arriba (47.620536ms)
+  ✔ una foto con grano, aunque sea oscura, no tiene franjas (77.771786ms)
+✔ franjas planas de las fotos generadas (127.068231ms)
+▶ Ganchos · viaDeLaTerminal
+  ✔ con el productor encendido, confirmar desde un script (sin terminal interactiva) lanza un error de usuario (3.208915ms)
+  ✔ con terminal interactiva, la confirmación viene de la terminal (0.366002ms)
+  ✔ con el productor apagado y sin terminal, no hay via (como hasta ahora) (0.268201ms)
+  ✔ sin confirmar ni rechazar, no hay via aunque sea una terminal interactiva (0.285801ms)
+✔ Ganchos · viaDeLaTerminal (50.42025ms)
+▶ Ganchos · en la orden
+  ✔ antesDePaso puede parar la orden antes de un paso, con notas que quedan en el historial guardado (45.976028ms)
+  ✔ trasPaso añade su texto a la parada que ya da el paso (55.378374ms)
+  ✔ trasPaso puede parar la orden tras un paso que no paraba; el encargo ya está en el paso siguiente (24.547122ms)
+  ✔ el gancho ve la acción: la confirmación y su via en el paso confirmado, y acción vacía en los siguientes (588.172319ms)
+  ✔ sin productor, la orden no cambia: para en CONFIRMAR_ELEMENTOS con su parada de siempre (34.570771ms)
+✔ Ganchos · en la orden (749.814721ms)
+▶ Nano Banana Pro (imagenGemini)
+  ✔ cada referencia va precedida de su etiqueta, en orden, y el brief al final (6.490632ms)
+  ✔ la estimación va por arriba: entrada + reserva de razonamiento + una imagen 2K (0.302202ms)
+  ✔ el coste real separa los tokens de imagen de los de texto y razonamiento (1.067705ms)
+  ✔ el registro de gasto: el tier gratuito y los rechazos cuentan 0; lo enviado sin respuesta cuenta el estimado (1.406807ms)
+  ✔ el tope es mensual: solo cuenta lo enviado desde el día 1 del mes en curso (por la fecha del envío, no de la respuesta) (5.099826ms)
+  ✔ sin tarifa comprobada no hay estimación (no se puede vigilar el tope) (0.510203ms)
+  ✔ lee la imagen final e ignora las de razonamiento; sin imagen devuelve el motivo (1.767309ms)
+✔ Nano Banana Pro (imagenGemini) (18.248091ms)
+▶ Briefs de la prueba del método Society
+  ✔ el JSON de S1 tiene los campos del Decoded Brief y de hostelería, y cada referencia con rol (5.081725ms)
+  ✔ S2 es S1 sin la referencia de encuadre (1.90731ms)
+  ✔ el párrafo NL termina con la coda fotográfica (4.623923ms)
+  ✔ las recetas apuntan a referencias que existen, en el orden de las etiquetas (11.768558ms)
+✔ Briefs de la prueba del método Society (25.340026ms)
+▶ Generación manual en la app de Gemini (appManual)
+  ✔ el prompt de la app dice qué adjunto es cada @imageN y lleva el brief entero (0.365902ms)
+  ✔ las imágenes del paquete van numeradas en el orden de adjunto y cada una tiene su rol (0.289002ms)
+  ✔ la imagen importada es GENERADO, solo para pruebas, coste de API 0 y con toda la procedencia (4.727924ms)
+  ✔ por el MCP de Higgsfield: guarda el modelo pedido y el servido, el trabajo y los créditos (0.334601ms)
+✔ Generación manual en la app de Gemini (appManual) (5.96623ms)
+▶ Ensayo del director: prompt de foto nueva
+  ✔ pide solo la foto, sin texto, y no añade reglas del estudio (el ensayo mide la biblioteca) (0.216201ms)
+✔ Ensayo del director: prompt de foto nueva (0.289401ms)
+▶ ClienteGemini
+  ✔ pasa al modelo de respaldo si el principal está saturado (144.663617ms)
+  ✔ si la respuesta no cuadra con el esquema, se la devuelve una vez para que la corrija (3.415617ms)
+  ✔ el presupuesto corta el reintento del transporte antes del siguiente envío (1.417907ms)
+  ✔ acepta JSON envuelto en un bloque de código (5.099325ms)
+✔ ClienteGemini (158.501987ms)
+▶ Generador de foto con Gemini de pago
+  ✔ sin facturación no está disponible y no envía nada (5.372326ms)
+  ✔ genera, apunta ENVIADO y COMPLETADO con el coste real de la respuesta (1413.127611ms)
+  ✔ se niega ANTES de enviar si el gasto apuntado más el estimado pasa del tope (1579.745441ms)
+  ✔ reserva el coste antes del envío y los 503 conservan el importe estimado (1893.823702ms)
+✔ Generador de foto con Gemini de pago (4937.120704ms)
+▶ tope de Gemini: reinicio del contador
+  ✔ con gemini-reinicio.json cuenta desde esa fecha, sin borrar el historial; uno anterior al día 1 no cambia nada (33.413666ms)
+✔ tope de Gemini: reinicio del contador (34.987874ms)
+▶ herramientas del chat
+  ✔ abrir → formulario; lanzar → en curso → hecho, con lo que devuelve la herramienta y su progreso (82.191108ms)
+  ✔ un fallo queda en la tarjeta (ERROR con su motivo), sin romper la conversación (29.273045ms)
+  ✔ las que usan los hechos del plato no se lanzan sin ellos; las que no piden nada se ejecutan al abrirlas; el encargo abre su tarjeta (41.279005ms)
+  ✔ el catálogo: ids únicos y cada campo con id (1.93061ms)
+✔ herramientas del chat (160.415396ms)
+▶ tipografía especial · creador (Fase C)
+  ✔ corrige con las medidas y la crítica hasta que pasa; se guarda en PRUEBA (nunca APROBADO solo) y se aprueba aparte (76.165778ms)
+  ✔ si el diseñador falla en una ronda, se cierra con lo que había (sin lanzar el error) (8.511243ms)
+  ✔ si no pasa en 4 rondas no se guarda nada (12.705463ms)
+✔ tipografía especial · creador (Fase C) (100.352398ms)
+▶ tipografía especial · buscador (Fase B)
+  ✔ para Etxebarri (asador sobrio) ordena la biblioteca con razones y descarta la derretida (58.50079ms)
+✔ tipografía especial · buscador (Fase B) (63.591816ms)
+▶ estrategias de modelo
+  ✔ marketing-studio va en modo directo, sin 4:5 (3:4) y con todas las referencias (1.555608ms)
+  ✔ ideogram usa una sola imagen y el mismo lienzo 3:4 que los demás (0.356001ms)
+  ✔ el feed se pide a 3:4 en todos los modelos (0.372202ms)
+  ✔ las historias van a 9:16 en todos los modelos (0.315401ms)
+✔ estrategias de modelo (4.571223ms)
+▶ ClienteHiggsfield
+  ✔ envía con Idempotency-Key y espera hasta completed (85.317924ms)
+  ✔ nsfw es un fallo definitivo de moderación (10.802854ms)
+  ✔ si se agota la espera, el error es reintentable (el trabajo se retoma, no se reenvía) (2.836014ms)
+  ✔ sube con las cabeceras que pide la URL firmada y sin nuestras credenciales (3.439117ms)
+✔ ClienteHiggsfield (103.072211ms)
+✔ la hoja comparada indexa celdas por tramo, banda y punto (3245.935112ms)
+✔ el preview móvil mide 360x640 con h264 y aac y genera hoja (1441.135655ms)
+✔ el registro expone ambas herramientas y rechaza puntos fuera de [0,1] (12.430862ms)
+✔ rechaza tramos×puntos por encima del límite antes de sondear (1.776009ms)
+✔ acepta el ancho de celda mínimo y rechaza bandas fuera del vídeo (570.07433ms)
+▶ F3.3 · huella tipográfica
+  ✔ cuenta los efectos del local en sus piezas y los de la referencia, y da la regla de mezcla (30.366451ms)
+✔ F3.3 · huella tipográfica (32.006059ms)
+▶ F3.1 · mecanismos: TITULAR_DETRAS
+  ✔ el titular ocupa el aire del lado con más sitio y puede bajar hasta meterse en el plato; lo pequeño va al otro lado, sin pisarlo (80.836901ms)
+  ✔ lo pequeño nunca cae en la franja por la que el compositor mueve el titular hacia el plato (Etxebarri, 22/11) (558.863874ms)
+  ✔ con «lado: abajo» el titular va debajo; con más aire abajo, va abajo solo (64.816622ms)
+  ✔ la tinta sale de la luz medida: clara sobre oscuro, oscura sobre claro, y velo si ninguna llega (144.99292ms)
+  ✔ elegirTinta respeta la del estilo si contrasta y busca otra si no (40.913704ms)
+✔ F3.1 · mecanismos: TITULAR_DETRAS (896.730551ms)
+▶ F3.1 · mecanismos: TITULAR_CON_ACENTO, ANOTACIONES y sello
+  ✔ el acento va en su voz, escalonado en el borde, pegado al titular y pintado antes (si se tocan, manda el titular) (35.152375ms)
+  ✔ sin voz de acento, sin texto de acento o sin cuatro filas de aire, lo dice (71.557356ms)
+  ✔ ANOTACIONES: cada nota cerca de lo que señala, sin pisar el plato ni las demás; el titular, aparte en el aire (34.414671ms)
+  ✔ el sello va en un hueco libre de 3 × 3, con letras que contrastan con su fondo; si no cabe, lo dice (75.058372ms)
+  ✔ sin máscara no hay «detrás»: el titular va aparte, en la zona libre mayor (30.458551ms)
+✔ F3.1 · mecanismos: TITULAR_CON_ACENTO, ANOTACIONES y sello (247.328627ms)
+▶ F3.1 · voces del estudio y arreglos del código
+  ✔ la de pincel pide Kaushan (pincel, OFL) (0.664903ms)
+  ✔ la referencia de florituras pide un acento de florituras; la didona, una didona; sin nada de eso, ninguno (1.138006ms)
+  ✔ el acento del estudio se añade marcado como propuesta pendiente, y el titular sigue siendo el de la marca (2.288711ms)
+  ✔ un CONTRASTE se arregla con velo en su lado y la tinta más clara; una JERARQUIA, con el titular más alto (1.173806ms)
+✔ F3.1 · voces del estudio y arreglos del código (5.758829ms)
+▶ F3.2 · sin aire no hay titular detrás
+  ✔ si el plato llena la foto (Sushita), TITULAR_DETRAS no se coloca y propone PLATO_SOBRE_COLOR (55.171074ms)
+✔ F3.2 · sin aire no hay titular detrás (55.330275ms)
+▶ F3.2 · el aire real de una escena (Etxebarri, 23/11)
+  ✔ con una botella que llega al borde de arriba, el titular va en el aire de la esquina, sin pasar por detrás y sin pisar nada (34.308771ms)
+✔ F3.2 · el aire real de una escena (Etxebarri, 23/11) (34.558572ms)
+▶ F3.1 · mecanismos: detalles de oficio
+  ✔ «sangra» corta los dos cantos con una sola palabra (ancho, centrado); con varias se ignora y se dice (41.633407ms)
+  ✔ con acento, el apoyo va en la voz de la firma: tres voces como mucho (40.3991ms)
+✔ F3.1 · mecanismos: detalles de oficio (82.242808ms)
+▶ F3.2 · PLATO_SOBRE_COLOR (familias F1 y F3)
+  ✔ con la silueta entera: campo de color partido en diagonal, el plato recortado girado y cortado por abajo, el titular entero por delante (1.624908ms)
+  ✔ si la foto corta el plato por los lados, se agranda hasta que esos cortes quedan fuera del lienzo (3.087915ms)
+  ✔ si la foto corta el plato por arriba, no se puede: lo dice (0.363202ms)
+  ✔ sin máscara no hay recorte (0.279901ms)
+✔ F3.2 · PLATO_SOBRE_COLOR (familias F1 y F3) (6.315332ms)
+▶ F3.3 · tratamiento de la referencia y elementos gráficos de la estética
+  ✔ PLATO_SOBRE_COLOR reproduce la pegatina, el papel, el pincel y la tinta, y coloca los gráficos que admite la estética (62.744812ms)
+✔ F3.3 · tratamiento de la referencia y elementos gráficos de la estética (62.906512ms)
+▶ zona segura 9:16
+  ✔ zonaSeguraPara escala la de referencia (2.488012ms)
+✔ zona segura 9:16 (4.202721ms)
+▶ rotulosDesdePaquete (v3 real)
+  ✔ deriva los 9 rótulos con frames y región que contiene la base (52.891463ms)
+✔ rotulosDesdePaquete (v3 real) (53.111263ms)
+▶ medirMaster sintético
+  ✔ rectángulo fijo: sin saltos, caja medida, sin negros (4151.883312ms)
+  ✔ rectángulo que salta 30 px: un salto; con motivo declarado, salto declarado (8165.211097ms)
+  ✔ salto de 30 px con una oclusión temporal encima: se detecta (3848.910796ms)
+  ✔ salto en el último 20 % del intervalo: se detecta (2703.817714ms)
+  ✔ salto de 150 px en x: se detecta con su magnitud (2553.773372ms)
+  ✔ deriva de 1 px por fotograma y deriva lenta (acumulada): se detectan (4981.950425ms)
+  ✔ rótulo sin tinta en todo su intervalo: caja null y rotulo-ausente (1888.948175ms)
+  ✔ revelado al paso: ancho creciente con borde izquierdo y base fijos no es salto (2351.237471ms)
+  ✔ 0,4 s de negro: bloque no declarado, y declarado con fundido (3203.953903ms)
+  ✔ un único fotograma negro a 30 fps: se detecta como bloque (1469.321393ms)
+  ✔ rótulo largo de 650 fotogramas (más de 200 muestras): se mide sin error (16142.620362ms)
+✔ medirMaster sintético (51464.311634ms)
+▶ medirMaster sobre cocteles-v3 real
+  ✔ medidas reales del máster v3 (53694.26856ms)
+✔ medirMaster sobre cocteles-v3 real (53708.276424ms)
+▶ movimiento del sujeto
+  ✔ un cuadrado que cruza a la izquierda frente a uno a la derecha (4960.28671ms)
+✔ movimiento del sujeto (4962.28582ms)
+▶ sale de cuadro
+  ✔ llegar al borde moviéndose al final del tramo no es salir; salir y quedar quieto sí (3689.157605ms)
+✔ sale de cuadro (3689.589907ms)
+▶ rigidez del sujeto
+  ✔ un recorte rígido desplazado es rígido; el mismo recorte deformándose no (4692.332488ms)
+✔ rigidez del sujeto (4692.896291ms)
+▶ sujeto duplicado entre bandas
+  ✔ el mismo clip en dos bandas (también en espejo) se marca; un movimiento propio no (620.671081ms)
+✔ sujeto duplicado entre bandas (621.339584ms)
+▶ vídeo real frente a imagen fija con zoom
+  ✔ zoompan sobre una imagen fija no es vídeo real; ruido y objeto en movimiento sí (8246.290632ms)
+✔ vídeo real frente a imagen fija con zoom (8257.004285ms)
+▶ luz y paleta
+  ✔ una banda oscura frente a una clara supera el umbral; la misma banda no (2738.383896ms)
+✔ luz y paleta (2743.955126ms)
+▶ tipografía y orden de capas
+  ✔ la caja de tinta se mide y el error de ancho es ≈ 0 con el mismo texto (649.45953ms)
+  ✔ el sujeto tapa el rótulo ⇒ rotuloDelante false; el rótulo queda entero ⇒ true (840.644639ms)
+✔ tipografía y orden de capas (1495.420397ms)
+▶ fixture real de cócteles
+  ✔ el fixture es EvidenciaComparada válida para v2 y v3; la referencia no tiene sujetos duplicados (44.870937ms)
+  ✔ recalcula el tramo 2 de la banda superior (referencia y v2) y coincide con el fixture (14124.437647ms)
+  ✔ máster con un tramo menos ⇒ esperados = tramos × bandas de la referencia; la celda faltante sin evidencia y en faltantes (26144.9582ms)
+✔ fixture real de cócteles (40319.673291ms)
+✔ produce una tercera composición desde una receta editorial con dos voces, eco y ventana, como capas revisables (6282.663072ms)
+✔ exige la foto, ids únicos y una versión informativa completa de cada texto, incluso si se repite en el fondo (15.068474ms)
+▶ F3.3 · la nota del dueño y los elementos
+  ✔ parte la nota en sus platos sin romper «foie y trufa» (3.867119ms)
+  ✔ el caso de Sushita: «rollitos de papel de arroz con tartar de toro» contradice «gunkan de toro»; el nigiri no (15.347276ms)
+  ✔ el título de un detalle sale de la nota cuando la nota nombra el elemento (0.263202ms)
+  ✔ la comprobación de una foto pregunta por los cambios frente a la foto real (manda la foto, no la lista) y los descarta (0.452702ms)
+✔ F3.3 · la nota del dueño y los elementos (21.198805ms)
+▶ Orden única · reglas del dominio
+  ✔ cuenta los descartes seguidos para interpretar bloqueos antiguos (1.220306ms)
+✔ Orden única · reglas del dominio (76.762981ms)
+▶ Orden única · de punta a punta (simulada)
+  ✔ sin referencia, con menos de 5 piezas, se bloquea y propone familias (135.863674ms)
+  ✔ recorre todo: paradas de elementos y de foto, borrador de intención, composición y pieza que cuenta (5421.852899ms)
+  ✔ presenta cada descarte y permite escoger una foto del historial al agotar la autorización (2131.323574ms)
+  ✔ rechaza la foto original incluso si el local tiene permiso de publicación (1243.56527ms)
+  ✔ una candidata antigua etiquetada como generada que contiene el original no se puede confirmar (682.033985ms)
+  ✔ si rechazas la foto, vuelve a generar (1229.805904ms)
+  ✔ sin facturación no genera nada: explica cómo seguir y acepta una foto importada a mano (755.930752ms)
+  ✔ un fallo tras reservar deja la orden esperando la importación y no vuelve a enviar (542.911395ms)
+  ✔ recupera portada y detalle compatibles si los archivos quedaron guardados antes del post.json (2051.403281ms)
+✔ Orden única · de punta a punta (simulada) (14196.776543ms)
+▶ F3.2 (punto 9) · la orden manda la referencia como @image2 solo si el encargo lo pide
+  ✔ con «estiloDeReferencia»: la referencia reducida a 768 px va como @image2 y el prompt dice su papel (1465.413073ms)
+✔ F3.2 (punto 9) · la orden manda la referencia como @image2 solo si el encargo lo pide (1465.881875ms)
+▶ F3.3 (punto 12) · el tratamiento de una referencia con ficha a mano
+  ✔ lo mira el analista una vez y queda en el encargo; la ficha a mano no se toca (65.331824ms)
+✔ F3.3 (punto 12) · el tratamiento de una referencia con ficha a mano (66.36913ms)
+▶ Productor (fase 1) · el orquestador
+  ✔ 1. encargo nuevo con productor: para en elementos con el brief v1 escrito por el código (161.550902ms)
+  ✔ 2. confirmar sin vía: la parada es CONFIRMACIÓN RECHAZADA, el encargo y el brief no se mueven (44.688022ms)
+  ✔ 3. confirmar desde la terminal: congela el inventario en el brief v2 y llega a CONFIRMAR_FOTO (901.853475ms)
+  ✔ 4. inventario cambiado tras confirmar (rollitos): CONFLICTO CON EL BRIEF y el encargo se queda en CONFIRMAR_FOTO (1010.866715ms)
+  ✔ 5. encargo empezado sin productor y seguido con productor: no se crea brief y la parada no lo menciona (145.914324ms)
+  ✔ 6. presupuesto de llamadas de texto: la segunda llamada se corta y queda en la bitácora (79.459894ms)
+  ✔ 7. textos (rollitos): COTEJO DE TEXTOS para la intención que nombra lo que la nota no dice; con «Gamba roja» llega a HECHO (4088.918888ms)
+  ✔ 8. fuente: el contexto solo con brief; el inventario confirmado solo después de confirmar (700.207275ms)
+✔ Productor (fase 1) · el orquestador (7240.167824ms)
+▶ Punto 2 · tokens y fuentes al dar de alta un local
+  ✔ nombres: la familia sin palabras de clasificación, la carpeta de Google y un token por color (3.235416ms)
+  ✔ una fuente que no está: se descarga, se comprueba la Ñ y entra en el catálogo; las que están, se usan; la que no existe, se sustituye y queda pendiente (28.617042ms)
+✔ Punto 2 · tokens y fuentes al dar de alta un local (38.46979ms)
+▶ Productor editorial
+  ✔ envía al modelo los bytes fuente y el brief con las fichas de oficio (78.769691ms)
+  ✔ pide corregir una referencia fuera del brief una sola vez (19.554497ms)
+  ✔ rechaza copy, cambios de orden, recortes inválidos y cierres sin respaldo (7.97284ms)
+  ✔ no contacta Gemini si el contenido de la foto no coincide con su formato (11.160755ms)
+  ✔ simula el mismo plan y solo resuelve los elementos cuando quedan confirmados (14.936874ms)
+  ✔ usa Hydrogen en el Productor y conserva la configuración de texto e imagen existente (2.169411ms)
+✔ Productor editorial (136.506378ms)
+▶ Productor · apagado es como antes
+  ✔ sin productor, la gamba llega a HECHO igual que siempre y no escribe brief.json ni bitacora.jsonl (3257.030165ms)
+✔ Productor · apagado es como antes (3295.943558ms)
+▶ Productor · el revisor compara contra el inventario confirmado
+  ✔ con productor, el intento 1 sale DESCARTA por el cambio del gunkan; el revisor recibió el inventario (834.10584ms)
+  ✔ sin productor, la lista no lleva el inventario y el intento 1 sale PASA (772.892337ms)
+✔ Productor · el revisor compara contra el inventario confirmado (1607.71138ms)
+▶ Productor · la confirmación necesita vía
+  ✔ con productor, confirmar los elementos sin vía se rechaza y la orden sigue en CONFIRMAR_ELEMENTOS (62.59751ms)
+✔ Productor · la confirmación necesita vía (62.984813ms)
+▶ Productor · la toma de jamón se valida antes de gastar
+  ✔ detiene jamon-inventado antes de generar, aunque se intente confirmar (93.751165ms)
+  ✔ detiene jamon-sin-frase antes de generar, aunque se intente confirmar (248.170132ms)
+  ✔ detiene jamon-fuera-de-toma antes de generar, aunque se intente confirmar (109.156442ms)
+  ✔ detiene jamon-encuadre-sin-revisar antes de generar, aunque se intente confirmar (76.710481ms)
+  ✔ monta el prompt desde el inventario y usa la corrección guardada tras confirmar (1243.050071ms)
+✔ Productor · la toma de jamón se valida antes de gastar (1772.481898ms)
+▶ Productor · el brief llega al director de diseño
+  ✔ el encargo de diseño lleva el inventario confirmado y la nota del dueño (2643.13972ms)
+  ✔ al final de ese caso, la bitácora tiene ENCARGO, CONFIRMACION de usuario, INFORME de revisor y LLAMADAS de revisor (12.830463ms)
+✔ Productor · el brief llega al director de diseño (2662.949218ms)
+▶ Productor · el contenedor lo enciende con la configuración
+  ✔ ESTUDIO_PRODUCTOR=si enciende; sin variable, apagado; con la opción productor, encendido (52.511161ms)
+✔ Productor · el contenedor lo enciende con la configuración (57.606086ms)
+▶ El prompt sale del inventario
+  ✔ huecosEfectivos: sin opciones devuelve p.huecos; con desdeElInventario, elementos y recuento salen de la lista (24.404422ms)
+  ✔ recuento sin elementos contables usa la frase fija (1.058105ms)
+  ✔ quitar un elemento de la lista lo saca del prompt; añadir uno sin frase pone «Pan, tostado» (4.835024ms)
+  ✔ huecosDeTomaEfectivos cambia elementos por la frase y deja el recuento de la toma (2.877215ms)
+  ✔ sin desdeElInventario, revisarPropuesta da el mismo prompt y los mismos problemas de antes (1.676808ms)
+  ✔ fraseDelElemento usa el inglés recortado o «nombre, estado» si no hay (0.254502ms)
+✔ El prompt sale del inventario (37.289285ms)
+▶ Lo inventado en el prompt se detecta
+  ✔ acorn-fed, ibérico, bodega, spanish y traditional sin constar en la nota ni en la lista dan problema (0.970705ms)
+  ✔ un plato y un local sin afirmaciones no dan problemas (3.145615ms)
+  ✔ «grilled» no da problema cuando la marca dice «brasa» (0.838304ms)
+✔ Lo inventado en el prompt se detecta (5.427027ms)
+▶ Elemento sin frase o fuera del encuadre
+  ✔ un elemento sin ingles da «no tiene su frase para el prompt» (1.140506ms)
+  ✔ enEncuadre false da «La toma nueva deja fuera»; si falta, «No consta si» (0.584903ms)
+  ✔ ningún problema del inventario lleva «--» ni nombres de fichero (0.816404ms)
+✔ Elemento sin frase o fuera del encuadre (2.819314ms)
+▶ Bloqueo explicado en castellano llano
+  ✔ motivoLlano traduce las reglas y deja el resto tal cual (0.580503ms)
+  ✔ sin bloqueo no hay explicación (2.506112ms)
+  ✔ con bloqueo: un solo «falta» en el relato, el coste de los dos intentos y sin comandos (0.793104ms)
+✔ Bloqueo explicado en castellano llano (4.14032ms)
+▶ recetas: validación
+  ✔ una receta bien hecha no tiene problemas (12.636163ms)
+  ✔ caza parámetros sin declarar o del tipo equivocado, entradas que no existen y filtros o emisores que faltan (4.543423ms)
+  ✔ una receta demasiado grande no pasa (0.990205ms)
+  ✔ el esquema rechaza piezas que no están en la lista blanca (1.713708ms)
+  ✔ los parámetros pedidos se comprueban; los que faltan toman su valor por defecto (0.620703ms)
+✔ recetas: validación (22.06791ms)
+▶ recetas: en el compositor
+  ✔ una receta en línea se pinta, pero en PRUEBA no se puede publicar (error) (852.772633ms)
+  ✔ un parámetro fuera de rango o un estilo que no existe paran con un error claro (12.521762ms)
+  ✔ un estilo retirado no se puede usar (0.909204ms)
+  ✔ un color de parámetro puede ser un token de la marca (2.10261ms)
+✔ recetas: en el compositor (869.776518ms)
+▶ recetas: biblioteca
+  ✔ las recetas de recursos/tratamientos son válidas, están aprobadas y su id coincide con su carpeta (2.870115ms)
+  ✔ cada receta declara en su ficha lo que observamos en la hoja del 19/11 (0.527503ms)
+✔ recetas: biblioteca (3.572518ms)
+✔ Hydrogen recibe evidencia del MP4 por celda, entrega fichas medidas y coteja con la hoja desplazada (25089.093067ms)
+✔ el cotejo conserva la evidencia y marca las lecturas erróneas de los tramos 2 y 3 (4805.738059ms)
+✔ un resultado no puede citar un fotograma que no se adjuntó (5134.958364ms)
+✔ analiza el MP4 del pin con dos cortes y tres bandas, y guarda evidencia de cada celda (18159.839271ms)
+✔ el detector conserva el lienzo entero si no hay separaciones horizontales (27.683238ms)
+✖ analiza la pista diferida hasta su final y sondea una región parcial indicada (1470.128299ms)
+✔ la hoja a 2,5 fps pagina la referencia completa cuando supera 160 muestras (10343.372426ms)
+✔ la consulta distingue los puertos de montaje de las primitivas y las recetas de edición (74.739572ms)
+✔ el solape debe caber en los dos clips y admite la igualdad exacta (2.679314ms)
+✔ la entrada de glifos, cámara y mate tienen muestras deterministas y dominios acotados (19.345097ms)
+✔ el montador real compone un corte seguido de las tres máscaras y respeta anclas y pétalos (4270.562205ms)
+✔ el catálogo arranca con cut, xfade, un GL Transition y un título GSAP, todos con uso comercial (3.215916ms)
+✔ el GL Transition sale de efectos-candidatos.json con su licencia y valores por defecto (1.270207ms)
+✔ cada efecto que no es nativo de FFmpeg termina en una alternativa FFmpeg (0.187801ms)
+✔ el catálogo rechaza una entrada sin uso comercial o con alternativa que no existe (5.635828ms)
+✔ resolverEfecto valida parámetros, rango y alternativa declarada (28.674643ms)
+✔ la alternativa traduce los parámetros a su propio esquema (4.512922ms)
+✔ efectos.leerCatalogo devuelve efectos, licencias y esquemas serializables (12.20696ms)
+✔ el registro despacha efectos.leerCatalogo al motion designer y lo niega fuera de su encargo (852.655345ms)
+✔ flujo completo: las cuatro paradas, aprobadas por la terminal, llevan la comanda a entrega (3174.961556ms)
+✔ una aprobación con la huella caducada o sin vía humana se rechaza y la parada sigue pendiente (74.453407ms)
+✔ cambiar un plato tras la parada 4 regenera solo sus planos y caduca las paradas 1-4 (6550.055892ms)
+✔ cambiar un rótulo tras la parada 4: cero llamadas a Nano y Magi, nueva versión del máster y solo caduca la parada 4 (3077.324466ms)
+✔ reanudar tras una muerte en mitad de la tanda continúa sin repetir cargos (2890.855113ms)
+✔ un escalado a Argon sin autorización queda como petición de gasto en la cola y su autorización reanuda la crítica (2191.501929ms)
+✔ un análisis que no coincide bloquea la comanda con una aclaración que el chat responde (157.640943ms)
+✔ con un Magi en vuelo de ese plato, el cambio queda pendiente y se aplica al terminar sin cobrar dos veces el envío (5254.634211ms)
+✔ con un Magi en vuelo de otro plato, el cambio se aplica enseguida y el envío en vuelo se conserva (5471.505927ms)
+✔ tras un reinicio sin tanda nueva, la tanda de 0 USD se aprueba con la parada 3 vigente y no crea otra parada (4578.757922ms)
+✔ rechazar el lote pide otro con el motivo; rechazar el máster lo bloquea hasta cambiar la mezcla (3790.655517ms)
+✔ si se deniega el escalado a Argon, la crítica no gasta y la parada 4 enseña el corte con el motivo (2039.993688ms)
+▶ comanda del reel: contrato
+  ✔ crearComanda copia la mezcla inicial y arranca en análisis con las cuatro paradas vacías (34.520442ms)
+  ✔ el expediente admite comanda opcional (los antiguos siguen valiendo) (36.266149ms)
+  ✔ la cola única de peticiones guarda una petición de gasto de la crítica (escalado a Argon) (19.43798ms)
+  ✔ la huella canónica vive en el dominio y la generación la reexporta (un solo algoritmo) (0.324901ms)
+✔ comanda del reel: contrato (93.371484ms)
+▶ comanda del reel: huellas encadenadas
+  ✔ la huella de los fotogramas incluye la aprobación del concepto (concepto elegido) (8.754736ms)
+  ✔ las cuatro huellas son distintas y deterministas (7.398731ms)
+  ✔ caducar una parada caduca las descendientes y solo esas (6.032725ms)
+  ✔ una aprobación vale solo para la huella vigente; al caducar la 1, la 2 deja de estar vigente (2.684612ms)
+  ✔ la mezcla solo entra en la huella del máster (3.822316ms)
+  ✔ las desviaciones aceptadas entran en la huella del máster (5.219822ms)
+✔ comanda del reel: huellas encadenadas (35.411745ms)
+▶ comanda del reel: aprobación de paradas
+  ✔ vía ausente o no humana: CONFIRMACIÓN RECHAZADA (3.161213ms)
+  ✔ huella obsoleta: REVISION_OBSOLETA con el mismo texto del Productor de posts (3.964616ms)
+  ✔ aprobar la parada 2 sin la 1 vigente queda bloqueado; una parada ya aprobada o no mostrada está fuera de paso (4.199617ms)
+  ✔ el concepto exige conceptoId y confirma los inventarios con la vía; registra la aprobación en la bitácora (5.633524ms)
+✔ comanda del reel: aprobación de paradas (18.097174ms)
+▶ comanda del reel: invalidación selectiva
+  ✔ cambio de plato: caducan las cuatro huellas, sus fotogramas y brutos, el máster y todas las aprobaciones (20.474185ms)
+  ✔ un elemento nuevo del inventario queda sin confirmar y bloquea la generación hasta la parada 1 (5.391222ms)
+  ✔ un plato desconocido o un cambio vacío se rechazan (2.30951ms)
+  ✔ cambio de mezcla (rótulo): solo cambia la huella del máster; conserva fotogramas, brutos y aprobaciones 1-3 (7.399531ms)
+  ✔ cambio de audio: mismo alcance que el rótulo (9.255738ms)
+  ✔ un rótulo con un reclamo no confirmado se rechaza y la comanda no cambia (7.731632ms)
+  ✔ un efecto fuera del catálogo o con parámetros fuera de rango se rechaza (11.035545ms)
+  ✔ un efecto válido o su cambio de intensidad produce revisión nueva solo del máster (12.02555ms)
+✔ comanda del reel: invalidación selectiva (77.621919ms)
+▶ comanda del reel: parada del máster y mezcla inicial
+  ✔ sin máster o sin informe vigentes, la parada 4 está fuera de paso (2.686711ms)
+  ✔ caso 1: tras un cambio de mezcla, el máster obsoleto no se puede mostrar ni aprobar aunque su sha dé una huella válida (2.309509ms)
+  ✔ caso 2: cambiar la mezcla y volver a la anterior no resucita la parada mostrada (11.203246ms)
+  ✔ un cambio de plato borra la huella mostrada de las cuatro paradas (2.032208ms)
+  ✔ la mezcla inicial pasa por el mismo cotejo de rótulos y el mismo catálogo de efectos (4.796019ms)
+✔ comanda del reel: parada del máster y mezcla inicial (23.560097ms)
+▶ comanda del reel: siguiente paso y reanudación
+  ✔ decide el paso según las aprobaciones vigentes y reanuda desde una comanda guardada (7.13263ms)
+  ✔ mostrar una parada anota la huella mostrada y el contenido (4.84132ms)
+✔ comanda del reel: siguiente paso y reanudación (12.18475ms)
+✔ acepta exactamente tres conceptos con mecanismos distintos (23.646997ms)
+✔ exige un concepto estructurado con fuente y escaleta (6.842628ms)
+✔ rechaza el ID de un concepto ya presente (2.281109ms)
+✔ rechaza un mecanismo repetido aunque cambien prueba y escaleta (0.744203ms)
+✔ rechaza una copia de prueba y escaleta con otro mecanismo (17.270671ms)
+✔ admite compartir una prueba si la escaleta cambia (0.531002ms)
+✔ AgentTask conserva el alcance y el presupuesto del encargo (52.48116ms)
+✔ AgentTask normaliza la huella prefijada de la propuesta al formato del Productor (0.816104ms)
+✔ AgentTask rechaza una huella de revisión incompleta y un presupuesto negativo (1.416207ms)
+✔ AgentResult conserva el consumo del modelo servido y la evidencia (37.774787ms)
+✔ AgentResult rechaza confianza superior a uno y tokens fraccionarios (0.922604ms)
+✔ DecisionDelDirector conserva los encargos y las peticiones en una parada humana (18.840093ms)
+✔ DecisionDelDirector rechaza un siguiente paso que ordena gastar (1.140305ms)
+✔ VisualReviewReport conserva la reparación y la comparación por tramo y banda (21.263105ms)
+✔ VisualReviewReport rechaza un parecido por banda sin evidencia comparada (2.219911ms)
+✔ VisualReviewReport rechaza dos puntuaciones para el mismo tramo y banda (0.632803ms)
+✔ las peticiones humanas discriminan revisión creativa, aclaración y gasto (3.063816ms)
+✔ TextoMedido conserva caja, versal, línea de base y error de ancho (14.704516ms)
+✔ TextoMedido rechaza un ancho de tinta de cero píxeles (1.666702ms)
+✔ TypographySpec acepta una fuente variable y una fuente con peso fijo (20.881822ms)
+✔ TypographySpec rechaza una fuente sin peso ni ejes activos (1.266201ms)
+✔ ShotContract conserva el contacto, la dirección y la máscara del sujeto (11.081511ms)
+✔ ShotContract rechaza una capa de sujeto sin máscara (1.407602ms)
+✔ ShotContract exige declarar la capa de sujeto, incluso cuando el plano no la separa (0.744401ms)
+✔ TimelineManifest conserva origen, destino, ancla y aprobación en fotogramas (13.585414ms)
+✔ TimelineManifest rechaza un intervalo vacío y un ancla fuera del segmento (4.624905ms)
+✔ EffectRecipe conserva parámetros, ventana, licencia, alternativa y previsualización (10.415211ms)
+✔ EffectRecipe rechaza recetas con campos de código ejecutable (1.653402ms)
+✔ EffectRecipe requiere declarar la región, incluso para un efecto de lienzo completo (3.014603ms)
+✔ rechaza cambiar titulares y ganchos sin cambiar el mecanismo (72.941278ms)
+✔ rechaza una fuente de inventario ajena al encargo (60.067463ms)
+✔ el paso B exige una elección humana de la revisión vigente (72.903078ms)
+✔ cócteles rechaza zoom sobre foto en el tramo 2 sin desviación y lo admite si figura en el plano (395.94352ms)
+✔ rechaza una desviación tipográfica sin anotarla para su rótulo (120.027128ms)
+✔ rechaza una tipografía contraria a la fuente de rótulos del perfil de marca (51.010854ms)
+✔ rechaza rótulos al paso de un sujeto si falta la máscara (30.052332ms)
+✔ rechaza tramos sin plano y sin desviación (13.263714ms)
+✔ rechaza un rótulo con una afirmación que no consta en el brief (42.016644ms)
+✔ cócteles aprueba el gesto de guarnición en vídeo y señala el plano de control de 4 segundos (38.591341ms)
+✔ el modo económico usa Hydrogen mediante el router para los tres encargos (58.180162ms)
+✔ la estrategia usa Hydrogen con el presupuesto de su perfil de generación (7.408008ms)
+✔ rechaza cambiar el contexto entre el lote y la elección aun con la misma revisión (37.62534ms)
+✔ el contenedor ofrece la dirección temporal a través del DirectorCreativo existente (63.320972ms)
+✔ el plan conserva la revisión de la elección, la evidencia y la luz de ventana (37.057284ms)
+✔ el Director rechaza un concepto modificado después de la parada humana (24.134219ms)
+✔ un eje wght incompatible con peso jamás altera la tipografía medida (33.809868ms)
+✔ un archivo tipográfico histórico requiere una desviación antes de resolver su sustituto (41.324505ms)
+✔ precompila vídeo y máscara del arrastre por banda a partir de la medición real (2.225111ms)
+✔ reconstruye el fallo de cócteles y repara máscara y activo en Hydrogen 2 (31.792857ms)
+✔ una desviación de aparición se aplica solo al rótulo y celda declarados (110.229247ms)
+✔ una petición de revisión de gancho exige respuesta humana en la elección (31.083654ms)
+✔ las skills aprobadas se cargan por rol, encargo y licencia comercial (153.826264ms)
+✔ Hydrogen corrige el plano de riesgo antes de encargar la fotografía (23.770418ms)
+✔ el ancla temporal distingue dos rótulos sucesivos en la misma banda (5.529628ms)
+✔ Fase 6: un contrato de vídeo con magiEnIngles sale de la dirección con el prompt Magi en inglés (20.865104ms)
+✔ los dobles del reel son deterministas, gratis, sin red y cuentan sus llamadas (127.303632ms)
+✔ ffprobe mide el primer vídeo y su pista de audio (530.433634ms)
+✔ las rutas locales rechazan protocolos y los esquemas rechazan argumentos adicionales (18.960794ms)
+✔ extrae el fotograma correspondiente a cada instante pedido (150.824749ms)
+✔ muestrea el fotograma visible entre marcas de tiempo y antes del final (205.196618ms)
+✔ muestrea a una cadencia de 2,5 fps (123.920015ms)
+✔ compone una hoja PNG ordenada con rótulos de tiempo (131.198051ms)
+✔ detecta el corte global y lo descarta fuera de la región que cambia (368.021627ms)
+✖ respeta la posición de una pista de vídeo que empieza después del audio (273.561658ms)
+✔ mide la sonoridad del audio original en LUFS y dBTP (166.295326ms)
+✔ publica un MP4 verificado y preserva destinos existentes (97.894786ms)
+✔ rechaza HLS truncado y limpia la descarga temporal (173.038059ms)
+✔ rechaza un HLS con vídeo truncado aunque el audio tenga la duración declarada (183.21011ms)
+✔ rechaza discrepancias entre la duración aportada y la publicada en HLS (29.986249ms)
+✔ exige duración declarada para publicar HLS (5.013325ms)
+✔ elige el MP4 de mayor resolución de los metadatos del pin solicitado (130.782149ms)
+✔ usa el MP4 de mayor resolución anunciado en VideoObject si falla yt-dlp (197.36488ms)
+✔ usa el VideoObject del pin cuando Pinterest entrega el índice de pins vacío (125.285722ms)
+✔ desplaza la rejilla de muestreo en fps conservando la marca temporal del original (88.433139ms)
+✔ ejecutarConLimite nunca supera el límite y conserva el orden de salida (45.702327ms)
+✔ ejecutarConLimite propaga el error y no lanza más tareas tras fallar (51.152254ms)
+✔ ejecutarConLimite rechaza límites no válidos y acepta lista vacía (3.001914ms)
+✔ Magi recibe instrucciones en inglés y escala el plazo de salida para el control de cuatro segundos (10.442852ms)
+✔ Magi requiere una descripción inglesa aprobable y rechaza salidas sin borde de pantalla (0.615603ms)
+✔ El mate por diferencia aprueba derecha (1517.059231ms)
+✔ El mate por diferencia rechaza izquierda (1053.341599ms)
+✔ El mate por diferencia rechaza giro (915.302329ms)
+✔ El mate por diferencia rechaza centro (1235.878636ms)
+✔ El mate por diferencia rechaza borde (1211.572836ms)
+✔ Una salida correcta posterior al plazo no pasa el detector (1238.552846ms)
+✔ Un plano que mantiene al sujeto también entrega inicio, contacto y final (1244.784272ms)
+✔ image-to-video sube los fotogramas aprobados y envía image_url, end_image_url y los parámetros explícitos (216.256481ms)
+✔ reference-to-video conserva el orden de las referencias en image_urls (20.124682ms)
+✔ un timeout en el POST de generación no se reintenta y deja el resultado en duda (21.176486ms)
+✔ un 422, una cotización mayor que la aprobada o un fotograma alterado son rechazos sin cargo (42.720874ms)
+✔ consultar traduce los estados de Higgsfield y exige video.url al completar (20.782885ms)
+✔ PeticionVideo exige 9:16 o 16:9, 1080p, segundos enteros de 4 a 30, audio explícito y fotogramas por modo (1.970708ms)
+✔ el análisis de referencia correcto del pin de cócteles obtiene la puntuación máxima (63.252458ms)
+✔ el error documentado del piloto («zoom sobre la bebida», «vuelve la copa») suspende (0.706803ms)
+✔ mide caja de tinta, versal, base y color en coordenadas del original (32.018531ms)
+✔ los tres rótulos medidos en el MP4 seleccionan Montserrat, aproximadamente a 30 px y 400 (5577.12925ms)
+✔ sin recorte de versal estima la base común en lugar de usar el descendente inicial (33.322553ms)
+✔ los dos fallos de Hydrogen conservan el error exacto y Neon recibe artefacto y evidencias (20.252086ms)
+✔ Argon exige un problema estructurado de Neon y autorización específica del Productor (2.899014ms)
+✔ el router cambia el Director a Hydrogen si el importe solo alcanza para ese perfil (0.676803ms)
+✔ Argon aplica las dos tarifas al cruzar diciembre y cobra el razonamiento como salida (0.277802ms)
+✔ el router bloquea datos reales de cliente antes de llamar a cualquier proveedor sin facturación (0.836304ms)
+✔ la configuración reúne los modelos y el tope de reels sin heredar el tope de imagen (3.055715ms)
+✔ Neon conserva la última evidencia disponible si Hydrogen falla en transporte al corregir (1.266606ms)
+✔ una autorización de Argon que cruza la vigencia se vuelve a solicitar con el importe nuevo (1.345207ms)
+✔ tres reservas paralelas pueden sumar exactamente el tope sin falsos rechazos por redondeo (0.966205ms)
+✔ sin tope ni facturación se puede dirigir un expediente anonimizado con Hydrogen (0.758604ms)
+✔ ClienteGemini con presupuesto cuenta las mismas entradas que envía y limita la generación al remanente (80.773299ms)
+✔ los tres adaptadores cuentan fotos y vídeo, especifican el esquema JSON y registran el uso de pensamiento (87.483733ms)
+✔ el adaptador corta antes de generar si la entrada consume el presupuesto (17.450287ms)
+✔ una respuesta inválida conserva el error, el artefacto bruto y el gasto sin corregir por su cuenta (4.970224ms)
+✔ el adaptador marca el gasto incierto de una transmisión interrumpida sin repetirla (3.413805ms)
+✔ una revisión conserva el error exacto en el contexto y anuncia el esquema de entrada de las transformaciones (13.658121ms)
+✔ el rechazo explícito por cuota no consume una reserva incierta ni activa un reintento local (2.253903ms)
+✔ el tier gratuito registra la tarifa de referencia y devuelve coste cero (8.715014ms)
+✔ un adaptador gratuito rechaza datos reales antes del conteo de tokens (1.151202ms)
+✔ la composición de producción enruta al ID configurado y aplica el tope de reels (37.987961ms)
+✔ la ventana de salida suma JSON y thinking con independencia de la entrada (2.898605ms)
+✔ el adaptador distingue MAX_TOKENS aunque el JSON parezca válido y el timeout (17.505328ms)
+✔ el router reserva la entrada medida y el límite de salida antes de generar (4.076407ms)
+✔ Hydrogen 2 recibe el motivo de truncado, JSON malformado con STOP o timeout antes de reparar (17.078027ms)
+✔ Argon reconfirma el coste medido y la tarifa que cambia durante la autorización (15.153125ms)
+
+Interrupted while running:
+
+⚠ test/reel-montador-ffmpeg.test.ts (test/reel-montador-ffmpeg.test.ts:1:1)
+⚠ test/reel-montar-reel.test.ts (test/reel-montar-reel.test.ts:1:1)
+⚠ test/reel-motion-graphics.test.ts (test/reel-motion-graphics.test.ts:1:1)
+⚠ test/reel-nano-gemini.test.ts (test/reel-nano-gemini.test.ts:1:1)
+⚠ test/reel-orquestador.test.ts (test/reel-orquestador.test.ts:1:1)
+⚠ test/reel-plan-montaje.test.ts (test/reel-plan-montaje.test.ts:1:1)
+⚠ test/reel-productor-generacion.test.ts (test/reel-productor-generacion.test.ts:1:1)
+⚠ test/reel-referencia.test.ts (test/reel-referencia.test.ts:1:1)
+⚠ test/reel-registro-herramientas.test.ts (test/reel-registro-herramientas.test.ts:1:1)
+⚠ test/reel-revelado.test.ts (test/reel-revelado.test.ts:1:1)
+⚠ test/reel-rotulos-rgba.test.ts (test/reel-rotulos-rgba.test.ts:1:1)
+⚠ test/reel-skill-direccion.test.ts (test/reel-skill-direccion.test.ts:1:1)
+⚠ test/reel-skill-resolver.test.ts (test/reel-skill-resolver.test.ts:1:1)
+⚠ test/reel-skills-internas.test.ts (test/reel-skills-internas.test.ts:1:1)
+⚠ test/reel-sonido.test.ts (test/reel-sonido.test.ts:1:1)
+⚠ test/reel-tablero-activos.test.ts (test/reel-tablero-activos.test.ts:1:1)
+⚠ test/reel-tesseract.test.ts (test/reel-tesseract.test.ts:1:1)
+⚠ test/referencias-chat.test.ts (test/referencias-chat.test.ts:1:1)
+⚠ test/referencias.test.ts (test/referencias.test.ts:1:1)
+⚠ test/reglas.test.ts (test/reglas.test.ts:1:1)
+⚠ test/regresion-cocteles.test.ts (test/regresion-cocteles.test.ts:1:1)
+⚠ test/secuencia-taller.test.ts (test/secuencia-taller.test.ts:1:1)
+✖ el corte limpio sale primero, con el formato del manifiesto y sin rótulos (31039.639455ms)
+✖ el máster valida 1080 × 1920, 25 fps, duración exacta y audio AAC (125.472893ms)
+✔ el rótulo se revela columna a columna detrás del borde del sujeto que sale por la izquierda (233.084415ms)
+✔ las capas quedan fondo / texto / sujeto: la caja tapa el rótulo entero (241.046646ms)
+✔ el detalle lleva el rótulo directo y el título del catálogo entra con fundido (675.189951ms)
+✔ el expediente de la composición registra efectos aplicados y rótulos con su intervalo legible (0.608203ms)
+✖ test/reel-montador-ffmpeg.test.ts (59924.092675ms)
+✖ el montaje entrega corte limpio, máster, preview y audio verificados, sin editable explícito (30405.296257ms)
+✖ cada rótulo pasa OCR y medida de tinta en su peor fotograma (6.864727ms)
+✖ cambiar solo un rótulo da un máster nuevo y válido sin ninguna llamada de generación (0.942703ms)
+✖ un rótulo ilegible para el OCR deja el montaje como no conforme (1.006404ms)
+✖ no sobrescribe una versión existente y anota el montaje en el expediente (0.062201ms)
+✔ la composición HyperFrames es determinista, local y solo lleva la representación del efecto (2614.745477ms)
+✔ sin HyperFrames instalado el adaptador lo declara y la transición GL no se inventa (34.69061ms)
+✖ con el compositor disponible, la transición GL y el título GSAP pasan por él con su representación (24702.760533ms)
+✖ test/reel-motion-graphics.test.ts (47554.703419ms)
+✔ Nano Banana Pro recibe hasta 14 referencias ordenadas con su papel, 9:16 y 2K, y apunta reelId y planoId (9305.745705ms)
+✔ con 15 referencias se rechaza antes de contar tokens o gastar (18.990472ms)
+✔ Neon propone una herramienta ajena a montaje y el orquestador rechaza el encargo (322.407714ms)
+✔ el encargo cuyo coste estimado supera el resto pasa al Productor y provoca parada humana (133.323302ms)
+✔ dos encargos se solapan con límite dos y el dependiente espera el resultado persistido (222.99204ms)
+✔ el modo económico y la decisión de Hydrogen quedan en la bitácora del reel (54.010803ms)
+✔ el Director recibe los identificadores de herramientas por rol y de esquemas instalados (40.586152ms)
+✔ un taskId duplicado en otra ronda conserva la dependencia al resultado original (142.191635ms)
+✔ con un problema concreto de Neon, la falta de autorización de Argon pide una parada humana (49.615687ms)
+✔ el orquestador rechaza un efecto catalogado sin licencia comercial (141.280132ms)
+✔ el agente recibe la skill aprobada y el expediente guarda la versión y el hash (93.170051ms)
+✔ un encargo de voz sin herramientas también requiere material talking-head (114.30863ms)
+✔ la revisión creativa detiene los encargos y queda registrada en el expediente (94.930557ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/padre/Documents/victor/pantallas/pase-hydrogen/node_modules/fontkit/dist/main.cjs' imported from /home/pango/vibe-soci/diseno/reel/piloto-cocteles/montaje-v3/rotulos.mjs
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///home/pango/vibe-soci/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:11092)
+    at resolveDirectorySync (file:///home/pango/vibe-soci/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:12398)
+    at resolveTsPathsSync (file:///home/pango/vibe-soci/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:13605)
+    at resolve (file:///home/pango/vibe-soci/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:16832) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///Users/padre/Documents/victor/pantallas/pase-hydrogen/node_modules/fontkit/dist/main.cjs'
+}
+
+Node.js v24.23.0
+✖ test/reel-plan-montaje.test.ts (2945.069577ms)
+✔ Productor reanuda envío y consulta tras pérdidas sin duplicar el cargo ni saltar aprobaciones (892.462204ms)
+✔ un fallo remoto registra importes separados y bloquea el resto de la tanda y el montaje (524.135358ms)
+✔ una cuenta solo tiene un Magi activo entre reels y productores independientes (980.218449ms)
+✔ con datos reales de cliente y sin GEMINI_FACTURACION=si no se genera ninguna imagen (476.606071ms)
+✔ cada fotograma guarda original y normalizado 1080 × 1920 con SHA-256, referencias con papel, 9:16 y 2K (336.917723ms)
+✔ sin recuperación por clave, un envío perdido pide conciliación y no se reenvía (499.33046ms)
+✔ un bruto que no sale por el lado declarado queda rechazado y bloquea la tanda y el montaje (691.328614ms)
+✔ cambiar un plato regenera solo sus planos: los demás conservan fotograma, bruto, SHA-256 y gasto (1288.790502ms)
+✔ el plan no se reinicia si se descartaría un Magi en curso; uno del plano intacto se conserva (492.658442ms)
+✔ aprobar exige una vía humana y la guarda; una huella obsoleta usa el texto del Productor (343.552785ms)
+✔ cada fotograma guarda el prompt efectivo enviado a Nano y cada Magi el suyo (493.595246ms)
+✔ un reinicio selectivo guarda lo descartado con su gasto y el gasto por proveedor lo sigue contando (776.498004ms)
+✔ tras un reinicio selectivo la parada de tanda pide solo el gasto nuevo y la aprobación lo guarda (1266.293036ms)
+✔ valida el análisis real del pin y conserva las mediciones y la evidencia local (108.362326ms)
+✔ rechaza un tramo sin fotogramas, con solo dos o con evidencia repetida o desordenada (30.293219ms)
+✔ rechaza un tramo sin el análisis de cada banda o con una descripción insuficiente (7.861131ms)
+✔ conserva la aptitud de posts y las señales de plantilla y tarjeta final (16.751066ms)
+✔ requiere lectura fotográfica en las fichas de cada banda (23.148991ms)
+✔ rechaza decisiones y mediciones con referencias a bandas o tramos inexistentes (16.584965ms)
+✔ el registro y el orquestador reservan la descarga al analista de referencias (2.642011ms)
+✔ la ruta comercial bloquea herramientas y efectos sin permiso comercial (0.621103ms)
+✔ el registro fija los modelos de generación HTTP y limita su autorización al Productor (0.565302ms)
+✔ el catálogo mantiene las opciones de la matriz y el alcance de análisis web (0.296501ms)
+✔ el despacho comprueba el encargo y valida sus argumentos (3.916315ms)
+✔ el despacho valida la salida del adaptador antes de devolverla (3.825815ms)
+✔ las herramientas compartidas del editor de voz solo se activan para talking-head (0.979004ms)
+✔ el esquema exige versiones exactas y la separación de generación (2.050008ms)
+✔ la máscara por diferencia marca lo que se aparta del fondo vacío más que el umbral (2.011208ms)
+✔ el sujeto ocupa una columna solo con el mínimo de píxeles dentro de las filas medidas (1.775707ms)
+✔ hacia la izquierda el borde es el mínimo acumulado del lado derecho del sujeto (0.2251ms)
+✔ hacia la derecha el borde es el máximo acumulado del lado izquierdo del sujeto (0.1463ms)
+✔ antes de que el sujeto entre en cuadro no se revela nada; cuando sale, se revela todo (0.1821ms)
+✔ el alfa sube en una rampa de suavizado detrás del borde, en el sentido de la salida (0.213101ms)
+✔ aplicarRevelado multiplica solo el canal alfa de la capa de texto (0.2418ms)
+✔ el rótulo queda revelado cuando el borde deja atrás su caja de tinta y la rampa (0.1646ms)
+✔ el tramo legible es el más largo en que el sujeto no pisa las columnas de la tinta (0.2403ms)
+✔ la capa RGBA de MotorTexto coincide al píxel con los rótulos del v3 (668.807026ms)
+✔ la pregunta con degradado coincide con pregunta.png del v3 (221.77127ms)
+✔ la fuente se resuelve por archivo del catálogo y una ajena se rechaza (1.443406ms)
+✔ el peor fotograma es el de menor contraste entre la tinta y su fondo (1.220105ms)
+✔ el Director recibe la skill interna de dirección desde el índice comercial (30.233719ms)
+✔ solo entrega skills aprobadas que coinciden con el rol, material y licencia (41.049561ms)
+✔ rechaza contenido alterado y archivos externos aunque tengan el hash esperado (14.898958ms)
+✔ el índice de producción empieza vacío antes de la auditoría de skills (2.62201ms)
+▶ linter de skills internas
+  ✔ detecta MCP, motores ajenos y shell libre (4.037815ms)
+  ✔ no confunde el español corriente con nombres prohibidos (1.647606ms)
+✔ linter de skills internas (9.478036ms)
+▶ skills internas en recursos/reel/skills
+  ✔ director/direccion-reel/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (13.55435ms)
+  ﹣ director/direccion-reel/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (1.181904ms) # skill sin procedencia de la auditoría 3b
+  ✔ director/direccion-reel/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.480101ms)
+  ✔ editor/montaje-por-capas/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.888903ms)
+  ✔ editor/montaje-por-capas/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.523002ms)
+  ✔ editor/montaje-por-capas/SKILL.md: solo cita herramientas registradas y permitidas a su rol (2.510109ms)
+  ✔ editorial_social/critica-editorial/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.294001ms)
+  ✔ editorial_social/critica-editorial/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.413902ms)
+  ✔ editorial_social/critica-editorial/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.189301ms)
+  ✔ motion_designer/efectos-con-funcion/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.1794ms)
+  ✔ motion_designer/efectos-con-funcion/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.1183ms)
+  ✔ motion_designer/efectos-con-funcion/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.212301ms)
+  ✔ motion_designer/tipografia-cinetica/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.1311ms)
+  ✔ motion_designer/tipografia-cinetica/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.0846ms)
+  ✔ motion_designer/tipografia-cinetica/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.1006ms)
+  ✔ motion_director/prompt-de-movimiento/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.156101ms)
+  ✔ motion_director/prompt-de-movimiento/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.138501ms)
+  ✔ motion_director/prompt-de-movimiento/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.1858ms)
+  ✔ photo_art_director/continuidad-y-realismo/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.1733ms)
+  ✔ photo_art_director/continuidad-y-realismo/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.132501ms)
+  ✔ photo_art_director/continuidad-y-realismo/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.1149ms)
+  ✔ photo_art_director/contrato-de-plano/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (1.112405ms)
+  ✔ photo_art_director/contrato-de-plano/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.414402ms)
+  ✔ photo_art_director/contrato-de-plano/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.244001ms)
+  ✔ productor/qc-de-entrega/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.362101ms)
+  ✔ productor/qc-de-entrega/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (1.240304ms)
+  ✔ productor/qc-de-entrega/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.228101ms)
+  ✔ productor/tablero-de-activos/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.247401ms)
+  ✔ productor/tablero-de-activos/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.360502ms)
+  ✔ productor/tablero-de-activos/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.160001ms)
+  ✔ reference_analyst/analisis-por-tramo/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.1375ms)
+  ✔ reference_analyst/analisis-por-tramo/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.139801ms)
+  ✔ reference_analyst/analisis-por-tramo/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.0966ms)
+  ✔ sound/mezcla-y-sonoridad/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.136001ms)
+  ✔ sound/mezcla-y-sonoridad/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.0706ms)
+  ✔ sound/mezcla-y-sonoridad/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.296701ms)
+  ✔ sound/voz-y-subtitulos/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.159601ms)
+  ✔ sound/voz-y-subtitulos/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.097601ms)
+  ✔ sound/voz-y-subtitulos/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.2126ms)
+  ✔ strategist/conceptos-y-escaleta/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.1523ms)
+  ✔ strategist/conceptos-y-escaleta/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.0663ms)
+  ✔ strategist/conceptos-y-escaleta/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.1375ms)
+  ✔ strategist/interrogatorio-de-gancho/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.133901ms)
+  ✔ strategist/interrogatorio-de-gancho/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.0644ms)
+  ✔ strategist/interrogatorio-de-gancho/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.147901ms)
+  ✔ talking_head_editor/corte-por-palabra/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.298401ms)
+  ✔ talking_head_editor/corte-por-palabra/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.0917ms)
+  ✔ talking_head_editor/corte-por-palabra/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.1407ms)
+  ✔ visual_fidelity/critica-de-fidelidad/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.118801ms)
+  ✔ visual_fidelity/critica-de-fidelidad/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.0697ms)
+  ✔ visual_fidelity/critica-de-fidelidad/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.105201ms)
+  ✔ el índice apunta a skills existentes con su SHA-256 y el resolver lo acepta (16.27916ms)
+  ✔ solo las skills aprobadas pueden entregarse; las pendientes de medición quedan inactivas (10.66824ms)
+✔ skills internas en recursos/reel/skills (60.446626ms)
+✔ evaluarSonoridad exige −16…−14 LUFS, ±0,5 LU del objetivo y pico ≤ −1 dBTP (54.726604ms)
+✔ una pista sin uso comercial o sin procedencia no entra en la mezcla (2.418809ms)
+✔ la mezcla alinea al fotograma, normaliza en dos pasadas y registra la procedencia (454.232998ms)
+✔ detecta el silencio de una pista con un hueco (51.598793ms)
+✔ ffmpeg.detectarSilencios y ffmpeg.mezclar se despachan por el registro con firma validada (1071.370806ms)
+▶ tablero de activos
+  ✔ regla 1: sin tipo de procedencia no entra; con procedencia incompleta queda bloqueado (17.552666ms)
+  ✔ regla 2: registra ruta, sha, fuente, fecha, medidas, licencia y estado; rechaza sha mal formado (1.221905ms)
+  ✔ regla 2: un sha repetido con otro id es error; el alterno se pide expresamente (7.126427ms)
+  ✔ regla 2: verificarIntegridad compara el sha medido (0.439702ms)
+  ✔ regla 3: solo aprobado puede estar en el timeline; recomendado ⇒ bloqueo (12.296746ms)
+  ✔ regla 4: aprobación sin persona o vía no humana ⇒ needs_correction; registra persona y fecha (0.897004ms)
+  ✔ regla 5: sin licencia, o con alerta de fuente o marca de agua ⇒ bloqueado y no aprobable (6.620525ms)
+  ✔ regla 5: sustituir nunca en silencio; relleno exige su propia aprobación (2.324209ms)
+  ✔ regla 6: el cambio de plato invalida solo los activos de ese plato y sus derivados (1.883407ms)
+  ✔ regla 7: aprobación con huella anterior ⇒ needs_correction con el texto del Productor (3.297512ms)
+  ✔ regla 8: cada cambio de estado e invalidación devuelve un evento con motivo y autor (0.601803ms)
+  ✔ rechazo: activo rechazado o bloqueado no se aprueba (0.332701ms)
+✔ tablero de activos (70.091362ms)
+✔ sin tsrct en la máquina la detección lo dice y no rompe (129.648885ms)
+✔ detecta tsrct cuando el binario existe y responde a --version (21.786981ms)
+✔ empaqueta un .tsrct con capas nativas fondo / texto / sujeto, medios y fuentes (463.634834ms)
+▶ estética de referencia · buscador
+  ✔ junta Pinterest (curado), el local, la biblioteca y el corpus en la carpeta de la conversación (86.313923ms)
+  ✔ ofrece hasta doce referencias de Pinterest de distintas búsquedas para un post (23.375788ms)
+  ✔ ofrece hasta doce referencias de Pinterest de distintas búsquedas para un carrusel (18.526569ms)
+  ✔ sin búsquedas del director, unas razonables (0.582502ms)
+✔ estética de referencia · buscador (130.751989ms)
+▶ F1.6 · regla de la referencia obligatoria
+  ✔ el umbral por defecto es 5 (1.076604ms)
+  ✔ con menos de 5 piezas reales no pasa a concepto sin referencia; con 5 sí (0.382701ms)
+  ✔ una referencia sin ficha o un enlace que pide captura no bastan; con ficha, sí (39.601649ms)
+  ✔ solo cuentan las piezas reales del local (ni otros locales ni las simuladas) (0.433401ms)
+  ✔ propone tres familias que encajan con el local y con fondos distintos (12.567547ms)
+  ✔ reconoce Canva y Pinterest por el dominio (0.875804ms)
+✔ F1.6 · regla de la referencia obligatoria (59.738823ms)
+▶ F1.6 · fichas y familias de la biblioteca
+  ✔ las 29 fichas son válidas y cada post está en una sola familia, la misma que dice su ficha (141.459129ms)
+  ✔ una ficha sin lectura de tres niveles o con un HEX mal escrito no es válida (2.70631ms)
+✔ F1.6 · fichas y familias de la biblioteca (144.864341ms)
+▶ F1.6 · lectura de enlaces (fetch simulado)
+  ✔ lee og:image con los atributos en cualquier orden (0.655802ms)
+  ✔ un pin con su imagen se obtiene; el sitio que bloquea pide captura (40.496651ms)
+  ✔ no confunde la imagen genérica de Pinterest con el post (comprobado en real el 07/11/2026) (3.070011ms)
+  ✔ un enlace directo a una imagen se obtiene sin más (0.635903ms)
+✔ F1.6 · lectura de enlaces (fetch simulado) (45.322769ms)
+▶ F1.6 · casos de uso de referencias (carpetas temporales)
+  ✔ sin referencia, el paso a concepto se bloquea y propone tres familias del local (4.819318ms)
+  ✔ un post de la biblioteca llega con su ficha y desbloquea el paso (7.396327ms)
+  ✔ un enlace bloqueado pide captura: no se puede analizar hasta subirla, y después sí (15.142957ms)
+  ✔ con 5 piezas reales ya no hace falta referencia (0.741603ms)
+  ✔ solo admite imágenes como referencia subida (1.872307ms)
+✔ F1.6 · casos de uso de referencias (carpetas temporales) (46.931676ms)
+▶ F1.6 · fidelidad en el perfil de marca
+  ✔ por defecto es FLEXIBLE (decisión del 07/11/2026) y un local puede pedir ESTRICTA (18.610169ms)
+✔ F1.6 · fidelidad en el perfil de marca (19.107071ms)
+▶ F1.6 · fuentes nuevas del catálogo
+  ✔ Bodoni Moda, Ballet y Kaushan Script componen texto en castellano con acentos y eñe (147.877653ms)
+✔ F1.6 · fuentes nuevas del catálogo (148.001254ms)
+▶ F1.6 · piezas hechas con herramientas (cuentan para el umbral desde el 09/11/2026)
+  ✔ cuentan junto a las de la app, solo las del local (1.223305ms)
+  ✔ el lector de proyectos solo cuenta los planes que declaran `pieza` (no los experimentos) (16.04996ms)
+  ✔ con las piezas hechas con herramientas se llega al umbral y ya no hace falta referencia (0.560702ms)
+✔ F1.6 · piezas hechas con herramientas (cuentan para el umbral desde el 09/11/2026) (18.084168ms)
+✖ test/referencias.test.ts (16192.616234ms)
+▶ brief
+  ✔ exige una foto de plato (0.923504ms)
+  ✔ exige condiciones en ofertas y eventos (0.181501ms)
+  ✔ respeta el número de diapositivas del formato (0.130101ms)
+  ✔ rechaza fotos que no existen, pesadas o en HEIC (0.267301ms)
+✔ brief (2.84651ms)
+▶ cifras
+  ✔ solo deja las cifras que dio el dueño (1.627406ms)
+✔ cifras (1.889407ms)
+▶ plan
+  ✔ acepta un plan correcto (2.053008ms)
+  ✔ detecta diapositivas de más, fotos inventadas y precios inventados (0.789503ms)
+  ✔ un carrusel necesita hilo visual; un post no (0.643903ms)
+  ✔ limita las palabras en la imagen y el largo del titular (1.039104ms)
+  ✔ exige que cada texto esté escrito literalmente en el prompt (0.346601ms)
+  ✔ acepta el contador del carrusel y los contactos, pero no otras cifras (0.409001ms)
+  ✔ cuenta palabras sin contar separadores (0.097101ms)
+✔ plan (5.992423ms)
+▶ versiones
+  ✔ exporta la última que gustó y, si no, la última completada (0.271801ms)
+  ✔ los fallos del proveedor no gastan cambios (0.1655ms)
+✔ versiones (0.574902ms)
+▶ nombres
+  ✔ crea ids legibles y sin tildes (20.446977ms)
+  ✔ la fecha del id es la del día en España, no la de UTC (0.746203ms)
+✔ nombres (23.261487ms)
+▶ referencias visuales
+  ✔ elige por afinidad, pero con tratamientos distintos (0.463002ms)
+  ✔ el tipo de pieza también cuenta y no hace falta que coincidan tildes ni mayúsculas (2.61271ms)
+✔ referencias visuales (3.251912ms)
+▶ cámara
+  ✔ exige describir la toma original y pedir otra posición de cámara (0.200001ms)
+✔ cámara (0.283801ms)
+▶ proporciones y exportación (3:4 con zona segura 4:5)
+  ✔ el feed se diseña a 3:4, se exporta a 3:4 y a 4:5, y las historias a 9:16 (0.131901ms)
+  ✔ la exportación 4:5 recorta 45 px arriba y abajo de una pieza 3:4, y nada más (575.068051ms)
+✔ proporciones y exportación (3:4 con zona segura 4:5) (575.506253ms)
+✖ test/regresion-cocteles.test.ts (15908.268778ms)
+✖ test/secuencia-taller.test.ts (15108.243286ms)
+✖ test/seleccion-fotogramas.test.ts
+✖ test/serie-taller.test.ts
+✖ test/superpuestos.test.ts
+✖ test/taller-arte.test.ts
+✖ test/tipografia-especial.test.ts
+✖ test/validador-tecnico.test.ts
+✖ test/web-encargos.test.ts
+✖ test/web-procesos.test.ts
+✖ test/web.test.ts
+✖ test/webEstimacion.test.ts
+ℹ tests 1012
+ℹ suites 199
+ℹ pass 985
+ℹ fail 11
+ℹ cancelled 15
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 194751.47469
+
+✖ failing tests:
+
+test at test/reel-analizador-temporal.test.ts:56:1
+✖ analiza la pista diferida hasta su final y sondea una región parcial indicada (1470.128299ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 0.5
+  
+      at TestContext.<anonymous> (/home/pango/vibe-soci/test/reel-analizador-temporal.test.ts:71:10)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 0.5,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/reel-herramientas-video.test.ts:115:1
+✖ respeta la posición de una pista de vídeo que empieza después del audio (273.561658ms)
+  Error: ENOENT: no such file or directory, stat '/tmp/reel-herramientas-J6MOT9/fotogramas-QvDFMJ/fotograma-003.png'
+      at async stat (node:internal/fs/promises:1750:18)
+      at async <anonymous> (/home/pango/vibe-soci/src/adaptadores/video/herramientasReel.ts:69:13)
+      at async Promise.all (index 2)
+      at async extraerFotogramas (/home/pango/vibe-soci/src/adaptadores/video/herramientasReel.ts:68:5)
+      at async TestContext.<anonymous> (/home/pango/vibe-soci/test/reel-herramientas-video.test.ts:125:20)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'stat',
+    path: '/tmp/reel-herramientas-J6MOT9/fotogramas-QvDFMJ/fotograma-003.png'
+  }
+
+test at test/reel-montador-ffmpeg.test.ts:41:1
+✖ el corte limpio sale primero, con el formato del manifiesto y sin rótulos (31039.639455ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      1080,
+      1920,
+      25,
+  +   29,
+  -   30,
+      true
+    ]
+  
+      at TestContext.<anonymous> (/home/pango/vibe-soci/test/reel-montador-ffmpeg.test.ts:43:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 1080, 1920, 25, 29, true ],
+    expected: [ 1080, 1920, 25, 30, true ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/reel-montador-ffmpeg.test.ts:50:1
+✖ el máster valida 1080 × 1920, 25 fps, duración exacta y audio AAC (125.472893ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      1080,
+      1920,
+      25,
+  +   29,
+  -   30,
+      'h264',
+      'aac'
+    ]
+  
+      at TestContext.<anonymous> (/home/pango/vibe-soci/test/reel-montador-ffmpeg.test.ts:52:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 1080, 1920, 25, 29, 'h264', 'aac' ],
+    expected: [ 1080, 1920, 25, 30, 'h264', 'aac' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/reel-montador-ffmpeg.test.ts:1:1
+✖ test/reel-montador-ffmpeg.test.ts (59924.092675ms)
+  'Promise resolution is still pending but the event loop has already resolved'
+
+test at test/reel-montar-reel.test.ts:44:1
+✖ el montaje entrega corte limpio, máster, preview y audio verificados, sin editable explícito (30405.296257ms)
+  Error: Se esperaban 10 fotogramas y FFmpeg devolvió 9 (/tmp/reel-montaje-UcAfNx/v1/master-v1.mp4).
+      at Object.muestrearFotogramas (/home/pango/vibe-soci/src/adaptadores/video/seleccionFotogramas.ts:58:30)
+      at async verificarRotulo (/home/pango/vibe-soci/src/aplicacion/reel/montarReel.ts:103:20)
+      at async montarReel (/home/pango/vibe-soci/src/aplicacion/reel/montarReel.ts:193:60)
+      at async TestContext.<anonymous> (/home/pango/vibe-soci/test/reel-montar-reel.test.ts:37:8)
+      at async TestHook.run (node:internal/test_runner/test:1439:7)
+
+test at test/reel-montar-reel.test.ts:60:1
+✖ cada rótulo pasa OCR y medida de tinta en su peor fotograma (6.864727ms)
+  Error: Se esperaban 10 fotogramas y FFmpeg devolvió 9 (/tmp/reel-montaje-UcAfNx/v1/master-v1.mp4).
+      at Object.muestrearFotogramas (/home/pango/vibe-soci/src/adaptadores/video/seleccionFotogramas.ts:58:30)
+      at async verificarRotulo (/home/pango/vibe-soci/src/aplicacion/reel/montarReel.ts:103:20)
+      at async montarReel (/home/pango/vibe-soci/src/aplicacion/reel/montarReel.ts:193:60)
+      at async TestContext.<anonymous> (/home/pango/vibe-soci/test/reel-montar-reel.test.ts:37:8)
+      at async TestHook.run (node:internal/test_runner/test:1439:7)
+
+test at test/reel-montar-reel.test.ts:69:1
+✖ cambiar solo un rótulo da un máster nuevo y válido sin ninguna llamada de generación (0.942703ms)
+  Error: Se esperaban 10 fotogramas y FFmpeg devolvió 9 (/tmp/reel-montaje-UcAfNx/v1/master-v1.mp4).
+      at Object.muestrearFotogramas (/home/pango/vibe-soci/src/adaptadores/video/seleccionFotogramas.ts:58:30)
+      at async verificarRotulo (/home/pango/vibe-soci/src/aplicacion/reel/montarReel.ts:103:20)
+      at async montarReel (/home/pango/vibe-soci/src/aplicacion/reel/montarReel.ts:193:60)
+      at async TestContext.<anonymous> (/home/pango/vibe-soci/test/reel-montar-reel.test.ts:37:8)
+      at async TestHook.run (node:internal/test_runner/test:1439:7)
+
+test at test/reel-montar-reel.test.ts:83:1
+✖ un rótulo ilegible para el OCR deja el montaje como no conforme (1.006404ms)
+  Error: Se esperaban 10 fotogramas y FFmpeg devolvió 9 (/tmp/reel-montaje-UcAfNx/v1/master-v1.mp4).
+      at Object.muestrearFotogramas (/home/pango/vibe-soci/src/adaptadores/video/seleccionFotogramas.ts:58:30)
+      at async verificarRotulo (/home/pango/vibe-soci/src/aplicacion/reel/montarReel.ts:103:20)
+      at async montarReel (/home/pango/vibe-soci/src/aplicacion/reel/montarReel.ts:193:60)
+      at async TestContext.<anonymous> (/home/pango/vibe-soci/test/reel-montar-reel.test.ts:37:8)
+      at async TestHook.run (node:internal/test_runner/test:1439:7)
+
+test at test/reel-montar-reel.test.ts:89:1
+✖ no sobrescribe una versión existente y anota el montaje en el expediente (0.062201ms)
+  Error: Se esperaban 10 fotogramas y FFmpeg devolvió 9 (/tmp/reel-montaje-UcAfNx/v1/master-v1.mp4).
+      at Object.muestrearFotogramas (/home/pango/vibe-soci/src/adaptadores/video/seleccionFotogramas.ts:58:30)
+      at async verificarRotulo (/home/pango/vibe-soci/src/aplicacion/reel/montarReel.ts:103:20)
+      at async montarReel (/home/pango/vibe-soci/src/aplicacion/reel/montarReel.ts:193:60)
+      at async TestContext.<anonymous> (/home/pango/vibe-soci/test/reel-montar-reel.test.ts:37:8)
+      at async TestHook.run (node:internal/test_runner/test:1439:7)
+
+test at test/reel-motion-graphics.test.ts:67:1
+✖ con el compositor disponible, la transición GL y el título GSAP pasan por él con su representación (24702.760533ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      [
+        'abajo.cierre',
+  +     'xfade',
+  +     'ffmpeg'
+  -     'gl-transitions/DirectionalWipe',
+  -     'hyperframes'
+      ],
+      [
+        'titulo',
+        'titulo-gsap/subida',
+        'hyperframes'
+  
+      at TestContext.<anonymous> (/home/pango/vibe-soci/test/reel-motion-graphics.test.ts:70:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 'abajo.cierre', 'xfade', 'ffmpeg' ], [ 'titulo', 'titulo-gsap/subida', 'hyperframes' ] ],
+    expected: [ [ 'abajo.cierre', 'gl-transitions/DirectionalWipe', 'hyperframes' ], [ 'titulo', 'titulo-gsap/subida', 'hyperframes' ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/reel-motion-graphics.test.ts:1:1
+✖ test/reel-motion-graphics.test.ts (47554.703419ms)
+  'Promise resolution is still pending but the event loop has already resolved'
+
+test at test/reel-plan-montaje.test.ts:1:1
+✖ test/reel-plan-montaje.test.ts (2945.069577ms)
+  'test failed'
+
+test at test/referencias.test.ts:1:1
+✖ test/referencias.test.ts (16192.616234ms)
+  'Promise resolution is still pending but the event loop has already resolved'
+
+test at test/regresion-cocteles.test.ts:1:1
+✖ test/regresion-cocteles.test.ts (15908.268778ms)
+  'Promise resolution is still pending but the event loop has already resolved'
+
+test at test/secuencia-taller.test.ts:1:1
+✖ test/secuencia-taller.test.ts (15108.243286ms)
+  'Promise resolution is still pending but the event loop has already resolved'
+
+test at test/seleccion-fotogramas.test.ts:1:1
+✖ test/seleccion-fotogramas.test.ts
+  'Promise resolution is still pending but the event loop has already resolved'
+
+test at test/serie-taller.test.ts:1:1
+✖ test/serie-taller.test.ts
+  'Promise resolution is still pending but the event loop has already resolved'
+
+test at test/superpuestos.test.ts:1:1
+✖ test/superpuestos.test.ts
+  'Promise resolution is still pending but the event loop has already resolved'
+
+test at test/taller-arte.test.ts:1:1
+✖ test/taller-arte.test.ts
+  'Promise resolution is still pending but the event loop has already resolved'
+
+test at test/tipografia-especial.test.ts:1:1
+✖ test/tipografia-especial.test.ts
+  'Promise resolution is still pending but the event loop has already resolved'
+
+test at test/validador-tecnico.test.ts:1:1
+✖ test/validador-tecnico.test.ts
+  'Promise resolution is still pending but the event loop has already resolved'
+
+test at test/web-encargos.test.ts:1:1
+✖ test/web-encargos.test.ts
+  'Promise resolution is still pending but the event loop has already resolved'
+
+test at test/web-procesos.test.ts:1:1
+✖ test/web-procesos.test.ts
+  'Promise resolution is still pending but the event loop has already resolved'
+
+test at test/web.test.ts:1:1
+✖ test/web.test.ts
+  'Promise resolution is still pending but the event loop has already resolved'
+
+test at test/webEstimacion.test.ts:1:1
+✖ test/webEstimacion.test.ts
+  'Promise resolution is still pending but the event loop has already resolved'

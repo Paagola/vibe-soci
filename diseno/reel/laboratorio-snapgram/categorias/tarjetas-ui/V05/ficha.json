@@ -1,0 +1,61 @@
+{
+  "id": "V05",
+  "categoria": "tarjetas-ui",
+  "panel": "A",
+  "desdeFrame": 43,
+  "hastaFrame": 89,
+  "nombre": "Tarjetas rojas fixes con perspectiva",
+  "accion": "Tres tarjetas redondeadas se apilan: interrogante rojo, fotografía y etiqueta secundaria.",
+  "trayectoria": "Desde arriba hacia el centro superior; rotaciones opuestas y leve flotación.",
+  "velocidad": "Entrada 8–12 frames y reposo con drift lento, estimado.",
+  "acabado": "Esquinas suaves, sombra difusa roja, reflejo/brillo inicial, foto recortada; superficie lisa.",
+  "tipografia": "Texto blanco; fixes destacado, sans pesada; etiqueta pequeña roja.",
+  "desdeSegundos": 1.4333333333333333,
+  "hastaSegundos": 2.966666666666667,
+  "duracionFrames": 46,
+  "coordenadas": "px del panel 360×640; x derecha, y abajo",
+  "certeza": {
+    "existencia": "observación visual directa",
+    "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+    "velocidades": "estimaciones visuales, no tracking óptico",
+    "fuenteTipografica": "familia aparente, no identificada exactamente"
+  },
+  "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+  "sonido": {
+    "archivo": "categorias/tarjetas-ui/V05/audio-mezcla.wav",
+    "aislado": false,
+    "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+  },
+  "evidencia": {
+    "fotogramas": [
+      {
+        "frame": 43,
+        "tiempoSegundos": 1.4333333333333333,
+        "rutaImagen": "categorias/tarjetas-ui/V05/frame-0043.png"
+      },
+      {
+        "frame": 52,
+        "tiempoSegundos": 1.7333333333333334,
+        "rutaImagen": "categorias/tarjetas-ui/V05/frame-0052.png"
+      },
+      {
+        "frame": 63,
+        "tiempoSegundos": 2.1,
+        "rutaImagen": "categorias/tarjetas-ui/V05/frame-0063.png"
+      },
+      {
+        "frame": 75,
+        "tiempoSegundos": 2.5,
+        "rutaImagen": "categorias/tarjetas-ui/V05/frame-0075.png"
+      },
+      {
+        "frame": 88,
+        "tiempoSegundos": 2.933333333333333,
+        "rutaImagen": "categorias/tarjetas-ui/V05/frame-0088.png"
+      }
+    ],
+    "hoja": "categorias/tarjetas-ui/V05/hoja.png",
+    "clip": "categorias/tarjetas-ui/V05/referencia.mp4"
+  },
+  "estado": "catalogado_pendiente"
+}

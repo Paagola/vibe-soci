@@ -1,0 +1,62 @@
+{
+  "id": "V13",
+  "categoria": "tipografia",
+  "panel": "B",
+  "desdeFrame": 91,
+  "hastaFrame": 139,
+  "nombre": "Value con pulso y badge",
+  "accion": "Price se transforma en value; contorno lima irregular se expande alrededor y aparece badge verificado.",
+  "trayectoria": "Texto crece desde el centro; anillo de contorno radial y badge arriba.",
+  "velocidad": "Pulso rápido en 5–8 frames, decae en 10–15; estimado.",
+  "acabado": "Contorno lima difuso e irregular, placa de vidrio gris cuadrada, insignia blanca.",
+  "tipografia": "value sans blanca pesada con punto lima; competing on cursiva.",
+  "prioridadRecreacion": true,
+  "desdeSegundos": 3.033333333333333,
+  "hastaSegundos": 4.633333333333334,
+  "duracionFrames": 48,
+  "coordenadas": "px del panel 360×640; x derecha, y abajo",
+  "certeza": {
+    "existencia": "observación visual directa",
+    "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+    "velocidades": "estimaciones visuales, no tracking óptico",
+    "fuenteTipografica": "familia aparente, no identificada exactamente"
+  },
+  "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+  "sonido": {
+    "archivo": "categorias/tipografia/V13/audio-mezcla.wav",
+    "aislado": false,
+    "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+  },
+  "evidencia": {
+    "fotogramas": [
+      {
+        "frame": 91,
+        "tiempoSegundos": 3.033333333333333,
+        "rutaImagen": "categorias/tipografia/V13/frame-0091.png"
+      },
+      {
+        "frame": 100,
+        "tiempoSegundos": 3.3333333333333335,
+        "rutaImagen": "categorias/tipografia/V13/frame-0100.png"
+      },
+      {
+        "frame": 112,
+        "tiempoSegundos": 3.7333333333333334,
+        "rutaImagen": "categorias/tipografia/V13/frame-0112.png"
+      },
+      {
+        "frame": 124,
+        "tiempoSegundos": 4.133333333333334,
+        "rutaImagen": "categorias/tipografia/V13/frame-0124.png"
+      },
+      {
+        "frame": 138,
+        "tiempoSegundos": 4.6,
+        "rutaImagen": "categorias/tipografia/V13/frame-0138.png"
+      }
+    ],
+    "hoja": "categorias/tipografia/V13/hoja.png",
+    "clip": "categorias/tipografia/V13/referencia.mp4"
+  },
+  "estado": "candidato_prioritario"
+}

@@ -1,0 +1,61 @@
+{
+  "id": "V06",
+  "categoria": "transiciones",
+  "panel": "A",
+  "desdeFrame": 87,
+  "hastaFrame": 98,
+  "nombre": "Reencuadre a persona sentada en silla azul",
+  "accion": "Se sustituye la composición miniatura por un plano mayor de otra silla y fondo gris.",
+  "trayectoria": "Zoom frontal con desplazamiento vertical de la composición.",
+  "velocidad": "Golpe en 3–5 frames y asentamiento posterior, estimado.",
+  "acabado": "Motion blur vertical y profundidad simulada; fondo claro uniforme.",
+  "tipografia": "Make y better separados a ambos lados arriba.",
+  "desdeSegundos": 2.9,
+  "hastaSegundos": 3.2666666666666666,
+  "duracionFrames": 11,
+  "coordenadas": "px del panel 360×640; x derecha, y abajo",
+  "certeza": {
+    "existencia": "observación visual directa",
+    "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+    "velocidades": "estimaciones visuales, no tracking óptico",
+    "fuenteTipografica": "familia aparente, no identificada exactamente"
+  },
+  "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+  "sonido": {
+    "archivo": "categorias/transiciones/V06/audio-mezcla.wav",
+    "aislado": false,
+    "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+  },
+  "evidencia": {
+    "fotogramas": [
+      {
+        "frame": 87,
+        "tiempoSegundos": 2.9,
+        "rutaImagen": "categorias/transiciones/V06/frame-0087.png"
+      },
+      {
+        "frame": 89,
+        "tiempoSegundos": 2.966666666666667,
+        "rutaImagen": "categorias/transiciones/V06/frame-0089.png"
+      },
+      {
+        "frame": 91,
+        "tiempoSegundos": 3.033333333333333,
+        "rutaImagen": "categorias/transiciones/V06/frame-0091.png"
+      },
+      {
+        "frame": 94,
+        "tiempoSegundos": 3.1333333333333333,
+        "rutaImagen": "categorias/transiciones/V06/frame-0094.png"
+      },
+      {
+        "frame": 97,
+        "tiempoSegundos": 3.2333333333333334,
+        "rutaImagen": "categorias/transiciones/V06/frame-0097.png"
+      }
+    ],
+    "hoja": "categorias/transiciones/V06/hoja.png",
+    "clip": "categorias/transiciones/V06/referencia.mp4"
+  },
+  "estado": "catalogado_pendiente"
+}

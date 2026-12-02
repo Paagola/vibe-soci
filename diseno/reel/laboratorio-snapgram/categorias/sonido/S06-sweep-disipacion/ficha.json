@@ -1,0 +1,50 @@
+{
+  "id": "S06",
+  "nombre": "sweep-disipacion",
+  "desdeSegundos": 4.95,
+  "hastaSegundos": 6.201145833333333,
+  "referencia": "categorias/sonido/S06-sweep-disipacion/referencia-mezcla.wav",
+  "mp3": "categorias/sonido/S06-sweep-disipacion/referencia-mp3.wav",
+  "alineacionMp3": {
+    "desdeSegundos": 4.83525,
+    "hastaSegundos": 6.0863958333333334,
+    "contenidoComienzaEnRelojMp4": 4.95,
+    "huecoInicialSegundos": 0,
+    "duracionExtraida": 1.2511458333333332,
+    "huecoFinalSegundos": 0,
+    "nota": "El extracto MP3 está recortado al contenido disponible; no lleva silencio de relleno. No comparar sus tiempos locales sin este offset."
+  },
+  "contexto": "categorias/sonido/S06-sweep-disipacion/contexto-frame.png",
+  "espectro": "categorias/sonido/S06-sweep-disipacion/espectro.png",
+  "aislado": false,
+  "medidas": {
+    "rmsMonoDbfs": -10.815880845211812,
+    "picoMonoDbfs": 0.4340077324086792,
+    "factorCrestaDb": 11.249888577620492,
+    "tiempoPico": 5.4658750000000005,
+    "frecuenciaMuestreoMedida": 8000
+  },
+  "hipotesisPerceptiva": {
+    "desdeSegundos": 5,
+    "hastaSegundos": 5.8,
+    "categoria": "efecto_sonoro",
+    "descripcion": "Efecto de desvanecimiento / sweep de cola con disipación en agudos.",
+    "timbre": "Difuso, ruido filtrado suave sin transitorio pronunciado.",
+    "envolvente": "Ataque suave y decaimiento prolongado hasta el corte del archivo.",
+    "movimientoEstereo": "Centrado difuso.",
+    "confianza": 0.8,
+    "esSfxAislado": false,
+    "origen": "Gemini, interpretación no validada auditivamente por el coordinador"
+  },
+  "advertencia": "Recorte de mezcla, no stem. Etiquetas son hipótesis perceptivas; espectro/envolvente no identifican por sí solos un sonido. Los true de aislamiento emitidos por el modelo se rechazan porque no hubo separación.",
+  "eventosVisuales": [
+    "V08",
+    "V09",
+    "V15",
+    "V22",
+    "V24",
+    "V25",
+    "V30",
+    "V31"
+  ]
+}

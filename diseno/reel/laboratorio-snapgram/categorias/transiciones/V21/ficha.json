@@ -1,0 +1,62 @@
+{
+  "id": "V21",
+  "categoria": "transiciones",
+  "panel": "C",
+  "desdeFrame": 98,
+  "hastaFrame": 109,
+  "nombre": "Portal eléctrico y expansión radial",
+  "accion": "Anillo de energía amarillo verdoso aparece encima de la tarjeta, crece y revela esfera texturizada.",
+  "trayectoria": "Centro; expansión radial desde radio aproximado 45 a 150 px.",
+  "velocidad": "Aumento en unos 0,3 s, equivalente a 250–400 px/s de radio; estimado.",
+  "acabado": "Borde eléctrico rugoso, chispas y bloom intenso; contraste con aros lisos.",
+  "tipografia": "Texto de flecha desaparece durante el flash.",
+  "prioridadRecreacion": true,
+  "desdeSegundos": 3.2666666666666666,
+  "hastaSegundos": 3.6333333333333333,
+  "duracionFrames": 11,
+  "coordenadas": "px del panel 360×640; x derecha, y abajo",
+  "certeza": {
+    "existencia": "observación visual directa",
+    "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+    "velocidades": "estimaciones visuales, no tracking óptico",
+    "fuenteTipografica": "familia aparente, no identificada exactamente"
+  },
+  "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+  "sonido": {
+    "archivo": "categorias/transiciones/V21/audio-mezcla.wav",
+    "aislado": false,
+    "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+  },
+  "evidencia": {
+    "fotogramas": [
+      {
+        "frame": 98,
+        "tiempoSegundos": 3.2666666666666666,
+        "rutaImagen": "categorias/transiciones/V21/frame-0098.png"
+      },
+      {
+        "frame": 100,
+        "tiempoSegundos": 3.3333333333333335,
+        "rutaImagen": "categorias/transiciones/V21/frame-0100.png"
+      },
+      {
+        "frame": 102,
+        "tiempoSegundos": 3.4,
+        "rutaImagen": "categorias/transiciones/V21/frame-0102.png"
+      },
+      {
+        "frame": 105,
+        "tiempoSegundos": 3.5,
+        "rutaImagen": "categorias/transiciones/V21/frame-0105.png"
+      },
+      {
+        "frame": 108,
+        "tiempoSegundos": 3.6,
+        "rutaImagen": "categorias/transiciones/V21/frame-0108.png"
+      }
+    ],
+    "hoja": "categorias/transiciones/V21/hoja.png",
+    "clip": "categorias/transiciones/V21/referencia.mp4"
+  },
+  "estado": "candidato_prioritario"
+}

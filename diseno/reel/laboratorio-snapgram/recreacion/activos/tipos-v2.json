@@ -1,0 +1,158 @@
+{
+  "V07": {
+    "id": "V07",
+    "f": 117,
+    "texto": "Scripts",
+    "x": 82,
+    "y": 116,
+    "w": 207,
+    "h": 66,
+    "panel": [
+      0,
+      0
+    ],
+    "opciones": [
+      {
+        "fuente": "work-sans",
+        "peso": 840,
+        "tracking": -0.085,
+        "iou": 0.8229368461836497
+      },
+      {
+        "fuente": "archivo",
+        "peso": 930,
+        "tracking": -0.085,
+        "iou": 0.8205194805194805
+      },
+      {
+        "fuente": "work-sans",
+        "peso": 890,
+        "tracking": -0.085,
+        "iou": 0.8200279223251682
+      },
+      {
+        "fuente": "work-sans",
+        "peso": 930,
+        "tracking": -0.085,
+        "iou": 0.8194250981385336
+      }
+    ]
+  },
+  "V15": {
+    "id": "V15",
+    "f": 160,
+    "texto": "show",
+    "x": 47,
+    "y": 257,
+    "w": 251,
+    "h": 76,
+    "panel": [
+      360,
+      0
+    ],
+    "opciones": [
+      {
+        "fuente": "anybody",
+        "peso": 840,
+        "tracking": -0.085,
+        "iou": 0.886252045826514
+      },
+      {
+        "fuente": "anybody",
+        "peso": 790,
+        "tracking": -0.085,
+        "iou": 0.8852580079387058
+      },
+      {
+        "fuente": "anybody",
+        "peso": 840,
+        "tracking": -0.065,
+        "iou": 0.8767772511848341
+      },
+      {
+        "fuente": "anybody",
+        "peso": 890,
+        "tracking": -0.085,
+        "iou": 0.8758877840909091
+      }
+    ]
+  },
+  "V26": {
+    "id": "V26",
+    "f": 40,
+    "texto": "content",
+    "x": 90,
+    "y": 118,
+    "w": 188,
+    "h": 38,
+    "panel": [
+      360,
+      640
+    ],
+    "opciones": [
+      {
+        "fuente": "archivo",
+        "peso": 890,
+        "tracking": -0.065,
+        "iou": 0.8353672576559982
+      },
+      {
+        "fuente": "archivo",
+        "peso": 840,
+        "tracking": -0.065,
+        "iou": 0.8341121495327103
+      },
+      {
+        "fuente": "archivo",
+        "peso": 840,
+        "tracking": -0.085,
+        "iou": 0.8329901624342255
+      },
+      {
+        "fuente": "archivo",
+        "peso": 890,
+        "tracking": -0.085,
+        "iou": 0.8306196291270919
+      }
+    ]
+  },
+  "V27": {
+    "id": "V27",
+    "f": 86,
+    "texto": "phone",
+    "x": 119,
+    "y": 117,
+    "w": 118,
+    "h": 39,
+    "panel": [
+      360,
+      640
+    ],
+    "opciones": [
+      {
+        "fuente": "anybody",
+        "peso": 840,
+        "tracking": -0.085,
+        "iou": 0.866637323943662
+      },
+      {
+        "fuente": "anybody",
+        "peso": 840,
+        "tracking": -0.065,
+        "iou": 0.8584697036709421
+      },
+      {
+        "fuente": "anybody",
+        "peso": 890,
+        "tracking": -0.085,
+        "iou": 0.8579447322970639
+      },
+      {
+        "fuente": "anybody",
+        "peso": 930,
+        "tracking": -0.085,
+        "iou": 0.857204486626402
+      }
+    ]
+  }
+}

@@ -1,0 +1,1 @@
+{"extends":"../../../tsconfig.json","include":["./*.ts","../../../src/tipos/**/*.d.ts"],"exclude":["node_modules"]}

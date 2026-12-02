@@ -1,0 +1,61 @@
+{
+  "id": "V19",
+  "categoria": "transiciones",
+  "panel": "C",
+  "desdeFrame": 58,
+  "hastaFrame": 68,
+  "nombre": "Zoom blur del teléfono a tarjeta de flecha",
+  "accion": "El teléfono y sujeto se difuminan y salen; una tarjeta con flecha llega al centro.",
+  "trayectoria": "Arrastre hacia izquierda/fondo; nueva tarjeta entra al centro.",
+  "velocidad": "Golpe de 6–10 frames; estimado.",
+  "acabado": "Blur fuerte, estelas blancas y azules.",
+  "tipografia": "El texto anterior desaparece antes de la tarjeta de flecha.",
+  "desdeSegundos": 1.9333333333333333,
+  "hastaSegundos": 2.2666666666666666,
+  "duracionFrames": 10,
+  "coordenadas": "px del panel 360×640; x derecha, y abajo",
+  "certeza": {
+    "existencia": "observación visual directa",
+    "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+    "velocidades": "estimaciones visuales, no tracking óptico",
+    "fuenteTipografica": "familia aparente, no identificada exactamente"
+  },
+  "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+  "sonido": {
+    "archivo": "categorias/transiciones/V19/audio-mezcla.wav",
+    "aislado": false,
+    "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+  },
+  "evidencia": {
+    "fotogramas": [
+      {
+        "frame": 58,
+        "tiempoSegundos": 1.9333333333333333,
+        "rutaImagen": "categorias/transiciones/V19/frame-0058.png"
+      },
+      {
+        "frame": 60,
+        "tiempoSegundos": 2,
+        "rutaImagen": "categorias/transiciones/V19/frame-0060.png"
+      },
+      {
+        "frame": 62,
+        "tiempoSegundos": 2.066666666666667,
+        "rutaImagen": "categorias/transiciones/V19/frame-0062.png"
+      },
+      {
+        "frame": 65,
+        "tiempoSegundos": 2.1666666666666665,
+        "rutaImagen": "categorias/transiciones/V19/frame-0065.png"
+      },
+      {
+        "frame": 67,
+        "tiempoSegundos": 2.2333333333333334,
+        "rutaImagen": "categorias/transiciones/V19/frame-0067.png"
+      }
+    ],
+    "hoja": "categorias/transiciones/V19/hoja.png",
+    "clip": "categorias/transiciones/V19/referencia.mp4"
+  },
+  "estado": "catalogado_pendiente"
+}

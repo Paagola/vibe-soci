@@ -1,0 +1,26 @@
+[
+  {
+    "archivo": "albahaca.jpg",
+    "titulo": "File:Fresh green basil leaves (54986224214).jpg",
+    "autor": "AS Photography",
+    "licencia": "CC BY 4.0",
+    "urlLicencia": "https://creativecommons.org/licenses/by/4.0",
+    "fuente": "https://commons.wikimedia.org/wiki/File:Fresh_green_basil_leaves_(54986224214).jpg",
+    "urlMedio": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Fresh_green_basil_leaves_%2854986224214%29.jpg/960px-Fresh_green_basil_leaves_%2854986224214%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "sha256": "023d83367d612b64183e35c5e658d4a42696b67c67d4e072d81347c69f748a09",
+    "uso": "Recorte vertical y corrección tonal",
+    "consulta": "2026-12-02"
+  },
+  {
+    "archivo": "conchas.jpg",
+    "titulo": "File:Conchiglie.jpg",
+    "autor": "Popo le Chien",
+    "licencia": "CC0",
+    "urlLicencia": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "fuente": "https://commons.wikimedia.org/wiki/File:Conchiglie.jpg",
+    "urlMedio": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/47/Conchiglie.jpg/960px-Conchiglie.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "sha256": "56fad1fd1691249dcfb76ef8b1db251dbc93717cb0d04de8eaffab55a6218da9",
+    "uso": "Recorte vertical y corrección tonal",
+    "consulta": "2026-12-02"
+  }
+]

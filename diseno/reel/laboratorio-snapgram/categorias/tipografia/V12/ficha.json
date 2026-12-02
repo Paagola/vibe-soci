@@ -1,0 +1,61 @@
+{
+  "id": "V12",
+  "categoria": "tipografia",
+  "panel": "B",
+  "desdeFrame": 10,
+  "hastaFrame": 94,
+  "nombre": "Price y secuencia de bloques",
+  "accion": "Bloques amarillos se revelan y se sustituyen por You’re not / competing on / price.",
+  "trayectoria": "Bloques alineados horizontalmente; palabras centradas y asentadas.",
+  "velocidad": "Revelación aproximada de 0,3–1,0 s; precio estable hasta cambio de mensaje.",
+  "acabado": "Blanco y lima sobre negro; brillo sutil y sombra.",
+  "tipografia": "Mezcla sans fina, cursiva caligráfica lima y price sans pesada blanca, punto lima.",
+  "desdeSegundos": 0.3333333333333333,
+  "hastaSegundos": 3.1333333333333333,
+  "duracionFrames": 84,
+  "coordenadas": "px del panel 360×640; x derecha, y abajo",
+  "certeza": {
+    "existencia": "observación visual directa",
+    "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+    "velocidades": "estimaciones visuales, no tracking óptico",
+    "fuenteTipografica": "familia aparente, no identificada exactamente"
+  },
+  "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+  "sonido": {
+    "archivo": "categorias/tipografia/V12/audio-mezcla.wav",
+    "aislado": false,
+    "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+  },
+  "evidencia": {
+    "fotogramas": [
+      {
+        "frame": 10,
+        "tiempoSegundos": 0.3333333333333333,
+        "rutaImagen": "categorias/tipografia/V12/frame-0010.png"
+      },
+      {
+        "frame": 26,
+        "tiempoSegundos": 0.8666666666666667,
+        "rutaImagen": "categorias/tipografia/V12/frame-0026.png"
+      },
+      {
+        "frame": 47,
+        "tiempoSegundos": 1.5666666666666667,
+        "rutaImagen": "categorias/tipografia/V12/frame-0047.png"
+      },
+      {
+        "frame": 68,
+        "tiempoSegundos": 2.2666666666666666,
+        "rutaImagen": "categorias/tipografia/V12/frame-0068.png"
+      },
+      {
+        "frame": 93,
+        "tiempoSegundos": 3.1,
+        "rutaImagen": "categorias/tipografia/V12/frame-0093.png"
+      }
+    ],
+    "hoja": "categorias/tipografia/V12/hoja.png",
+    "clip": "categorias/tipografia/V12/referencia.mp4"
+  },
+  "estado": "catalogado_pendiente"
+}

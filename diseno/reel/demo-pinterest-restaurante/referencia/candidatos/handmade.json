@@ -1,0 +1,23 @@
+{
+  "instagram": "https://www.instagram.com/p/DSzC7daEiop/",
+  "embedPublico": "https://www.instagram.com/p/DSzC7daEiop/embed/",
+  "fechaConsulta": "2026-12-02",
+  "sha256": "9d01966f7ec583507eba05fb76e7b37822cefcd65d59ac60b6cf6b260df4b6a4",
+  "permalinkPinterestVerificado": null,
+  "streams": [
+    {
+      "codec_type": "video",
+      "width": 728,
+      "height": 720,
+      "r_frame_rate": "25/1",
+      "duration": "13.320000",
+      "nb_frames": "333"
+    },
+    {
+      "codec_type": "audio",
+      "r_frame_rate": "0/0",
+      "duration": "13.490000",
+      "nb_frames": "291"
+    }
+  ]
+}

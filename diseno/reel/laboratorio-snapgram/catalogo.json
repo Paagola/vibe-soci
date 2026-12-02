@@ -1,0 +1,2237 @@
+{
+  "version": 1,
+  "fecha": "2026-12-02",
+  "fuentes": [
+    "snapgram.io_1eieagioyd0k.mp4",
+    "snapgram.io_1eieagioyd0k.mp3"
+  ],
+  "fps": 30,
+  "frames": 185,
+  "duracionesAudio": {
+    "mp4": 6.201145833333333,
+    "mp3": 6.086458333333334,
+    "contenedorMp4": 6.29,
+    "nota": "Duración de muestras PCM, distinta de duración declarada del contenedor AAC/MP3. No se ha rellenado la cola con silencio."
+  },
+  "convencionIntervalos": "[desdeFrame,hastaFrame), cero basado",
+  "licenciaReferencia": "No aportada; material local de estudio, no declarar licencia comercial de los medios",
+  "visuales": [
+    {
+      "id": "V01",
+      "categoria": "transiciones",
+      "panel": "A",
+      "desdeFrame": 0,
+      "hastaFrame": 9,
+      "nombre": "Silueta invertida y entrada de sujeto",
+      "accion": "La persona aparece como eco blanco sobre negro, con fantasma lateral, antes del fondo blanco.",
+      "trayectoria": "Eco a la izquierda; sujeto centrado, escala decreciente y cambio brusco de polaridad.",
+      "velocidad": "Transitorio de unos 0,30 s; asentamiento en 3–5 frames, estimado.",
+      "acabado": "Negativo, estela gris, bordes muy suaves por blur direccional; contorno humano irregular.",
+      "tipografia": "Sin texto principal durante el transitorio.",
+      "desdeSegundos": 0,
+      "hastaSegundos": 0.3,
+      "duracionFrames": 9,
+      "coordenadas": "px del panel 360×640; x derecha, y abajo",
+      "certeza": {
+        "existencia": "observación visual directa",
+        "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+        "velocidades": "estimaciones visuales, no tracking óptico",
+        "fuenteTipografica": "familia aparente, no identificada exactamente"
+      },
+      "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+      "sonido": {
+        "archivo": "categorias/transiciones/V01/audio-mezcla.wav",
+        "aislado": false,
+        "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+      },
+      "evidencia": {
+        "fotogramas": [
+          {
+            "frame": 0,
+            "tiempoSegundos": 0,
+            "rutaImagen": "categorias/transiciones/V01/frame-0000.png"
+          },
+          {
+            "frame": 1,
+            "tiempoSegundos": 0.03333333333333333,
+            "rutaImagen": "categorias/transiciones/V01/frame-0001.png"
+          },
+          {
+            "frame": 4,
+            "tiempoSegundos": 0.13333333333333333,
+            "rutaImagen": "categorias/transiciones/V01/frame-0004.png"
+          },
+          {
+            "frame": 6,
+            "tiempoSegundos": 0.2,
+            "rutaImagen": "categorias/transiciones/V01/frame-0006.png"
+          },
+          {
+            "frame": 8,
+            "tiempoSegundos": 0.26666666666666666,
+            "rutaImagen": "categorias/transiciones/V01/frame-0008.png"
+          }
+        ],
+        "hoja": "categorias/transiciones/V01/hoja.png",
+        "clip": "categorias/transiciones/V01/referencia.mp4"
+      },
+      "estado": "catalogado_pendiente"
+    },
+    {
+      "id": "V02",
+      "categoria": "transiciones",
+      "panel": "B",
+      "desdeFrame": 0,
+      "hastaFrame": 12,
+      "nombre": "Zoom de asentamiento sobre escenario negro",
+      "accion": "El sujeto grande y borroso retrocede hasta revelar silla, foco y placa de fondo.",
+      "trayectoria": "Hacia el centro óptico; escala aproximada 1,4→1,0.",
+      "velocidad": "Rápido al principio y frenada ease-out, unos 0,4 s; escala estimada.",
+      "acabado": "Desenfoque de movimiento y halo de foco cenital; negro con compresión visible.",
+      "tipografia": "El texto aparece tras asentarse el encuadre.",
+      "desdeSegundos": 0,
+      "hastaSegundos": 0.4,
+      "duracionFrames": 12,
+      "coordenadas": "px del panel 360×640; x derecha, y abajo",
+      "certeza": {
+        "existencia": "observación visual directa",
+        "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+        "velocidades": "estimaciones visuales, no tracking óptico",
+        "fuenteTipografica": "familia aparente, no identificada exactamente"
+      },
+      "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+      "sonido": {
+        "archivo": "categorias/transiciones/V02/audio-mezcla.wav",
+        "aislado": false,
+        "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+      },
+      "evidencia": {
+        "fotogramas": [
+          {
+            "frame": 0,
+            "tiempoSegundos": 0,
+            "rutaImagen": "categorias/transiciones/V02/frame-0000.png"
+          },
+          {
+            "frame": 2,
+            "tiempoSegundos": 0.06666666666666667,
+            "rutaImagen": "categorias/transiciones/V02/frame-0002.png"
+          },
+          {
+            "frame": 5,
+            "tiempoSegundos": 0.16666666666666666,
+            "rutaImagen": "categorias/transiciones/V02/frame-0005.png"
+          },
+          {
+            "frame": 8,
+            "tiempoSegundos": 0.26666666666666666,
+            "rutaImagen": "categorias/transiciones/V02/frame-0008.png"
+          },
+          {
+            "frame": 11,
+            "tiempoSegundos": 0.36666666666666664,
+            "rutaImagen": "categorias/transiciones/V02/frame-0011.png"
+          }
+        ],
+        "hoja": "categorias/transiciones/V02/hoja.png",
+        "clip": "categorias/transiciones/V02/referencia.mp4"
+      },
+      "estado": "catalogado_pendiente"
+    },
+    {
+      "id": "V03",
+      "categoria": "tipografia",
+      "panel": "A",
+      "desdeFrame": 9,
+      "hastaFrame": 42,
+      "nombre": "Sell rojo detrás del sujeto",
+      "accion": "Frase pequeña seguida de sell, muy grande, con crecimiento vertical y oclusión por la cabeza.",
+      "trayectoria": "Texto centrado en tercio superior; entrada ascendente y escala con sobrepaso leve.",
+      "velocidad": "Frase en 5–8 frames; palabra principal en 4–6 frames; estimado.",
+      "acabado": "Letras rojo oscuro a rojo vivo, relleno liso, blur vertical en entrada; bordes antialias.",
+      "tipografia": "Sans pesada neogrotesca, minúsculas, tracking muy apretado; fuente exacta desconocida.",
+      "prioridadRecreacion": true,
+      "desdeSegundos": 0.3,
+      "hastaSegundos": 1.4,
+      "duracionFrames": 33,
+      "coordenadas": "px del panel 360×640; x derecha, y abajo",
+      "certeza": {
+        "existencia": "observación visual directa",
+        "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+        "velocidades": "estimaciones visuales, no tracking óptico",
+        "fuenteTipografica": "familia aparente, no identificada exactamente"
+      },
+      "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+      "sonido": {
+        "archivo": "categorias/tipografia/V03/audio-mezcla.wav",
+        "aislado": false,
+        "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+      },
+      "evidencia": {
+        "fotogramas": [
+          {
+            "frame": 9,
+            "tiempoSegundos": 0.3,
+            "rutaImagen": "categorias/tipografia/V03/frame-0009.png"
+          },
+          {
+            "frame": 15,
+            "tiempoSegundos": 0.5,
+            "rutaImagen": "categorias/tipografia/V03/frame-0015.png"
+          },
+          {
+            "frame": 23,
+            "tiempoSegundos": 0.7666666666666667,
+            "rutaImagen": "categorias/tipografia/V03/frame-0023.png"
+          },
+          {
+            "frame": 32,
+            "tiempoSegundos": 1.0666666666666667,
+            "rutaImagen": "categorias/tipografia/V03/frame-0032.png"
+          },
+          {
+            "frame": 41,
+            "tiempoSegundos": 1.3666666666666667,
+            "rutaImagen": "categorias/tipografia/V03/frame-0041.png"
+          }
+        ],
+        "hoja": "categorias/tipografia/V03/hoja.png",
+        "clip": "categorias/tipografia/V03/referencia.mp4"
+      },
+      "estado": "candidato_prioritario"
+    },
+    {
+      "id": "V04",
+      "categoria": "transiciones",
+      "panel": "A",
+      "desdeFrame": 39,
+      "hastaFrame": 53,
+      "nombre": "Compresión vertical y reencuadre de sell",
+      "accion": "La composición sell/persona se reduce hacia abajo mientras irrumpe una tarjeta roja desde arriba.",
+      "trayectoria": "Grupo centrado baja y encoge; tarjeta entra del borde superior.",
+      "velocidad": "Reducción en 6–10 frames; movimiento alto al inicio, estimado.",
+      "acabado": "Estela vertical roja, bloom y desenfoque intenso en el cambio.",
+      "tipografia": "El grupo mantiene sell en tamaño reducido.",
+      "desdeSegundos": 1.3,
+      "hastaSegundos": 1.7666666666666666,
+      "duracionFrames": 14,
+      "coordenadas": "px del panel 360×640; x derecha, y abajo",
+      "certeza": {
+        "existencia": "observación visual directa",
+        "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+        "velocidades": "estimaciones visuales, no tracking óptico",
+        "fuenteTipografica": "familia aparente, no identificada exactamente"
+      },
+      "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+      "sonido": {
+        "archivo": "categorias/transiciones/V04/audio-mezcla.wav",
+        "aislado": false,
+        "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+      },
+      "evidencia": {
+        "fotogramas": [
+          {
+            "frame": 39,
+            "tiempoSegundos": 1.3,
+            "rutaImagen": "categorias/transiciones/V04/frame-0039.png"
+          },
+          {
+            "frame": 41,
+            "tiempoSegundos": 1.3666666666666667,
+            "rutaImagen": "categorias/transiciones/V04/frame-0041.png"
+          },
+          {
+            "frame": 45,
+            "tiempoSegundos": 1.5,
+            "rutaImagen": "categorias/transiciones/V04/frame-0045.png"
+          },
+          {
+            "frame": 48,
+            "tiempoSegundos": 1.6,
+            "rutaImagen": "categorias/transiciones/V04/frame-0048.png"
+          },
+          {
+            "frame": 52,
+            "tiempoSegundos": 1.7333333333333334,
+            "rutaImagen": "categorias/transiciones/V04/frame-0052.png"
+          }
+        ],
+        "hoja": "categorias/transiciones/V04/hoja.png",
+        "clip": "categorias/transiciones/V04/referencia.mp4"
+      },
+      "estado": "catalogado_pendiente"
+    },
+    {
+      "id": "V05",
+      "categoria": "tarjetas-ui",
+      "panel": "A",
+      "desdeFrame": 43,
+      "hastaFrame": 89,
+      "nombre": "Tarjetas rojas fixes con perspectiva",
+      "accion": "Tres tarjetas redondeadas se apilan: interrogante rojo, fotografía y etiqueta secundaria.",
+      "trayectoria": "Desde arriba hacia el centro superior; rotaciones opuestas y leve flotación.",
+      "velocidad": "Entrada 8–12 frames y reposo con drift lento, estimado.",
+      "acabado": "Esquinas suaves, sombra difusa roja, reflejo/brillo inicial, foto recortada; superficie lisa.",
+      "tipografia": "Texto blanco; fixes destacado, sans pesada; etiqueta pequeña roja.",
+      "desdeSegundos": 1.4333333333333333,
+      "hastaSegundos": 2.966666666666667,
+      "duracionFrames": 46,
+      "coordenadas": "px del panel 360×640; x derecha, y abajo",
+      "certeza": {
+        "existencia": "observación visual directa",
+        "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+        "velocidades": "estimaciones visuales, no tracking óptico",
+        "fuenteTipografica": "familia aparente, no identificada exactamente"
+      },
+      "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+      "sonido": {
+        "archivo": "categorias/tarjetas-ui/V05/audio-mezcla.wav",
+        "aislado": false,
+        "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+      },
+      "evidencia": {
+        "fotogramas": [
+          {
+            "frame": 43,
+            "tiempoSegundos": 1.4333333333333333,
+            "rutaImagen": "categorias/tarjetas-ui/V05/frame-0043.png"
+          },
+          {
+            "frame": 52,
+            "tiempoSegundos": 1.7333333333333334,
+            "rutaImagen": "categorias/tarjetas-ui/V05/frame-0052.png"
+          },
+          {
+            "frame": 63,
+            "tiempoSegundos": 2.1,
+            "rutaImagen": "categorias/tarjetas-ui/V05/frame-0063.png"
+          },
+          {
+            "frame": 75,
+            "tiempoSegundos": 2.5,
+            "rutaImagen": "categorias/tarjetas-ui/V05/frame-0075.png"
+          },
+          {
+            "frame": 88,
+            "tiempoSegundos": 2.933333333333333,
+            "rutaImagen": "categorias/tarjetas-ui/V05/frame-0088.png"
+          }
+        ],
+        "hoja": "categorias/tarjetas-ui/V05/hoja.png",
+        "clip": "categorias/tarjetas-ui/V05/referencia.mp4"
+      },
+      "estado": "catalogado_pendiente"
+    },
+    {
+      "id": "V06",
+      "categoria": "transiciones",
+      "panel": "A",
+      "desdeFrame": 87,
+      "hastaFrame": 98,
+      "nombre": "Reencuadre a persona sentada en silla azul",
+      "accion": "Se sustituye la composición miniatura por un plano mayor de otra silla y fondo gris.",
+      "trayectoria": "Zoom frontal con desplazamiento vertical de la composición.",
+      "velocidad": "Golpe en 3–5 frames y asentamiento posterior, estimado.",
+      "acabado": "Motion blur vertical y profundidad simulada; fondo claro uniforme.",
+      "tipografia": "Make y better separados a ambos lados arriba.",
+      "desdeSegundos": 2.9,
+      "hastaSegundos": 3.2666666666666666,
+      "duracionFrames": 11,
+      "coordenadas": "px del panel 360×640; x derecha, y abajo",
+      "certeza": {
+        "existencia": "observación visual directa",
+        "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+        "velocidades": "estimaciones visuales, no tracking óptico",
+        "fuenteTipografica": "familia aparente, no identificada exactamente"
+      },
+      "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+      "sonido": {
+        "archivo": "categorias/transiciones/V06/audio-mezcla.wav",
+        "aislado": false,
+        "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+      },
+      "evidencia": {
+        "fotogramas": [
+          {
+            "frame": 87,
+            "tiempoSegundos": 2.9,
+            "rutaImagen": "categorias/transiciones/V06/frame-0087.png"
+          },
+          {
+            "frame": 89,
+            "tiempoSegundos": 2.966666666666667,
+            "rutaImagen": "categorias/transiciones/V06/frame-0089.png"
+          },
+          {
+            "frame": 91,
+            "tiempoSegundos": 3.033333333333333,
+            "rutaImagen": "categorias/transiciones/V06/frame-0091.png"
+          },
+          {
+            "frame": 94,
+            "tiempoSegundos": 3.1333333333333333,
+            "rutaImagen": "categorias/transiciones/V06/frame-0094.png"
+          },
+          {
+            "frame": 97,
+            "tiempoSegundos": 3.2333333333333334,
+            "rutaImagen": "categorias/transiciones/V06/frame-0097.png"
+          }
+        ],
+        "hoja": "categorias/transiciones/V06/hoja.png",
+        "clip": "categorias/transiciones/V06/referencia.mp4"
+      },
+      "estado": "catalogado_pendiente"
+    },
+    {
+      "id": "V07",
+      "categoria": "tipografia",
+      "panel": "A",
+      "desdeFrame": 99,
+      "hastaFrame": 122,
+      "nombre": "Scripts con glitch de bloques rojos",
+      "accion": "Scripts aparece con blur y bloques rectangulares que se disgregan hasta dejar el texto nítido.",
+      "trayectoria": "Centro superior; bloques saltan en cuadrícula hacia ambos lados y abajo.",
+      "velocidad": "Ataque 2–3 frames, dispersión/decay 8–14 frames; estimado.",
+      "acabado": "Rojo saturado, bloom rojo, píxeles cuadrados duros contrastados con texto desenfocado.",
+      "tipografia": "Sans muy pesada y compacta, minúsculas salvo S; Make/better negro pequeño y subtítulo debajo.",
+      "prioridadRecreacion": true,
+      "desdeSegundos": 3.3,
+      "hastaSegundos": 4.066666666666666,
+      "duracionFrames": 23,
+      "coordenadas": "px del panel 360×640; x derecha, y abajo",
+      "certeza": {
+        "existencia": "observación visual directa",
+        "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+        "velocidades": "estimaciones visuales, no tracking óptico",
+        "fuenteTipografica": "familia aparente, no identificada exactamente"
+      },
+      "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+      "sonido": {
+        "archivo": "categorias/tipografia/V07/audio-mezcla.wav",
+        "aislado": false,
+        "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+      },
+      "evidencia": {
+        "fotogramas": [
+          {
+            "frame": 99,
+            "tiempoSegundos": 3.3,
+            "rutaImagen": "categorias/tipografia/V07/frame-0099.png"
+          },
+          {
+            "frame": 103,
+            "tiempoSegundos": 3.433333333333333,
+            "rutaImagen": "categorias/tipografia/V07/frame-0103.png"
+          },
+          {
+            "frame": 109,
+            "tiempoSegundos": 3.6333333333333333,
+            "rutaImagen": "categorias/tipografia/V07/frame-0109.png"
+          },
+          {
+            "frame": 115,
+            "tiempoSegundos": 3.8333333333333335,
+            "rutaImagen": "categorias/tipografia/V07/frame-0115.png"
+          },
+          {
+            "frame": 121,
+            "tiempoSegundos": 4.033333333333333,
+            "rutaImagen": "categorias/tipografia/V07/frame-0121.png"
+          }
+        ],
+        "hoja": "categorias/tipografia/V07/hoja.png",
+        "clip": "categorias/tipografia/V07/referencia.mp4"
+      },
+      "estado": "candidato_prioritario"
+    },
+    {
+      "id": "V08",
+      "categoria": "tarjetas-ui",
+      "panel": "A",
+      "desdeFrame": 119,
+      "hastaFrame": 178,
+      "nombre": "Cascada de referencias fotográficas",
+      "accion": "Tres miniaturas verticales entran a la izquierda de la persona en profundidad.",
+      "trayectoria": "De arriba izquierda hacia abajo derecha; tamaños crecientes, rotación leve.",
+      "velocidad": "Entradas escalonadas cada 3–5 frames y frenada, estimado.",
+      "acabado": "Fotos con borde blanco fino, esquinas redondeadas y sombra; blur de entrada.",
+      "tipografia": "with this formula negro bajo Scripts.",
+      "desdeSegundos": 3.966666666666667,
+      "hastaSegundos": 5.933333333333334,
+      "duracionFrames": 59,
+      "coordenadas": "px del panel 360×640; x derecha, y abajo",
+      "certeza": {
+        "existencia": "observación visual directa",
+        "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+        "velocidades": "estimaciones visuales, no tracking óptico",
+        "fuenteTipografica": "familia aparente, no identificada exactamente"
+      },
+      "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+      "sonido": {
+        "archivo": "categorias/tarjetas-ui/V08/audio-mezcla.wav",
+        "aislado": false,
+        "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+      },
+      "evidencia": {
+        "fotogramas": [
+          {
+            "frame": 119,
+            "tiempoSegundos": 3.966666666666667,
+            "rutaImagen": "categorias/tarjetas-ui/V08/frame-0119.png"
+          },
+          {
+            "frame": 130,
+            "tiempoSegundos": 4.333333333333333,
+            "rutaImagen": "categorias/tarjetas-ui/V08/frame-0130.png"
+          },
+          {
+            "frame": 145,
+            "tiempoSegundos": 4.833333333333333,
+            "rutaImagen": "categorias/tarjetas-ui/V08/frame-0145.png"
+          },
+          {
+            "frame": 160,
+            "tiempoSegundos": 5.333333333333333,
+            "rutaImagen": "categorias/tarjetas-ui/V08/frame-0160.png"
+          },
+          {
+            "frame": 177,
+            "tiempoSegundos": 5.9,
+            "rutaImagen": "categorias/tarjetas-ui/V08/frame-0177.png"
+          }
+        ],
+        "hoja": "categorias/tarjetas-ui/V08/hoja.png",
+        "clip": "categorias/tarjetas-ui/V08/referencia.mp4"
+      },
+      "estado": "catalogado_pendiente"
+    },
+    {
+      "id": "V09",
+      "categoria": "transiciones",
+      "panel": "A",
+      "desdeFrame": 177,
+      "hastaFrame": 185,
+      "nombre": "Salida por silueta invertida",
+      "accion": "El fondo pasa a negro y queda un eco blanco/gris del sujeto, con blur.",
+      "trayectoria": "Centro, encogimiento y arrastre lateral.",
+      "velocidad": "Transición de unos 0,27 s, estimado.",
+      "acabado": "Posterización/negativo de la figura y estelas suaves.",
+      "tipografia": "El título desaparece con el cambio.",
+      "desdeSegundos": 5.9,
+      "hastaSegundos": 6.166666666666667,
+      "duracionFrames": 8,
+      "coordenadas": "px del panel 360×640; x derecha, y abajo",
+      "certeza": {
+        "existencia": "observación visual directa",
+        "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+        "velocidades": "estimaciones visuales, no tracking óptico",
+        "fuenteTipografica": "familia aparente, no identificada exactamente"
+      },
+      "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+      "sonido": {
+        "archivo": "categorias/transiciones/V09/audio-mezcla.wav",
+        "aislado": false,
+        "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+      },
+      "evidencia": {
+        "fotogramas": [
+          {
+            "frame": 177,
+            "tiempoSegundos": 5.9,
+            "rutaImagen": "categorias/transiciones/V09/frame-0177.png"
+          },
+          {
+            "frame": 178,
+            "tiempoSegundos": 5.933333333333334,
+            "rutaImagen": "categorias/transiciones/V09/frame-0178.png"
+          },
+          {
+            "frame": 180,
+            "tiempoSegundos": 6,
+            "rutaImagen": "categorias/transiciones/V09/frame-0180.png"
+          },
+          {
+            "frame": 182,
+            "tiempoSegundos": 6.066666666666666,
+            "rutaImagen": "categorias/transiciones/V09/frame-0182.png"
+          },
+          {
+            "frame": 184,
+            "tiempoSegundos": 6.133333333333334,
+            "rutaImagen": "categorias/transiciones/V09/frame-0184.png"
+          }
+        ],
+        "hoja": "categorias/transiciones/V09/hoja.png",
+        "clip": "categorias/transiciones/V09/referencia.mp4"
+      },
+      "estado": "catalogado_pendiente"
+    },
+    {
+      "id": "V10",
+      "categoria": "tarjetas-ui",
+      "panel": "B",
+      "desdeFrame": 2,
+      "hastaFrame": 94,
+      "nombre": "Placa de vidrio detrás del sujeto",
+      "accion": "Rectángulo alto oscuro translúcido, esquinas amplias y reflejo superior.",
+      "trayectoria": "Centrado, leve asentamiento de escala tras el zoom inicial.",
+      "velocidad": "Permanece estable casi 3 s; desplazamiento suave mínimo.",
+      "acabado": "Borde gris tenue, brillo blanco en cápsula superior; gradiente/bloom, sin rugosidad de papel.",
+      "tipografia": "Contenedor del mensaje price.",
+      "desdeSegundos": 0.06666666666666667,
+      "hastaSegundos": 3.1333333333333333,
+      "duracionFrames": 92,
+      "coordenadas": "px del panel 360×640; x derecha, y abajo",
+      "certeza": {
+        "existencia": "observación visual directa",
+        "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+        "velocidades": "estimaciones visuales, no tracking óptico",
+        "fuenteTipografica": "familia aparente, no identificada exactamente"
+      },
+      "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+      "sonido": {
+        "archivo": "categorias/tarjetas-ui/V10/audio-mezcla.wav",
+        "aislado": false,
+        "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+      },
+      "evidencia": {
+        "fotogramas": [
+          {
+            "frame": 2,
+            "tiempoSegundos": 0.06666666666666667,
+            "rutaImagen": "categorias/tarjetas-ui/V10/frame-0002.png"
+          },
+          {
+            "frame": 20,
+            "tiempoSegundos": 0.6666666666666666,
+            "rutaImagen": "categorias/tarjetas-ui/V10/frame-0020.png"
+          },
+          {
+            "frame": 43,
+            "tiempoSegundos": 1.4333333333333333,
+            "rutaImagen": "categorias/tarjetas-ui/V10/frame-0043.png"
+          },
+          {
+            "frame": 66,
+            "tiempoSegundos": 2.2,
+            "rutaImagen": "categorias/tarjetas-ui/V10/frame-0066.png"
+          },
+          {
+            "frame": 93,
+            "tiempoSegundos": 3.1,
+            "rutaImagen": "categorias/tarjetas-ui/V10/frame-0093.png"
+          }
+        ],
+        "hoja": "categorias/tarjetas-ui/V10/hoja.png",
+        "clip": "categorias/tarjetas-ui/V10/referencia.mp4"
+      },
+      "estado": "catalogado_pendiente"
+    },
+    {
+      "id": "V11",
+      "categoria": "particulas-trazos",
+      "panel": "B",
+      "desdeFrame": 3,
+      "hastaFrame": 94,
+      "nombre": "Cruces lima y trazos orbitales",
+      "accion": "Cruces de distintos tamaños giran y flotan junto al título, con pequeños trazos blancos curvos.",
+      "trayectoria": "Gran cruz a la derecha, pequeñas a la izquierda; rotación y órbita suave.",
+      "velocidad": "Drift estimado 5–20 px/s, giro variable; trazos iniciales recorren arcos en 3–6 frames.",
+      "acabado": "Lima brillante, remates redondeados, plano; blanco luminoso para arcos.",
+      "tipografia": "Adornos independientes del título.",
+      "prioridadRecreacion": true,
+      "desdeSegundos": 0.1,
+      "hastaSegundos": 3.1333333333333333,
+      "duracionFrames": 91,
+      "coordenadas": "px del panel 360×640; x derecha, y abajo",
+      "certeza": {
+        "existencia": "observación visual directa",
+        "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+        "velocidades": "estimaciones visuales, no tracking óptico",
+        "fuenteTipografica": "familia aparente, no identificada exactamente"
+      },
+      "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+      "sonido": {
+        "archivo": "categorias/particulas-trazos/V11/audio-mezcla.wav",
+        "aislado": false,
+        "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+      },
+      "evidencia": {
+        "fotogramas": [
+          {
+            "frame": 3,
+            "tiempoSegundos": 0.1,
+            "rutaImagen": "categorias/particulas-trazos/V11/frame-0003.png"
+          },
+          {
+            "frame": 21,
+            "tiempoSegundos": 0.7,
+            "rutaImagen": "categorias/particulas-trazos/V11/frame-0021.png"
+          },
+          {
+            "frame": 43,
+            "tiempoSegundos": 1.4333333333333333,
+            "rutaImagen": "categorias/particulas-trazos/V11/frame-0043.png"
+          },
+          {
+            "frame": 66,
+            "tiempoSegundos": 2.2,
+            "rutaImagen": "categorias/particulas-trazos/V11/frame-0066.png"
+          },
+          {
+            "frame": 93,
+            "tiempoSegundos": 3.1,
+            "rutaImagen": "categorias/particulas-trazos/V11/frame-0093.png"
+          }
+        ],
+        "hoja": "categorias/particulas-trazos/V11/hoja.png",
+        "clip": "categorias/particulas-trazos/V11/referencia.mp4"
+      },
+      "estado": "candidato_prioritario"
+    },
+    {
+      "id": "V12",
+      "categoria": "tipografia",
+      "panel": "B",
+      "desdeFrame": 10,
+      "hastaFrame": 94,
+      "nombre": "Price y secuencia de bloques",
+      "accion": "Bloques amarillos se revelan y se sustituyen por You’re not / competing on / price.",
+      "trayectoria": "Bloques alineados horizontalmente; palabras centradas y asentadas.",
+      "velocidad": "Revelación aproximada de 0,3–1,0 s; precio estable hasta cambio de mensaje.",
+      "acabado": "Blanco y lima sobre negro; brillo sutil y sombra.",
+      "tipografia": "Mezcla sans fina, cursiva caligráfica lima y price sans pesada blanca, punto lima.",
+      "desdeSegundos": 0.3333333333333333,
+      "hastaSegundos": 3.1333333333333333,
+      "duracionFrames": 84,
+      "coordenadas": "px del panel 360×640; x derecha, y abajo",
+      "certeza": {
+        "existencia": "observación visual directa",
+        "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+        "velocidades": "estimaciones visuales, no tracking óptico",
+        "fuenteTipografica": "familia aparente, no identificada exactamente"
+      },
+      "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+      "sonido": {
+        "archivo": "categorias/tipografia/V12/audio-mezcla.wav",
+        "aislado": false,
+        "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+      },
+      "evidencia": {
+        "fotogramas": [
+          {
+            "frame": 10,
+            "tiempoSegundos": 0.3333333333333333,
+            "rutaImagen": "categorias/tipografia/V12/frame-0010.png"
+          },
+          {
+            "frame": 26,
+            "tiempoSegundos": 0.8666666666666667,
+            "rutaImagen": "categorias/tipografia/V12/frame-0026.png"
+          },
+          {
+            "frame": 47,
+            "tiempoSegundos": 1.5666666666666667,
+            "rutaImagen": "categorias/tipografia/V12/frame-0047.png"
+          },
+          {
+            "frame": 68,
+            "tiempoSegundos": 2.2666666666666666,
+            "rutaImagen": "categorias/tipografia/V12/frame-0068.png"
+          },
+          {
+            "frame": 93,
+            "tiempoSegundos": 3.1,
+            "rutaImagen": "categorias/tipografia/V12/frame-0093.png"
+          }
+        ],
+        "hoja": "categorias/tipografia/V12/hoja.png",
+        "clip": "categorias/tipografia/V12/referencia.mp4"
+      },
+      "estado": "catalogado_pendiente"
+    },
+    {
+      "id": "V13",
+      "categoria": "tipografia",
+      "panel": "B",
+      "desdeFrame": 91,
+      "hastaFrame": 139,
+      "nombre": "Value con pulso y badge",
+      "accion": "Price se transforma en value; contorno lima irregular se expande alrededor y aparece badge verificado.",
+      "trayectoria": "Texto crece desde el centro; anillo de contorno radial y badge arriba.",
+      "velocidad": "Pulso rápido en 5–8 frames, decae en 10–15; estimado.",
+      "acabado": "Contorno lima difuso e irregular, placa de vidrio gris cuadrada, insignia blanca.",
+      "tipografia": "value sans blanca pesada con punto lima; competing on cursiva.",
+      "prioridadRecreacion": true,
+      "desdeSegundos": 3.033333333333333,
+      "hastaSegundos": 4.633333333333334,
+      "duracionFrames": 48,
+      "coordenadas": "px del panel 360×640; x derecha, y abajo",
+      "certeza": {
+        "existencia": "observación visual directa",
+        "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+        "velocidades": "estimaciones visuales, no tracking óptico",
+        "fuenteTipografica": "familia aparente, no identificada exactamente"
+      },
+      "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+      "sonido": {
+        "archivo": "categorias/tipografia/V13/audio-mezcla.wav",
+        "aislado": false,
+        "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+      },
+      "evidencia": {
+        "fotogramas": [
+          {
+            "frame": 91,
+            "tiempoSegundos": 3.033333333333333,
+            "rutaImagen": "categorias/tipografia/V13/frame-0091.png"
+          },
+          {
+            "frame": 100,
+            "tiempoSegundos": 3.3333333333333335,
+            "rutaImagen": "categorias/tipografia/V13/frame-0100.png"
+          },
+          {
+            "frame": 112,
+            "tiempoSegundos": 3.7333333333333334,
+            "rutaImagen": "categorias/tipografia/V13/frame-0112.png"
+          },
+          {
+            "frame": 124,
+            "tiempoSegundos": 4.133333333333334,
+            "rutaImagen": "categorias/tipografia/V13/frame-0124.png"
+          },
+          {
+            "frame": 138,
+            "tiempoSegundos": 4.6,
+            "rutaImagen": "categorias/tipografia/V13/frame-0138.png"
+          }
+        ],
+        "hoja": "categorias/tipografia/V13/hoja.png",
+        "clip": "categorias/tipografia/V13/referencia.mp4"
+      },
+      "estado": "candidato_prioritario"
+    },
+    {
+      "id": "V14",
+      "categoria": "transiciones",
+      "panel": "B",
+      "desdeFrame": 135,
+      "hastaFrame": 144,
+      "nombre": "Barrido de salida a show",
+      "accion": "Sujeto y value salen; show entra muy grande desde la izquierda y se estabiliza.",
+      "trayectoria": "Movimiento horizontal izquierdo→centro, con zoom.",
+      "velocidad": "Entrada de unos 0,3 s con frenada fuerte, estimado.",
+      "acabado": "Desenfoque direccional horizontal y fondo negro.",
+      "tipografia": "show cambia la jerarquía a una gran palabra central.",
+      "desdeSegundos": 4.5,
+      "hastaSegundos": 4.8,
+      "duracionFrames": 9,
+      "coordenadas": "px del panel 360×640; x derecha, y abajo",
+      "certeza": {
+        "existencia": "observación visual directa",
+        "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+        "velocidades": "estimaciones visuales, no tracking óptico",
+        "fuenteTipografica": "familia aparente, no identificada exactamente"
+      },
+      "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+      "sonido": {
+        "archivo": "categorias/transiciones/V14/audio-mezcla.wav",
+        "aislado": false,
+        "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+      },
+      "evidencia": {
+        "fotogramas": [
+          {
+            "frame": 135,
+            "tiempoSegundos": 4.5,
+            "rutaImagen": "categorias/transiciones/V14/frame-0135.png"
+          },
+          {
+            "frame": 136,
+            "tiempoSegundos": 4.533333333333333,
+            "rutaImagen": "categorias/transiciones/V14/frame-0136.png"
+          },
+          {
+            "frame": 139,
+            "tiempoSegundos": 4.633333333333334,
+            "rutaImagen": "categorias/transiciones/V14/frame-0139.png"
+          },
+          {
+            "frame": 141,
+            "tiempoSegundos": 4.7,
+            "rutaImagen": "categorias/transiciones/V14/frame-0141.png"
+          },
+          {
+            "frame": 143,
+            "tiempoSegundos": 4.766666666666667,
+            "rutaImagen": "categorias/transiciones/V14/frame-0143.png"
+          }
+        ],
+        "hoja": "categorias/transiciones/V14/hoja.png",
+        "clip": "categorias/transiciones/V14/referencia.mp4"
+      },
+      "estado": "catalogado_pendiente"
+    },
+    {
+      "id": "V15",
+      "categoria": "tipografia",
+      "panel": "B",
+      "desdeFrame": 139,
+      "hastaFrame": 181,
+      "nombre": "Show bicolor y arcos blancos",
+      "accion": "Does your content / show / it? con curvas blancas que rodean diagonalmente la palabra.",
+      "trayectoria": "Texto centrado; arcos arriba derecha y abajo izquierda, giro/crecimiento corto.",
+      "velocidad": "Asentamiento en 4–6 frames y permanencia, estimado.",
+      "acabado": "show blanco a lima, arcos blancos de extremos redondos, puntos tenues en fondo.",
+      "tipografia": "Sans pesada compacta para show; pregunta fina y pequeña.",
+      "prioridadRecreacion": true,
+      "desdeSegundos": 4.633333333333334,
+      "hastaSegundos": 6.033333333333333,
+      "duracionFrames": 42,
+      "coordenadas": "px del panel 360×640; x derecha, y abajo",
+      "certeza": {
+        "existencia": "observación visual directa",
+        "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+        "velocidades": "estimaciones visuales, no tracking óptico",
+        "fuenteTipografica": "familia aparente, no identificada exactamente"
+      },
+      "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+      "sonido": {
+        "archivo": "categorias/tipografia/V15/audio-mezcla.wav",
+        "aislado": false,
+        "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+      },
+      "evidencia": {
+        "fotogramas": [
+          {
+            "frame": 139,
+            "tiempoSegundos": 4.633333333333334,
+            "rutaImagen": "categorias/tipografia/V15/frame-0139.png"
+          },
+          {
+            "frame": 147,
+            "tiempoSegundos": 4.9,
+            "rutaImagen": "categorias/tipografia/V15/frame-0147.png"
+          },
+          {
+            "frame": 157,
+            "tiempoSegundos": 5.233333333333333,
+            "rutaImagen": "categorias/tipografia/V15/frame-0157.png"
+          },
+          {
+            "frame": 168,
+            "tiempoSegundos": 5.6,
+            "rutaImagen": "categorias/tipografia/V15/frame-0168.png"
+          },
+          {
+            "frame": 180,
+            "tiempoSegundos": 6,
+            "rutaImagen": "categorias/tipografia/V15/frame-0180.png"
+          }
+        ],
+        "hoja": "categorias/tipografia/V15/hoja.png",
+        "clip": "categorias/tipografia/V15/referencia.mp4"
+      },
+      "estado": "candidato_prioritario"
+    },
+    {
+      "id": "V16",
+      "categoria": "tarjetas-ui",
+      "panel": "C",
+      "desdeFrame": 0,
+      "hastaFrame": 62,
+      "nombre": "Teléfono azul con badges flotantes",
+      "accion": "Marco de smartphone azul grande detrás del sujeto; badge derecho y flecha/cápsula izquierda.",
+      "trayectoria": "Marco centrado, sujeto retrocede al inicio, badges basculan poco.",
+      "velocidad": "Asentamiento inicial <0,4 s; después flotación leve.",
+      "acabado": "Gradientes azules, brillo de vidrio y contorno azul claro; luz suave, superficie lisa.",
+      "tipografia": "Growing blanco y sans pesada; You are más pequeño.",
+      "desdeSegundos": 0,
+      "hastaSegundos": 2.066666666666667,
+      "duracionFrames": 62,
+      "coordenadas": "px del panel 360×640; x derecha, y abajo",
+      "certeza": {
+        "existencia": "observación visual directa",
+        "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+        "velocidades": "estimaciones visuales, no tracking óptico",
+        "fuenteTipografica": "familia aparente, no identificada exactamente"
+      },
+      "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+      "sonido": {
+        "archivo": "categorias/tarjetas-ui/V16/audio-mezcla.wav",
+        "aislado": false,
+        "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+      },
+      "evidencia": {
+        "fotogramas": [
+          {
+            "frame": 0,
+            "tiempoSegundos": 0,
+            "rutaImagen": "categorias/tarjetas-ui/V16/frame-0000.png"
+          },
+          {
+            "frame": 12,
+            "tiempoSegundos": 0.4,
+            "rutaImagen": "categorias/tarjetas-ui/V16/frame-0012.png"
+          },
+          {
+            "frame": 27,
+            "tiempoSegundos": 0.9,
+            "rutaImagen": "categorias/tarjetas-ui/V16/frame-0027.png"
+          },
+          {
+            "frame": 43,
+            "tiempoSegundos": 1.4333333333333333,
+            "rutaImagen": "categorias/tarjetas-ui/V16/frame-0043.png"
+          },
+          {
+            "frame": 61,
+            "tiempoSegundos": 2.033333333333333,
+            "rutaImagen": "categorias/tarjetas-ui/V16/frame-0061.png"
+          }
+        ],
+        "hoja": "categorias/tarjetas-ui/V16/hoja.png",
+        "clip": "categorias/tarjetas-ui/V16/referencia.mp4"
+      },
+      "estado": "catalogado_pendiente"
+    },
+    {
+      "id": "V17",
+      "categoria": "tipografia",
+      "panel": "C",
+      "desdeFrame": 4,
+      "hastaFrame": 62,
+      "nombre": "Growing y lettering de introducción",
+      "accion": "Un pequeño trazo caligráfico precede al texto You are Growing.",
+      "trayectoria": "Arriba del sujeto; revelación centrada, entrada vertical ligera.",
+      "velocidad": "Aparece durante primeros 15–20 frames, estimado.",
+      "acabado": "Texto blanco limpio con blur breve al formarse.",
+      "tipografia": "Sans regular+bold con adorno cursivo muy fino.",
+      "desdeSegundos": 0.13333333333333333,
+      "hastaSegundos": 2.066666666666667,
+      "duracionFrames": 58,
+      "coordenadas": "px del panel 360×640; x derecha, y abajo",
+      "certeza": {
+        "existencia": "observación visual directa",
+        "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+        "velocidades": "estimaciones visuales, no tracking óptico",
+        "fuenteTipografica": "familia aparente, no identificada exactamente"
+      },
+      "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+      "sonido": {
+        "archivo": "categorias/tipografia/V17/audio-mezcla.wav",
+        "aislado": false,
+        "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+      },
+      "evidencia": {
+        "fotogramas": [
+          {
+            "frame": 4,
+            "tiempoSegundos": 0.13333333333333333,
+            "rutaImagen": "categorias/tipografia/V17/frame-0004.png"
+          },
+          {
+            "frame": 15,
+            "tiempoSegundos": 0.5,
+            "rutaImagen": "categorias/tipografia/V17/frame-0015.png"
+          },
+          {
+            "frame": 30,
+            "tiempoSegundos": 1,
+            "rutaImagen": "categorias/tipografia/V17/frame-0030.png"
+          },
+          {
+            "frame": 44,
+            "tiempoSegundos": 1.4666666666666666,
+            "rutaImagen": "categorias/tipografia/V17/frame-0044.png"
+          },
+          {
+            "frame": 61,
+            "tiempoSegundos": 2.033333333333333,
+            "rutaImagen": "categorias/tipografia/V17/frame-0061.png"
+          }
+        ],
+        "hoja": "categorias/tipografia/V17/hoja.png",
+        "clip": "categorias/tipografia/V17/referencia.mp4"
+      },
+      "estado": "catalogado_pendiente"
+    },
+    {
+      "id": "V18",
+      "categoria": "particulas-trazos",
+      "panel": "C",
+      "desdeFrame": 42,
+      "hastaFrame": 62,
+      "nombre": "Trazos blancos que recorren el teléfono",
+      "accion": "Segmentos de arco luminosos rodean el lado izquierdo y luego el derecho del sujeto.",
+      "trayectoria": "Arco tangencial alrededor de un óvalo vertical; de arriba izquierda hacia abajo.",
+      "velocidad": "Aproximadamente 100–250 px en 0,3–0,6 s; estimado.",
+      "acabado": "Blanco casi puro, grosor redondeado, ligero bloom.",
+      "tipografia": "Independiente; no debe cortar la legibilidad de Growing.",
+      "desdeSegundos": 1.4,
+      "hastaSegundos": 2.066666666666667,
+      "duracionFrames": 20,
+      "coordenadas": "px del panel 360×640; x derecha, y abajo",
+      "certeza": {
+        "existencia": "observación visual directa",
+        "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+        "velocidades": "estimaciones visuales, no tracking óptico",
+        "fuenteTipografica": "familia aparente, no identificada exactamente"
+      },
+      "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+      "sonido": {
+        "archivo": "categorias/particulas-trazos/V18/audio-mezcla.wav",
+        "aislado": false,
+        "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+      },
+      "evidencia": {
+        "fotogramas": [
+          {
+            "frame": 42,
+            "tiempoSegundos": 1.4,
+            "rutaImagen": "categorias/particulas-trazos/V18/frame-0042.png"
+          },
+          {
+            "frame": 46,
+            "tiempoSegundos": 1.5333333333333334,
+            "rutaImagen": "categorias/particulas-trazos/V18/frame-0046.png"
+          },
+          {
+            "frame": 51,
+            "tiempoSegundos": 1.7,
+            "rutaImagen": "categorias/particulas-trazos/V18/frame-0051.png"
+          },
+          {
+            "frame": 56,
+            "tiempoSegundos": 1.8666666666666667,
+            "rutaImagen": "categorias/particulas-trazos/V18/frame-0056.png"
+          },
+          {
+            "frame": 61,
+            "tiempoSegundos": 2.033333333333333,
+            "rutaImagen": "categorias/particulas-trazos/V18/frame-0061.png"
+          }
+        ],
+        "hoja": "categorias/particulas-trazos/V18/hoja.png",
+        "clip": "categorias/particulas-trazos/V18/referencia.mp4"
+      },
+      "estado": "catalogado_pendiente"
+    },
+    {
+      "id": "V19",
+      "categoria": "transiciones",
+      "panel": "C",
+      "desdeFrame": 58,
+      "hastaFrame": 68,
+      "nombre": "Zoom blur del teléfono a tarjeta de flecha",
+      "accion": "El teléfono y sujeto se difuminan y salen; una tarjeta con flecha llega al centro.",
+      "trayectoria": "Arrastre hacia izquierda/fondo; nueva tarjeta entra al centro.",
+      "velocidad": "Golpe de 6–10 frames; estimado.",
+      "acabado": "Blur fuerte, estelas blancas y azules.",
+      "tipografia": "El texto anterior desaparece antes de la tarjeta de flecha.",
+      "desdeSegundos": 1.9333333333333333,
+      "hastaSegundos": 2.2666666666666666,
+      "duracionFrames": 10,
+      "coordenadas": "px del panel 360×640; x derecha, y abajo",
+      "certeza": {
+        "existencia": "observación visual directa",
+        "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+        "velocidades": "estimaciones visuales, no tracking óptico",
+        "fuenteTipografica": "familia aparente, no identificada exactamente"
+      },
+      "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+      "sonido": {
+        "archivo": "categorias/transiciones/V19/audio-mezcla.wav",
+        "aislado": false,
+        "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+      },
+      "evidencia": {
+        "fotogramas": [
+          {
+            "frame": 58,
+            "tiempoSegundos": 1.9333333333333333,
+            "rutaImagen": "categorias/transiciones/V19/frame-0058.png"
+          },
+          {
+            "frame": 60,
+            "tiempoSegundos": 2,
+            "rutaImagen": "categorias/transiciones/V19/frame-0060.png"
+          },
+          {
+            "frame": 62,
+            "tiempoSegundos": 2.066666666666667,
+            "rutaImagen": "categorias/transiciones/V19/frame-0062.png"
+          },
+          {
+            "frame": 65,
+            "tiempoSegundos": 2.1666666666666665,
+            "rutaImagen": "categorias/transiciones/V19/frame-0065.png"
+          },
+          {
+            "frame": 67,
+            "tiempoSegundos": 2.2333333333333334,
+            "rutaImagen": "categorias/transiciones/V19/frame-0067.png"
+          }
+        ],
+        "hoja": "categorias/transiciones/V19/hoja.png",
+        "clip": "categorias/transiciones/V19/referencia.mp4"
+      },
+      "estado": "catalogado_pendiente"
+    },
+    {
+      "id": "V20",
+      "categoria": "tarjetas-ui",
+      "panel": "C",
+      "desdeFrame": 63,
+      "hastaFrame": 103,
+      "nombre": "Flecha de beneficios que gira y se vuelve roja",
+      "accion": "Flecha blanca hacia derecha rota en sentido horario hasta abajo-derecha y cambia a rojo; tarjeta redondeada y eco rojo detrás.",
+      "trayectoria": "Centro aproximado x180 y300; giro 0→45°; tarjeta casi fija.",
+      "velocidad": "Giro en 8–15 frames; cambio cromático en 5–10 frames; estimado.",
+      "acabado": "Trazo de extremos redondos, halo rojo y eco borroso; tarjeta azul oscuro a rojo.",
+      "tipografia": "Your profits aren’t pequeño bajo la flecha; contenido exacto revisar al frame.",
+      "prioridadRecreacion": true,
+      "desdeSegundos": 2.1,
+      "hastaSegundos": 3.433333333333333,
+      "duracionFrames": 40,
+      "coordenadas": "px del panel 360×640; x derecha, y abajo",
+      "certeza": {
+        "existencia": "observación visual directa",
+        "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+        "velocidades": "estimaciones visuales, no tracking óptico",
+        "fuenteTipografica": "familia aparente, no identificada exactamente"
+      },
+      "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+      "sonido": {
+        "archivo": "categorias/tarjetas-ui/V20/audio-mezcla.wav",
+        "aislado": false,
+        "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+      },
+      "evidencia": {
+        "fotogramas": [
+          {
+            "frame": 63,
+            "tiempoSegundos": 2.1,
+            "rutaImagen": "categorias/tarjetas-ui/V20/frame-0063.png"
+          },
+          {
+            "frame": 71,
+            "tiempoSegundos": 2.3666666666666667,
+            "rutaImagen": "categorias/tarjetas-ui/V20/frame-0071.png"
+          },
+          {
+            "frame": 81,
+            "tiempoSegundos": 2.7,
+            "rutaImagen": "categorias/tarjetas-ui/V20/frame-0081.png"
+          },
+          {
+            "frame": 91,
+            "tiempoSegundos": 3.033333333333333,
+            "rutaImagen": "categorias/tarjetas-ui/V20/frame-0091.png"
+          },
+          {
+            "frame": 102,
+            "tiempoSegundos": 3.4,
+            "rutaImagen": "categorias/tarjetas-ui/V20/frame-0102.png"
+          }
+        ],
+        "hoja": "categorias/tarjetas-ui/V20/hoja.png",
+        "clip": "categorias/tarjetas-ui/V20/referencia.mp4"
+      },
+      "estado": "candidato_prioritario"
+    },
+    {
+      "id": "V21",
+      "categoria": "transiciones",
+      "panel": "C",
+      "desdeFrame": 98,
+      "hastaFrame": 109,
+      "nombre": "Portal eléctrico y expansión radial",
+      "accion": "Anillo de energía amarillo verdoso aparece encima de la tarjeta, crece y revela esfera texturizada.",
+      "trayectoria": "Centro; expansión radial desde radio aproximado 45 a 150 px.",
+      "velocidad": "Aumento en unos 0,3 s, equivalente a 250–400 px/s de radio; estimado.",
+      "acabado": "Borde eléctrico rugoso, chispas y bloom intenso; contraste con aros lisos.",
+      "tipografia": "Texto de flecha desaparece durante el flash.",
+      "prioridadRecreacion": true,
+      "desdeSegundos": 3.2666666666666666,
+      "hastaSegundos": 3.6333333333333333,
+      "duracionFrames": 11,
+      "coordenadas": "px del panel 360×640; x derecha, y abajo",
+      "certeza": {
+        "existencia": "observación visual directa",
+        "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+        "velocidades": "estimaciones visuales, no tracking óptico",
+        "fuenteTipografica": "familia aparente, no identificada exactamente"
+      },
+      "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+      "sonido": {
+        "archivo": "categorias/transiciones/V21/audio-mezcla.wav",
+        "aislado": false,
+        "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+      },
+      "evidencia": {
+        "fotogramas": [
+          {
+            "frame": 98,
+            "tiempoSegundos": 3.2666666666666666,
+            "rutaImagen": "categorias/transiciones/V21/frame-0098.png"
+          },
+          {
+            "frame": 100,
+            "tiempoSegundos": 3.3333333333333335,
+            "rutaImagen": "categorias/transiciones/V21/frame-0100.png"
+          },
+          {
+            "frame": 102,
+            "tiempoSegundos": 3.4,
+            "rutaImagen": "categorias/transiciones/V21/frame-0102.png"
+          },
+          {
+            "frame": 105,
+            "tiempoSegundos": 3.5,
+            "rutaImagen": "categorias/transiciones/V21/frame-0105.png"
+          },
+          {
+            "frame": 108,
+            "tiempoSegundos": 3.6,
+            "rutaImagen": "categorias/transiciones/V21/frame-0108.png"
+          }
+        ],
+        "hoja": "categorias/transiciones/V21/hoja.png",
+        "clip": "categorias/transiciones/V21/referencia.mp4"
+      },
+      "estado": "candidato_prioritario"
+    },
+    {
+      "id": "V22",
+      "categoria": "particulas-trazos",
+      "panel": "C",
+      "desdeFrame": 103,
+      "hastaFrame": 185,
+      "nombre": "Esfera orgánica y anillos lima",
+      "accion": "Esfera rugosa verde/musgo gira lentamente con dos anillos de pulso y fondo degradado.",
+      "trayectoria": "Esfera en zona media x180 y310 aprox.; anillos radiales concéntricos.",
+      "velocidad": "Pulsos lentos sobre 2,7 s; rotación aparente baja, sin medición 3D.",
+      "acabado": "Textura vegetal/mineral irregular de alta frecuencia; iluminación amarilla lateral; anillos translúcidos lisos.",
+      "tipografia": "Mensaje More customers mean more tasks encima.",
+      "desdeSegundos": 3.433333333333333,
+      "hastaSegundos": 6.166666666666667,
+      "duracionFrames": 82,
+      "coordenadas": "px del panel 360×640; x derecha, y abajo",
+      "certeza": {
+        "existencia": "observación visual directa",
+        "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+        "velocidades": "estimaciones visuales, no tracking óptico",
+        "fuenteTipografica": "familia aparente, no identificada exactamente"
+      },
+      "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+      "sonido": {
+        "archivo": "categorias/particulas-trazos/V22/audio-mezcla.wav",
+        "aislado": false,
+        "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+      },
+      "evidencia": {
+        "fotogramas": [
+          {
+            "frame": 103,
+            "tiempoSegundos": 3.433333333333333,
+            "rutaImagen": "categorias/particulas-trazos/V22/frame-0103.png"
+          },
+          {
+            "frame": 119,
+            "tiempoSegundos": 3.966666666666667,
+            "rutaImagen": "categorias/particulas-trazos/V22/frame-0119.png"
+          },
+          {
+            "frame": 139,
+            "tiempoSegundos": 4.633333333333334,
+            "rutaImagen": "categorias/particulas-trazos/V22/frame-0139.png"
+          },
+          {
+            "frame": 160,
+            "tiempoSegundos": 5.333333333333333,
+            "rutaImagen": "categorias/particulas-trazos/V22/frame-0160.png"
+          },
+          {
+            "frame": 184,
+            "tiempoSegundos": 6.133333333333334,
+            "rutaImagen": "categorias/particulas-trazos/V22/frame-0184.png"
+          }
+        ],
+        "hoja": "categorias/particulas-trazos/V22/hoja.png",
+        "clip": "categorias/particulas-trazos/V22/referencia.mp4"
+      },
+      "estado": "catalogado_pendiente"
+    },
+    {
+      "id": "V23",
+      "categoria": "tipografia",
+      "panel": "C",
+      "desdeFrame": 106,
+      "hastaFrame": 143,
+      "nombre": "Texto con píxeles lima y tasks cursiva",
+      "accion": "Bloques amarillos parpadean y dejan la frase More customers mean more tasks.",
+      "trayectoria": "Grupos arriba alrededor del texto; pequeños saltos de cuadrícula.",
+      "velocidad": "Píxeles visibles 2–5 frames, dispersión durante ~0,7 s; estimado.",
+      "acabado": "Cuadrados duros lima con opacidad escalonada; resto del texto blanco.",
+      "tipografia": "Sans fina blanca; tasks cursiva lima.",
+      "desdeSegundos": 3.533333333333333,
+      "hastaSegundos": 4.766666666666667,
+      "duracionFrames": 37,
+      "coordenadas": "px del panel 360×640; x derecha, y abajo",
+      "certeza": {
+        "existencia": "observación visual directa",
+        "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+        "velocidades": "estimaciones visuales, no tracking óptico",
+        "fuenteTipografica": "familia aparente, no identificada exactamente"
+      },
+      "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+      "sonido": {
+        "archivo": "categorias/tipografia/V23/audio-mezcla.wav",
+        "aislado": false,
+        "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+      },
+      "evidencia": {
+        "fotogramas": [
+          {
+            "frame": 106,
+            "tiempoSegundos": 3.533333333333333,
+            "rutaImagen": "categorias/tipografia/V23/frame-0106.png"
+          },
+          {
+            "frame": 113,
+            "tiempoSegundos": 3.7666666666666666,
+            "rutaImagen": "categorias/tipografia/V23/frame-0113.png"
+          },
+          {
+            "frame": 122,
+            "tiempoSegundos": 4.066666666666666,
+            "rutaImagen": "categorias/tipografia/V23/frame-0122.png"
+          },
+          {
+            "frame": 131,
+            "tiempoSegundos": 4.366666666666666,
+            "rutaImagen": "categorias/tipografia/V23/frame-0131.png"
+          },
+          {
+            "frame": 142,
+            "tiempoSegundos": 4.733333333333333,
+            "rutaImagen": "categorias/tipografia/V23/frame-0142.png"
+          }
+        ],
+        "hoja": "categorias/tipografia/V23/hoja.png",
+        "clip": "categorias/tipografia/V23/referencia.mp4"
+      },
+      "estado": "catalogado_pendiente"
+    },
+    {
+      "id": "V24",
+      "categoria": "tarjetas-ui",
+      "panel": "C",
+      "desdeFrame": 138,
+      "hastaFrame": 185,
+      "nombre": "Red de tarjetas de tareas alrededor de esfera",
+      "accion": "Aparecen cajas redondeadas con prioridades y tareas conectadas mediante líneas finas.",
+      "trayectoria": "Expansión radial desde esfera a izquierda/derecha; crece número de nodos.",
+      "velocidad": "Entradas escalonadas de 3–6 frames por tarjeta, estimado.",
+      "acabado": "Vidrio lima translúcido, borde blanco fino, pequeños badges naranja/verde.",
+      "tipografia": "Texto UI muy pequeño, sans; legibilidad limitada por la compresión y el tamaño.",
+      "desdeSegundos": 4.6,
+      "hastaSegundos": 6.166666666666667,
+      "duracionFrames": 47,
+      "coordenadas": "px del panel 360×640; x derecha, y abajo",
+      "certeza": {
+        "existencia": "observación visual directa",
+        "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+        "velocidades": "estimaciones visuales, no tracking óptico",
+        "fuenteTipografica": "familia aparente, no identificada exactamente"
+      },
+      "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+      "sonido": {
+        "archivo": "categorias/tarjetas-ui/V24/audio-mezcla.wav",
+        "aislado": false,
+        "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+      },
+      "evidencia": {
+        "fotogramas": [
+          {
+            "frame": 138,
+            "tiempoSegundos": 4.6,
+            "rutaImagen": "categorias/tarjetas-ui/V24/frame-0138.png"
+          },
+          {
+            "frame": 147,
+            "tiempoSegundos": 4.9,
+            "rutaImagen": "categorias/tarjetas-ui/V24/frame-0147.png"
+          },
+          {
+            "frame": 159,
+            "tiempoSegundos": 5.3,
+            "rutaImagen": "categorias/tarjetas-ui/V24/frame-0159.png"
+          },
+          {
+            "frame": 170,
+            "tiempoSegundos": 5.666666666666667,
+            "rutaImagen": "categorias/tarjetas-ui/V24/frame-0170.png"
+          },
+          {
+            "frame": 184,
+            "tiempoSegundos": 6.133333333333334,
+            "rutaImagen": "categorias/tarjetas-ui/V24/frame-0184.png"
+          }
+        ],
+        "hoja": "categorias/tarjetas-ui/V24/hoja.png",
+        "clip": "categorias/tarjetas-ui/V24/referencia.mp4"
+      },
+      "estado": "catalogado_pendiente"
+    },
+    {
+      "id": "V25",
+      "categoria": "transiciones",
+      "panel": "C",
+      "desdeFrame": 162,
+      "hastaFrame": 168,
+      "nombre": "Franja vertical monocroma con ruido",
+      "accion": "Una franja gris texturizada atraviesa el panel, dejando brevemente versión monocroma del grafo.",
+      "trayectoria": "Franja vertical barrida horizontalmente por la composición.",
+      "velocidad": "Muy rápida, unos 6 frames/0,2 s; estimado.",
+      "acabado": "Grano visible, desaturación, bordes rectos y ligera distorsión.",
+      "tipografia": "Texto se desatura dentro de la franja.",
+      "desdeSegundos": 5.4,
+      "hastaSegundos": 5.6,
+      "duracionFrames": 6,
+      "coordenadas": "px del panel 360×640; x derecha, y abajo",
+      "certeza": {
+        "existencia": "observación visual directa",
+        "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+        "velocidades": "estimaciones visuales, no tracking óptico",
+        "fuenteTipografica": "familia aparente, no identificada exactamente"
+      },
+      "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+      "sonido": {
+        "archivo": "categorias/transiciones/V25/audio-mezcla.wav",
+        "aislado": false,
+        "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+      },
+      "evidencia": {
+        "fotogramas": [
+          {
+            "frame": 162,
+            "tiempoSegundos": 5.4,
+            "rutaImagen": "categorias/transiciones/V25/frame-0162.png"
+          },
+          {
+            "frame": 163,
+            "tiempoSegundos": 5.433333333333334,
+            "rutaImagen": "categorias/transiciones/V25/frame-0163.png"
+          },
+          {
+            "frame": 164,
+            "tiempoSegundos": 5.466666666666667,
+            "rutaImagen": "categorias/transiciones/V25/frame-0164.png"
+          },
+          {
+            "frame": 166,
+            "tiempoSegundos": 5.533333333333333,
+            "rutaImagen": "categorias/transiciones/V25/frame-0166.png"
+          },
+          {
+            "frame": 167,
+            "tiempoSegundos": 5.566666666666666,
+            "rutaImagen": "categorias/transiciones/V25/frame-0167.png"
+          }
+        ],
+        "hoja": "categorias/transiciones/V25/hoja.png",
+        "clip": "categorias/transiciones/V25/referencia.mp4"
+      },
+      "estado": "catalogado_pendiente"
+    },
+    {
+      "id": "V26",
+      "categoria": "tipografia",
+      "panel": "D",
+      "desdeFrame": 4,
+      "hastaFrame": 50,
+      "nombre": "Content construido letra a letra",
+      "accion": "If you are creating se forma arriba y content aparece con letras desplazadas y desenfocadas.",
+      "trayectoria": "Centro superior; caracteres convergen a baseline y espaciado estable.",
+      "velocidad": "Construcción durante ~0,7 s; letras asentadas hacia frame30; estimado.",
+      "acabado": "Blanco, blur de entrada por carácter, sin grano añadido.",
+      "tipografia": "Sans pesada content y sans fina para introducción.",
+      "prioridadRecreacion": true,
+      "desdeSegundos": 0.13333333333333333,
+      "hastaSegundos": 1.6666666666666667,
+      "duracionFrames": 46,
+      "coordenadas": "px del panel 360×640; x derecha, y abajo",
+      "certeza": {
+        "existencia": "observación visual directa",
+        "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+        "velocidades": "estimaciones visuales, no tracking óptico",
+        "fuenteTipografica": "familia aparente, no identificada exactamente"
+      },
+      "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+      "sonido": {
+        "archivo": "categorias/tipografia/V26/audio-mezcla.wav",
+        "aislado": false,
+        "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+      },
+      "evidencia": {
+        "fotogramas": [
+          {
+            "frame": 4,
+            "tiempoSegundos": 0.13333333333333333,
+            "rutaImagen": "categorias/tipografia/V26/frame-0004.png"
+          },
+          {
+            "frame": 13,
+            "tiempoSegundos": 0.43333333333333335,
+            "rutaImagen": "categorias/tipografia/V26/frame-0013.png"
+          },
+          {
+            "frame": 24,
+            "tiempoSegundos": 0.8,
+            "rutaImagen": "categorias/tipografia/V26/frame-0024.png"
+          },
+          {
+            "frame": 36,
+            "tiempoSegundos": 1.2,
+            "rutaImagen": "categorias/tipografia/V26/frame-0036.png"
+          },
+          {
+            "frame": 49,
+            "tiempoSegundos": 1.6333333333333333,
+            "rutaImagen": "categorias/tipografia/V26/frame-0049.png"
+          }
+        ],
+        "hoja": "categorias/tipografia/V26/hoja.png",
+        "clip": "categorias/tipografia/V26/referencia.mp4"
+      },
+      "estado": "candidato_prioritario"
+    },
+    {
+      "id": "V27",
+      "categoria": "tipografia",
+      "panel": "D",
+      "desdeFrame": 47,
+      "hastaFrame": 99,
+      "nombre": "Phone con trazos que enmarcan la palabra",
+      "accion": "Content se descompone y se sustituye por with your phone; arcos cortos blancos acompañan los extremos.",
+      "trayectoria": "Letras giran/se deslizan al centro superior; trazos alrededor del contorno del texto.",
+      "velocidad": "Sustitución en 6–10 frames y trazos cada pocos frames; estimado.",
+      "acabado": "Blanco limpio, blur/glitch de palabra durante la sustitución.",
+      "tipografia": "phone sans gruesa, with your pequeña encima.",
+      "prioridadRecreacion": true,
+      "desdeSegundos": 1.5666666666666667,
+      "hastaSegundos": 3.3,
+      "duracionFrames": 52,
+      "coordenadas": "px del panel 360×640; x derecha, y abajo",
+      "certeza": {
+        "existencia": "observación visual directa",
+        "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+        "velocidades": "estimaciones visuales, no tracking óptico",
+        "fuenteTipografica": "familia aparente, no identificada exactamente"
+      },
+      "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+      "sonido": {
+        "archivo": "categorias/tipografia/V27/audio-mezcla.wav",
+        "aislado": false,
+        "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+      },
+      "evidencia": {
+        "fotogramas": [
+          {
+            "frame": 47,
+            "tiempoSegundos": 1.5666666666666667,
+            "rutaImagen": "categorias/tipografia/V27/frame-0047.png"
+          },
+          {
+            "frame": 57,
+            "tiempoSegundos": 1.9,
+            "rutaImagen": "categorias/tipografia/V27/frame-0057.png"
+          },
+          {
+            "frame": 70,
+            "tiempoSegundos": 2.3333333333333335,
+            "rutaImagen": "categorias/tipografia/V27/frame-0070.png"
+          },
+          {
+            "frame": 83,
+            "tiempoSegundos": 2.7666666666666666,
+            "rutaImagen": "categorias/tipografia/V27/frame-0083.png"
+          },
+          {
+            "frame": 98,
+            "tiempoSegundos": 3.2666666666666666,
+            "rutaImagen": "categorias/tipografia/V27/frame-0098.png"
+          }
+        ],
+        "hoja": "categorias/tipografia/V27/hoja.png",
+        "clip": "categorias/tipografia/V27/referencia.mp4"
+      },
+      "estado": "candidato_prioritario"
+    },
+    {
+      "id": "V28",
+      "categoria": "tarjetas-ui",
+      "panel": "D",
+      "desdeFrame": 98,
+      "hastaFrame": 129,
+      "nombre": "Abanico de retratos y estela luminosa",
+      "accion": "Cuatro retratos de esquinas redondeadas bajan desde arriba en arco a la derecha del sujeto.",
+      "trayectoria": "De x180 y80 aprox. a x290 y260 en coordenadas del panel; giro alterno.",
+      "velocidad": "Cascada de unos 0,4 s y flotación posterior; estimado.",
+      "acabado": "Bordes blancos, glow blanco fuerte inicial y pequeños trazos curvos/chispas.",
+      "tipografia": "Don’t caligráfico grande; expect the result sans, result pesado.",
+      "desdeSegundos": 3.2666666666666666,
+      "hastaSegundos": 4.3,
+      "duracionFrames": 31,
+      "coordenadas": "px del panel 360×640; x derecha, y abajo",
+      "certeza": {
+        "existencia": "observación visual directa",
+        "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+        "velocidades": "estimaciones visuales, no tracking óptico",
+        "fuenteTipografica": "familia aparente, no identificada exactamente"
+      },
+      "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+      "sonido": {
+        "archivo": "categorias/tarjetas-ui/V28/audio-mezcla.wav",
+        "aislado": false,
+        "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+      },
+      "evidencia": {
+        "fotogramas": [
+          {
+            "frame": 98,
+            "tiempoSegundos": 3.2666666666666666,
+            "rutaImagen": "categorias/tarjetas-ui/V28/frame-0098.png"
+          },
+          {
+            "frame": 104,
+            "tiempoSegundos": 3.466666666666667,
+            "rutaImagen": "categorias/tarjetas-ui/V28/frame-0104.png"
+          },
+          {
+            "frame": 111,
+            "tiempoSegundos": 3.7,
+            "rutaImagen": "categorias/tarjetas-ui/V28/frame-0111.png"
+          },
+          {
+            "frame": 119,
+            "tiempoSegundos": 3.966666666666667,
+            "rutaImagen": "categorias/tarjetas-ui/V28/frame-0119.png"
+          },
+          {
+            "frame": 128,
+            "tiempoSegundos": 4.266666666666667,
+            "rutaImagen": "categorias/tarjetas-ui/V28/frame-0128.png"
+          }
+        ],
+        "hoja": "categorias/tarjetas-ui/V28/hoja.png",
+        "clip": "categorias/tarjetas-ui/V28/referencia.mp4"
+      },
+      "estado": "catalogado_pendiente"
+    },
+    {
+      "id": "V29",
+      "categoria": "transiciones",
+      "panel": "D",
+      "desdeFrame": 126,
+      "hastaFrame": 136,
+      "nombre": "Cambio de sujeto con lavado y blur",
+      "accion": "El hombre vestido de negro se cambia por otro sobre taburete, con fondo oliva.",
+      "trayectoria": "Zoom frontal y lavado de contraste a pantalla casi uniforme.",
+      "velocidad": "Cambio 6–10 frames; estimado.",
+      "acabado": "Blur de alta intensidad, velo claro, contornos blandos.",
+      "tipografia": "Se reinicia el mensaje a You can’t miss these.",
+      "desdeSegundos": 4.2,
+      "hastaSegundos": 4.533333333333333,
+      "duracionFrames": 10,
+      "coordenadas": "px del panel 360×640; x derecha, y abajo",
+      "certeza": {
+        "existencia": "observación visual directa",
+        "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+        "velocidades": "estimaciones visuales, no tracking óptico",
+        "fuenteTipografica": "familia aparente, no identificada exactamente"
+      },
+      "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+      "sonido": {
+        "archivo": "categorias/transiciones/V29/audio-mezcla.wav",
+        "aislado": false,
+        "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+      },
+      "evidencia": {
+        "fotogramas": [
+          {
+            "frame": 126,
+            "tiempoSegundos": 4.2,
+            "rutaImagen": "categorias/transiciones/V29/frame-0126.png"
+          },
+          {
+            "frame": 128,
+            "tiempoSegundos": 4.266666666666667,
+            "rutaImagen": "categorias/transiciones/V29/frame-0128.png"
+          },
+          {
+            "frame": 130,
+            "tiempoSegundos": 4.333333333333333,
+            "rutaImagen": "categorias/transiciones/V29/frame-0130.png"
+          },
+          {
+            "frame": 133,
+            "tiempoSegundos": 4.433333333333334,
+            "rutaImagen": "categorias/transiciones/V29/frame-0133.png"
+          },
+          {
+            "frame": 135,
+            "tiempoSegundos": 4.5,
+            "rutaImagen": "categorias/transiciones/V29/frame-0135.png"
+          }
+        ],
+        "hoja": "categorias/transiciones/V29/hoja.png",
+        "clip": "categorias/transiciones/V29/referencia.mp4"
+      },
+      "estado": "catalogado_pendiente"
+    },
+    {
+      "id": "V30",
+      "categoria": "tipografia",
+      "panel": "D",
+      "desdeFrame": 132,
+      "hastaFrame": 185,
+      "nombre": "Gyms condensado y California manuscrito",
+      "accion": "GYMS se alarga verticalmente al entrar y queda blanco detrás de la cabeza; California se escribe en cursiva sobre el torso.",
+      "trayectoria": "GYMS desciende/se estira arriba; California trazo horizontal.",
+      "velocidad": "Entrada principal 8–14 frames, lettering en 8–12; estimado.",
+      "acabado": "Glow amarillo inicial que se disipa, borde blanco nítido posterior.",
+      "tipografia": "Display ultracondensada muy alta + script blanco; fuente exacta desconocida.",
+      "desdeSegundos": 4.4,
+      "hastaSegundos": 6.166666666666667,
+      "duracionFrames": 53,
+      "coordenadas": "px del panel 360×640; x derecha, y abajo",
+      "certeza": {
+        "existencia": "observación visual directa",
+        "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+        "velocidades": "estimaciones visuales, no tracking óptico",
+        "fuenteTipografica": "familia aparente, no identificada exactamente"
+      },
+      "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+      "sonido": {
+        "archivo": "categorias/tipografia/V30/audio-mezcla.wav",
+        "aislado": false,
+        "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+      },
+      "evidencia": {
+        "fotogramas": [
+          {
+            "frame": 132,
+            "tiempoSegundos": 4.4,
+            "rutaImagen": "categorias/tipografia/V30/frame-0132.png"
+          },
+          {
+            "frame": 142,
+            "tiempoSegundos": 4.733333333333333,
+            "rutaImagen": "categorias/tipografia/V30/frame-0142.png"
+          },
+          {
+            "frame": 155,
+            "tiempoSegundos": 5.166666666666667,
+            "rutaImagen": "categorias/tipografia/V30/frame-0155.png"
+          },
+          {
+            "frame": 169,
+            "tiempoSegundos": 5.633333333333334,
+            "rutaImagen": "categorias/tipografia/V30/frame-0169.png"
+          },
+          {
+            "frame": 184,
+            "tiempoSegundos": 6.133333333333334,
+            "rutaImagen": "categorias/tipografia/V30/frame-0184.png"
+          }
+        ],
+        "hoja": "categorias/tipografia/V30/hoja.png",
+        "clip": "categorias/tipografia/V30/referencia.mp4"
+      },
+      "estado": "catalogado_pendiente"
+    },
+    {
+      "id": "V31",
+      "categoria": "tarjetas-ui",
+      "panel": "D",
+      "desdeFrame": 135,
+      "hastaFrame": 185,
+      "nombre": "Cascada de gimnasios con flash",
+      "accion": "Tres fotografías de gimnasios se apilan a la izquierda del nuevo sujeto con brillo amarillo/blanco.",
+      "trayectoria": "De arriba izquierda hacia zona media izquierda, tamaños crecientes.",
+      "velocidad": "Aparecen en intervalos 3–5 frames; decaimiento de glow ~0,4 s; estimado.",
+      "acabado": "Borde blanco redondeado, halo, blur direccional de entrada; fotografías comprimidas.",
+      "tipografia": "El flash no debe tapar permanentemente el lettering.",
+      "desdeSegundos": 4.5,
+      "hastaSegundos": 6.166666666666667,
+      "duracionFrames": 50,
+      "coordenadas": "px del panel 360×640; x derecha, y abajo",
+      "certeza": {
+        "existencia": "observación visual directa",
+        "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+        "velocidades": "estimaciones visuales, no tracking óptico",
+        "fuenteTipografica": "familia aparente, no identificada exactamente"
+      },
+      "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+      "sonido": {
+        "archivo": "categorias/tarjetas-ui/V31/audio-mezcla.wav",
+        "aislado": false,
+        "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+      },
+      "evidencia": {
+        "fotogramas": [
+          {
+            "frame": 135,
+            "tiempoSegundos": 4.5,
+            "rutaImagen": "categorias/tarjetas-ui/V31/frame-0135.png"
+          },
+          {
+            "frame": 145,
+            "tiempoSegundos": 4.833333333333333,
+            "rutaImagen": "categorias/tarjetas-ui/V31/frame-0145.png"
+          },
+          {
+            "frame": 157,
+            "tiempoSegundos": 5.233333333333333,
+            "rutaImagen": "categorias/tarjetas-ui/V31/frame-0157.png"
+          },
+          {
+            "frame": 170,
+            "tiempoSegundos": 5.666666666666667,
+            "rutaImagen": "categorias/tarjetas-ui/V31/frame-0170.png"
+          },
+          {
+            "frame": 184,
+            "tiempoSegundos": 6.133333333333334,
+            "rutaImagen": "categorias/tarjetas-ui/V31/frame-0184.png"
+          }
+        ],
+        "hoja": "categorias/tarjetas-ui/V31/hoja.png",
+        "clip": "categorias/tarjetas-ui/V31/referencia.mp4"
+      },
+      "estado": "catalogado_pendiente"
+    }
+  ],
+  "sonidos": [
+    {
+      "id": "S01",
+      "nombre": "whoosh-grave-impacto",
+      "desdeSegundos": 0,
+      "hastaSegundos": 0.7,
+      "referencia": "categorias/sonido/S01-whoosh-grave-impacto/referencia-mezcla.wav",
+      "mp3": "categorias/sonido/S01-whoosh-grave-impacto/referencia-mp3.wav",
+      "alineacionMp3": {
+        "desdeSegundos": 0,
+        "hastaSegundos": 0.5852499999999999,
+        "contenidoComienzaEnRelojMp4": 0.11475,
+        "huecoInicialSegundos": 0.11475,
+        "duracionExtraida": 0.5852499999999999,
+        "huecoFinalSegundos": 0,
+        "nota": "El extracto MP3 está recortado al contenido disponible; no lleva silencio de relleno. No comparar sus tiempos locales sin este offset."
+      },
+      "contexto": "categorias/sonido/S01-whoosh-grave-impacto/contexto-frame.png",
+      "espectro": "categorias/sonido/S01-whoosh-grave-impacto/espectro.png",
+      "aislado": false,
+      "medidas": {
+        "rmsMonoDbfs": -14.24345665434949,
+        "picoMonoDbfs": -1.4151668204918801,
+        "factorCrestaDb": 12.82828983385761,
+        "tiempoPico": 0.2875,
+        "frecuenciaMuestreoMedida": 8000
+      },
+      "hipotesisPerceptiva": {
+        "desdeSegundos": 0,
+        "hastaSegundos": 0.6,
+        "categoria": "efecto_sonoro",
+        "descripcion": "Whoosh grave y sweep descendente que culmina en un impacto o golpe sordo con un clic digital sutil.",
+        "timbre": "Grave, cuerpo resonante con agudos breves por el clic.",
+        "envolvente": "Ataque gradual (crescendo rápido) y caída rápida tras el impacto.",
+        "movimientoEstereo": "Centro con ensanchamiento estéreo en las frecuencias medias/altas.",
+        "confianza": 0.9,
+        "esSfxAislado": false,
+        "origen": "Gemini, interpretación no validada auditivamente por el coordinador"
+      },
+      "advertencia": "Recorte de mezcla, no stem. Etiquetas son hipótesis perceptivas; espectro/envolvente no identifican por sí solos un sonido. Los true de aislamiento emitidos por el modelo se rechazan porque no hubo separación.",
+      "eventosVisuales": [
+        "V01",
+        "V02",
+        "V03",
+        "V10",
+        "V11",
+        "V12",
+        "V16",
+        "V17",
+        "V26"
+      ]
+    },
+    {
+      "id": "S02",
+      "nombre": "barrido-aereo-click",
+      "desdeSegundos": 0.95,
+      "hastaSegundos": 1.7,
+      "referencia": "categorias/sonido/S02-barrido-aereo-click/referencia-mezcla.wav",
+      "mp3": "categorias/sonido/S02-barrido-aereo-click/referencia-mp3.wav",
+      "alineacionMp3": {
+        "desdeSegundos": 0.8352499999999999,
+        "hastaSegundos": 1.58525,
+        "contenidoComienzaEnRelojMp4": 0.95,
+        "huecoInicialSegundos": 0,
+        "duracionExtraida": 0.7500000000000001,
+        "huecoFinalSegundos": 0,
+        "nota": "El extracto MP3 está recortado al contenido disponible; no lleva silencio de relleno. No comparar sus tiempos locales sin este offset."
+      },
+      "contexto": "categorias/sonido/S02-barrido-aereo-click/contexto-frame.png",
+      "espectro": "categorias/sonido/S02-barrido-aereo-click/espectro.png",
+      "aislado": false,
+      "medidas": {
+        "rmsMonoDbfs": -8.766123687306356,
+        "picoMonoDbfs": 1.8767992583166593,
+        "factorCrestaDb": 10.642922945623017,
+        "tiempoPico": 1.551625,
+        "frecuenciaMuestreoMedida": 8000
+      },
+      "hipotesisPerceptiva": {
+        "desdeSegundos": 1,
+        "hastaSegundos": 1.6,
+        "categoria": "efecto_sonoro",
+        "descripcion": "Efecto de transición rápido tipo whoosh aéreo con textura de ruido blanco y chasquido digital.",
+        "timbre": "Medio-agudo, aireado y sibilante.",
+        "envolvente": "Ataque rápido, decaimiento corto.",
+        "movimientoEstereo": "Ligero paneo de izquierda a derecha.",
+        "confianza": 0.85,
+        "esSfxAislado": false,
+        "origen": "Gemini, interpretación no validada auditivamente por el coordinador"
+      },
+      "advertencia": "Recorte de mezcla, no stem. Etiquetas son hipótesis perceptivas; espectro/envolvente no identifican por sí solos un sonido. Los true de aislamiento emitidos por el modelo se rechazan porque no hubo separación.",
+      "eventosVisuales": [
+        "V03",
+        "V04",
+        "V05",
+        "V10",
+        "V11",
+        "V12",
+        "V16",
+        "V17",
+        "V18",
+        "V26",
+        "V27"
+      ]
+    },
+    {
+      "id": "S03",
+      "nombre": "barrido-riser-pop",
+      "desdeSegundos": 1.9,
+      "hastaSegundos": 2.85,
+      "referencia": "categorias/sonido/S03-barrido-riser-pop/referencia-mezcla.wav",
+      "mp3": "categorias/sonido/S03-barrido-riser-pop/referencia-mp3.wav",
+      "alineacionMp3": {
+        "desdeSegundos": 1.78525,
+        "hastaSegundos": 2.73525,
+        "contenidoComienzaEnRelojMp4": 1.9,
+        "huecoInicialSegundos": 0,
+        "duracionExtraida": 0.9500000000000002,
+        "huecoFinalSegundos": 0,
+        "nota": "El extracto MP3 está recortado al contenido disponible; no lleva silencio de relleno. No comparar sus tiempos locales sin este offset."
+      },
+      "contexto": "categorias/sonido/S03-barrido-riser-pop/contexto-frame.png",
+      "espectro": "categorias/sonido/S03-barrido-riser-pop/espectro.png",
+      "aislado": false,
+      "medidas": {
+        "rmsMonoDbfs": -13.325998366946749,
+        "picoMonoDbfs": -1.947730746617675,
+        "factorCrestaDb": 11.378267620329074,
+        "tiempoPico": 2.154125,
+        "frecuenciaMuestreoMedida": 8000
+      },
+      "hipotesisPerceptiva": {
+        "desdeSegundos": 2,
+        "hastaSegundos": 2.8,
+        "categoria": "efecto_sonoro",
+        "descripcion": "Whoosh de barrido medio-grave combinado con un micro-riser tonal y un pop percusivo breve.",
+        "timbre": "Sintético, cálido en graves con textura digital rugosa.",
+        "envolvente": "Crescendo progresivo seguido de caída rápida.",
+        "movimientoEstereo": "Centrado, ambiente estéreo amplio.",
+        "confianza": 0.88,
+        "esSfxAislado": false,
+        "origen": "Gemini, interpretación no validada auditivamente por el coordinador"
+      },
+      "advertencia": "Recorte de mezcla, no stem. Etiquetas son hipótesis perceptivas; espectro/envolvente no identifican por sí solos un sonido. Los true de aislamiento emitidos por el modelo se rechazan porque no hubo separación.",
+      "eventosVisuales": [
+        "V05",
+        "V10",
+        "V11",
+        "V12",
+        "V16",
+        "V17",
+        "V18",
+        "V19",
+        "V20",
+        "V27"
+      ]
+    },
+    {
+      "id": "S04",
+      "nombre": "whoosh-click-digital",
+      "desdeSegundos": 2.95,
+      "hastaSegundos": 3.8,
+      "referencia": "categorias/sonido/S04-whoosh-click-digital/referencia-mezcla.wav",
+      "mp3": "categorias/sonido/S04-whoosh-click-digital/referencia-mp3.wav",
+      "alineacionMp3": {
+        "desdeSegundos": 2.8352500000000003,
+        "hastaSegundos": 3.68525,
+        "contenidoComienzaEnRelojMp4": 2.95,
+        "huecoInicialSegundos": 0,
+        "duracionExtraida": 0.8499999999999996,
+        "huecoFinalSegundos": 0,
+        "nota": "El extracto MP3 está recortado al contenido disponible; no lleva silencio de relleno. No comparar sus tiempos locales sin este offset."
+      },
+      "contexto": "categorias/sonido/S04-whoosh-click-digital/contexto-frame.png",
+      "espectro": "categorias/sonido/S04-whoosh-click-digital/espectro.png",
+      "aislado": false,
+      "medidas": {
+        "rmsMonoDbfs": -12.408309068914804,
+        "picoMonoDbfs": -1.6934494874823036,
+        "factorCrestaDb": 10.7148595814325,
+        "tiempoPico": 3.1845000000000003,
+        "frecuenciaMuestreoMedida": 8000
+      },
+      "hipotesisPerceptiva": {
+        "desdeSegundos": 3,
+        "hastaSegundos": 3.7,
+        "categoria": "efecto_sonoro",
+        "descripcion": "Transición rápida con whoosh sibilante y clic de tipo obturador o glitch de interfaz gráfica.",
+        "timbre": "Brillante, agudo, metálico y seco en el clic.",
+        "envolvente": "Ataque muy rápido e incisivo, liberación corta.",
+        "movimientoEstereo": "Estéreo centrado con reverberación corta lateral.",
+        "confianza": 0.87,
+        "esSfxAislado": false,
+        "origen": "Gemini, interpretación no validada auditivamente por el coordinador"
+      },
+      "advertencia": "Recorte de mezcla, no stem. Etiquetas son hipótesis perceptivas; espectro/envolvente no identifican por sí solos un sonido. Los true de aislamiento emitidos por el modelo se rechazan porque no hubo separación.",
+      "eventosVisuales": [
+        "V05",
+        "V06",
+        "V07",
+        "V10",
+        "V11",
+        "V12",
+        "V13",
+        "V20",
+        "V21",
+        "V22",
+        "V23",
+        "V27",
+        "V28"
+      ]
+    },
+    {
+      "id": "S05",
+      "nombre": "barrido-ascendente",
+      "desdeSegundos": 4.05,
+      "hastaSegundos": 4.9,
+      "referencia": "categorias/sonido/S05-barrido-ascendente/referencia-mezcla.wav",
+      "mp3": "categorias/sonido/S05-barrido-ascendente/referencia-mp3.wav",
+      "alineacionMp3": {
+        "desdeSegundos": 3.93525,
+        "hastaSegundos": 4.7852500000000004,
+        "contenidoComienzaEnRelojMp4": 4.05,
+        "huecoInicialSegundos": 0,
+        "duracionExtraida": 0.8500000000000005,
+        "huecoFinalSegundos": 0,
+        "nota": "El extracto MP3 está recortado al contenido disponible; no lleva silencio de relleno. No comparar sus tiempos locales sin este offset."
+      },
+      "contexto": "categorias/sonido/S05-barrido-ascendente/contexto-frame.png",
+      "espectro": "categorias/sonido/S05-barrido-ascendente/espectro.png",
+      "aislado": false,
+      "medidas": {
+        "rmsMonoDbfs": -11.68797255485153,
+        "picoMonoDbfs": -0.555149915049576,
+        "factorCrestaDb": 11.132822639801955,
+        "tiempoPico": 4.799125,
+        "frecuenciaMuestreoMedida": 8000
+      },
+      "hipotesisPerceptiva": {
+        "desdeSegundos": 4.1,
+        "hastaSegundos": 4.8,
+        "categoria": "efecto_sonoro",
+        "descripcion": "Whoosh ascendente con barrido de filtro pasa-altos y remate en un toque percusivo atenuado.",
+        "timbre": "Aireado, rugosidad moderada por filtrado estático.",
+        "envolvente": "Ataque en rampa ascendente y decaimiento abrupto.",
+        "movimientoEstereo": "Dispersión estéreo amplia.",
+        "confianza": 0.85,
+        "esSfxAislado": false,
+        "origen": "Gemini, interpretación no validada auditivamente por el coordinador"
+      },
+      "advertencia": "Recorte de mezcla, no stem. Etiquetas son hipótesis perceptivas; espectro/envolvente no identifican por sí solos un sonido. Los true de aislamiento emitidos por el modelo se rechazan porque no hubo separación.",
+      "eventosVisuales": [
+        "V07",
+        "V08",
+        "V13",
+        "V14",
+        "V15",
+        "V22",
+        "V23",
+        "V24",
+        "V28",
+        "V29",
+        "V30",
+        "V31"
+      ]
+    },
+    {
+      "id": "S06",
+      "nombre": "sweep-disipacion",
+      "desdeSegundos": 4.95,
+      "hastaSegundos": 6.201145833333333,
+      "referencia": "categorias/sonido/S06-sweep-disipacion/referencia-mezcla.wav",
+      "mp3": "categorias/sonido/S06-sweep-disipacion/referencia-mp3.wav",
+      "alineacionMp3": {
+        "desdeSegundos": 4.83525,
+        "hastaSegundos": 6.0863958333333334,
+        "contenidoComienzaEnRelojMp4": 4.95,
+        "huecoInicialSegundos": 0,
+        "duracionExtraida": 1.2511458333333332,
+        "huecoFinalSegundos": 0,
+        "nota": "El extracto MP3 está recortado al contenido disponible; no lleva silencio de relleno. No comparar sus tiempos locales sin este offset."
+      },
+      "contexto": "categorias/sonido/S06-sweep-disipacion/contexto-frame.png",
+      "espectro": "categorias/sonido/S06-sweep-disipacion/espectro.png",
+      "aislado": false,
+      "medidas": {
+        "rmsMonoDbfs": -10.815880845211812,
+        "picoMonoDbfs": 0.4340077324086792,
+        "factorCrestaDb": 11.249888577620492,
+        "tiempoPico": 5.4658750000000005,
+        "frecuenciaMuestreoMedida": 8000
+      },
+      "hipotesisPerceptiva": {
+        "desdeSegundos": 5,
+        "hastaSegundos": 5.8,
+        "categoria": "efecto_sonoro",
+        "descripcion": "Efecto de desvanecimiento / sweep de cola con disipación en agudos.",
+        "timbre": "Difuso, ruido filtrado suave sin transitorio pronunciado.",
+        "envolvente": "Ataque suave y decaimiento prolongado hasta el corte del archivo.",
+        "movimientoEstereo": "Centrado difuso.",
+        "confianza": 0.8,
+        "esSfxAislado": false,
+        "origen": "Gemini, interpretación no validada auditivamente por el coordinador"
+      },
+      "advertencia": "Recorte de mezcla, no stem. Etiquetas son hipótesis perceptivas; espectro/envolvente no identifican por sí solos un sonido. Los true de aislamiento emitidos por el modelo se rechazan porque no hubo separación.",
+      "eventosVisuales": [
+        "V08",
+        "V09",
+        "V15",
+        "V22",
+        "V24",
+        "V25",
+        "V30",
+        "V31"
+      ]
+    }
+  ]
+}

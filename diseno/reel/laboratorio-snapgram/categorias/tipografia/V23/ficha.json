@@ -1,0 +1,61 @@
+{
+  "id": "V23",
+  "categoria": "tipografia",
+  "panel": "C",
+  "desdeFrame": 106,
+  "hastaFrame": 143,
+  "nombre": "Texto con píxeles lima y tasks cursiva",
+  "accion": "Bloques amarillos parpadean y dejan la frase More customers mean more tasks.",
+  "trayectoria": "Grupos arriba alrededor del texto; pequeños saltos de cuadrícula.",
+  "velocidad": "Píxeles visibles 2–5 frames, dispersión durante ~0,7 s; estimado.",
+  "acabado": "Cuadrados duros lima con opacidad escalonada; resto del texto blanco.",
+  "tipografia": "Sans fina blanca; tasks cursiva lima.",
+  "desdeSegundos": 3.533333333333333,
+  "hastaSegundos": 4.766666666666667,
+  "duracionFrames": 37,
+  "coordenadas": "px del panel 360×640; x derecha, y abajo",
+  "certeza": {
+    "existencia": "observación visual directa",
+    "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+    "velocidades": "estimaciones visuales, no tracking óptico",
+    "fuenteTipografica": "familia aparente, no identificada exactamente"
+  },
+  "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+  "sonido": {
+    "archivo": "categorias/tipografia/V23/audio-mezcla.wav",
+    "aislado": false,
+    "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+  },
+  "evidencia": {
+    "fotogramas": [
+      {
+        "frame": 106,
+        "tiempoSegundos": 3.533333333333333,
+        "rutaImagen": "categorias/tipografia/V23/frame-0106.png"
+      },
+      {
+        "frame": 113,
+        "tiempoSegundos": 3.7666666666666666,
+        "rutaImagen": "categorias/tipografia/V23/frame-0113.png"
+      },
+      {
+        "frame": 122,
+        "tiempoSegundos": 4.066666666666666,
+        "rutaImagen": "categorias/tipografia/V23/frame-0122.png"
+      },
+      {
+        "frame": 131,
+        "tiempoSegundos": 4.366666666666666,
+        "rutaImagen": "categorias/tipografia/V23/frame-0131.png"
+      },
+      {
+        "frame": 142,
+        "tiempoSegundos": 4.733333333333333,
+        "rutaImagen": "categorias/tipografia/V23/frame-0142.png"
+      }
+    ],
+    "hoja": "categorias/tipografia/V23/hoja.png",
+    "clip": "categorias/tipografia/V23/referencia.mp4"
+  },
+  "estado": "catalogado_pendiente"
+}

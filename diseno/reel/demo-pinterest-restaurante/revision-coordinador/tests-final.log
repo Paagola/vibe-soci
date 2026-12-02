@@ -1,0 +1,2414 @@
+
+> estudio-contenido@0.1.0 test
+> tsx --test test/*.test.ts
+
+TAP version 13
+# Subtest: la agencia conserva las mediciones y permisos al reiniciar, recupera un fallo y prepara una vez el periodo vigente
+ok 1 - la agencia conserva las mediciones y permisos al reiniciar, recupera un fallo y prepara una vez el periodo vigente
+  ---
+  duration_ms: 453.78084
+  type: 'test'
+  ...
+# Subtest: la API sirve el calendario del local, aísla la simulación y rechaza una petición con el modo obsoleto
+ok 2 - la API sirve el calendario del local, aísla la simulación y rechaza una petición con el modo obsoleto
+  ---
+  duration_ms: 976.020247
+  type: 'test'
+  ...
+# Subtest: el siguiente calendario aprende solo de recuentos comparables, también cuando uno es cero
+ok 3 - el siguiente calendario aprende solo de recuentos comparables, también cuando uno es cero
+  ---
+  duration_ms: 88.119828
+  type: 'test'
+  ...
+# Subtest: la agenda simulada cubre cada semana con hechos propios, fechas reales y guion completo
+ok 4 - la agenda simulada cubre cada semana con hechos propios, fechas reales y guion completo
+  ---
+  duration_ms: 40.510498
+  type: 'test'
+  ...
+# Subtest: el calendario rechaza días repetidos, fuente heredada, semanas vacías y formatos incoherentes
+ok 5 - el calendario rechaza días repetidos, fuente heredada, semanas vacías y formatos incoherentes
+  ---
+  duration_ms: 2.605833
+  type: 'test'
+  ...
+# Subtest: Argon vuelve a revisar la edición de Hydrogen y rechaza si persiste el defecto
+ok 6 - Argon vuelve a revisar la edición de Hydrogen y rechaza si persiste el defecto
+  ---
+  duration_ms: 6.207286
+  type: 'test'
+  ...
+# Subtest: la edición conserva el calendario y rechaza precios ajenos a la fuente antes de revisar
+ok 7 - la edición conserva el calendario y rechaza precios ajenos a la fuente antes de revisar
+  ---
+  duration_ms: 23.320629
+  type: 'test'
+  ...
+# Subtest: el dato narrativo abre un carrusel aunque se haya añadido el último a la ficha
+ok 8 - el dato narrativo abre un carrusel aunque se haya añadido el último a la ficha
+  ---
+  duration_ms: 3.123823
+  type: 'test'
+  ...
+# Subtest: una mención o enlace nuevo en la invitación no se admite y el editor conserva la acción acordada
+ok 9 - una mención o enlace nuevo en la invitación no se admite y el editor conserva la acción acordada
+  ---
+  duration_ms: 26.139353
+  type: 'test'
+  ...
+# Subtest: una historia nace de su propósito y conserva ese motivo tras la edición
+ok 10 - una historia nace de su propósito y conserva ese motivo tras la edición
+  ---
+  duration_ms: 2.364271
+  type: 'test'
+  ...
+# Subtest: el seguimiento de una historia mantiene su formato y la acción medida aunque cambie el objetivo
+ok 11 - el seguimiento de una historia mantiene su formato y la acción medida aunque cambie el objetivo
+  ---
+  duration_ms: 10.27448
+  type: 'test'
+  ...
+# Subtest: Puntos 3 y 4 · ficha automática y aptitud de la imagen
+    # Subtest: un mockup, una marca de agua o un collage se rechazan; una captura con interfaz se acepta con aviso
+    ok 1 - un mockup, una marca de agua o un collage se rechazan; una captura con interfaz se acepta con aviso
+      ---
+      duration_ms: 0.778726
+      type: 'test'
+      ...
+    # Subtest: un post limpio recibe su ficha (GEMINI); un mockup con marca de agua se rechaza y la orden pide otra referencia
+    ok 2 - un post limpio recibe su ficha (GEMINI); un mockup con marca de agua se rechaza y la orden pide otra referencia
+      ---
+      duration_ms: 69.837097
+      type: 'test'
+      ...
+    # Subtest: la orden ya no se para por una referencia sin ficha: el analista la escribe y sigue
+    ok 3 - la orden ya no se para por una referencia sin ficha: el analista la escribe y sigue
+      ---
+      duration_ms: 169.18147
+      type: 'test'
+      ...
+    # Subtest: el analista de Gemini lleva las familias, el ejemplo y el esquema, y valida la respuesta
+    ok 4 - el analista de Gemini lleva las familias, el ejemplo y el esquema, y valida la respuesta
+      ---
+      duration_ms: 450.021776
+      type: 'test'
+      ...
+    1..4
+ok 12 - Puntos 3 y 4 · ficha automática y aptitud de la imagen
+  ---
+  duration_ms: 752.994487
+  type: 'suite'
+  ...
+# Subtest: reparacionLocalizada (dominio)
+    # Subtest: rótulo en elaboracion/old-fashioned ⇒ una tarea de editor con [segmento, capa de texto] y nada más
+    ok 1 - rótulo en elaboracion/old-fashioned ⇒ una tarea de editor con [segmento, capa de texto] y nada más
+      ---
+      duration_ms: 12.965929
+      type: 'test'
+      ...
+    # Subtest: el emparejamiento de la evidencia manda sobre el tiempo; el segmentId de la incidencia manda sobre todo
+    ok 2 - el emparejamiento de la evidencia manda sobre el tiempo; el segmentId de la incidencia manda sobre todo
+      ---
+      duration_ms: 0.728482
+      type: 'test'
+      ...
+    # Subtest: capa sujeto: el assetRef del sujeto; sin sujeto separado, el fondo que lo integra
+    ok 3 - capa sujeto: el assetRef del sujeto; sin sujeto separado, el fondo que lo integra
+      ---
+      duration_ms: 8.899834
+      type: 'test'
+      ...
+    # Subtest: sin segmento resoluble no hay tarea global: ReparacionNoLocalizada
+    ok 4 - sin segmento resoluble no hay tarea global: ReparacionNoLocalizada
+      ---
+      duration_ms: 3.40085
+      type: 'test'
+      ...
+    # Subtest: validarAlcance rechaza el reel entero, ningún segmento o todos los segmentos
+    ok 5 - validarAlcance rechaza el reel entero, ningún segmento o todos los segmentos
+      ---
+      duration_ms: 3.21833
+      type: 'test'
+      ...
+    # Subtest: fallos del validador ⇒ incidencias de origen validador y tareas localizadas
+    ok 6 - fallos del validador ⇒ incidencias de origen validador y tareas localizadas
+      ---
+      duration_ms: 1.531092
+      type: 'test'
+      ...
+    # Subtest: fallo del validador con tramoDeReferencia ⇒ la incidencia lleva el tramo de la referencia y conserva el segmentId
+    ok 7 - fallo del validador con tramoDeReferencia ⇒ la incidencia lleva el tramo de la referencia y conserva el segmentId
+      ---
+      duration_ms: 0.698212
+      type: 'test'
+      ...
+    1..7
+ok 13 - reparacionLocalizada (dominio)
+  ---
+  duration_ms: 35.495537
+  type: 'suite'
+  ...
+# Subtest: arbitrar (Neon simulado)
+    # Subtest: Neon recibe ambos informes, los fallos y la referencia al máster; su reparación localizada pasa tal cual
+    ok 1 - Neon recibe ambos informes, los fallos y la referencia al máster; su reparación localizada pasa tal cual
+      ---
+      duration_ms: 17.32953
+      type: 'test'
+      ...
+    # Subtest: «regenerar el reel entero» se rechaza y se sustituye por la tarea localizada
+    ok 2 - «regenerar el reel entero» se rechaza y se sustituye por la tarea localizada
+      ---
+      duration_ms: 8.870463
+      type: 'test'
+      ...
+    # Subtest: fallo rotulo-fuera-de-zona del validador ⇒ tarea de editor del segmento de ese rótulo
+    ok 3 - fallo rotulo-fuera-de-zona del validador ⇒ tarea de editor del segmento de ese rótulo
+      ---
+      duration_ms: 2.750092
+      type: 'test'
+      ...
+    # Subtest: tramoDeReferencia: la incidencia del validador cae en la celda del crítico y comparte su tarea
+    ok 4 - tramoDeReferencia: la incidencia del validador cae en la celda del crítico y comparte su tarea
+      ---
+      duration_ms: 15.754282
+      type: 'test'
+      ...
+    # Subtest: problemaSinResolver sin autorización ⇒ ninguna llamada a Argon y escaladoPendiente
+    ok 5 - problemaSinResolver sin autorización ⇒ ninguna llamada a Argon y escaladoPendiente
+      ---
+      duration_ms: 5.993097
+      type: 'test'
+      ...
+    # Subtest: problemaSinResolver con autorización ⇒ el router escala a Argon
+    ok 6 - problemaSinResolver con autorización ⇒ el router escala a Argon
+      ---
+      duration_ms: 9.366674
+      type: 'test'
+      ...
+    1..6
+ok 14 - arbitrar (Neon simulado)
+  ---
+  duration_ms: 61.09742
+  type: 'suite'
+  ...
+# Subtest: arbitrar · completed con problemaSinResolver, fusión y fallo de Neon
+    # Subtest: sin autorizador ⇒ una sola llamada (Neon), ninguna a Argon, escaladoPendiente
+    ok 1 - sin autorizador ⇒ una sola llamada (Neon), ninguna a Argon, escaladoPendiente
+      ---
+      duration_ms: 7.966753
+      type: 'test'
+      ...
+    # Subtest: autorizador que niega ⇒ se le pregunta con encargo, problema y estimado; ninguna llamada a Argon
+    ok 2 - autorizador que niega ⇒ se le pregunta con encargo, problema y estimado; ninguna llamada a Argon
+      ---
+      duration_ms: 8.074947
+      type: 'test'
+      ...
+    # Subtest: autorizador que concede ⇒ el router escala a Argon sin repetir Neon
+    ok 3 - autorizador que concede ⇒ el router escala a Argon sin repetir Neon
+      ---
+      duration_ms: 14.44717
+      type: 'test'
+      ...
+    # Subtest: incidencias con el mismo segmento, capa y rol ⇒ una sola tarea con los objetivos fusionados
+    ok 4 - incidencias con el mismo segmento, capa y rol ⇒ una sola tarea con los objetivos fusionados
+      ---
+      duration_ms: 7.210597
+      type: 'test'
+      ...
+    # Subtest: FalloDeModelo de Neon ⇒ tareas deterministas de todas las incidencias
+    ok 5 - FalloDeModelo de Neon ⇒ tareas deterministas de todas las incidencias
+      ---
+      duration_ms: 5.77711
+      type: 'test'
+      ...
+    1..5
+ok 15 - arbitrar · completed con problemaSinResolver, fusión y fallo de Neon
+  ---
+  duration_ms: 43.975684
+  type: 'suite'
+  ...
+# Subtest: ejecutarBucleDeCritica
+    # Subtest: tres suspensos ⇒ parada humana revision_creativa con el corte de la ronda 3 y las incidencias de las 3 rondas
+    ok 1 - tres suspensos ⇒ parada humana revision_creativa con el corte de la ronda 3 y las incidencias de las 3 rondas
+      ---
+      duration_ms: 249.379362
+      type: 'test'
+      ...
+    # Subtest: aprobado en la ronda 2 ⇒ termina sin tercera ronda
+    ok 2 - aprobado en la ronda 2 ⇒ termina sin tercera ronda
+      ---
+      duration_ms: 42.030001
+      type: 'test'
+      ...
+    # Subtest: sin tareas: se llama a reparar con los fallos globales y, si devuelve otro corte, el bucle sigue
+    ok 3 - sin tareas: se llama a reparar con los fallos globales y, si devuelve otro corte, el bucle sigue
+      ---
+      duration_ms: 49.603741
+      type: 'test'
+      ...
+    # Subtest: sin tareas y reparar devuelve el mismo corte ⇒ parada revision_creativa «sin reparación posible: mismo corte»
+    ok 4 - sin tareas y reparar devuelve el mismo corte ⇒ parada revision_creativa «sin reparación posible: mismo corte»
+      ---
+      duration_ms: 11.880098
+      type: 'test'
+      ...
+    # Subtest: con tareas y el mismo corte devuelto, el bucle llega a la ronda 3
+    ok 5 - con tareas y el mismo corte devuelto, el bucle llega a la ronda 3
+      ---
+      duration_ms: 33.669736
+      type: 'test'
+      ...
+    # Subtest: Neon falla en cada ronda ⇒ el bucle no se cae y repara con tareas deterministas
+    ok 6 - Neon falla en cada ronda ⇒ el bucle no se cae y repara con tareas deterministas
+      ---
+      duration_ms: 37.857511
+      type: 'test'
+      ...
+    # Subtest: desviaciones aceptadas: cada ronda y el resultado aprobado las devuelven
+    ok 7 - desviaciones aceptadas: cada ronda y el resultado aprobado las devuelven
+      ---
+      duration_ms: 65.266812
+      type: 'test'
+      ...
+    # Subtest: desviaciones aceptadas: la parada las lista en el resultado y en el objetivo de la PeticionAlProductor
+    ok 8 - desviaciones aceptadas: la parada las lista en el resultado y en el objetivo de la PeticionAlProductor
+      ---
+      duration_ms: 110.888175
+      type: 'test'
+      ...
+    # Subtest: un crítico que no completa (status blocked) ⇒ parada_humana con motivo, sin lanzar
+    ok 9 - un crítico que no completa (status blocked) ⇒ parada_humana con motivo, sin lanzar
+      ---
+      duration_ms: 5.633451
+      type: 'test'
+      ...
+    # Subtest: un crítico que falla (FalloDeModelo) en la ronda 2 ⇒ parada_humana con las incidencias de la ronda 1
+    ok 10 - un crítico que falla (FalloDeModelo) en la ronda 2 ⇒ parada_humana con las incidencias de la ronda 1
+      ---
+      duration_ms: 18.483794
+      type: 'test'
+      ...
+    # Subtest: las incidencias del validador del bucle llevan el tramo de la referencia de la evidencia de la ronda
+    ok 11 - las incidencias del validador del bucle llevan el tramo de la referencia de la evidencia de la ronda
+      ---
+      duration_ms: 16.179064
+      type: 'test'
+      ...
+    # Subtest: escalado a Argon sin autorización y sin tareas ⇒ parada_humana con la petición de gasto (no revision_creativa)
+    ok 12 - escalado a Argon sin autorización y sin tareas ⇒ parada_humana con la petición de gasto (no revision_creativa)
+      ---
+      duration_ms: 16.769782
+      type: 'test'
+      ...
+    # Subtest: escalado a Argon pendiente con tareas ⇒ el bucle repara y sigue; la petición queda en el arbitraje
+    ok 13 - escalado a Argon pendiente con tareas ⇒ el bucle repara y sigue; la petición queda en el arbitraje
+      ---
+      duration_ms: 32.071011
+      type: 'test'
+      ...
+    # Subtest: con autorizarArgon que concede ⇒ escalado a Argon y ninguna petición de gasto
+    ok 14 - con autorizarArgon que concede ⇒ escalado a Argon y ninguna petición de gasto
+      ---
+      duration_ms: 44.198564
+      type: 'test'
+      ...
+    # Subtest: una ruta que no es Id se cita saneada en artefactoRef
+    ok 15 - una ruta que no es Id se cita saneada en artefactoRef
+      ---
+      duration_ms: 12.49789
+      type: 'test'
+      ...
+    1..15
+ok 16 - ejecutarBucleDeCritica
+  ---
+  duration_ms: 754.971856
+  type: 'suite'
+  ...
+# Subtest: crearBrief
+    # Subtest: carrusel sin tomas: versión 1, CODIGO, inventario propuesto, origen por la nota y plan por defecto
+    ok 1 - carrusel sin tomas: versión 1, CODIGO, inventario propuesto, origen por la nota y plan por defecto
+      ---
+      duration_ms: 9.331608
+      type: 'test'
+      ...
+    # Subtest: un lienzo distinto no pasa el parse
+    ok 2 - un lienzo distinto no pasa el parse
+      ---
+      duration_ms: 19.834763
+      type: 'test'
+      ...
+    # Subtest: una clave extra en la raíz o en hechos no pasa
+    ok 3 - una clave extra en la raíz o en hechos no pasa
+      ---
+      duration_ms: 2.423213
+      type: 'test'
+      ...
+    # Subtest: reglas del plan: post de 1 diapositiva; post con 2 no pasa; carrusel cuya última no es cierre no pasa
+    ok 4 - reglas del plan: post de 1 diapositiva; post con 2 no pasa; carrusel cuya última no es cierre no pasa
+      ---
+      duration_ms: 1.854274
+      type: 'test'
+      ...
+    # Subtest: con tomas: detalle TOMA_NUEVA y FOTO_DEL_DUENO, y presupuesto 3 fotos y 15 llamadas
+    ok 5 - con tomas: detalle TOMA_NUEVA y FOTO_DEL_DUENO, y presupuesto 3 fotos y 15 llamadas
+      ---
+      duration_ms: 0.83208
+      type: 'test'
+      ...
+    1..5
+ok 17 - crearBrief
+  ---
+  duration_ms: 35.592341
+  type: 'suite'
+  ...
+# Subtest: confirmarInventario
+    # Subtest: sin una vía válida lanza ErrorDeUsuario
+    ok 1 - sin una vía válida lanza ErrorDeUsuario
+      ---
+      duration_ms: 0.665744
+      type: 'test'
+      ...
+    # Subtest: con terminal: versión 2, CONFIRMADO, vía y huella de los elementos
+    ok 2 - con terminal: versión 2, CONFIRMADO, vía y huella de los elementos
+      ---
+      duration_ms: 0.868045
+      type: 'test'
+      ...
+    1..2
+ok 18 - confirmarInventario
+  ---
+  duration_ms: 1.962967
+  type: 'suite'
+  ...
+# Subtest: cambiarBrief
+    # Subtest: con inventario confirmado y otro inventario lanza
+    ok 1 - con inventario confirmado y otro inventario lanza
+      ---
+      duration_ms: 1.176441
+      type: 'test'
+      ...
+    # Subtest: cambiar solo idea funciona y sube la versión
+    ok 2 - cambiar solo idea funciona y sube la versión
+      ---
+      duration_ms: 1.09622
+      type: 'test'
+      ...
+    # Subtest: cambiar hechos.nota lanza
+    ok 3 - cambiar hechos.nota lanza
+      ---
+      duration_ms: 0.543664
+      type: 'test'
+      ...
+    1..3
+ok 19 - cambiarBrief
+  ---
+  duration_ms: 3.140107
+  type: 'suite'
+  ...
+# Subtest: actualizarInventarioPropuesto
+    # Subtest: sin cambios devuelve el mismo objeto
+    ok 1 - sin cambios devuelve el mismo objeto
+      ---
+      duration_ms: 0.921493
+      type: 'test'
+      ...
+    # Subtest: con otro recuento sube la versión
+    ok 2 - con otro recuento sube la versión
+      ---
+      duration_ms: 0.79122
+      type: 'test'
+      ...
+    # Subtest: sobre un inventario confirmado lanza
+    ok 3 - sobre un inventario confirmado lanza
+      ---
+      duration_ms: 0.679031
+      type: 'test'
+      ...
+    1..3
+ok 20 - actualizarInventarioPropuesto
+  ---
+  duration_ms: 2.572665
+  type: 'suite'
+  ...
+# Subtest: huella del inventario
+    # Subtest: una huella mal no pasa el parse
+    ok 1 - una huella mal no pasa el parse
+      ---
+      duration_ms: 0.830882
+      type: 'test'
+      ...
+    1..1
+ok 21 - huella del inventario
+  ---
+  duration_ms: 1.000814
+  type: 'suite'
+  ...
+# Subtest: textos para los especialistas y la parada
+    # Subtest: contextoDelBrief trae la nota, el elemento y la regla de marca
+    ok 1 - contextoDelBrief trae la nota, el elemento y la regla de marca
+      ---
+      duration_ms: 0.485622
+      type: 'test'
+      ...
+    # Subtest: resumenParaLaParada distingue propuesto de confirmado
+    ok 2 - resumenParaLaParada distingue propuesto de confirmado
+      ---
+      duration_ms: 0.779932
+      type: 'test'
+      ...
+    # Subtest: presupuestoAutorizado usa la fórmula de la especificación
+    ok 3 - presupuestoAutorizado usa la fórmula de la especificación
+      ---
+      duration_ms: 0.115786
+      type: 'test'
+      ...
+    1..3
+ok 22 - textos para los especialistas y la parada
+  ---
+  duration_ms: 1.558864
+  type: 'suite'
+  ...
+# Subtest: AlmacenBriefFicheros
+    # Subtest: leer sin brief devuelve undefined; guardar v1 y leer devuelve lo mismo
+    ok 1 - leer sin brief devuelve undefined; guardar v1 y leer devuelve lo mismo
+      ---
+      duration_ms: 57.182076
+      type: 'test'
+      ...
+    # Subtest: guardar otra v1 lanza; guardar v2 crea brief.v002.json y brief.json es la v2; sin temporales
+    ok 2 - guardar otra v1 lanza; guardar v2 crea brief.v002.json y brief.json es la v2; sin temporales
+      ---
+      duration_ms: 23.332718
+      type: 'test'
+      ...
+    # Subtest: anotar dos entradas y bitacora las devuelve en orden; una línea basura hace lanzar
+    ok 3 - anotar dos entradas y bitacora las devuelve en orden; una línea basura hace lanzar
+      ---
+      duration_ms: 30.321233
+      type: 'test'
+      ...
+    1..3
+ok 23 - AlmacenBriefFicheros
+  ---
+  duration_ms: 154.196717
+  type: 'suite'
+  ...
+# Subtest: F3.3 · detalles del carrusel con su propia foto
+    # Subtest: con la portada recortada, la toma va recortada con el mismo filo y el mismo fondo (patrón flojo y papel)
+    ok 1 - con la portada recortada, la toma va recortada con el mismo filo y el mismo fondo (patrón flojo y papel)
+      ---
+      duration_ms: 11.965614
+      type: 'test'
+      ...
+    # Subtest: con dos tomas, ningún detalle es un recorte de la portada; con una, el recorte completa la serie
+    ok 2 - con dos tomas, ningún detalle es un recorte de la portada; con una, el recorte completa la serie
+      ---
+      duration_ms: 18.638442
+      type: 'test'
+      ...
+    # Subtest: con la portada en foto, la toma va en una banda de foto
+    ok 3 - con la portada en foto, la toma va en una banda de foto
+      ---
+      duration_ms: 0.564044
+      type: 'test'
+      ...
+    1..3
+ok 24 - F3.3 · detalles del carrusel con su propia foto
+  ---
+  duration_ms: 33.067728
+  type: 'suite'
+  ...
+# Subtest: Cartel editorial
+    # Subtest: compila el plan archivado con la foto elegida, conserva el nombre y respeta una corrección al reanudar
+    ok 1 - compila el plan archivado con la foto elegida, conserva el nombre y respeta una corrección al reanudar
+      ---
+      duration_ms: 11003.497514
+      type: 'test'
+      ...
+    # Subtest: preserva la portada sobria y elige el producto que nombró la persona para una portada gráfica nueva
+    ok 2 - preserva la portada sobria y elige el producto que nombró la persona para una portada gráfica nueva
+      ---
+      duration_ms: 33.84789
+      type: 'test'
+      ...
+    # Subtest: acepta el ajuste de lectura del cartel y conserva los ajustes de banda en planes anteriores sin cartel
+    ok 3 - acepta el ajuste de lectura del cartel y conserva los ajustes de banda en planes anteriores sin cartel
+      ---
+      duration_ms: 25.460519
+      type: 'test'
+      ...
+    1..3
+ok 25 - Cartel editorial
+  ---
+  duration_ms: 11064.073763
+  type: 'suite'
+  ...
+# Subtest: la entrega conserva el orden y se recupera si faltaba un archivo sin duplicar la salida
+ok 26 - la entrega conserva el orden y se recupera si faltaba un archivo sin duplicar la salida
+  ---
+  duration_ms: 65.714994
+  type: 'test'
+  ...
+# Subtest: chat del estudio
+    # Subtest: foto → hechos → plan → aprobación → carrusel; nada se genera antes de aprobar
+    ok 1 - foto → hechos → plan → aprobación → carrusel; nada se genera antes de aprobar
+      ---
+      duration_ms: 1220.068216
+      type: 'test'
+      ...
+    # Subtest: sin director (sin clave) la conversación lo dice en un mensaje de error, sin romperse
+    ok 2 - sin director (sin clave) la conversación lo dice en un mensaje de error, sin romperse
+      ---
+      duration_ms: 44.119854
+      type: 'test'
+      ...
+    # Subtest: no deja salir de la carpeta de la conversación
+    ok 3 - no deja salir de la carpeta de la conversación
+      ---
+      duration_ms: 18.115996
+      type: 'test'
+      ...
+    1..3
+ok 27 - chat del estudio
+  ---
+  duration_ms: 1282.912663
+  type: 'suite'
+  ...
+# Subtest: piezas del calendario de campaña
+    # Subtest: abre una vez, fija el local y espera la referencia para decidir el concepto con el brief íntegro hasta el presupuesto
+    ok 1 - abre una vez, fija el local y espera la referencia para decidir el concepto con el brief íntegro hasta el presupuesto
+      ---
+      duration_ms: 572.739321
+      type: 'test'
+      ...
+    # Subtest: produce una historia en vertical y conserva su formato en la entrega
+    ok 2 - produce una historia en vertical y conserva su formato en la entrega
+      ---
+      duration_ms: 427.141613
+      type: 'test'
+      ...
+    # Subtest: una ficha sustituida exige corroborar el plato original y un fallo del plan se reintenta solo al reabrir
+    ok 3 - una ficha sustituida exige corroborar el plato original y un fallo del plan se reintenta solo al reabrir
+      ---
+      duration_ms: 259.645768
+      type: 'test'
+      ...
+    # Subtest: mantiene los chats anteriores y hace visible la ausencia de director sin consumir imágenes
+    ok 4 - mantiene los chats anteriores y hace visible la ausencia de director sin consumir imágenes
+      ---
+      duration_ms: 61.83495
+      type: 'test'
+      ...
+    1..4
+ok 28 - piezas del calendario de campaña
+  ---
+  duration_ms: 1322.231189
+  type: 'suite'
+  ...
+# Subtest: chat del estudio · estética de referencia
+    # Subtest: antes del plan se eligen referencias; la elegida pasa a ser la referencia de la conversación
+    ok 1 - antes del plan se eligen referencias; la elegida pasa a ser la referencia de la conversación
+      ---
+      duration_ms: 134.128905
+      type: 'test'
+      ...
+    # Subtest: «ninguna» planifica sin referencia; un fallo de la búsqueda no bloquea la pieza
+    ok 2 - «ninguna» planifica sin referencia; un fallo de la búsqueda no bloquea la pieza
+      ---
+      duration_ms: 186.867594
+      type: 'test'
+      ...
+    # Subtest: elegir una estética pendiente conserva el plato de su tarjeta y respeta el nuevo plato abierto en el chat
+    ok 3 - elegir una estética pendiente conserva el plato de su tarjeta y respeta el nuevo plato abierto en el chat
+      ---
+      duration_ms: 257.595905
+      type: 'test'
+      ...
+    1..3
+ok 29 - chat del estudio · estética de referencia
+  ---
+  duration_ms: 579.653749
+  type: 'suite'
+  ...
+# Subtest: chat del estudio · producción con criterio (sesión, revisión, foto sola, acabado)
+    # Subtest: si el diseño falla, el carrusel conserva texto en portada y cierre sobre las tomas ya generadas
+    ok 1 - si el diseño falla, el carrusel conserva texto en portada y cierre sobre las tomas ya generadas
+      ---
+      duration_ms: 927.506859
+      type: 'test'
+      ...
+    # Subtest: una lámina de dato conserva su texto incluso cuando falla la primera maqueta
+    ok 2 - una lámina de dato conserva su texto incluso cuando falla la primera maqueta
+      ---
+      duration_ms: 766.940228
+      type: 'test'
+      ...
+    # Subtest: cuando la foto tapa el título o la firma, comprueba el texto reparado a tamaño móvil
+    ok 3 - cuando la foto tapa el título o la firma, comprueba el texto reparado a tamaño móvil
+      ---
+      duration_ms: 719.035534
+      type: 'test'
+      ...
+    # Subtest: una maqueta sin texto obligatorio se queda en error aunque exista una foto nueva
+    ok 4 - una maqueta sin texto obligatorio se queda en error aunque exista una foto nueva
+      ---
+      duration_ms: 712.753477
+      type: 'test'
+      ...
+    # Subtest: si el proveedor devuelve la referencia recomprimida, repite una vez y detiene la entrega
+    ok 5 - si el proveedor devuelve la referencia recomprimida, repite una vez y detiene la entrega
+      ---
+      duration_ms: 179.769448
+      type: 'test'
+      ...
+    # Subtest: la primera toma va sola y es la continuidad de las demás; el director repite la que no vale y deja sin texto la que se sostiene sola
+    ok 6 - la primera toma va sola y es la continuidad de las demás; el director repite la que no vale y deja sin texto la que se sostiene sola
+      ---
+      duration_ms: 684.571357
+      type: 'test'
+      ...
+    # Subtest: una foto con dominante excesiva se repite con la corrección en el prompt, y una moderada la neutraliza el código
+    ok 7 - una foto con dominante excesiva se repite con la corrección en el prompt, y una moderada la neutraliza el código
+      ---
+      duration_ms: 790.981287
+      type: 'test'
+      ...
+    # Subtest: una lámina «solo foto» del plan no se maqueta, y si el texto no cabe sin tapar una foto nueva, va la foto sola
+    ok 8 - una lámina «solo foto» del plan no se maqueta, y si el texto no cabe sin tapar una foto nueva, va la foto sola
+      ---
+      duration_ms: 715.319117
+      type: 'test'
+      ...
+    # Subtest: si el segundo intento sale peor, se queda el primero; el cierre nunca va sin texto; y cada lámina conoce las maquetas de las demás
+    ok 9 - si el segundo intento sale peor, se queda el primero; el cierre nunca va sin texto; y cada lámina conoce las maquetas de las demás
+      ---
+      duration_ms: 802.52942
+      type: 'test'
+      ...
+    # Subtest: la portada lleva un titular creativo: describir el plato no vale
+    ok 10 - la portada lleva un titular creativo: describir el plato no vale
+      ---
+      duration_ms: 0.78562
+      type: 'test'
+      ...
+    # Subtest: antes del plan, tres conceptos: el cliente elige uno y el plan lo sigue; si fallan, se planifica igual
+    ok 11 - antes del plan, tres conceptos: el cliente elige uno y el plan lo sigue; si fallan, se planifica igual
+      ---
+      duration_ms: 260.535698
+      type: 'test'
+      ...
+    # Subtest: si una maqueta de recorte deja el producto diminuto en una foto nueva, se rehace a sangre con la misma foto
+    ok 12 - si una maqueta de recorte deja el producto diminuto en una foto nueva, se rehace a sangre con la misma foto
+      ---
+      duration_ms: 621.713563
+      type: 'test'
+      ...
+    # Subtest: el plan de un carrusel: portada y cierre con texto, y como mucho N−2 láminas solas
+    ok 13 - el plan de un carrusel: portada y cierre con texto, y como mucho N−2 láminas solas
+      ---
+      duration_ms: 0.44386
+      type: 'test'
+      ...
+    # Subtest: con referencia, el director la analiza una vez y el plan la recibe con su ficha
+    ok 14 - con referencia, el director la analiza una vez y el plan la recibe con su ficha
+      ---
+      duration_ms: 158.708309
+      type: 'test'
+      ...
+    # Subtest: conserva una fuente de luz motivada y mantiene el control de franjas y de las otras tomas
+    ok 15 - conserva una fuente de luz motivada y mantiene el control de franjas y de las otras tomas
+      ---
+      duration_ms: 536.382293
+      type: 'test'
+      ...
+    # Subtest: una reparación que pasa de foto a sangre a plato recortado sobre color degrada la pieza
+    ok 16 - una reparación que pasa de foto a sangre a plato recortado sobre color degrada la pieza
+      ---
+      duration_ms: 0.421381
+      type: 'test'
+      ...
+    1..16
+ok 30 - chat del estudio · producción con criterio (sesión, revisión, foto sola, acabado)
+  ---
+  duration_ms: 7880.361598
+  type: 'suite'
+  ...
+# Subtest: plan de una pieza
+    # Subtest: la lectura de un dato exige que se vea la cifra exacta en la lámina
+    ok 1 - la lectura de un dato exige que se vea la cifra exacta en la lámina
+      ---
+      duration_ms: 0.442261
+      type: 'test'
+      ...
+    # Subtest: mantiene la voz principal del carrusel aunque cambie la maqueta
+    ok 2 - mantiene la voz principal del carrusel aunque cambie la maqueta
+      ---
+      duration_ms: 0.515088
+      type: 'test'
+      ...
+    # Subtest: un carrusel no repite la foto real ni el esqueleto en dos seguidas
+    ok 3 - un carrusel no repite la foto real ni el esqueleto en dos seguidas
+      ---
+      duration_ms: 0.670833
+      type: 'test'
+      ...
+    # Subtest: el coste cuenta las fotos nuevas y las reparaciones (y en un ajuste, solo lo que se rehace)
+    ok 4 - el coste cuenta las fotos nuevas y las reparaciones (y en un ajuste, solo lo que se rehace)
+      ---
+      duration_ms: 0.479624
+      type: 'test'
+      ...
+    1..4
+ok 31 - plan de una pieza
+  ---
+  duration_ms: 2.26605
+  type: 'suite'
+  ...
+# Subtest: chat del estudio · formato aprobado
+    # Subtest: produce con el plato y el local del plan después de confirmar otro en la conversación, incluso en planes antiguos
+    ok 1 - produce con el plato y el local del plan después de confirmar otro en la conversación, incluso en planes antiguos
+      ---
+      duration_ms: 1273.095866
+      type: 'test'
+      ...
+    # Subtest: mantiene la selección de la ficha y produce todas las láminas de un concepto antiguo aunque el selector dijera post
+    ok 2 - mantiene la selección de la ficha y produce todas las láminas de un concepto antiguo aunque el selector dijera post
+      ---
+      duration_ms: 650.098778
+      type: 'test'
+      ...
+    1..2
+ok 32 - chat del estudio · formato aprobado
+  ---
+  duration_ms: 1923.425414
+  type: 'suite'
+  ...
+# Subtest: chat del estudio · plan con JSON roto
+    # Subtest: repite el plan hasta tres veces si la respuesta llega con formato roto, y luego lo dice
+    ok 1 - repite el plan hasta tres veces si la respuesta llega con formato roto, y luego lo dice
+      ---
+      duration_ms: 68.631951
+      type: 'test'
+      ...
+    1..1
+ok 33 - chat del estudio · plan con JSON roto
+  ---
+  duration_ms: 68.846538
+  type: 'suite'
+  ...
+# Subtest: edición de diseño en el chat
+    # Subtest: un ajuste de tipografía mal clasificado como PROPONER_PIEZA cambia el post existente sin plan ni foto
+    ok 1 - un ajuste de tipografía mal clasificado como PROPONER_PIEZA cambia el post existente sin plan ni foto
+      ---
+      duration_ms: 106.403046
+      type: 'test'
+      ...
+    # Subtest: dos peticiones simultáneas no cobran ni publican dos revisiones sobre la misma base
+    ok 2 - dos peticiones simultáneas no cobran ni publican dos revisiones sobre la misma base
+      ---
+      duration_ms: 81.519953
+      type: 'test'
+      ...
+    # Subtest: una referencia antigua en otra lámina bloquea la reentrega antes de cualquier gasto
+    ok 3 - una referencia antigua en otra lámina bloquea la reentrega antes de cualquier gasto
+      ---
+      duration_ms: 38.869304
+      type: 'test'
+      ...
+    # Subtest: un chip en la segunda lámina conserva las otras tres y un fallo posterior preserva toda la entrega
+    ok 4 - un chip en la segunda lámina conserva las otras tres y un fallo posterior preserva toda la entrega
+      ---
+      duration_ms: 68.482799
+      type: 'test'
+      ...
+    1..4
+ok 34 - edición de diseño en el chat
+  ---
+  duration_ms: 295.956127
+  type: 'suite'
+  ...
+# Subtest: conserva errores, recupera solo versiones completas y versiona únicamente la página corregida
+ok 35 - conserva errores, recupera solo versiones completas y versiona únicamente la página corregida
+  ---
+  duration_ms: 5648.753362
+  type: 'test'
+  ...
+# Subtest: F1.5 · recorte tras un texto
+    # Subtest: va justo detrás de la tinta de la última letra, apoyado en la línea base y a escala de la mayúscula
+    ok 1 - va justo detrás de la tinta de la última letra, apoyado en la línea base y a escala de la mayúscula
+      ---
+      duration_ms: 260.234983
+      type: 'test'
+      ...
+    # Subtest: si el texto se mueve, el grano lo sigue
+    ok 2 - si el texto se mueve, el grano lo sigue
+      ---
+      duration_ms: 232.719228
+      type: 'test'
+      ...
+    # Subtest: se pinta: hay píxeles claros del grano justo detrás de la frase
+    ok 3 - se pinta: hay píxeles claros del grano justo detrás de la frase
+      ---
+      duration_ms: 1336.151854
+      type: 'test'
+      ...
+    1..3
+ok 36 - F1.5 · recorte tras un texto
+  ---
+  duration_ms: 1976.326959
+  type: 'suite'
+  ...
+# Subtest: F1.5 · punto negro del retoque
+    # Subtest: el negro de la foto pasa a ser el carbón de la marca: no hay escalón con el fondo liso
+    ok 1 - el negro de la foto pasa a ser el carbón de la marca: no hay escalón con el fondo liso
+      ---
+      duration_ms: 336.653439
+      type: 'test'
+      ...
+    # Subtest: con contraste también: el contraste no se lleva el negro por debajo del punto negro
+    ok 2 - con contraste también: el contraste no se lleva el negro por debajo del punto negro
+      ---
+      duration_ms: 413.100667
+      type: 'test'
+      ...
+    1..2
+ok 37 - F1.5 · punto negro del retoque
+  ---
+  duration_ms: 750.277986
+  type: 'suite'
+  ...
+# Subtest: F3 · azar determinista
+    # Subtest: la misma semilla da la misma secuencia, y la semilla de un texto es estable
+    ok 1 - la misma semilla da la misma secuencia, y la semilla de un texto es estable
+      ---
+      duration_ms: 2.509906
+      type: 'test'
+      ...
+    # Subtest: el ruido de valor es continuo, está entre 0 y 1 y no depende del orden en que se pida
+    ok 2 - el ruido de valor es continuo, está entre 0 y 1 y no depende del orden en que se pida
+      ---
+      duration_ms: 1.481827
+      type: 'test'
+      ...
+    1..2
+ok 38 - F3 · azar determinista
+  ---
+  duration_ms: 209.604798
+  type: 'suite'
+  ...
+# Subtest: F3 · color
+    # Subtest: contraste WCAG: 21 entre blanco y negro, 1 entre un color y sí mismo
+    ok 1 - contraste WCAG: 21 entre blanco y negro, 1 entre un color y sí mismo
+      ---
+      duration_ms: 0.450253
+      type: 'test'
+      ...
+    # Subtest: OKLab va y vuelve sin perder el color, y mezclar en él da un punto medio limpio
+    ok 2 - OKLab va y vuelve sin perder el color, y mezclar en él da un punto medio limpio
+      ---
+      duration_ms: 0.703301
+      type: 'test'
+      ...
+    # Subtest: saca la paleta dominante de una imagen, con sus pesos, y siempre la misma
+    ok 3 - saca la paleta dominante de una imagen, con sus pesos, y siempre la misma
+      ---
+      duration_ms: 72.858694
+      type: 'test'
+      ...
+    # Subtest: solo cuentan los píxeles válidos (los del sujeto), y una foto sin color vivo no da acento
+    ok 4 - solo cuentan los píxeles válidos (los del sujeto), y una foto sin color vivo no da acento
+      ---
+      duration_ms: 2.649467
+      type: 'test'
+      ...
+    # Subtest: elige la tinta que más contrasta y dice cuándo ninguna llega
+    ok 5 - elige la tinta que más contrasta y dice cuándo ninguna llega
+      ---
+      duration_ms: 0.656747
+      type: 'test'
+      ...
+    1..5
+ok 39 - F3 · color
+  ---
+  duration_ms: 78.003781
+  type: 'suite'
+  ...
+# Subtest: F3 · giro libre
+    # Subtest: un texto girado conserva su centro y su caja es la del bloque ya girado
+    ok 1 - un texto girado conserva su centro y su caja es la del bloque ya girado
+      ---
+      duration_ms: 978.057323
+      type: 'test'
+      ...
+    # Subtest: un giro pequeño inclina el texto: el final queda más abajo que el principio (sentido horario)
+    ok 2 - un giro pequeño inclina el texto: el final queda más abajo que el principio (sentido horario)
+      ---
+      duration_ms: 375.552382
+      type: 'test'
+      ...
+    # Subtest: un recorte girado gira de verdad alrededor de su centro, y su sombra con él
+    ok 3 - un recorte girado gira de verdad alrededor de su centro, y su sombra con él
+      ---
+      duration_ms: 635.071477
+      type: 'test'
+      ...
+    1..3
+ok 40 - F3 · giro libre
+  ---
+  duration_ms: 1989.442325
+  type: 'suite'
+  ...
+# Subtest: F3 · tinta impresa
+    # Subtest: quita un poco de tinta, de forma desigual, sin salirse de la letra, y siempre igual
+    ok 1 - quita un poco de tinta, de forma desigual, sin salirse de la letra, y siempre igual
+      ---
+      duration_ms: 1656.259437
+      type: 'test'
+      ...
+    # Subtest: el registro añade una segunda impresión desplazada, en su color
+    ok 2 - el registro añade una segunda impresión desplazada, en su color
+      ---
+      duration_ms: 972.650496
+      type: 'test'
+      ...
+    # Subtest: en un texto pequeño no se aplica y se avisa
+    ok 3 - en un texto pequeño no se aplica y se avisa
+      ---
+      duration_ms: 528.052864
+      type: 'test'
+      ...
+    1..3
+ok 41 - F3 · tinta impresa
+  ---
+  duration_ms: 3158.569102
+  type: 'suite'
+  ...
+# Subtest: F3 · corte tipográfico
+    # Subtest: parte la palabra en dos mitades que se deslizan a lo largo del corte, sin perder tinta
+    ok 1 - parte la palabra en dos mitades que se deslizan a lo largo del corte, sin perder tinta
+      ---
+      duration_ms: 1093.672526
+      type: 'test'
+      ...
+    1..1
+ok 42 - F3 · corte tipográfico
+  ---
+  duration_ms: 1093.911688
+  type: 'suite'
+  ...
+# Subtest: F3 · capas recortadas por el sujeto
+    # Subtest: «fuera» deja el texto solo donde no está el sujeto; «dentro», solo donde está; juntos son el texto entero
+    ok 1 - «fuera» deja el texto solo donde no está el sujeto; «dentro», solo donde está; juntos son el texto entero
+      ---
+      duration_ms: 1583.748999
+      type: 'test'
+      ...
+    # Subtest: el recorte invisible no pinta nada, pero sigue contando como sujeto en las medidas
+    ok 2 - el recorte invisible no pinta nada, pero sigue contando como sujeto en las medidas
+      ---
+      duration_ms: 472.76826
+      type: 'test'
+      ...
+    # Subtest: también recorta formas y patrones (un bloque de color detrás del plato de una foto a sangre)
+    ok 3 - también recorta formas y patrones (un bloque de color detrás del plato de una foto a sangre)
+      ---
+      duration_ms: 227.441959
+      type: 'test'
+      ...
+    # Subtest: «cruza» avisa cuando el titular no toca al producto, y no cuando lo pisa
+    ok 4 - «cruza» avisa cuando el titular no toca al producto, y no cuando lo pisa
+      ---
+      duration_ms: 853.36704
+      type: 'test'
+      ...
+    1..4
+ok 43 - F3 · capas recortadas por el sujeto
+  ---
+  duration_ms: 3138.006782
+  type: 'suite'
+  ...
+# Subtest: F3 · sello
+    # Subtest: el texto del centro se ajusta solo: cabe dentro de la forma, y un texto más largo sale más pequeño
+    ok 1 - el texto del centro se ajusta solo: cabe dentro de la forma, y un texto más largo sale más pequeño
+      ---
+      duration_ms: 255.136759
+      type: 'test'
+      ...
+    # Subtest: con varias líneas, `peso` reparte el tamaño; y el anillo deja menos sitio al centro
+    ok 2 - con varias líneas, `peso` reparte el tamaño; y el anillo deja menos sitio al centro
+      ---
+      duration_ms: 422.521054
+      type: 'test'
+      ...
+    # Subtest: las formas: la estrella tiene sus puntas, el óvalo es más ancho que alto, y la sombra dura lo desplaza
+    ok 3 - las formas: la estrella tiene sus puntas, el óvalo es más ancho que alto, y la sombra dura lo desplaza
+      ---
+      duration_ms: 317.912206
+      type: 'test'
+      ...
+    # Subtest: un sello con el texto demasiado pequeño es un error, y uno que se sale de la zona segura avisa
+    ok 4 - un sello con el texto demasiado pequeño es un error, y uno que se sale de la zona segura avisa
+      ---
+      duration_ms: 101.871403
+      type: 'test'
+      ...
+    1..4
+ok 44 - F3 · sello
+  ---
+  duration_ms: 1097.871393
+  type: 'suite'
+  ...
+# Subtest: F3 · patrón
+    # Subtest: palabra repetida: llena su caja en filas, no pinta fuera de ella y las filas en contorno llevan menos tinta
+    ok 1 - palabra repetida: llena su caja en filas, no pinta fuera de ella y las filas en contorno llevan menos tinta
+      ---
+      duration_ms: 262.367969
+      type: 'test'
+      ...
+    # Subtest: el desfase desplaza cada fila, y el patrón girado gira con su caja
+    ok 2 - el desfase desplaza cada fila, y el patrón girado gira con su caja
+      ---
+      duration_ms: 347.619381
+      type: 'test'
+      ...
+    # Subtest: puntos: el campo se desvanece hacia donde se le dice
+    ok 3 - puntos: el campo se desvanece hacia donde se le dice
+      ---
+      duration_ms: 735.355013
+      type: 'test'
+      ...
+    # Subtest: cuadros: cuadros enteros que cubren la mitad; rayas: el grosor que se pide
+    ok 4 - cuadros: cuadros enteros que cubren la mitad; rayas: el grosor que se pide
+      ---
+      duration_ms: 348.890519
+      type: 'test'
+      ...
+    1..4
+ok 45 - F3 · patrón
+  ---
+  duration_ms: 1694.727591
+  type: 'suite'
+  ...
+# Subtest: F3 · trama de semitonos
+    # Subtest: la cobertura crece con el radio y un punto de radio pleno llena su celda
+    ok 1 - la cobertura crece con el radio y un punto de radio pleno llena su celda
+      ---
+      duration_ms: 147.548329
+      type: 'test'
+      ...
+    1..1
+ok 46 - F3 · trama de semitonos
+  ---
+  duration_ms: 147.710467
+  type: 'suite'
+  ...
+# Subtest: F3 · trazo a mano
+    # Subtest: una pincelada es un contorno relleno, determinista, que no es una recta de grosor constante
+    ok 1 - una pincelada es un contorno relleno, determinista, que no es una recta de grosor constante
+      ---
+      duration_ms: 6.041298
+      type: 'test'
+      ...
+    # Subtest: el subrayado va bajo la última línea del texto y ocupa su ancho; el círculo lo rodea
+    ok 2 - el subrayado va bajo la última línea del texto y ocupa su ancho; el círculo lo rodea
+      ---
+      duration_ms: 815.301296
+      type: 'test'
+      ...
+    # Subtest: la flecha señala un punto del sujeto y lo sigue cuando el sujeto se mueve
+    ok 3 - la flecha señala un punto del sujeto y lo sigue cuando el sujeto se mueve
+      ---
+      duration_ms: 288.295513
+      type: 'test'
+      ...
+    # Subtest: una mancha es una curva cerrada que ocupa su caja, siempre la misma para la misma semilla
+    ok 4 - una mancha es una curva cerrada que ocupa su caja, siempre la misma para la misma semilla
+      ---
+      duration_ms: 2.115699
+      type: 'test'
+      ...
+    1..4
+ok 47 - F3 · trazo a mano
+  ---
+  duration_ms: 1112.144219
+  type: 'suite'
+  ...
+# Subtest: Dirección de arte por capas · ventana fotográfica y eco de lettering
+    # Subtest: recorta respecto al marco desplazado, conserva el encuadre y deja los vértices editables
+    ok 1 - recorta respecto al marco desplazado, conserva el encuadre y deja los vértices editables
+      ---
+      duration_ms: 346.062828
+      type: 'test'
+      ...
+    # Subtest: rechaza una ventana sin superficie o con vértices fuera del marco
+    ok 2 - rechaza una ventana sin superficie o con vértices fuera del marco
+      ---
+      duration_ms: 1.998015
+      type: 'test'
+      ...
+    # Subtest: exporta el papel, los filetes y la cápsula como geometría editable
+    ok 3 - exporta el papel, los filetes y la cápsula como geometría editable
+      ---
+      duration_ms: 134.687504
+      type: 'test'
+      ...
+    # Subtest: conserva en el texto del SVG la variante óptica y los rasgos escogidos para la fuente
+    ok 4 - conserva en el texto del SVG la variante óptica y los rasgos escogidos para la fuente
+      ---
+      duration_ms: 202.15858
+      type: 'test'
+      ...
+    # Subtest: difumina solo la capa indicada, conserva letras editables y comprueba el sangrado del texto informativo
+    ok 5 - difumina solo la capa indicada, conserva letras editables y comprueba el sangrado del texto informativo
+      ---
+      duration_ms: 1229.659481
+      type: 'test'
+      ...
+    1..5
+ok 48 - Dirección de arte por capas · ventana fotográfica y eco de lettering
+  ---
+  duration_ms: 1915.134844
+  type: 'suite'
+  ...
+# Subtest: F3 · reproducción a tinta de una foto
+    # Subtest: duotono: todos los colores quedan entre las dos tintas
+    ok 1 - duotono: todos los colores quedan entre las dos tintas
+      ---
+      duration_ms: 334.250762
+      type: 'test'
+      ...
+    # Subtest: trama: sin papel solo hay tinta o transparencia; con papel, solo tinta o papel
+    ok 2 - trama: sin papel solo hay tinta o transparencia; con papel, solo tinta o papel
+      ---
+      duration_ms: 1357.750438
+      type: 'test'
+      ...
+    # Subtest: el desenfoque ablanda los bordes
+    ok 3 - el desenfoque ablanda los bordes
+      ---
+      duration_ms: 597.181771
+      type: 'test'
+      ...
+    1..3
+ok 49 - F3 · reproducción a tinta de una foto
+  ---
+  duration_ms: 2289.691666
+  type: 'suite'
+  ...
+# Subtest: F3 · tipografía
+    # Subtest: las fuentes del catálogo existen, tienen su licencia OFL al lado y todos los caracteres del español
+    ok 1 - las fuentes del catálogo existen, tienen su licencia OFL al lado y todos los caracteres del español
+      ---
+      duration_ms: 556.376733
+      type: 'test'
+      ...
+    # Subtest: las cuatro familias nuevas cubren los dos huecos pendientes: didona condensada y manuscrita monolineal
+    ok 2 - las cuatro familias nuevas cubren los dos huecos pendientes: didona condensada y manuscrita monolineal
+      ---
+      duration_ms: 15.96233
+      type: 'test'
+      ...
+    # Subtest: los rasgos OpenType se aplican si la fuente los tiene y se ignoran si no
+    ok 3 - los rasgos OpenType se aplican si la fuente los tiene y se ignoran si no
+      ---
+      duration_ms: 17.076422
+      type: 'test'
+      ...
+    # Subtest: el estilo de una intención lleva los rasgos hasta el render
+    ok 4 - el estilo de una intención lleva los rasgos hasta el render
+      ---
+      duration_ms: 505.294619
+      type: 'test'
+      ...
+    1..4
+ok 50 - F3 · tipografía
+  ---
+  duration_ms: 1095.246371
+  type: 'suite'
+  ...
+# Subtest: F3 · papel
+    # Subtest: es gris neutro de media (no cambia el color de la marca), con textura, y determinista
+    ok 1 - es gris neutro de media (no cambia el color de la marca), con textura, y determinista
+      ---
+      duration_ms: 658.079215
+      type: 'test'
+      ...
+    1..1
+ok 51 - F3 · papel
+  ---
+  duration_ms: 658.340056
+  type: 'suite'
+  ...
+# Subtest: F3 · medidas de oficio
+    # Subtest: los niveles de tamaño se cuentan por saltos de más de un 25 %
+    ok 1 - los niveles de tamaño se cuentan por saltos de más de un 25 %
+      ---
+      duration_ms: 0.288213
+      type: 'test'
+      ...
+    # Subtest: el documento resuelto lleva las medidas, y una pieza plana da aviso de jerarquía
+    ok 2 - el documento resuelto lleva las medidas, y una pieza plana da aviso de jerarquía
+      ---
+      duration_ms: 14.07151
+      type: 'test'
+      ...
+    # Subtest: avisa de demasiadas palabras, voces, gestos y recursos
+    ok 3 - avisa de demasiadas palabras, voces, gestos y recursos
+      ---
+      duration_ms: 0.581621
+      type: 'test'
+      ...
+    # Subtest: cuenta gestos y recursos de las capas nuevas
+    ok 4 - cuenta gestos y recursos de las capas nuevas
+      ---
+      duration_ms: 2.619596
+      type: 'test'
+      ...
+    1..4
+ok 52 - F3 · medidas de oficio
+  ---
+  duration_ms: 18.022381
+  type: 'suite'
+  ...
+# Subtest: F3 · lo anterior no cambia
+    # Subtest: una intención sin nada de lo nuevo se resuelve sin ninguna de las claves nuevas
+    ok 1 - una intención sin nada de lo nuevo se resuelve sin ninguna de las claves nuevas
+      ---
+      duration_ms: 22.250777
+      type: 'test'
+      ...
+    1..1
+ok 53 - F3 · lo anterior no cambia
+  ---
+  duration_ms: 22.435294
+  type: 'suite'
+  ...
+# Subtest: F3.3 · filo de pegatina
+    # Subtest: el recorte con «filo» crece el grosor por cada lado y el borde nuevo es del color pedido
+    ok 1 - el recorte con «filo» crece el grosor por cada lado y el borde nuevo es del color pedido
+      ---
+      duration_ms: 438.769261
+      type: 'test'
+      ...
+    1..1
+ok 54 - F3.3 · filo de pegatina
+  ---
+  duration_ms: 438.955775
+  type: 'suite'
+  ...
+# Subtest: F3.3 · patrón de línea de olas
+    # Subtest: pinta arcos finos, solo dentro de su caja, y flojo con la opacidad pedida
+    ok 1 - pinta arcos finos, solo dentro de su caja, y flojo con la opacidad pedida
+      ---
+      duration_ms: 502.800099
+      type: 'test'
+      ...
+    1..1
+ok 55 - F3.3 · patrón de línea de olas
+  ---
+  duration_ms: 503.062138
+  type: 'suite'
+  ...
+# Subtest: F3.3 · la rama dibujada a tinta
+    # Subtest: pinta tinta dentro de su caja y nada fuera
+    ok 1 - pinta tinta dentro de su caja y nada fuera
+      ---
+      duration_ms: 103.609788
+      type: 'test'
+      ...
+    1..1
+ok 56 - F3.3 · la rama dibujada a tinta
+  ---
+  duration_ms: 103.793405
+  type: 'suite'
+  ...
+# Subtest: F1 · retícula y zona segura
+    # Subtest: pasa celdas y fracciones a píxeles
+    ok 1 - pasa celdas y fracciones a píxeles
+      ---
+      duration_ms: 1.919692
+      type: 'test'
+      ...
+    # Subtest: la zona segura del feed deja libre lo que recorta el 4:5
+    ok 2 - la zona segura del feed deja libre lo que recorta el 4:5
+      ---
+      duration_ms: 0.229672
+      type: 'test'
+      ...
+    1..2
+ok 57 - F1 · retícula y zona segura
+  ---
+  duration_ms: 367.318764
+  type: 'suite'
+  ...
+# Subtest: F1 · motor de texto
+    # Subtest: «ancho»: la palabra ocupa exactamente el ancho de la caja
+    ok 1 - «ancho»: la palabra ocupa exactamente el ancho de la caja
+      ---
+      duration_ms: 73.320136
+      type: 'test'
+      ...
+    # Subtest: «eje-ancho»: las mayúsculas llenan el alto y el eje de anchura de la fuente llena el ancho
+    ok 2 - «eje-ancho»: las mayúsculas llenan el alto y el eje de anchura de la fuente llena el ancho
+      ---
+      duration_ms: 36.035589
+      type: 'test'
+      ...
+    # Subtest: parte las líneas sin dejar «de», «en», «una»… al final ni una palabra sola en la última
+    ok 3 - parte las líneas sin dejar «de», «en», «una»… al final ni una palabra sola en la última
+      ---
+      duration_ms: 266.449208
+      type: 'test'
+      ...
+    # Subtest: las dos fuentes tienen todos los caracteres del español
+    ok 4 - las dos fuentes tienen todos los caracteres del español
+      ---
+      duration_ms: 3.490731
+      type: 'test'
+      ...
+    1..4
+ok 58 - F1 · motor de texto
+  ---
+  duration_ms: 380.083978
+  type: 'suite'
+  ...
+# Subtest: F1 · resolutor
+    # Subtest: «detrás»: mueve el titular hasta que el plato tape lo pedido en su parte más tapada
+    ok 1 - «detrás»: mueve el titular hasta que el plato tape lo pedido en su parte más tapada
+      ---
+      duration_ms: 286.751232
+      type: 'test'
+      ...
+    # Subtest: avisa del solape, la zona segura, el tamaño mínimo y la ampliación excesiva
+    ok 2 - avisa del solape, la zona segura, el tamaño mínimo y la ampliación excesiva
+      ---
+      duration_ms: 63.236257
+      type: 'test'
+      ...
+    # Subtest: el mínimo de lectura en el móvil es de 22 px de mayúscula: una línea de 24 px de cuerpo no llega (revisión 08/11)
+    ok 3 - el mínimo de lectura en el móvil es de 22 px de mayúscula: una línea de 24 px de cuerpo no llega (revisión 08/11)
+      ---
+      duration_ms: 64.950853
+      type: 'test'
+      ...
+    # Subtest: avisa si dos textos apilados van pegados o montados, y no si respiran o están lado a lado (revisión 08/11)
+    ok 4 - avisa si dos textos apilados van pegados o montados, y no si respiran o están lado a lado (revisión 08/11)
+      ---
+      duration_ms: 19.177742
+      type: 'test'
+      ...
+    # Subtest: «alineadoCon»: el recorte se queda en el mismo sitio y a la misma escala que su foto, aunque se salga del marco
+    ok 5 - «alineadoCon»: el recorte se queda en el mismo sitio y a la misma escala que su foto, aunque se salga del marco
+      ---
+      duration_ms: 2.581035
+      type: 'test'
+      ...
+    1..5
+ok 59 - F1 · resolutor
+  ---
+  duration_ms: 445.386881
+  type: 'suite'
+  ...
+# Subtest: F1 · renderizador
+    # Subtest: pinta cada capa aparte, a 1080 × 1440, y siempre igual
+    ok 1 - pinta cada capa aparte, a 1080 × 1440, y siempre igual
+      ---
+      duration_ms: 5266.655328
+      type: 'test'
+      ...
+    # Subtest: cambiar el titular solo repinta el titular; cambiar la foto no repinta los textos
+    ok 2 - cambiar el titular solo repinta el titular; cambiar la foto no repinta los textos
+      ---
+      duration_ms: 6820.980276
+      type: 'test'
+      ...
+    # Subtest: el SVG editable lleva el texto como texto y el exacto como trazos
+    ok 3 - el SVG editable lleva el texto como texto y el exacto como trazos
+      ---
+      duration_ms: 1706.896503
+      type: 'test'
+      ...
+    # Subtest: mide el contraste real del texto con su fondo
+    ok 4 - mide el contraste real del texto con su fondo
+      ---
+      duration_ms: 1724.921597
+      type: 'test'
+      ...
+    1..4
+ok 60 - F1 · renderizador
+  ---
+  duration_ms: 15520.405459
+  type: 'suite'
+  ...
+# Subtest: F1 · componer y guardar una versión
+    # Subtest: guarda la versión entera, exporta a 3:4 y 4:5, avisa del activo de prueba y no sobrescribe
+    ok 1 - guarda la versión entera, exporta a 3:4 y 4:5, avisa del activo de prueba y no sobrescribe
+      ---
+      duration_ms: 3510.582698
+      type: 'test'
+      ...
+    1..1
+ok 61 - F1 · componer y guardar una versión
+  ---
+  duration_ms: 3510.841841
+  type: 'suite'
+  ...
+# Subtest: Comprobación de salida · la regla del dominio con las respuestas reales del prototipo
+    # Subtest: V1 (tercera cabeza): DESCARTA por recuento y anatomía
+    ok 1 - V1 (tercera cabeza): DESCARTA por recuento y anatomía
+      ---
+      duration_ms: 3.856267
+      type: 'test'
+      ...
+    # Subtest: DAK 2 (texto inventado en el papel): DESCARTA por texto nuevo
+    ok 2 - DAK 2 (texto inventado en el papel): DESCARTA por texto nuevo
+      ---
+      duration_ms: 0.62358
+      type: 'test'
+      ...
+    # Subtest: café 1 (posavasos): DESCARTA por elemento añadido
+    ok 3 - café 1 (posavasos): DESCARTA por elemento añadido
+      ---
+      duration_ms: 0.331771
+      type: 'test'
+      ...
+    # Subtest: V3D (tres colas): el checklist solo no lo ve; con la anatomía por teselas que cuente 3 colas, DESCARTA
+    ok 4 - V3D (tres colas): el checklist solo no lo ve; con la anatomía por teselas que cuente 3 colas, DESCARTA
+      ---
+      duration_ms: 10.138425
+      type: 'test'
+      ...
+    # Subtest: V3 (bien): PASA, y con la misma toma que la foto subida, DESCARTA
+    ok 5 - V3 (bien): PASA, y con la misma toma que la foto subida, DESCARTA
+      ---
+      duration_ms: 0.309093
+      type: 'test'
+      ...
+    # Subtest: si el revisor no está seguro, REVISAR (nunca PASA sin más)
+    ok 6 - si el revisor no está seguro, REVISAR (nunca PASA sin más)
+      ---
+      duration_ms: 0.610993
+      type: 'test'
+      ...
+    # Subtest: sin la pregunta de la toma, la toma queda SIN_COMPROBAR y no descarta
+    ok 7 - sin la pregunta de la toma, la toma queda SIN_COMPROBAR y no descarta
+      ---
+      duration_ms: 0.279323
+      type: 'test'
+      ...
+    1..7
+ok 62 - Comprobación de salida · la regla del dominio con las respuestas reales del prototipo
+  ---
+  duration_ms: 17.801809
+  type: 'suite'
+  ...
+# Subtest: Comprobación de salida · caso de uso con un revisor falso
+    # Subtest: pregunta lo que toca, decide y guarda la revisión sin tocar el veredicto humano ni los campos desconocidos
+    ok 1 - pregunta lo que toca, decide y guarda la revisión sin tocar el veredicto humano ni los campos desconocidos
+      ---
+      duration_ms: 23.730018
+      type: 'test'
+      ...
+    # Subtest: sin piezas no hay pasada de anatomía; con --sin-guardar no escribe; y solo revisa fotos generadas
+    ok 2 - sin piezas no hay pasada de anatomía; con --sin-guardar no escribe; y solo revisa fotos generadas
+      ---
+      duration_ms: 6.211927
+      type: 'test'
+      ...
+    1..2
+ok 63 - Comprobación de salida · caso de uso con un revisor falso
+  ---
+  duration_ms: 80.089808
+  type: 'suite'
+  ...
+# Subtest: Comprobación de salida · teselas y lista
+    # Subtest: cuatro recortes 2×2 que se solapan y cubren la foto entera
+    ok 1 - cuatro recortes 2×2 que se solapan y cubren la foto entera
+      ---
+      duration_ms: 82.027642
+      type: 'test'
+      ...
+    # Subtest: la lista y las piezas salen de la propuesta de foto nueva
+    ok 2 - la lista y las piezas salen de la propuesta de foto nueva
+      ---
+      duration_ms: 7.081268
+      type: 'test'
+      ...
+    1..2
+ok 64 - Comprobación de salida · teselas y lista
+  ---
+  duration_ms: 89.454368
+  type: 'suite'
+  ...
+# Subtest: F3.2 (punto 8) · el aire que pidió el director de foto
+    # Subtest: si la zona pedida no queda libre de plato, se descarta (y se reintenta si quedan intentos)
+    ok 1 - si la zona pedida no queda libre de plato, se descarta (y se reintenta si quedan intentos)
+      ---
+      duration_ms: 0.175326
+      type: 'test'
+      ...
+    1..1
+ok 65 - F3.2 (punto 8) · el aire que pidió el director de foto
+  ---
+  duration_ms: 0.263938
+  type: 'suite'
+  ...
+# Subtest: F3.2 (punto 9) · lo copiado de la referencia descarta
+    # Subtest: un texto, un logotipo o un objeto de @image2 en la foto nueva es motivo de descarte
+    ok 1 - un texto, un logotipo o un objeto de @image2 en la foto nueva es motivo de descarte
+      ---
+      duration_ms: 0.132968
+      type: 'test'
+      ...
+    1..1
+ok 66 - F3.2 (punto 9) · lo copiado de la referencia descarta
+  ---
+  duration_ms: 0.190011
+  type: 'suite'
+  ...
+# Subtest: F3.2 · la misma disposición que la foto subida no es otra toma
+    # Subtest: aunque cambien la cámara y el fondo, si los elementos están colocados igual, se descarta
+    ok 1 - aunque cambien la cámara y el fondo, si los elementos están colocados igual, se descarta
+      ---
+      duration_ms: 0.28182
+      type: 'test'
+      ...
+    1..1
+ok 67 - F3.2 · la misma disposición que la foto subida no es otra toma
+  ---
+  duration_ms: 0.343159
+  type: 'suite'
+  ...
+# Subtest: el cierre del navegador no permite aprobar mientras se guarda una corrección de la comanda
+ok 68 - el cierre del navegador no permite aprobar mientras se guarda una corrección de la comanda
+  ---
+  duration_ms: 1512.286259
+  type: 'test'
+  ...
+# Subtest: F1.5 · perfil de marca v2
+    # Subtest: el perfil de Etxebarri es válido y cada dato dice de dónde sale
+    ok 1 - el perfil de Etxebarri es válido y cada dato dice de dónde sale
+      ---
+      duration_ms: 20.509136
+      type: 'test'
+      ...
+    # Subtest: desde el marca.json de la web solo saca lo que hay; el resto queda pendiente
+    ok 2 - desde el marca.json de la web solo saca lo que hay; el resto queda pendiente
+      ---
+      duration_ms: 18.348181
+      type: 'test'
+      ...
+    1..2
+ok 69 - F1.5 · perfil de marca v2
+  ---
+  duration_ms: 39.915765
+  type: 'suite'
+  ...
+# Subtest: F1.5 · aprendizaje: hipótesis, observada, confirmada
+    # Subtest: una valoración es una hipótesis; dos piezas, observada; tres, confirmada
+    ok 1 - una valoración es una hipótesis; dos piezas, observada; tres, confirmada
+      ---
+      duration_ms: 2.616102
+      type: 'test'
+      ...
+    # Subtest: las votaciones de un script, del crítico o de una medida no se convierten en preferencia del dueño
+    ok 2 - las votaciones de un script, del crítico o de una medida no se convierten en preferencia del dueño
+      ---
+      duration_ms: 0.537566
+      type: 'test'
+      ...
+    # Subtest: el criterio del estudio no es el gusto de un restaurante, y viceversa
+    ok 3 - el criterio del estudio no es el gusto de un restaurante, y viceversa
+      ---
+      duration_ms: 0.333569
+      type: 'test'
+      ...
+    # Subtest: si las valoraciones humanas se contradicen, queda en duda y no se aplica
+    ok 4 - si las valoraciones humanas se contradicen, queda en duda y no se aplica
+      ---
+      duration_ms: 0.376227
+      type: 'test'
+      ...
+    # Subtest: las observaciones del estudio (valoración de la F1) son válidas y están confirmadas
+    ok 5 - las observaciones del estudio (valoración de la F1) son válidas y están confirmadas
+      ---
+      duration_ms: 4.89514
+      type: 'test'
+      ...
+    # Subtest: una valoración admite motivos estructurados, y las antiguas sin ellos siguen siendo válidas
+    ok 6 - una valoración admite motivos estructurados, y las antiguas sin ellos siguen siendo válidas
+      ---
+      duration_ms: 1.95366
+      type: 'test'
+      ...
+    1..6
+ok 70 - F1.5 · aprendizaje: hipótesis, observada, confirmada
+  ---
+  duration_ms: 11.296084
+  type: 'suite'
+  ...
+# Subtest: F1.5 · recuperación de conocimiento
+    # Subtest: lee la cabecera y rechaza fases desconocidas
+    ok 1 - lee la cabecera y rechaza fases desconocidas
+      ---
+      duration_ms: 1.005102
+      type: 'test'
+      ...
+    # Subtest: el director recibe solo lo que toca en cada fase
+    ok 2 - el director recibe solo lo que toca en cada fase
+      ---
+      duration_ms: 40.197185
+      type: 'test'
+      ...
+    1..2
+ok 71 - F1.5 · recuperación de conocimiento
+  ---
+  duration_ms: 41.466725
+  type: 'suite'
+  ...
+# Subtest: el consumo conserva el mes local del envío, separa estimaciones y excluye rechazos y tier gratuito del gasto
+ok 72 - el consumo conserva el mes local del envío, separa estimaciones y excluye rechazos y tier gratuito del gasto
+  ---
+  duration_ms: 48.99415
+  type: 'test'
+  ...
+# Subtest: detecta la fotografía tras recompresión, espejo, giro, exposición y recorte centrado para el feed
+ok 73 - detecta la fotografía tras recompresión, espejo, giro, exposición y recorte centrado para el feed
+  ---
+  duration_ms: 765.940551
+  type: 'test'
+  ...
+# Subtest: permite una toma diferente del mismo producto y colores planos próximos con píxeles distintos
+ok 74 - permite una toma diferente del mismo producto y colores planos próximos con píxeles distintos
+  ---
+  duration_ms: 265.945227
+  type: 'test'
+  ...
+# Subtest: Productor · huella del inventario
+    # Subtest: no cambia con el orden, las tildes ni las mayúsculas; sí con un recuento o cortados
+    ok 1 - no cambia con el orden, las tildes ni las mayúsculas; sí con un recuento o cortados
+      ---
+      duration_ms: 0.950056
+      type: 'test'
+      ...
+    # Subtest: textoDelInventario sigue el formato de la especificación
+    ok 2 - textoDelInventario sigue el formato de la especificación
+      ---
+      duration_ms: 0.203198
+      type: 'test'
+      ...
+    1..2
+ok 75 - Productor · huella del inventario
+  ---
+  duration_ms: 2.15516
+  type: 'suite'
+  ...
+# Subtest: Productor · diferencia de inventario
+    # Subtest: detecta un añadido, un quitado y un cambio de recuento
+    ok 1 - detecta un añadido, un quitado y un cambio de recuento
+      ---
+      duration_ms: 0.888917
+      type: 'test'
+      ...
+    1..1
+ok 76 - Productor · diferencia de inventario
+  ---
+  duration_ms: 1.070337
+  type: 'suite'
+  ...
+# Subtest: Productor · caso rollitos (propuesta de foto)
+    # Subtest: CONFIRMADO: cambio de inventario y contradicción con la nota
+    ok 1 - CONFIRMADO: cambio de inventario y contradicción con la nota
+      ---
+      duration_ms: 2.901419
+      type: 'test'
+      ...
+    # Subtest: PROPUESTO: sin problema de inventario, pero sí la contradicción con la nota
+    ok 2 - PROPUESTO: sin problema de inventario, pero sí la contradicción con la nota
+      ---
+      duration_ms: 0.465437
+      type: 'test'
+      ...
+    # Subtest: tomas: una del inventario pasa; una ajena genera «La toma de detalle»
+    ok 3 - tomas: una del inventario pasa; una ajena genera «La toma de detalle»
+      ---
+      duration_ms: 0.665739
+      type: 'test'
+      ...
+    1..3
+ok 77 - Productor · caso rollitos (propuesta de foto)
+  ---
+  duration_ms: 4.415716
+  type: 'suite'
+  ...
+# Subtest: Productor · cotejo de textos
+    # Subtest: «Rollitos de papel de arroz» se marca; «Gunkan de toro» no
+    ok 1 - «Rollitos de papel de arroz» se marca; «Gunkan de toro» no
+      ---
+      duration_ms: 0.919986
+      type: 'test'
+      ...
+    # Subtest: precio: sin constar en la nota se marca; con la cifra en la nota no
+    ok 2 - precio: sin constar en la nota se marca; con la cifra en la nota no
+      ---
+      duration_ms: 0.487715
+      type: 'test'
+      ...
+    # Subtest: afirmación comercial: se marca salvo que conste en la marca
+    ok 3 - afirmación comercial: se marca salvo que conste en la marca
+      ---
+      duration_ms: 0.376026
+      type: 'test'
+      ...
+    1..3
+ok 78 - Productor · cotejo de textos
+  ---
+  duration_ms: 2.235381
+  type: 'suite'
+  ...
+# Subtest: Productor · lista con inventario
+    # Subtest: añade el inventario confirmado debajo de la lista
+    ok 1 - añade el inventario confirmado debajo de la lista
+      ---
+      duration_ms: 0.385417
+      type: 'test'
+      ...
+    1..1
+ok 79 - Productor · lista con inventario
+  ---
+  duration_ms: 0.492711
+  type: 'suite'
+  ...
+# Subtest: Productor · bitácora
+    # Subtest: rechaza una clave extra
+    ok 1 - rechaza una clave extra
+      ---
+      duration_ms: 3.372151
+      type: 'test'
+      ...
+    # Subtest: nuevaEntrada pone la fecha dada
+    ok 2 - nuevaEntrada pone la fecha dada
+      ---
+      duration_ms: 0.338464
+      type: 'test'
+      ...
+    1..2
+ok 80 - Productor · bitácora
+  ---
+  duration_ms: 3.874953
+  type: 'suite'
+  ...
+# Subtest: desviación anotada en el plan no genera incidencia
+ok 81 - desviación anotada en el plan no genera incidencia
+  ---
+  duration_ms: 2.764555
+  type: 'test'
+  ...
+# Subtest: PlanAnotado: cada anotación exige un motivo no vacío
+ok 82 - PlanAnotado: cada anotación exige un motivo no vacío
+  ---
+  duration_ms: 2.165549
+  type: 'test'
+  ...
+# Subtest: PlanAnotado: cada anotación declara qué reglas anula (al menos una, de luz/movimiento/video)
+ok 83 - PlanAnotado: cada anotación declara qué reglas anula (al menos una, de luz/movimiento/video)
+  ---
+  duration_ms: 0.620884
+  type: 'test'
+  ...
+# Subtest: anotada: true sin entrada en el plan genera incidencia mayor
+ok 84 - anotada: true sin entrada en el plan genera incidencia mayor
+  ---
+  duration_ms: 0.316086
+  type: 'test'
+  ...
+# Subtest: la incidencia de desviación copia tiempo y fotogramas y asigna editor
+ok 85 - la incidencia de desviación copia tiempo y fotogramas y asigna editor
+  ---
+  duration_ms: 0.279323
+  type: 'test'
+  ...
+# Subtest: desviación no anotada genera incidencia mayor
+ok 86 - desviación no anotada genera incidencia mayor
+  ---
+  duration_ms: 0.174327
+  type: 'test'
+  ...
+# Subtest: criterioDePase aprueba con 8,5 en todo y validación válida
+ok 87 - criterioDePase aprueba con 8,5 en todo y validación válida
+  ---
+  duration_ms: 0.360542
+  type: 'test'
+  ...
+# Subtest: rechaza por 8,4 en un solo tramo
+ok 88 - rechaza por 8,4 en un solo tramo
+  ---
+  duration_ms: 0.336166
+  type: 'test'
+  ...
+# Subtest: rechaza por 8,4 de calidad y el mensaje usa coma decimal
+ok 89 - rechaza por 8,4 de calidad y el mensaje usa coma decimal
+  ---
+  duration_ms: 0.379523
+  type: 'test'
+  ...
+# Subtest: editorial con 8,5 exacto aprueba y con 8,4 no
+ok 90 - editorial con 8,5 exacto aprueba y con 8,4 no
+  ---
+  duration_ms: 0.542861
+  type: 'test'
+  ...
+# Subtest: NaN no aprueba
+ok 91 - NaN no aprueba
+  ---
+  duration_ms: 0.178423
+  type: 'test'
+  ...
+# Subtest: aIssueDeRevision produce un issue válido de VisualReviewReport
+ok 92 - aIssueDeRevision produce un issue válido de VisualReviewReport
+  ---
+  duration_ms: 2.115699
+  type: 'test'
+  ...
+# Subtest: rechaza por validación inválida
+ok 93 - rechaza por validación inválida
+  ---
+  duration_ms: 0.29141
+  type: 'test'
+  ...
+# Subtest: rechaza si falta un crítico o sus puntuaciones
+ok 94 - rechaza si falta un crítico o sus puntuaciones
+  ---
+  duration_ms: 0.168632
+  type: 'test'
+  ...
+# Subtest: incidencia mayor bloquea
+ok 95 - incidencia mayor bloquea
+  ---
+  duration_ms: 0.129172
+  type: 'test'
+  ...
+# Subtest: decidirBucle continúa tras ronda 1 y 2
+ok 96 - decidirBucle continúa tras ronda 1 y 2
+  ---
+  duration_ms: 3.21211
+  type: 'test'
+  ...
+# Subtest: decidirBucle valida numeración, máximo y vacío
+ok 97 - decidirBucle valida numeración, máximo y vacío
+  ---
+  duration_ms: 1.389021
+  type: 'test'
+  ...
+# Subtest: decidirBucle aprueba en ronda 2
+ok 98 - decidirBucle aprueba en ronda 2
+  ---
+  duration_ms: 0.21159
+  type: 'test'
+  ...
+# Subtest: parada humana tras 3 rondas fallidas con incidencias acumuladas
+ok 99 - parada humana tras 3 rondas fallidas con incidencias acumuladas
+  ---
+  duration_ms: 0.473429
+  type: 'test'
+  ...
+# Subtest: parada humana: incidencias idénticas de varias rondas una sola vez; desviaciones aceptadas de la última ronda
+ok 100 - parada humana: incidencias idénticas de varias rondas una sola vez; desviaciones aceptadas de la última ronda
+  ---
+  duration_ms: 1.036571
+  type: 'test'
+  ...
+# Subtest: Crítica editorial de páginas compuestas
+    # Subtest: envía originales y páginas en un único lote con los bytes exactos, versión, hechos y ficha
+    ok 1 - envía originales y páginas en un único lote con los bytes exactos, versión, hechos y ficha
+      ---
+      duration_ms: 108.294967
+      type: 'test'
+      ...
+    # Subtest: acota las incidencias a páginas vistas, versiones exactas y cambios realizables
+    ok 2 - acota las incidencias a páginas vistas, versiones exactas y cambios realizables
+      ---
+      duration_ms: 8.656604
+      type: 'test'
+      ...
+    # Subtest: pide corregir el JSON si el modelo usa una versión ausente
+    ok 3 - pide corregir el JSON si el modelo usa una versión ausente
+      ---
+      duration_ms: 17.678446
+      type: 'test'
+      ...
+    # Subtest: rechaza sin transporte un encargo sin confirmar, una página que falta o bytes que no sean JPEG
+    ok 4 - rechaza sin transporte un encargo sin confirmar, una página que falta o bytes que no sean JPEG
+      ---
+      duration_ms: 30.291222
+      type: 'test'
+      ...
+    # Subtest: permite simular una corrección validada o una pieza que ya funciona
+    ok 5 - permite simular una corrección validada o una pieza que ya funciona
+      ---
+      duration_ms: 2.842677
+      type: 'test'
+      ...
+    1..5
+ok 101 - Crítica editorial de páginas compuestas
+  ---
+  duration_ms: 173.638783
+  type: 'suite'
+  ...
+# Subtest: críticos comparados (Hydrogen, contextos aislados)
+    # Subtest: aislamiento: el marcador de fidelidad (en un medio y en su informe) no llega al editorial ni en claro ni en base64
+    ok 1 - aislamiento: el marcador de fidelidad (en un medio y en su informe) no llega al editorial ni en claro ni en base64
+      ---
+      duration_ms: 55.554736
+      type: 'test'
+      ...
+    # Subtest: copias profundas: mutar las entradas compartidas durante y después de las pasadas no cambia los contextos capturados
+    ok 2 - copias profundas: mutar las entradas compartidas durante y después de las pasadas no cambia los contextos capturados
+      ---
+      duration_ms: 10.021949
+      type: 'test'
+      ...
+    # Subtest: proveedores separados por crítico: cada uno recibe solo su pasada y el editorial nunca ve el marcador
+    ok 3 - proveedores separados por crítico: cada uno recibe solo su pasada y el editorial nunca ve el marcador
+      ---
+      duration_ms: 10.702273
+      type: 'test'
+      ...
+    # Subtest: editorial: exige las dos lecturas y una lectura por incidencia
+    ok 4 - editorial: exige las dos lecturas y una lectura por incidencia
+      ---
+      duration_ms: 5.363774
+      type: 'test'
+      ...
+    # Subtest: una incidencia del modelo fuera de esperados se rechaza
+    ok 5 - una incidencia del modelo fuera de esperados se rechaza
+      ---
+      duration_ms: 2.984936
+      type: 'test'
+      ...
+    # Subtest: criticarPorSeparado corre las dos pasadas sin compartir estado
+    ok 6 - criticarPorSeparado corre las dos pasadas sin compartir estado
+      ---
+      duration_ms: 14.171429
+      type: 'test'
+      ...
+    # Subtest: ejes separados: rúbrica alta y parecido bajo ⇒ calidad ≥ 8,5 y parecido < 8,5
+    ok 7 - ejes separados: rúbrica alta y parecido bajo ⇒ calidad ≥ 8,5 y parecido < 8,5
+      ---
+      duration_ms: 0.499504
+      type: 'test'
+      ...
+    # Subtest: parecido: la comparación de fichas cuenta si hay ficha del máster y de la referencia; si falta, se anota
+    ok 8 - parecido: la comparación de fichas cuenta si hay ficha del máster y de la referencia; si falta, se anota
+      ---
+      duration_ms: 2.929791
+      type: 'test'
+      ...
+    # Subtest: techo de evidencia: rótulo delante en una banda ⇒ esa banda ≤ 5 e incidencia mayor; la otra conserva la nota alta
+    ok 9 - techo de evidencia: rótulo delante en una banda ⇒ esa banda ≤ 5 e incidencia mayor; la otra conserva la nota alta
+      ---
+      duration_ms: 7.68477
+      type: 'test'
+      ...
+    # Subtest: desviación no anotada ⇒ incidencia mayor en la crítica final
+    ok 10 - desviación no anotada ⇒ incidencia mayor en la crítica final
+      ---
+      duration_ms: 9.508259
+      type: 'test'
+      ...
+    # Subtest: una incidencia sin responsable se rechaza: FalloDeModelo
+    ok 11 - una incidencia sin responsable se rechaza: FalloDeModelo
+      ---
+      duration_ms: 5.826714
+      type: 'test'
+      ...
+    # Subtest: la respuesta debe cubrir exactamente la rejilla esperada; si no, se rechaza
+    ok 12 - la respuesta debe cubrir exactamente la rejilla esperada; si no, se rechaza
+      ---
+      duration_ms: 1.778334
+      type: 'test'
+      ...
+    # Subtest: una celda faltante del máster (rejilla de la referencia) se exige puntuar y queda en 0 UNVERIFIED
+    ok 13 - una celda faltante del máster (rejilla de la referencia) se exige puntuar y queda en 0 UNVERIFIED
+      ---
+      duration_ms: 16.643874
+      type: 'test'
+      ...
+    # Subtest: el inventario debe estar confirmado para el crítico de fidelidad
+    ok 14 - el inventario debe estar confirmado para el crítico de fidelidad
+      ---
+      duration_ms: 0.929777
+      type: 'test'
+      ...
+    # Subtest: los informes producidos parsean con VisualReviewReport (una entrada por tramo/banda)
+    ok 15 - los informes producidos parsean con VisualReviewReport (una entrada por tramo/banda)
+      ---
+      duration_ms: 4.142186
+      type: 'test'
+      ...
+    1..15
+ok 102 - críticos comparados (Hydrogen, contextos aislados)
+  ---
+  duration_ms: 150.780981
+  type: 'suite'
+  ...
+# Subtest: datos reales de los locales
+    # Subtest: cada datos/locales/*/marca.json pasa el esquema Marca de la app (si hay datos)
+    ok 1 - cada datos/locales/*/marca.json pasa el esquema Marca de la app (si hay datos)
+      ---
+      duration_ms: 33.530006
+      type: 'test'
+      ...
+    # Subtest: el almacén de locales lista todos los locales reales sin fallar (lo que pide la portada de la web)
+    ok 2 - el almacén de locales lista todos los locales reales sin fallar (lo que pide la portada de la web)
+      ---
+      duration_ms: 4.343986
+      type: 'test'
+      ...
+    1..2
+ok 103 - datos reales de los locales
+  ---
+  duration_ms: 39.100774
+  type: 'suite'
+  ...
+# Subtest: decoradores del productor: brief como contexto
+    # Subtest: el director de foto recibe el brief y el resto del encargo igual
+    ok 1 - el director de foto recibe el brief y el resto del encargo igual
+      ---
+      duration_ms: 1.745766
+      type: 'test'
+      ...
+    # Subtest: sin brief el director de foto recibe el encargo sin la clave contexto
+    ok 2 - sin brief el director de foto recibe el encargo sin la clave contexto
+      ---
+      duration_ms: 0.366236
+      type: 'test'
+      ...
+    # Subtest: el director de diseño recibe el brief, y sin brief no recibe la clave
+    ok 3 - el director de diseño recibe el brief, y sin brief no recibe la clave
+      ---
+      duration_ms: 0.275926
+      type: 'test'
+      ...
+    # Subtest: el crítico recibe el brief, y sin brief no recibe la clave
+    ok 4 - el crítico recibe el brief, y sin brief no recibe la clave
+      ---
+      duration_ms: 0.273628
+      type: 'test'
+      ...
+    1..4
+ok 104 - decoradores del productor: brief como contexto
+  ---
+  duration_ms: 3.777148
+  type: 'suite'
+  ...
+# Subtest: decoradores del productor: revisor con inventario confirmado
+    # Subtest: con inventario, la lista empieza por la original y añade el inventario confirmado
+    ok 1 - con inventario, la lista empieza por la original y añade el inventario confirmado
+      ---
+      duration_ms: 0.564539
+      type: 'test'
+      ...
+    # Subtest: sin inventario, la lista es la original exacta
+    ok 2 - sin inventario, la lista es la original exacta
+      ---
+      duration_ms: 0.176325
+      type: 'test'
+      ...
+    1..2
+ok 105 - decoradores del productor: revisor con inventario confirmado
+  ---
+  duration_ms: 0.902103
+  type: 'suite'
+  ...
+# Subtest: decoradores del productor: presupuesto de llamadas
+    # Subtest: si antesDeLlamar lanza, todos los métodos rechazan y el envuelto no se llama
+    ok 1 - si antesDeLlamar lanza, todos los métodos rechazan y el envuelto no se llama
+      ---
+      duration_ms: 1.023083
+      type: 'test'
+      ...
+    # Subtest: si no lanza, cuenta una llamada por método con el quien correcto
+    ok 2 - si no lanza, cuenta una llamada por método con el quien correcto
+      ---
+      duration_ms: 0.912094
+      type: 'test'
+      ...
+    1..2
+ok 106 - decoradores del productor: presupuesto de llamadas
+  ---
+  duration_ms: 2.37594
+  type: 'suite'
+  ...
+# Subtest: decoradores del productor: nombre
+    # Subtest: cada decorador conserva el nombre del envuelto
+    ok 1 - cada decorador conserva el nombre del envuelto
+      ---
+      duration_ms: 0.357745
+      type: 'test'
+      ...
+    1..1
+ok 107 - decoradores del productor: nombre
+  ---
+  duration_ms: 0.539564
+  type: 'suite'
+  ...
+# Subtest: adaptador real de Gemini con el brief
+    # Subtest: añade el brief al cuerpo enviado a Gemini
+    ok 1 - añade el brief al cuerpo enviado a Gemini
+      ---
+      duration_ms: 506.769885
+      type: 'test'
+      ...
+    # Subtest: sin contexto, el cuerpo no contiene el brief
+    ok 2 - sin contexto, el cuerpo no contiene el brief
+      ---
+      duration_ms: 406.567125
+      type: 'test'
+      ...
+    # Subtest: con inventario pide la frase y la revisión del encuadre de cada elemento
+    ok 3 - con inventario pide la frase y la revisión del encuadre de cada elemento
+      ---
+      duration_ms: 396.564261
+      type: 'test'
+      ...
+    1..3
+ok 108 - adaptador real de Gemini con el brief
+  ---
+  duration_ms: 1310.307267
+  type: 'suite'
+  ...
+# Subtest: F3 · los textos solo dicen lo que consta
+    # Subtest: acepta citas literales y palabras de los datos (singular y plural)
+    ok 1 - acepta citas literales y palabras de los datos (singular y plural)
+      ---
+      duration_ms: 12.151229
+      type: 'test'
+      ...
+    # Subtest: rechaza una palabra que no consta, una cifra inventada y una cita que no está en su fuente
+    ok 2 - rechaza una palabra que no consta, una cifra inventada y una cita que no está en su fuente
+      ---
+      duration_ms: 0.652652
+      type: 'test'
+      ...
+    # Subtest: el titular creativo solo si el encargo lo permite, corto y sin reclamos; nada del post de referencia
+    ok 3 - el titular creativo solo si el encargo lo permite, corto y sin reclamos; nada del post de referencia
+      ---
+      duration_ms: 1.001605
+      type: 'test'
+      ...
+    1..3
+ok 109 - F3 · los textos solo dicen lo que consta
+  ---
+  duration_ms: 15.017282
+  type: 'suite'
+  ...
+# Subtest: F3.3 · la flecha de una anotación se ve
+    # Subtest: más gruesa en las estéticas de color que en las editoriales (con 4 px no se veía)
+    ok 1 - más gruesa en las estéticas de color que en las editoriales (con 4 px no se veía)
+      ---
+      duration_ms: 18.989836
+      type: 'test'
+      ...
+    1..1
+ok 110 - F3.3 · la flecha de una anotación se ve
+  ---
+  duration_ms: 19.134093
+  type: 'suite'
+  ...
+# Subtest: F3 · de la propuesta a la intención
+    # Subtest: compila una propuesta rica en una intención válida, con la silueta del plato y las relaciones medibles
+    ok 1 - compila una propuesta rica en una intención válida, con la silueta del plato y las relaciones medibles
+      ---
+      duration_ms: 2.293921
+      type: 'test'
+      ...
+    # Subtest: dice lo que no se puede hacer: color o voz fuera de la lista, plato recortado sin máscara, sin decir qué toma de la referencia
+    ok 2 - dice lo que no se puede hacer: color o voz fuera de la lista, plato recortado sin máscara, sin decir qué toma de la referencia
+      ---
+      duration_ms: 2.190724
+      type: 'test'
+      ...
+    # Subtest: un texto en la fila 1 o la 16 se sale de la zona segura (salvo un titular que sangra)
+    ok 3 - un texto en la fila 1 o la 16 se sale de la zona segura (salvo un titular que sangra)
+      ---
+      duration_ms: 1.792619
+      type: 'test'
+      ...
+    # Subtest: avisa si ningún texto toca al plato (titular encima y foto debajo: la plantilla)
+    ok 4 - avisa si ningún texto toca al plato (titular encima y foto debajo: la plantilla)
+      ---
+      duration_ms: 1.322386
+      type: 'test'
+      ...
+    1..4
+ok 111 - F3 · de la propuesta a la intención
+  ---
+  duration_ms: 7.951301
+  type: 'suite'
+  ...
+# Subtest: F3 · mapa de la foto
+    # Subtest: sitúa el plato, encuentra zonas libres fuera de él (oscura arriba, clara abajo) y el color del plato
+    ok 1 - sitúa el plato, encuentra zonas libres fuera de él (oscura arriba, clara abajo) y el color del plato
+      ---
+      duration_ms: 37.467181
+      type: 'test'
+      ...
+    # Subtest: el mayor rectángulo libre se busca entero y no se pisan entre sí
+    ok 2 - el mayor rectángulo libre se busca entero y no se pisan entre sí
+      ---
+      duration_ms: 0.413989
+      type: 'test'
+      ...
+    # Subtest: el medidor de sharp encuadra la foto y la máscara como caerán a sangre
+    ok 3 - el medidor de sharp encuadra la foto y la máscara como caerán a sangre
+      ---
+      duration_ms: 116.342728
+      type: 'test'
+      ...
+    1..3
+ok 112 - F3 · mapa de la foto
+  ---
+  duration_ms: 154.506217
+  type: 'suite'
+  ...
+# Subtest: F3 · el caso de uso: colores, voces y reintento
+    # Subtest: añade el color del plato y la voz manuscrita del estudio, sin repetir lo que la marca ya tiene
+    ok 1 - añade el color del plato y la voz manuscrita del estudio, sin repetir lo que la marca ya tiene
+      ---
+      duration_ms: 2.017196
+      type: 'test'
+      ...
+    # Subtest: si la primera propuesta inventa, se le devuelve con los problemas y la segunda pasa
+    ok 2 - si la primera propuesta inventa, se le devuelve con los problemas y la segunda pasa
+      ---
+      duration_ms: 5.10443
+      type: 'test'
+      ...
+    # Subtest: el salto de escala y el cruce son obligatorios si la foto lo permite, salvo una excepción razonada
+    ok 3 - el salto de escala y el cruce son obligatorios si la foto lo permite, salvo una excepción razonada
+      ---
+      duration_ms: 14.910289
+      type: 'test'
+      ...
+    # Subtest: lo que el código sabe arreglar (contraste, escala) lo arregla sin volver a llamar al director
+    ok 4 - lo que el código sabe arreglar (contraste, escala) lo arregla sin volver a llamar al director
+      ---
+      duration_ms: 5.743994
+      type: 'test'
+      ...
+    # Subtest: la crítica visual mira la pieza pintada y su corrección se adopta solo si pasa todo lo medible
+    ok 5 - la crítica visual mira la pieza pintada y su corrección se adopta solo si pasa todo lo medible
+      ---
+      duration_ms: 3.982044
+      type: 'test'
+      ...
+    # Subtest: la firma del local es obligatoria, salvo excepción razonada
+    ok 6 - la firma del local es obligatoria, salvo excepción razonada
+      ---
+      duration_ms: 1.810702
+      type: 'test'
+      ...
+    # Subtest: COBERTURA fuera de rango es un error: el código prueba el titular al otro lado antes de devolverlo
+    ok 7 - COBERTURA fuera de rango es un error: el código prueba el titular al otro lado antes de devolverlo
+      ---
+      duration_ms: 2.956863
+      type: 'test'
+      ...
+    # Subtest: el titular simulado sale literal de la nota, sin acabar en una palabra gramatical
+    ok 8 - el titular simulado sale literal de la nota, sin acabar en una palabra gramatical
+      ---
+      duration_ms: 0.253948
+      type: 'test'
+      ...
+    1..8
+ok 113 - F3 · el caso de uso: colores, voces y reintento
+  ---
+  duration_ms: 37.192954
+  type: 'suite'
+  ...
+# Subtest: F3 · director de diseño con Gemini (fetch falso)
+    # Subtest: manda el esquema en las instrucciones fijas, los hechos y el mapa en el mensaje, dos imágenes pequeñas, y valida la respuesta
+    ok 1 - manda el esquema en las instrucciones fijas, los hechos y el mapa en el mensaje, dos imágenes pequeñas, y valida la respuesta
+      ---
+      duration_ms: 321.815016
+      type: 'test'
+      ...
+    1..1
+ok 114 - F3 · director de diseño con Gemini (fetch falso)
+  ---
+  duration_ms: 322.116616
+  type: 'suite'
+  ...
+# Subtest: F3 · la orden única con el director de diseño (simulado) y el compositor de verdad
+    # Subtest: ya no se para en INTENCION: el director la escribe, pasa las comprobaciones y la pieza se compone
+    ok 1 - ya no se para en INTENCION: el director la escribe, pasa las comprobaciones y la pieza se compone
+      ---
+      duration_ms: 4538.762884
+      type: 'test'
+      ...
+    # Subtest: la propuesta rica (detrás del plato, sello, anotación con flecha, tinta) se compone sin errores
+    ok 2 - la propuesta rica (detrás del plato, sello, anotación con flecha, tinta) se compone sin errores
+      ---
+      duration_ms: 10250.666399
+      type: 'test'
+      ...
+    # Subtest: si la crítica visual dice que no llega y no hay corrección que pase, queda EN REVISIÓN con su borrador, no HECHO
+    ok 3 - si la crítica visual dice que no llega y no hay corrección que pase, queda EN REVISIÓN con su borrador, no HECHO
+      ---
+      duration_ms: 2776.178664
+      type: 'test'
+      ...
+    # Subtest: si la propuesta no pasa, deja el borrador y la propuesta, se para, y no vuelve a llamar al director al relanzar
+    ok 4 - si la propuesta no pasa, deja el borrador y la propuesta, se para, y no vuelve a llamar al director al relanzar
+      ---
+      duration_ms: 950.731095
+      type: 'test'
+      ...
+    1..4
+ok 115 - F3 · la orden única con el director de diseño (simulado) y el compositor de verdad
+  ---
+  duration_ms: 18546.353843
+  type: 'suite'
+  ...
+# Subtest: F3.2 · el plato que sale de su foto, compilado
+    # Subtest: «sobreLaFoto» es un recorte alineado con la foto en marco; el marco que sangra llega a los cantos y abajo
+    ok 1 - «sobreLaFoto» es un recorte alineado con la foto en marco; el marco que sangra llega a los cantos y abajo
+      ---
+      duration_ms: 2.121795
+      type: 'test'
+      ...
+    1..1
+ok 116 - F3.2 · el plato que sale de su foto, compilado
+  ---
+  duration_ms: 2.262657
+  type: 'suite'
+  ...
+# Subtest: F3.2 (punto 8) · aire medido con el mapa
+    # Subtest: aireEn: la mitad de arriba de la foto sintética está libre de plato y la de abajo, en parte, no
+    ok 1 - aireEn: la mitad de arriba de la foto sintética está libre de plato y la de abajo, en parte, no
+      ---
+      duration_ms: 34.24554
+      type: 'test'
+      ...
+    1..1
+ok 117 - F3.2 (punto 8) · aire medido con el mapa
+  ---
+  duration_ms: 34.333752
+  type: 'suite'
+  ...
+# Subtest: Punto 10 · la estética en el diseño
+    # Subtest: un mecanismo que no es de la estética se devuelve; la intención lleva la estética y sus límites al compositor
+    ok 1 - un mecanismo que no es de la estética se devuelve; la intención lleva la estética y sus límites al compositor
+      ---
+      duration_ms: 51.074451
+      type: 'test'
+      ...
+    1..1
+ok 118 - Punto 10 · la estética en el diseño
+  ---
+  duration_ms: 51.182944
+  type: 'suite'
+  ...

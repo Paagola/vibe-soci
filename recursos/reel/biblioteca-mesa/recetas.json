@@ -1,0 +1,540 @@
+[
+  {
+    "id": "mesa/glifo-con-resorte",
+    "version": "1.0.0",
+    "estado": "primitiva_ts",
+    "funcion": "Escalonar la lectura y permitir que cada letra aterrice.",
+    "escenas": [
+      "portada",
+      "macro",
+      "eleccion",
+      "vino",
+      "mesa",
+      "firma"
+    ],
+    "fotogramas": [
+      [
+        0,
+        600
+      ]
+    ],
+    "codigoOriginal": [
+      "diseno/reel/demo-creativa-stock/mejora-astra/soporte.ts:label"
+    ],
+    "controles": [
+      "Desfase por glifo en frames",
+      "Duración de entrada, desplazamiento y blur en píxeles",
+      "Elegir peso, tamaño y separación con MotorTexto"
+    ],
+    "activos": "Trazos del rótulo y banda libre.",
+    "revision": "Verificar en un teléfono el reposo completo y el desenfoque inicial; se separaron las dos líneas.",
+    "limite": "El ayudante devuelve estado, el compositor dibuja cada glifo y respeta el alfa de la capa.",
+    "alternativa": "Título estático o titulo-fundido.",
+    "evidencia": "diseno/reel/demo-creativa-stock/mejora-astra/muestras/f-123.jpg",
+    "implementacion": "src/dominio/reel/movimientoDeMesa.ts:estadoDeGlifo"
+  },
+  {
+    "id": "mesa/planos-con-oclusion",
+    "version": "1.0.0",
+    "estado": "receta_editorial",
+    "funcion": "Leer un titular entre el utensilio y el ingrediente.",
+    "escenas": [
+      "portada"
+    ],
+    "fotogramas": [
+      [
+        0,
+        98
+      ]
+    ],
+    "codigoOriginal": [
+      "diseno/reel/demo-creativa-stock/mejora-astra/medios.ts:stills",
+      "diseno/reel/demo-creativa-stock/mejora-astra/estudio.ts:food",
+      "diseno/reel/demo-creativa-stock/mejora-astra/estudio.ts:portada"
+    ],
+    "controles": [
+      "Orden de pintura fondo, cubierto, palabra, ingrediente",
+      "Centro y escala independientes por recorte",
+      "Sombra, blur y desplazamiento acordes con la luz"
+    ],
+    "activos": "PNG con alfa y trazos de MotorTexto.",
+    "revision": "Se trasladó el tenedor detrás del titular y se conservó el tomate delante.",
+    "limite": "La superposición rígida requiere rotoscopia nueva si cambia la pose.",
+    "alternativa": "Mover el titular a una banda despejada.",
+    "evidencia": "diseno/reel/demo-creativa-stock/mejora-astra/poster.jpg"
+  },
+  {
+    "id": "mesa/recorte-de-ingrediente",
+    "version": "1.0.0",
+    "estado": "receta_editorial",
+    "funcion": "Aislar el sujeto en un plano editable.",
+    "escenas": [
+      "portada",
+      "firma"
+    ],
+    "fotogramas": [
+      [
+        0,
+        98
+      ],
+      [
+        505,
+        600
+      ]
+    ],
+    "codigoOriginal": [
+      "diseno/reel/demo-creativa-stock/mejora-astra/medios.ts:stills",
+      "diseno/reel/demo-creativa-stock/mejora-astra/medios.ts:preparar",
+      "diseno/reel/demo-creativa-stock/mejora-astra/estudio.ts:food"
+    ],
+    "controles": [
+      "Timestamp original",
+      "Caja de extracción y contorno Bézier en coordenadas del plano",
+      "Giro, escala y punto de apoyo"
+    ],
+    "activos": "Metraje autorizado y un sujeto con perímetro visible.",
+    "revision": "Se corrigió la punta de la albahaca ampliando el testigo y se sustituyó el tomate truncado por otra mitad entera.",
+    "limite": "Una máscara estática acompaña a un fotograma; el vídeo exige una máscara por pose.",
+    "alternativa": "Usar el plano completo conservando el sujeto.",
+    "evidencia": "diseno/reel/demo-creativa-stock/mejora-astra/revision-coordinador/mascaras-primer-pase.png"
+  },
+  {
+    "id": "mesa/orbita-de-luz",
+    "version": "1.0.0",
+    "estado": "receta_editorial",
+    "funcion": "Mantener un soporte visual que sostenga el ingrediente suspendido.",
+    "escenas": [
+      "portada",
+      "firma"
+    ],
+    "fotogramas": [
+      [
+        0,
+        98
+      ],
+      [
+        505,
+        600
+      ]
+    ],
+    "codigoOriginal": [
+      "diseno/reel/demo-creativa-stock/mejora-astra/estudio.ts:stage",
+      "diseno/reel/demo-creativa-stock/mejora-astra/estudio.ts:orbita",
+      "diseno/reel/demo-creativa-stock/mejora-astra/soporte.ts:rad",
+      "diseno/reel/demo-creativa-stock/mejora-astra/escenas/planos.ts:firma"
+    ],
+    "controles": [
+      "Ejes de la elipse",
+      "Inclinación, ángulo y arco visible",
+      "Intensidad del halo y de la sombra radial"
+    ],
+    "activos": "Un centro de producto y una paleta con contraste.",
+    "revision": "El soporte de luz reemplazó el plato vectorial que parecía un objeto de otro rodaje.",
+    "limite": "La órbita es un gráfico abstracto; su escala queda ligada al producto.",
+    "alternativa": "Conservar el gradiente de luz y retirar los anillos.",
+    "evidencia": "diseno/reel/demo-creativa-stock/mejora-astra/poster.jpg"
+  },
+  {
+    "id": "mesa/grano-y-particulas",
+    "version": "1.0.0",
+    "estado": "receta_editorial",
+    "funcion": "Dar textura y movimiento local al campo de luz.",
+    "escenas": [
+      "portada",
+      "toda-la-pieza"
+    ],
+    "fotogramas": [
+      [
+        0,
+        600
+      ]
+    ],
+    "codigoOriginal": [
+      "diseno/reel/demo-creativa-stock/mejora-astra/estudio.ts:grain",
+      "diseno/reel/demo-creativa-stock/mejora-astra/estudio.ts:portada",
+      "diseno/reel/demo-creativa-stock/mejora-astra/soporte.ts:rng"
+    ],
+    "controles": [
+      "Semilla fija y tesela de 128 px",
+      "Alfa de la tesela",
+      "Cantidad, radios y velocidad angular del polvo"
+    ],
+    "activos": "Superficie de fondo y espacio alrededor de la comida.",
+    "revision": "Inspeccionar reposos y compresión del MP4; evitar puntos que parezcan suciedad dentro del producto.",
+    "limite": "Partículas, halo y grano son capas gráficas del escenario.",
+    "alternativa": "Reducir el alfa o retirar el polvo.",
+    "evidencia": "diseno/reel/demo-creativa-stock/mejora-astra/muestras/f-043.jpg"
+  },
+  {
+    "id": "mesa/iris-anclado",
+    "version": "1.0.0",
+    "estado": "transicion_de_montaje",
+    "funcion": "Pasar al detalle desde un punto específico de la comida.",
+    "escenas": [
+      "portada-a-macro"
+    ],
+    "fotogramas": [
+      [
+        78,
+        98
+      ]
+    ],
+    "codigoOriginal": [
+      "diseno/reel/demo-creativa-stock/mejora-astra/realizar.ts:revelar"
+    ],
+    "controles": [
+      "centroX y centroY normalizados",
+      "aspecto de elipse",
+      "Duración del solape en frames"
+    ],
+    "activos": "Dos clips que solapan y el centro del ingrediente anotado.",
+    "revision": "Comprobar el primer y último plano y la posición del detalle en mitad del cruce.",
+    "limite": "El port FFmpeg representa el borde de la máscara. El brillo exterior del original se compone por separado.",
+    "alternativa": "Corte en el gesto o xfade.",
+    "evidencia": "diseno/reel/demo-creativa-stock/mejora-astra/contacto-final.jpg",
+    "implementacion": "src/adaptadores/video/filtroTransicionDeMesa.ts:filtroTransicionDeMesa",
+    "previewEjecutable": "recursos/reel/biblioteca-mesa/muestras/iris-anclado.mp4"
+  },
+  {
+    "id": "mesa/trazo-de-giro",
+    "version": "1.0.0",
+    "estado": "receta_editorial",
+    "funcion": "Dibujar una línea en el sentido del cubierto real.",
+    "escenas": [
+      "macro"
+    ],
+    "fotogramas": [
+      [
+        78,
+        164
+      ]
+    ],
+    "codigoOriginal": [
+      "diseno/reel/demo-creativa-stock/mejora-astra/escenas/planos.ts:giro",
+      "diseno/reel/demo-creativa-stock/mejora-astra/soporte.ts:strokeArc"
+    ],
+    "controles": [
+      "Centro y radios de la curva",
+      "Ángulo inicial, amplitud y rotación",
+      "Fase de dibujo y desvanecimiento"
+    ],
+    "activos": "Anotación del utensilio y su trayectoria visible.",
+    "revision": "Comprobar que la línea termina cuando se entiende el giro.",
+    "limite": "El ancla del ejemplo está animada a mano.",
+    "alternativa": "Dejar visible el giro filmado.",
+    "evidencia": "diseno/reel/demo-creativa-stock/mejora-astra/muestras/f-123.jpg"
+  },
+  {
+    "id": "mesa/macro-a-carta",
+    "version": "1.0.0",
+    "estado": "receta_editorial",
+    "funcion": "Convertir la acción filmada en una de las elecciones sin perder el punto de atención.",
+    "escenas": [
+      "macro-a-eleccion"
+    ],
+    "fotogramas": [
+      [
+        145,
+        196
+      ]
+    ],
+    "codigoOriginal": [
+      "diseno/reel/demo-creativa-stock/mejora-astra/escenas/planos.ts:giro",
+      "diseno/reel/demo-creativa-stock/mejora-astra/escenas/cartas.ts:eleccion",
+      "diseno/reel/demo-creativa-stock/mejora-astra/realizar.ts:cuadro"
+    ],
+    "controles": [
+      "Tiempo del último fotograma de macro",
+      "Escala y traslación inicial de la carta",
+      "Recorte y eliminación de rótulo y sombreado antes del empalme"
+    ],
+    "activos": "Misma toma y recorte medido en origen y destino.",
+    "revision": "Se corrigió 163→164 al igualar tamaño y centro del tomate y desmontar el gradiente previamente.",
+    "limite": "La continuidad entre rodajes diferentes requiere un corte editorial distinto.",
+    "alternativa": "Corte en acción con el nuevo plano ya encuadrado.",
+    "evidencia": "diseno/reel/demo-creativa-stock/mejora-astra/revision-coordinador/empalme-corregido.png"
+  },
+  {
+    "id": "mesa/carta-en-perspectiva",
+    "version": "1.0.0",
+    "estado": "primitiva_ts",
+    "funcion": "Comparar dos platos sin aplanar sus fotos.",
+    "escenas": [
+      "eleccion"
+    ],
+    "fotogramas": [
+      [
+        164,
+        329
+      ]
+    ],
+    "codigoOriginal": [
+      "diseno/reel/demo-creativa-stock/mejora-astra/escenas/cartas.ts:carta",
+      "diseno/reel/demo-creativa-stock/mejora-astra/escenas/cartas.ts:viajera",
+      "diseno/reel/demo-creativa-stock/mejora-astra/escenas/cartas.ts:eleccion"
+    ],
+    "controles": [
+      "Ancho, alto, distancia focal y profundidad en unidades del lienzo",
+      "Yaw, pitch y roll en radianes",
+      "Orden de pintado, sombra y brillo de superficie según distancia"
+    ],
+    "activos": "Dos tomas y sus etiquetas; una textura por cara.",
+    "revision": "Revisar el aterrizaje y que ambas etiquetas sobrevivan al solape. La implementación original rasteriza en 45 columnas.",
+    "limite": "La primitiva proyecta puntos; el llamador dibuja texturas, sombras, reflejos y solapes.",
+    "alternativa": "Dos encuadres con márgenes y nombres claros.",
+    "evidencia": "diseno/reel/demo-creativa-stock/mejora-astra/muestras/f-233.jpg",
+    "implementacion": "src/dominio/reel/movimientoDeMesa.ts:proyectarCarta"
+  },
+  {
+    "id": "mesa/cresta",
+    "version": "1.0.0",
+    "estado": "transicion_de_montaje",
+    "funcion": "Descubrir el plano por una curva que acompaña el vertido o el nivel.",
+    "escenas": [
+      "eleccion-a-vino",
+      "vino-a-mesa"
+    ],
+    "fotogramas": [
+      [
+        309,
+        329
+      ],
+      [
+        412,
+        431
+      ]
+    ],
+    "codigoOriginal": [
+      "diseno/reel/demo-creativa-stock/mejora-astra/realizar.ts:revelar"
+    ],
+    "controles": [
+      "inclinacion firmada",
+      "amplitud normalizada",
+      "Duración de solape"
+    ],
+    "activos": "Dos planos adyacentes y el sentido de la acción.",
+    "revision": "Se revisaron ambos empalmes con la firma de vino en zona libre.",
+    "limite": "El port usa un borde senoidal; el original de la demostración usa curvas Bézier.",
+    "alternativa": "Corte directo o barrido convencional.",
+    "evidencia": "diseno/reel/demo-creativa-stock/mejora-astra/revision-coordinador/ultimos-empalmes.jpg",
+    "implementacion": "src/adaptadores/video/filtroTransicionDeMesa.ts:filtroTransicionDeMesa",
+    "previewEjecutable": "recursos/reel/biblioteca-mesa/muestras/cresta.mp4"
+  },
+  {
+    "id": "mesa/mate-de-liquido",
+    "version": "1.0.0",
+    "estado": "primitiva_ts",
+    "funcion": "Hacer pasar líquido y reflejos delante del texto.",
+    "escenas": [
+      "vino"
+    ],
+    "fotogramas": [
+      [
+        309,
+        431
+      ]
+    ],
+    "codigoOriginal": [
+      "diseno/reel/demo-creativa-stock/mejora-astra/escenas/planos.ts:matte",
+      "diseno/reel/demo-creativa-stock/mejora-astra/escenas/planos.ts:vino"
+    ],
+    "controles": [
+      "Límite inicial y pleno de luminancia",
+      "Límite inicial y pleno de croma",
+      "RGB de 8 bits, alfa en [0,1]"
+    ],
+    "activos": "Plano de vino sobre fondo claro con líquido oscuro o saturado.",
+    "revision": "Se movió la firma a la derecha para dejarla libre; el titular conserva oclusión parcial.",
+    "limite": "El mate es una aproximación por píxel. Un fondo saturado también puede quedar opaco.",
+    "alternativa": "Desplazar el texto lejos del vaso o usar mate de sujeto anotado.",
+    "evidencia": "diseno/reel/demo-creativa-stock/mejora-astra/muestras/f-369.jpg",
+    "implementacion": "src/dominio/reel/movimientoDeMesa.ts:alfaPorDensidad"
+  },
+  {
+    "id": "mesa/flor",
+    "version": "1.0.0",
+    "estado": "transicion_de_montaje",
+    "funcion": "Cerrar la historia con una abertura emparentada con la marca.",
+    "escenas": [
+      "mesa-a-firma"
+    ],
+    "fotogramas": [
+      [
+        505,
+        525
+      ]
+    ],
+    "codigoOriginal": [
+      "diseno/reel/demo-creativa-stock/mejora-astra/realizar.ts:revelar",
+      "diseno/reel/demo-creativa-stock/mejora-astra/soporte.ts:rose"
+    ],
+    "controles": [
+      "Centro normalizado",
+      "Número de pétalos",
+      "Amplitud radial y duración"
+    ],
+    "activos": "Un plano saliente y el cierre de marca.",
+    "revision": "La abertura revela la firma antes del reposo final.",
+    "limite": "La expansión es una máscara con pétalos; adaptar el motivo a la marca del nuevo encargo.",
+    "alternativa": "Iris simple o corte a firma.",
+    "evidencia": "diseno/reel/demo-creativa-stock/mejora-astra/revision-coordinador/ultimos-empalmes.jpg",
+    "implementacion": "src/adaptadores/video/filtroTransicionDeMesa.ts:filtroTransicionDeMesa",
+    "previewEjecutable": "recursos/reel/biblioteca-mesa/muestras/flor.mp4"
+  },
+  {
+    "id": "mesa/firma-con-ingrediente",
+    "version": "1.0.0",
+    "estado": "receta_editorial",
+    "funcion": "Fijar marca y acción después del servicio.",
+    "escenas": [
+      "firma"
+    ],
+    "fotogramas": [
+      [
+        505,
+        600
+      ]
+    ],
+    "codigoOriginal": [
+      "diseno/reel/demo-creativa-stock/mejora-astra/escenas/planos.ts:firma",
+      "diseno/reel/demo-creativa-stock/mejora-astra/soporte.ts:signature"
+    ],
+    "controles": [
+      "Tamaño de marca y CTA",
+      "Retardo de aparición del CTA",
+      "Reposo mínimo según lectura móvil"
+    ],
+    "activos": "Marca autorizada, CTA comprobable, sujeto aislado.",
+    "revision": "Se mantuvo el tamaño del cierre y se reservaron los últimos segundos a «Pásale el plan».",
+    "limite": "Un restaurante real necesita validar su CTA y su marca.",
+    "alternativa": "Cierre tipográfico estático.",
+    "evidencia": "diseno/reel/demo-creativa-stock/mejora-astra/muestras/f-565.jpg"
+  },
+  {
+    "id": "mesa/partitura-y-acentos",
+    "version": "1.0.0",
+    "estado": "receta_editorial",
+    "funcion": "Oír las acciones sin perder el pulso del montaje.",
+    "escenas": [
+      "toda-la-pieza"
+    ],
+    "fotogramas": [
+      [
+        0,
+        600
+      ]
+    ],
+    "codigoOriginal": [
+      "diseno/reel/demo-creativa-stock/mejora-astra/sonido.ts:hit",
+      "diseno/reel/demo-creativa-stock/mejora-astra/sonido.ts:vidrio",
+      "diseno/reel/demo-creativa-stock/mejora-astra/sonido.ts:sweep",
+      "diseno/reel/demo-creativa-stock/mejora-astra/sonido.ts:kick",
+      "diseno/reel/demo-creativa-stock/mejora-astra/sonido.ts:key"
+    ],
+    "controles": [
+      "Tempo y compases",
+      "Fotogramas de acento convertidos a segundos con el fps del nuevo reel",
+      "Ganancias, panorama, envolventes, reverberación y caída final"
+    ],
+    "activos": "Partitura sintetizada o sonidos con procedencia comprobada.",
+    "revision": "Medir el AAC final, además del WAV previo. El máster dio −15,01 LUFS y −1,78 dBTP en loudnorm.",
+    "limite": "El sintetizador de la demo compone su partitura concreta. Los acentos deben reescribirse para el nuevo gesto.",
+    "alternativa": "Música licenciada con puntos de corte y mezcla medidos.",
+    "evidencia": "diseno/reel/demo-creativa-stock/mejora-astra/verificacion/medidas.json"
+  },
+  {
+    "id": "mesa/mosaico-de-servicio",
+    "version": "1.0.0",
+    "estado": "receta_editorial",
+    "funcion": "Pasar de nueve gestos de servicio independientes a una sola vista de la terraza, usando la misma retícula como hilo visual.",
+    "escenas": [
+      "mosaico-de-servicio",
+      "texturas",
+      "banda-de-corte",
+      "reconstruccion-de-terraza",
+      "firma"
+    ],
+    "fotogramas": [
+      [
+        0,
+        158
+      ],
+      [
+        132,
+        351
+      ],
+      [
+        210,
+        351
+      ],
+      [
+        318,
+        375
+      ],
+      [
+        353,
+        395
+      ]
+    ],
+    "codigoOriginal": [
+      "diseno/reel/demo-pinterest-restaurante/imagen.ts:cuadrilla",
+      "diseno/reel/demo-pinterest-restaurante/imagen.ts:texturas",
+      "diseno/reel/demo-pinterest-restaurante/imagen.ts:banda",
+      "diseno/reel/demo-pinterest-restaurante/imagen.ts:terraza",
+      "diseno/reel/demo-pinterest-restaurante/imagen.ts:rejilla",
+      "diseno/reel/demo-pinterest-restaurante/imagen.ts:identidad"
+    ],
+    "controles": [
+      "Asignación de los nueve clips, orden y tiempo de entrada de cada celda",
+      "Recorte de interés por celda y tiempo de apertura lateral",
+      "Franjas de textura independientes y corte que se descubre por columnas",
+      "Las tres columnas finales recortan un único plano con el mismo encuadre y tiempo de origen",
+      "La retícula se atenúa antes de la firma con mesa/glifo-con-resorte"
+    ],
+    "activos": "Nueve clips de servicio y detalles, texturas autorizadas, plano continuo de terraza, identidad y fuentes. Véase el expediente de Nueve cubiertos.",
+    "revision": "Fotograma 103 permite comprobar la lectura de las nueve acciones. Fotograma 327 muestra la sustitución progresiva. En 388 la terraza y la firma comparten el encuadre.",
+    "limite": "El orden de entradas, los recortes y la trayectoria de columnas pertenecen a la composición de Nueve cubiertos. La biblioteca registra el patrón editorial; el montador automático carece de un mosaico genérico.",
+    "alternativa": "Usar un plano de servicio completo y un corte al exterior si faltan tomas comparables.",
+    "evidencia": "diseno/reel/demo-pinterest-restaurante/muestras/contacto-propuesta.jpg"
+  },
+  {
+    "id": "mesa/titular-con-arcos",
+    "version": "1.0.0",
+    "estado": "receta_editorial",
+    "funcion": "Destacar una palabra sobre el ingrediente. Enmarcarla con dos arcos opuestos y hacer recorrer una segunda tinta por el interior de las letras.",
+    "escenas": ["Nueve cubiertos v2 · Fresco. · albahaca"],
+    "fotogramas": [[137, 176]],
+    "codigoOriginal": ["diseno/reel/demo-pinterest-restaurante/titulos-v2.ts:arcos"],
+    "controles": [
+      "Posición de la palabra, ancho medido por MotorTexto y zona de contraste sobre la foto",
+      "Desplazamiento horizontal, escala, blur de entrada y duración del reposo",
+      "Dos tintas y centro del gradiente que atraviesa los contornos de las letras",
+      "Centros, radios, ángulos, longitud de trazo y grosor de los dos arcos"
+    ],
+    "activos": "Una palabra corta, los contornos de su fuente y un plano que admita tinta legible en la posición elegida.",
+    "revision": "Comparar B140 y B150 del estudio Snapgram con f140, f146 y f153 de esta pieza. Comprobar la entrada desde la izquierda, el recorrido de tinta y la separación entre las letras y los arcos.",
+    "limite": "El foco, las dos curvas y la región de contraste se componen para la posición de esta palabra. Una palabra más larga necesita otras anclas y un nuevo reposo.",
+    "alternativa": "Reducir el recorrido de entrada o mantener la tinta fija si la toma ya tiene movimiento en la zona de lectura.",
+    "evidencia": "diseno/reel/demo-pinterest-restaurante/muestras-v2/fresco.jpg"
+  },
+  {
+    "id": "mesa/interferencia-tipografica",
+    "version": "1.0.0",
+    "estado": "receta_editorial",
+    "funcion": "Convertir una señal estrecha en una palabra de ancho completo y dejarla legible cuando se apagan los bloques de color.",
+    "escenas": ["Nueve cubiertos v2 · Al dente. · conchas de pasta"],
+    "fotogramas": [[193, 260]],
+    "codigoOriginal": ["diseno/reel/demo-pinterest-restaurante/titulos-v2.ts:interferencia"],
+    "controles": [
+      "Posición y duración del filete inicial, ancho final y centro de expansión",
+      "Curvas de escala horizontal y vertical, exceso de escala y asentamiento",
+      "Blur y halo del arranque, tinta final y tiempo de lectura",
+      "Número, tamaño, dispersión, desfase y decaimiento de los bloques"
+    ],
+    "activos": "Una expresión breve, contornos de glifos y una zona de textura cuya luminancia deje leer la tinta.",
+    "revision": "Comparar A105, A110 y A115 del estudio Snapgram con f195, f203 y f221 del reel. En la secuencia se distinguen el filete, el título en expansión, los bloques desplazados y el reposo sin bloques.",
+    "limite": "El contraste de un rojo oscuro depende de la textura de la comida. Ajustar halo y tinta al plano y revisar también el último fotograma de la salida.",
+    "alternativa": "Conservar la expansión y reducir el número de bloques cuando el fondo tenga muchos detalles pequeños.",
+    "evidencia": "diseno/reel/demo-pinterest-restaurante/muestras-v2/dente.jpg"
+  }
+]

@@ -17,6 +17,11 @@ PROMPTS A EJECUTAR
   - Identificar qué le gustó al manager y trasladar esas cualidades a un gancho, una puesta en escena y un montaje propios del plato y del local.
   - En la revisión, comparar ambas piezas y señalar mejoras concretas en la idea, la fotografía o la edición. Medir el parecido en los rasgos elegidos para conservar y valorar los cambios deliberados por lo que aportan al nuevo reel.
 
+- Reels con influencer virtual y planes mensuales · diseno/REELS-CON-INFLUENCER-Y-PLANES-MENSUALES.md
+  - Pilotar Avatar 6 Turbo y Pro con voz de España y montar solo las tomas visibles del avatar entre planos de Magi 2.
+  - Si se aprueba el piloto, integrar la voz continua y el desglose de segundos, caracteres, tokens y coste por intento.
+  - Medir el coste por reel y carrusel aprobado y el tiempo de revisión antes de publicar los planes de 29, 49 y 79 EUR.
+
 -----------------------------------------------
 
 Tasks

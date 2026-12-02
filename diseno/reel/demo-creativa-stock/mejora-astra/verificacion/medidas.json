@@ -1,0 +1,28 @@
+{
+  "correcto": true,
+  "streams": [
+    {
+      "codec_type": "video",
+      "codec_name": "h264",
+      "duration": 20,
+      "width": 1080,
+      "height": 1920,
+      "r_frame_rate": "30/1",
+      "nb_read_frames": 600
+    },
+    {
+      "codec_type": "audio",
+      "codec_name": "aac",
+      "duration": 20,
+      "r_frame_rate": "0/0",
+      "nb_read_frames": 938,
+      "channels": 2
+    }
+  ],
+  "LUFS": -15.01,
+  "dBTP": -1.78,
+  "LRA": 2.1,
+  "zonasNegras": [],
+  "criterioNegro": "98 % del cuadro por debajo del umbral 0,04 durante al menos 0,03 s",
+  "sha256": "37a590de855342dab2037460c940e5bd96e54bd592439141427beec31ed8f8fd"
+}

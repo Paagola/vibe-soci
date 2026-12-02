@@ -1,0 +1,30 @@
+✔ el motor rechaza identificadores, fotogramas y parámetros peligrosos para el rasterizador (5.301412ms)
+✔ la flecha tiene una ventana semiabierta, se mueve y se puede reproducir tras otro render (1.819438ms)
+✖ el trazo reducido conserva su tinta y devuelve una región que cubre la geometría escalada (77.320832ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 2
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 494.574237
+
+✖ failing tests:
+
+test at diseno/reel/laboratorio-snapgram/recreacion/efectos.test.ts:26:1
+✖ el trazo reducido conserva su tinta y devuelve una región que cubre la geometría escalada (77.320832ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(c.huellas!.some(h=>h.segmentos.some(s=>Math.hypot(s[2]-esperado.x,s[3]-esperado.y)<.01)))
+  
+      at TestContext.<anonymous> (/home/pango/vibe-soci/diseno/reel/laboratorio-snapgram/recreacion/efectos.test.ts:32:10)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

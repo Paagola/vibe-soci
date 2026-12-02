@@ -393,11 +393,11 @@
       "referencia"
     ],
     "estado": "pendiente_medicion",
-    "version": "1.0.0",
-    "sha256": "9d5fb468750a573fe2b455365afdec5a53315878fd6b1f1b87612d7f9613036a",
+    "version": "1.1.0",
+    "sha256": "3e90b95b3cb688debc611023ab7c35fabf08e4f733e86176b5c316f15814d4b3",
     "licencia": "MIT + Apache-2.0 (adaptación con procedencia)",
     "usoComercial": "si",
-    "revisadaEl": "2026-11-28",
+    "revisadaEl": "2026-12-02",
     "origen": {
       "repositorio": "heygen-com/hyperframes + gl-transitions/gl-transitions + iamaanahmad/agents-video-editing-skills + AbubakrChan/product-launch-motion + rk0neki/OpenKatana",
       "version": "3e77cf2 + e7afea9 + 981466b + edbfb10 + b9282bf",
@@ -409,7 +409,8 @@
         "skills/motion-design-craft/SKILL.md",
         "references/technique.md",
         "docs/EFFECTS-PLAYBOOK.md",
-        "openkatana/local_fx.py"
+        "openkatana/local_fx.py",
+        "recursos/reel/biblioteca-mesa/README.md"
       ],
       "licencia": "Apache-2.0 y MIT"
     }

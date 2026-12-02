@@ -1,0 +1,51 @@
+{
+  "id": "S01",
+  "nombre": "whoosh-grave-impacto",
+  "desdeSegundos": 0,
+  "hastaSegundos": 0.7,
+  "referencia": "categorias/sonido/S01-whoosh-grave-impacto/referencia-mezcla.wav",
+  "mp3": "categorias/sonido/S01-whoosh-grave-impacto/referencia-mp3.wav",
+  "alineacionMp3": {
+    "desdeSegundos": 0,
+    "hastaSegundos": 0.5852499999999999,
+    "contenidoComienzaEnRelojMp4": 0.11475,
+    "huecoInicialSegundos": 0.11475,
+    "duracionExtraida": 0.5852499999999999,
+    "huecoFinalSegundos": 0,
+    "nota": "El extracto MP3 está recortado al contenido disponible; no lleva silencio de relleno. No comparar sus tiempos locales sin este offset."
+  },
+  "contexto": "categorias/sonido/S01-whoosh-grave-impacto/contexto-frame.png",
+  "espectro": "categorias/sonido/S01-whoosh-grave-impacto/espectro.png",
+  "aislado": false,
+  "medidas": {
+    "rmsMonoDbfs": -14.24345665434949,
+    "picoMonoDbfs": -1.4151668204918801,
+    "factorCrestaDb": 12.82828983385761,
+    "tiempoPico": 0.2875,
+    "frecuenciaMuestreoMedida": 8000
+  },
+  "hipotesisPerceptiva": {
+    "desdeSegundos": 0,
+    "hastaSegundos": 0.6,
+    "categoria": "efecto_sonoro",
+    "descripcion": "Whoosh grave y sweep descendente que culmina en un impacto o golpe sordo con un clic digital sutil.",
+    "timbre": "Grave, cuerpo resonante con agudos breves por el clic.",
+    "envolvente": "Ataque gradual (crescendo rápido) y caída rápida tras el impacto.",
+    "movimientoEstereo": "Centro con ensanchamiento estéreo en las frecuencias medias/altas.",
+    "confianza": 0.9,
+    "esSfxAislado": false,
+    "origen": "Gemini, interpretación no validada auditivamente por el coordinador"
+  },
+  "advertencia": "Recorte de mezcla, no stem. Etiquetas son hipótesis perceptivas; espectro/envolvente no identifican por sí solos un sonido. Los true de aislamiento emitidos por el modelo se rechazan porque no hubo separación.",
+  "eventosVisuales": [
+    "V01",
+    "V02",
+    "V03",
+    "V10",
+    "V11",
+    "V12",
+    "V16",
+    "V17",
+    "V26"
+  ]
+}

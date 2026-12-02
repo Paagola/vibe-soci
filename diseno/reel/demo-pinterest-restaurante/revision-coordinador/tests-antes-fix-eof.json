@@ -1,0 +1,29 @@
+{
+  "estado": "antes_de_corregir_EOF_del_montador",
+  "node": "24.23.0",
+  "ffmpeg": "7.0.2-static",
+  "ffprobe": "4.0.2-static",
+  "summary": {
+    "tests": 1078,
+    "suites": 213,
+    "pass": 1066,
+    "fail": 11,
+    "cancelled": 0,
+    "skipped": 1
+  },
+  "failures": [
+    "analiza la pista diferida hasta su final y sondea una región parcial indicada",
+    "respeta la posición de una pista de vídeo que empieza después del audio",
+    "el corte limpio sale primero, con el formato del manifiesto y sin rótulos",
+    "el máster valida 1080 × 1920, 25 fps, duración exacta y audio AAC",
+    "el montaje entrega corte limpio, máster, preview y audio verificados, sin editable explícito",
+    "cada rótulo pasa OCR y medida de tinta en su peor fotograma",
+    "cambiar solo un rótulo da un máster nuevo y válido sin ninguna llamada de generación",
+    "un rótulo ilegible para el OCR deja el montaje como no conforme",
+    "no sobrescribe una versión existente y anota el montaje en el expediente",
+    "con el compositor disponible, la transición GL y el título GSAP pasan por él con su representación",
+    "test/reel-plan-montaje.test.ts"
+  ],
+  "nombresAusentesDeLaLineaBase": [],
+  "nota": "Coincidir el nombre con una prueba antes fallida no demuestra la misma causa. Esta ejecución expuso una pérdida de un fotograma al aplicar fps tras vstack; se corrige y se repite la verificación."
+}

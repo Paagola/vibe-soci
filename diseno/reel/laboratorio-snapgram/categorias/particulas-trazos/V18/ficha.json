@@ -1,0 +1,61 @@
+{
+  "id": "V18",
+  "categoria": "particulas-trazos",
+  "panel": "C",
+  "desdeFrame": 42,
+  "hastaFrame": 62,
+  "nombre": "Trazos blancos que recorren el teléfono",
+  "accion": "Segmentos de arco luminosos rodean el lado izquierdo y luego el derecho del sujeto.",
+  "trayectoria": "Arco tangencial alrededor de un óvalo vertical; de arriba izquierda hacia abajo.",
+  "velocidad": "Aproximadamente 100–250 px en 0,3–0,6 s; estimado.",
+  "acabado": "Blanco casi puro, grosor redondeado, ligero bloom.",
+  "tipografia": "Independiente; no debe cortar la legibilidad de Growing.",
+  "desdeSegundos": 1.4,
+  "hastaSegundos": 2.066666666666667,
+  "duracionFrames": 20,
+  "coordenadas": "px del panel 360×640; x derecha, y abajo",
+  "certeza": {
+    "existencia": "observación visual directa",
+    "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+    "velocidades": "estimaciones visuales, no tracking óptico",
+    "fuenteTipografica": "familia aparente, no identificada exactamente"
+  },
+  "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+  "sonido": {
+    "archivo": "categorias/particulas-trazos/V18/audio-mezcla.wav",
+    "aislado": false,
+    "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+  },
+  "evidencia": {
+    "fotogramas": [
+      {
+        "frame": 42,
+        "tiempoSegundos": 1.4,
+        "rutaImagen": "categorias/particulas-trazos/V18/frame-0042.png"
+      },
+      {
+        "frame": 46,
+        "tiempoSegundos": 1.5333333333333334,
+        "rutaImagen": "categorias/particulas-trazos/V18/frame-0046.png"
+      },
+      {
+        "frame": 51,
+        "tiempoSegundos": 1.7,
+        "rutaImagen": "categorias/particulas-trazos/V18/frame-0051.png"
+      },
+      {
+        "frame": 56,
+        "tiempoSegundos": 1.8666666666666667,
+        "rutaImagen": "categorias/particulas-trazos/V18/frame-0056.png"
+      },
+      {
+        "frame": 61,
+        "tiempoSegundos": 2.033333333333333,
+        "rutaImagen": "categorias/particulas-trazos/V18/frame-0061.png"
+      }
+    ],
+    "hoja": "categorias/particulas-trazos/V18/hoja.png",
+    "clip": "categorias/particulas-trazos/V18/referencia.mp4"
+  },
+  "estado": "catalogado_pendiente"
+}

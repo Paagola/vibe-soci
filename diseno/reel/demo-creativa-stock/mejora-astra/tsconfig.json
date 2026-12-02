@@ -1,0 +1,1 @@
+{"extends":"../../../../tsconfig.json","include":["./*.ts","./escenas/*.ts","../../../../src/tipos/**/*.d.ts"],"exclude":["node_modules"]}

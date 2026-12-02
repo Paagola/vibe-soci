@@ -1,0 +1,8 @@
+{
+  "name": "mesa-del-olmo-todo-al-centro",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@napi-rs/canvas": "0.1.80"
+  }
+}

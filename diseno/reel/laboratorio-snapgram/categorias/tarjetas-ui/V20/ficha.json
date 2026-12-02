@@ -1,0 +1,62 @@
+{
+  "id": "V20",
+  "categoria": "tarjetas-ui",
+  "panel": "C",
+  "desdeFrame": 63,
+  "hastaFrame": 103,
+  "nombre": "Flecha de beneficios que gira y se vuelve roja",
+  "accion": "Flecha blanca hacia derecha rota en sentido horario hasta abajo-derecha y cambia a rojo; tarjeta redondeada y eco rojo detrás.",
+  "trayectoria": "Centro aproximado x180 y300; giro 0→45°; tarjeta casi fija.",
+  "velocidad": "Giro en 8–15 frames; cambio cromático en 5–10 frames; estimado.",
+  "acabado": "Trazo de extremos redondos, halo rojo y eco borroso; tarjeta azul oscuro a rojo.",
+  "tipografia": "Your profits aren’t pequeño bajo la flecha; contenido exacto revisar al frame.",
+  "prioridadRecreacion": true,
+  "desdeSegundos": 2.1,
+  "hastaSegundos": 3.433333333333333,
+  "duracionFrames": 40,
+  "coordenadas": "px del panel 360×640; x derecha, y abajo",
+  "certeza": {
+    "existencia": "observación visual directa",
+    "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+    "velocidades": "estimaciones visuales, no tracking óptico",
+    "fuenteTipografica": "familia aparente, no identificada exactamente"
+  },
+  "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+  "sonido": {
+    "archivo": "categorias/tarjetas-ui/V20/audio-mezcla.wav",
+    "aislado": false,
+    "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+  },
+  "evidencia": {
+    "fotogramas": [
+      {
+        "frame": 63,
+        "tiempoSegundos": 2.1,
+        "rutaImagen": "categorias/tarjetas-ui/V20/frame-0063.png"
+      },
+      {
+        "frame": 71,
+        "tiempoSegundos": 2.3666666666666667,
+        "rutaImagen": "categorias/tarjetas-ui/V20/frame-0071.png"
+      },
+      {
+        "frame": 81,
+        "tiempoSegundos": 2.7,
+        "rutaImagen": "categorias/tarjetas-ui/V20/frame-0081.png"
+      },
+      {
+        "frame": 91,
+        "tiempoSegundos": 3.033333333333333,
+        "rutaImagen": "categorias/tarjetas-ui/V20/frame-0091.png"
+      },
+      {
+        "frame": 102,
+        "tiempoSegundos": 3.4,
+        "rutaImagen": "categorias/tarjetas-ui/V20/frame-0102.png"
+      }
+    ],
+    "hoja": "categorias/tarjetas-ui/V20/hoja.png",
+    "clip": "categorias/tarjetas-ui/V20/referencia.mp4"
+  },
+  "estado": "candidato_prioritario"
+}

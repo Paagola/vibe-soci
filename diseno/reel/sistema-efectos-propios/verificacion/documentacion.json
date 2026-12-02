@@ -1,0 +1,71 @@
+{
+  "archivos": 5,
+  "enlaces": 14,
+  "rotos": [],
+  "ejemplos": [
+    {
+      "archivo": "circuito-hydrogen.json",
+      "sintaxis": "valida",
+      "claves": [
+        "tipo",
+        "version",
+        "politicaDeModelo",
+        "fuente",
+        "evento",
+        "decisionDePaso",
+        "observacionDeHerramienta",
+        "recetaPropuesta",
+        "cobertura",
+        "contratoDePasoACreatividad"
+      ]
+    },
+    {
+      "archivo": "patrones-propios.json",
+      "sintaxis": "valida",
+      "claves": [
+        "alcance",
+        "autorDiseno",
+        "versionContratoPropuesto",
+        "naturaleza",
+        "entradaCreativa",
+        "salidaCreativa",
+        "trazabilidadPrivada"
+      ]
+    }
+  ],
+  "creatividad": {
+    "autor": "gpt-6.2-astra",
+    "alcance": "DISEÑO",
+    "familias": 3,
+    "presets": 6,
+    "abstracciones": 6,
+    "ranking": "orden-entrecot@1.0.0",
+    "hashes": [
+      {
+        "modoPlano": "corte-a-detalle",
+        "modoSonido": "contacto",
+        "coincide": true
+      },
+      {
+        "modoPlano": "corte-a-detalle",
+        "modoSonido": "silencio",
+        "coincide": true
+      },
+      {
+        "modoPlano": "detalle-continuo",
+        "modoSonido": "silencio",
+        "coincide": true
+      },
+      {
+        "modoPlano": "detalle-continuo",
+        "modoSonido": "contacto",
+        "coincide": true
+      }
+    ],
+    "seleccion": {
+      "modoPlano": "corte-a-detalle",
+      "modoSonido": "contacto"
+    },
+    "estado": "pedir_material"
+  }
+}

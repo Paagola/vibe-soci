@@ -1,0 +1,62 @@
+{
+  "id": "V11",
+  "categoria": "particulas-trazos",
+  "panel": "B",
+  "desdeFrame": 3,
+  "hastaFrame": 94,
+  "nombre": "Cruces lima y trazos orbitales",
+  "accion": "Cruces de distintos tamaños giran y flotan junto al título, con pequeños trazos blancos curvos.",
+  "trayectoria": "Gran cruz a la derecha, pequeñas a la izquierda; rotación y órbita suave.",
+  "velocidad": "Drift estimado 5–20 px/s, giro variable; trazos iniciales recorren arcos en 3–6 frames.",
+  "acabado": "Lima brillante, remates redondeados, plano; blanco luminoso para arcos.",
+  "tipografia": "Adornos independientes del título.",
+  "prioridadRecreacion": true,
+  "desdeSegundos": 0.1,
+  "hastaSegundos": 3.1333333333333333,
+  "duracionFrames": 91,
+  "coordenadas": "px del panel 360×640; x derecha, y abajo",
+  "certeza": {
+    "existencia": "observación visual directa",
+    "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+    "velocidades": "estimaciones visuales, no tracking óptico",
+    "fuenteTipografica": "familia aparente, no identificada exactamente"
+  },
+  "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+  "sonido": {
+    "archivo": "categorias/particulas-trazos/V11/audio-mezcla.wav",
+    "aislado": false,
+    "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+  },
+  "evidencia": {
+    "fotogramas": [
+      {
+        "frame": 3,
+        "tiempoSegundos": 0.1,
+        "rutaImagen": "categorias/particulas-trazos/V11/frame-0003.png"
+      },
+      {
+        "frame": 21,
+        "tiempoSegundos": 0.7,
+        "rutaImagen": "categorias/particulas-trazos/V11/frame-0021.png"
+      },
+      {
+        "frame": 43,
+        "tiempoSegundos": 1.4333333333333333,
+        "rutaImagen": "categorias/particulas-trazos/V11/frame-0043.png"
+      },
+      {
+        "frame": 66,
+        "tiempoSegundos": 2.2,
+        "rutaImagen": "categorias/particulas-trazos/V11/frame-0066.png"
+      },
+      {
+        "frame": 93,
+        "tiempoSegundos": 3.1,
+        "rutaImagen": "categorias/particulas-trazos/V11/frame-0093.png"
+      }
+    ],
+    "hoja": "categorias/particulas-trazos/V11/hoja.png",
+    "clip": "categorias/particulas-trazos/V11/referencia.mp4"
+  },
+  "estado": "candidato_prioritario"
+}

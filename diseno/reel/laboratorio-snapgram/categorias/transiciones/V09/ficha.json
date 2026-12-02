@@ -1,0 +1,61 @@
+{
+  "id": "V09",
+  "categoria": "transiciones",
+  "panel": "A",
+  "desdeFrame": 177,
+  "hastaFrame": 185,
+  "nombre": "Salida por silueta invertida",
+  "accion": "El fondo pasa a negro y queda un eco blanco/gris del sujeto, con blur.",
+  "trayectoria": "Centro, encogimiento y arrastre lateral.",
+  "velocidad": "Transición de unos 0,27 s, estimado.",
+  "acabado": "Posterización/negativo de la figura y estelas suaves.",
+  "tipografia": "El título desaparece con el cambio.",
+  "desdeSegundos": 5.9,
+  "hastaSegundos": 6.166666666666667,
+  "duracionFrames": 8,
+  "coordenadas": "px del panel 360×640; x derecha, y abajo",
+  "certeza": {
+    "existencia": "observación visual directa",
+    "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+    "velocidades": "estimaciones visuales, no tracking óptico",
+    "fuenteTipografica": "familia aparente, no identificada exactamente"
+  },
+  "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+  "sonido": {
+    "archivo": "categorias/transiciones/V09/audio-mezcla.wav",
+    "aislado": false,
+    "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+  },
+  "evidencia": {
+    "fotogramas": [
+      {
+        "frame": 177,
+        "tiempoSegundos": 5.9,
+        "rutaImagen": "categorias/transiciones/V09/frame-0177.png"
+      },
+      {
+        "frame": 178,
+        "tiempoSegundos": 5.933333333333334,
+        "rutaImagen": "categorias/transiciones/V09/frame-0178.png"
+      },
+      {
+        "frame": 180,
+        "tiempoSegundos": 6,
+        "rutaImagen": "categorias/transiciones/V09/frame-0180.png"
+      },
+      {
+        "frame": 182,
+        "tiempoSegundos": 6.066666666666666,
+        "rutaImagen": "categorias/transiciones/V09/frame-0182.png"
+      },
+      {
+        "frame": 184,
+        "tiempoSegundos": 6.133333333333334,
+        "rutaImagen": "categorias/transiciones/V09/frame-0184.png"
+      }
+    ],
+    "hoja": "categorias/transiciones/V09/hoja.png",
+    "clip": "categorias/transiciones/V09/referencia.mp4"
+  },
+  "estado": "catalogado_pendiente"
+}

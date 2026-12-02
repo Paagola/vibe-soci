@@ -46,7 +46,7 @@ export class CompositorMotionGraphicsSimulado implements CompositorMotionGraphic
     const d = (efecto.frames / fps).toFixed(6);
     await ffmpeg([{ ruta: desde, opciones: ['-sseof', `-${d}`] }, { ruta: hasta }], [
       '-loglevel', 'error', '-filter_complex',
-      `[0:v]settb=AVTB,setpts=PTS-STARTPTS[a];[1:v]trim=end_frame=${efecto.frames},settb=AVTB,setpts=PTS-STARTPTS[b];[a][b]xfade=transition=wipeleft:duration=${d}:offset=0,format=yuv420p[v]`,
+      `[0:v]setpts=PTS-STARTPTS,fps=${fps}[a];[1:v]trim=end_frame=${efecto.frames},setpts=PTS-STARTPTS,fps=${fps}[b];[a][b]xfade=transition=wipeleft:duration=${d}:offset=0,format=yuv420p[v]`,
       '-map', '[v]', '-frames:v', String(efecto.frames), '-c:v', 'libx264', '-crf', '12', '-preset', 'veryfast', ruta,
     ]);
     return { ruta };

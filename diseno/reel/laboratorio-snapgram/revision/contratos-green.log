@@ -1,0 +1,11 @@
+✔ impide catalogar otra resolución o cadencia como si fuera esta referencia (4.601704ms)
+✔ rechaza eventos fuera de 185 frames, IDs duplicados y categorías que puedan escapar de la carpeta (5.704305ms)
+✔ una respuesta de audio sin tiempos o descripción no se puede interpolar como ficha válida (1.734702ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 356.265444

@@ -1,0 +1,55 @@
+{
+  "id": "S04",
+  "nombre": "whoosh-click-digital",
+  "desdeSegundos": 2.95,
+  "hastaSegundos": 3.8,
+  "referencia": "categorias/sonido/S04-whoosh-click-digital/referencia-mezcla.wav",
+  "mp3": "categorias/sonido/S04-whoosh-click-digital/referencia-mp3.wav",
+  "alineacionMp3": {
+    "desdeSegundos": 2.8352500000000003,
+    "hastaSegundos": 3.68525,
+    "contenidoComienzaEnRelojMp4": 2.95,
+    "huecoInicialSegundos": 0,
+    "duracionExtraida": 0.8499999999999996,
+    "huecoFinalSegundos": 0,
+    "nota": "El extracto MP3 está recortado al contenido disponible; no lleva silencio de relleno. No comparar sus tiempos locales sin este offset."
+  },
+  "contexto": "categorias/sonido/S04-whoosh-click-digital/contexto-frame.png",
+  "espectro": "categorias/sonido/S04-whoosh-click-digital/espectro.png",
+  "aislado": false,
+  "medidas": {
+    "rmsMonoDbfs": -12.408309068914804,
+    "picoMonoDbfs": -1.6934494874823036,
+    "factorCrestaDb": 10.7148595814325,
+    "tiempoPico": 3.1845000000000003,
+    "frecuenciaMuestreoMedida": 8000
+  },
+  "hipotesisPerceptiva": {
+    "desdeSegundos": 3,
+    "hastaSegundos": 3.7,
+    "categoria": "efecto_sonoro",
+    "descripcion": "Transición rápida con whoosh sibilante y clic de tipo obturador o glitch de interfaz gráfica.",
+    "timbre": "Brillante, agudo, metálico y seco en el clic.",
+    "envolvente": "Ataque muy rápido e incisivo, liberación corta.",
+    "movimientoEstereo": "Estéreo centrado con reverberación corta lateral.",
+    "confianza": 0.87,
+    "esSfxAislado": false,
+    "origen": "Gemini, interpretación no validada auditivamente por el coordinador"
+  },
+  "advertencia": "Recorte de mezcla, no stem. Etiquetas son hipótesis perceptivas; espectro/envolvente no identifican por sí solos un sonido. Los true de aislamiento emitidos por el modelo se rechazan porque no hubo separación.",
+  "eventosVisuales": [
+    "V05",
+    "V06",
+    "V07",
+    "V10",
+    "V11",
+    "V12",
+    "V13",
+    "V20",
+    "V21",
+    "V22",
+    "V23",
+    "V27",
+    "V28"
+  ]
+}

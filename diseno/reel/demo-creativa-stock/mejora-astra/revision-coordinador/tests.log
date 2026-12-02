@@ -1,0 +1,2005 @@
+
+> estudio-contenido@0.1.0 test
+> tsx --test test/*.test.ts
+
+✔ la agencia conserva las mediciones y permisos al reiniciar, recupera un fallo y prepara una vez el periodo vigente (188.048328ms)
+✔ la API sirve el calendario del local, aísla la simulación y rechaza una petición con el modo obsoleto (583.47217ms)
+✔ el siguiente calendario aprende solo de recuentos comparables, también cuando uno es cero (70.39031ms)
+✔ la agenda simulada cubre cada semana con hechos propios, fechas reales y guion completo (40.402078ms)
+✔ el calendario rechaza días repetidos, fuente heredada, semanas vacías y formatos incoherentes (9.850544ms)
+✔ Argon vuelve a revisar la edición de Hydrogen y rechaza si persiste el defecto (8.059636ms)
+✔ la edición conserva el calendario y rechaza precios ajenos a la fuente antes de revisar (9.386341ms)
+✔ el dato narrativo abre un carrusel aunque se haya añadido el último a la ficha (5.912926ms)
+✔ una mención o enlace nuevo en la invitación no se admite y el editor conserva la acción acordada (6.308728ms)
+✔ una historia nace de su propósito y conserva ese motivo tras la edición (1.504007ms)
+✔ el seguimiento de una historia mantiene su formato y la acción medida aunque cambie el objetivo (1.588007ms)
+▶ Puntos 3 y 4 · ficha automática y aptitud de la imagen
+  ✔ un mockup, una marca de agua o un collage se rechazan; una captura con interfaz se acepta con aviso (1.781507ms)
+  ✔ un post limpio recibe su ficha (GEMINI); un mockup con marca de agua se rechaza y la orden pide otra referencia (29.858232ms)
+  ✔ la orden ya no se para por una referencia sin ficha: el analista la escribe y sigue (93.763713ms)
+  ✔ el analista de Gemini lleva las familias, el ejemplo y el esquema, y valida la respuesta (329.436151ms)
+✔ Puntos 3 y 4 · ficha automática y aptitud de la imagen (470.002471ms)
+▶ reparacionLocalizada (dominio)
+  ✔ rótulo en elaboracion/old-fashioned ⇒ una tarea de editor con [segmento, capa de texto] y nada más (5.544724ms)
+  ✔ el emparejamiento de la evidencia manda sobre el tiempo; el segmentId de la incidencia manda sobre todo (0.619403ms)
+  ✔ capa sujeto: el assetRef del sujeto; sin sujeto separado, el fondo que lo integra (2.15901ms)
+  ✔ sin segmento resoluble no hay tarea global: ReparacionNoLocalizada (0.716503ms)
+  ✔ validarAlcance rechaza el reel entero, ningún segmento o todos los segmentos (1.405606ms)
+  ✔ fallos del validador ⇒ incidencias de origen validador y tareas localizadas (1.452607ms)
+  ✔ fallo del validador con tramoDeReferencia ⇒ la incidencia lleva el tramo de la referencia y conserva el segmentId (0.496202ms)
+✔ reparacionLocalizada (dominio) (13.803261ms)
+▶ arbitrar (Neon simulado)
+  ✔ Neon recibe ambos informes, los fallos y la referencia al máster; su reparación localizada pasa tal cual (8.967939ms)
+  ✔ «regenerar el reel entero» se rechaza y se sustituye por la tarea localizada (3.141814ms)
+  ✔ fallo rotulo-fuera-de-zona del validador ⇒ tarea de editor del segmento de ese rótulo (1.475706ms)
+  ✔ tramoDeReferencia: la incidencia del validador cae en la celda del crítico y comparte su tarea (2.19571ms)
+  ✔ problemaSinResolver sin autorización ⇒ ninguna llamada a Argon y escaladoPendiente (3.123614ms)
+  ✔ problemaSinResolver con autorización ⇒ el router escala a Argon (1.904809ms)
+✔ arbitrar (Neon simulado) (21.570395ms)
+▶ arbitrar · completed con problemaSinResolver, fusión y fallo de Neon
+  ✔ sin autorizador ⇒ una sola llamada (Neon), ninguna a Argon, escaladoPendiente (2.752012ms)
+  ✔ autorizador que niega ⇒ se le pregunta con encargo, problema y estimado; ninguna llamada a Argon (1.903908ms)
+  ✔ autorizador que concede ⇒ el router escala a Argon sin repetir Neon (1.229805ms)
+  ✔ incidencias con el mismo segmento, capa y rol ⇒ una sola tarea con los objetivos fusionados (0.976704ms)
+  ✔ FalloDeModelo de Neon ⇒ tareas deterministas de todas las incidencias (2.24981ms)
+✔ arbitrar · completed con problemaSinResolver, fusión y fallo de Neon (9.435642ms)
+▶ ejecutarBucleDeCritica
+  ✔ tres suspensos ⇒ parada humana revision_creativa con el corte de la ronda 3 y las incidencias de las 3 rondas (40.657979ms)
+  ✔ aprobado en la ronda 2 ⇒ termina sin tercera ronda (17.075375ms)
+  ✔ sin tareas: se llama a reparar con los fallos globales y, si devuelve otro corte, el bucle sigue (10.277145ms)
+  ✔ sin tareas y reparar devuelve el mismo corte ⇒ parada revision_creativa «sin reparación posible: mismo corte» (5.591724ms)
+  ✔ con tareas y el mismo corte devuelto, el bucle llega a la ronda 3 (13.64676ms)
+  ✔ Neon falla en cada ronda ⇒ el bucle no se cae y repara con tareas deterministas (7.341532ms)
+  ✔ desviaciones aceptadas: cada ronda y el resultado aprobado las devuelven (10.920648ms)
+  ✔ desviaciones aceptadas: la parada las lista en el resultado y en el objetivo de la PeticionAlProductor (35.949359ms)
+  ✔ un crítico que no completa (status blocked) ⇒ parada_humana con motivo, sin lanzar (3.183214ms)
+  ✔ un crítico que falla (FalloDeModelo) en la ronda 2 ⇒ parada_humana con las incidencias de la ronda 1 (3.899317ms)
+  ✔ las incidencias del validador del bucle llevan el tramo de la referencia de la evidencia de la ronda (25.791714ms)
+  ✔ escalado a Argon sin autorización y sin tareas ⇒ parada_humana con la petición de gasto (no revision_creativa) (3.712617ms)
+  ✔ escalado a Argon pendiente con tareas ⇒ el bucle repara y sigue; la petición queda en el arbitraje (4.093518ms)
+  ✔ con autorizarArgon que concede ⇒ escalado a Argon y ninguna petición de gasto (4.166118ms)
+  ✔ una ruta que no es Id se cita saneada en artefactoRef (2.486711ms)
+✔ ejecutarBucleDeCritica (189.740336ms)
+▶ crearBrief
+  ✔ carrusel sin tomas: versión 1, CODIGO, inventario propuesto, origen por la nota y plan por defecto (2.19641ms)
+  ✔ un lienzo distinto no pasa el parse (3.694116ms)
+  ✔ una clave extra en la raíz o en hechos no pasa (2.45711ms)
+  ✔ reglas del plan: post de 1 diapositiva; post con 2 no pasa; carrusel cuya última no es cierre no pasa (4.478219ms)
+  ✔ con tomas: detalle TOMA_NUEVA y FOTO_DEL_DUENO, y presupuesto 3 fotos y 15 llamadas (12.175653ms)
+✔ crearBrief (26.697317ms)
+▶ confirmarInventario
+  ✔ sin una vía válida lanza ErrorDeUsuario (0.810504ms)
+  ✔ con terminal: versión 2, CONFIRMADO, vía y huella de los elementos (1.784408ms)
+✔ confirmarInventario (3.236814ms)
+▶ cambiarBrief
+  ✔ con inventario confirmado y otro inventario lanza (1.640207ms)
+  ✔ cambiar solo idea funciona y sube la versión (1.584207ms)
+  ✔ cambiar hechos.nota lanza (0.486202ms)
+✔ cambiarBrief (4.309719ms)
+▶ actualizarInventarioPropuesto
+  ✔ sin cambios devuelve el mismo objeto (0.991805ms)
+  ✔ con otro recuento sube la versión (0.770003ms)
+  ✔ sobre un inventario confirmado lanza (1.122905ms)
+✔ actualizarInventarioPropuesto (3.103314ms)
+▶ huella del inventario
+  ✔ una huella mal no pasa el parse (2.079609ms)
+✔ huella del inventario (2.36461ms)
+▶ textos para los especialistas y la parada
+  ✔ contextoDelBrief trae la nota, el elemento y la regla de marca (0.695903ms)
+  ✔ resumenParaLaParada distingue propuesto de confirmado (3.980517ms)
+  ✔ presupuestoAutorizado usa la fórmula de la especificación (0.1037ms)
+✔ textos para los especialistas y la parada (4.956222ms)
+▶ AlmacenBriefFicheros
+  ✔ leer sin brief devuelve undefined; guardar v1 y leer devuelve lo mismo (27.027419ms)
+  ✔ guardar otra v1 lanza; guardar v2 crea brief.v002.json y brief.json es la v2; sin temporales (7.509733ms)
+  ✔ anotar dos entradas y bitacora las devuelve en orden; una línea basura hace lanzar (3.846817ms)
+✔ AlmacenBriefFicheros (66.455093ms)
+▶ F3.3 · detalles del carrusel con su propia foto
+  ✔ con la portada recortada, la toma va recortada con el mismo filo y el mismo fondo (patrón flojo y papel) (3.495815ms)
+  ✔ con dos tomas, ningún detalle es un recorte de la portada; con una, el recorte completa la serie (2.361011ms)
+  ✔ con la portada en foto, la toma va en una banda de foto (4.174418ms)
+✔ F3.3 · detalles del carrusel con su propia foto (11.39375ms)
+▶ Cartel editorial
+  ✔ compila el plan archivado con la foto elegida, conserva el nombre y respeta una corrección al reanudar (11570.489845ms)
+  ✔ preserva la portada sobria y elige el producto que nombró la persona para una portada gráfica nueva (11.680053ms)
+  ✔ acepta el ajuste de lectura del cartel y conserva los ajustes de banda en planes anteriores sin cartel (6.894131ms)
+✔ Cartel editorial (11590.770436ms)
+✔ la entrega conserva el orden y se recupera si faltaba un archivo sin duplicar la salida (53.353635ms)
+▶ chat del estudio
+  ✔ foto → hechos → plan → aprobación → carrusel; nada se genera antes de aprobar (686.990126ms)
+  ✔ sin director (sin clave) la conversación lo dice en un mensaje de error, sin romperse (37.099963ms)
+  ✔ no deja salir de la carpeta de la conversación (4.325119ms)
+✔ chat del estudio (729.211013ms)
+▶ piezas del calendario de campaña
+  ✔ abre una vez, fija el local y espera la referencia para decidir el concepto con el brief íntegro hasta el presupuesto (675.401275ms)
+  ✔ produce una historia en vertical y conserva su formato en la entrega (459.754225ms)
+  ✔ una ficha sustituida exige corroborar el plato original y un fallo del plan se reintenta solo al reabrir (176.045083ms)
+  ✔ mantiene los chats anteriores y hace visible la ausencia de director sin consumir imágenes (46.482608ms)
+✔ piezas del calendario de campaña (1358.623595ms)
+▶ chat del estudio · estética de referencia
+  ✔ antes del plan se eligen referencias; la elegida pasa a ser la referencia de la conversación (192.965863ms)
+  ✔ «ninguna» planifica sin referencia; un fallo de la búsqueda no bloquea la pieza (272.86622ms)
+  ✔ elegir una estética pendiente conserva el plato de su tarjeta y respeta el nuevo plato abierto en el chat (100.67855ms)
+✔ chat del estudio · estética de referencia (567.106136ms)
+▶ chat del estudio · producción con criterio (sesión, revisión, foto sola, acabado)
+  ✔ si el diseño falla, el carrusel conserva texto en portada y cierre sobre las tomas ya generadas (1271.606186ms)
+  ✔ una lámina de dato conserva su texto incluso cuando falla la primera maqueta (1604.535275ms)
+  ✔ cuando la foto tapa el título o la firma, comprueba el texto reparado a tamaño móvil (1011.426423ms)
+  ✔ una maqueta sin texto obligatorio se queda en error aunque exista una foto nueva (866.862876ms)
+  ✔ si el proveedor devuelve la referencia recomprimida, repite una vez y detiene la entrega (238.428266ms)
+  ✔ la primera toma va sola y es la continuidad de las demás; el director repite la que no vale y deja sin texto la que se sostiene sola (653.501022ms)
+  ✔ una foto con dominante excesiva se repite con la corrección en el prompt, y una moderada la neutraliza el código (444.439788ms)
+  ✔ una lámina «solo foto» del plan no se maqueta, y si el texto no cabe sin tapar una foto nueva, va la foto sola (372.076764ms)
+  ✔ si el segundo intento sale peor, se queda el primero; el cierre nunca va sin texto; y cada lámina conoce las maquetas de las demás (942.420519ms)
+  ✔ la portada lleva un titular creativo: describir el plato no vale (2.17091ms)
+  ✔ antes del plan, tres conceptos: el cliente elige uno y el plan lo sigue; si fallan, se planifica igual (259.478571ms)
+  ✔ si una maqueta de recorte deja el producto diminuto en una foto nueva, se rehace a sangre con la misma foto (368.784164ms)
+  ✔ el plan de un carrusel: portada y cierre con texto, y como mucho N−2 láminas solas (0.414302ms)
+  ✔ con referencia, el director la analiza una vez y el plan la recibe con su ficha (98.405244ms)
+  ✔ conserva una fuente de luz motivada y mantiene el control de franjas y de las otras tomas (442.278695ms)
+  ✔ una reparación que pasa de foto a sangre a plato recortado sobre color degrada la pieza (0.413602ms)
+✔ chat del estudio · producción con criterio (sesión, revisión, foto sola, acabado) (8579.794016ms)
+▶ plan de una pieza
+  ✔ la lectura de un dato exige que se vea la cifra exacta en la lámina (0.332702ms)
+  ✔ mantiene la voz principal del carrusel aunque cambie la maqueta (0.702903ms)
+  ✔ un carrusel no repite la foto real ni el esqueleto en dos seguidas (0.569203ms)
+  ✔ el coste cuenta las fotos nuevas y las reparaciones (y en un ajuste, solo lo que se rehace) (0.822604ms)
+✔ plan de una pieza (2.637812ms)
+▶ chat del estudio · formato aprobado
+  ✔ produce con el plato y el local del plan después de confirmar otro en la conversación, incluso en planes antiguos (902.142471ms)
+  ✔ mantiene la selección de la ficha y produce todas las láminas de un concepto antiguo aunque el selector dijera post (410.661753ms)
+✔ chat del estudio · formato aprobado (1313.097925ms)
+▶ chat del estudio · plan con JSON roto
+  ✔ repite el plan hasta tres veces si la respuesta llega con formato roto, y luego lo dice (38.674374ms)
+✔ chat del estudio · plan con JSON roto (38.831276ms)
+▶ edición de diseño en el chat
+  ✔ un ajuste de tipografía mal clasificado como PROPONER_PIEZA cambia el post existente sin plan ni foto (24.35801ms)
+  ✔ dos peticiones simultáneas no cobran ni publican dos revisiones sobre la misma base (52.064235ms)
+  ✔ una referencia antigua en otra lámina bloquea la reentrega antes de cualquier gasto (25.488515ms)
+  ✔ un chip en la segunda lámina conserva las otras tres y un fallo posterior preserva toda la entrega (45.392205ms)
+✔ edición de diseño en el chat (147.738666ms)
+✔ conserva errores, recupera solo versiones completas y versiona únicamente la página corregida (6715.85736ms)
+▶ F1.5 · recorte tras un texto
+  ✔ va justo detrás de la tinta de la última letra, apoyado en la línea base y a escala de la mayúscula (212.703951ms)
+  ✔ si el texto se mueve, el grano lo sigue (145.658252ms)
+  ✔ se pinta: hay píxeles claros del grano justo detrás de la frase (1374.714347ms)
+✔ F1.5 · recorte tras un texto (1855.510796ms)
+▶ F1.5 · punto negro del retoque
+  ✔ el negro de la foto pasa a ser el carbón de la marca: no hay escalón con el fondo liso (387.895334ms)
+  ✔ con contraste también: el contraste no se lleva el negro por debajo del punto negro (367.406643ms)
+✔ F1.5 · punto negro del retoque (755.81758ms)
+▶ F3 · azar determinista
+  ✔ la misma semilla da la misma secuencia, y la semilla de un texto es estable (244.546893ms)
+  ✔ el ruido de valor es continuo, está entre 0 y 1 y no depende del orden en que se pida (10.427447ms)
+✔ F3 · azar determinista (721.586127ms)
+▶ F3 · color
+  ✔ contraste WCAG: 21 entre blanco y negro, 1 entre un color y sí mismo (7.438833ms)
+  ✔ OKLab va y vuelve sin perder el color, y mezclar en él da un punto medio limpio (1.070405ms)
+  ✔ saca la paleta dominante de una imagen, con sus pesos, y siempre la misma (84.188476ms)
+  ✔ solo cuentan los píxeles válidos (los del sujeto), y una foto sin color vivo no da acento (0.946504ms)
+  ✔ elige la tinta que más contrasta y dice cuándo ninguna llega (0.498302ms)
+✔ F3 · color (94.953525ms)
+▶ F3 · giro libre
+  ✔ un texto girado conserva su centro y su caja es la del bloque ya girado (1974.104127ms)
+  ✔ un giro pequeño inclina el texto: el final queda más abajo que el principio (sentido horario) (960.738896ms)
+  ✔ un recorte girado gira de verdad alrededor de su centro, y su sombra con él (928.734153ms)
+✔ F3 · giro libre (3864.41808ms)
+▶ F3 · tinta impresa
+  ✔ quita un poco de tinta, de forma desigual, sin salirse de la letra, y siempre igual (1336.629377ms)
+  ✔ el registro añade una segunda impresión desplazada, en su color (896.75511ms)
+  ✔ en un texto pequeño no se aplica y se avisa (319.302738ms)
+✔ F3 · tinta impresa (2553.462128ms)
+▶ F3 · corte tipográfico
+  ✔ parte la palabra en dos mitades que se deslizan a lo largo del corte, sin perder tinta (886.037198ms)
+✔ F3 · corte tipográfico (886.3299ms)
+▶ F3 · capas recortadas por el sujeto
+  ✔ «fuera» deja el texto solo donde no está el sujeto; «dentro», solo donde está; juntos son el texto entero (1092.806731ms)
+  ✔ el recorte invisible no pinta nada, pero sigue contando como sujeto en las medidas (318.042935ms)
+  ✔ también recorta formas y patrones (un bloque de color detrás del plato de una foto a sangre) (147.066664ms)
+  ✔ «cruza» avisa cuando el titular no toca al producto, y no cuando lo pisa (860.341982ms)
+✔ F3 · capas recortadas por el sujeto (2423.518635ms)
+▶ F3 · sello
+  ✔ el texto del centro se ajusta solo: cabe dentro de la forma, y un texto más largo sale más pequeño (288.1014ms)
+  ✔ con varias líneas, `peso` reparte el tamaño; y el anillo deja menos sitio al centro (319.446841ms)
+  ✔ las formas: la estrella tiene sus puntas, el óvalo es más ancho que alto, y la sombra dura lo desplaza (381.508322ms)
+  ✔ un sello con el texto demasiado pequeño es un error, y uno que se sale de la zona segura avisa (123.798259ms)
+✔ F3 · sello (1113.476524ms)
+▶ F3 · patrón
+  ✔ palabra repetida: llena su caja en filas, no pinta fuera de ella y las filas en contorno llevan menos tinta (340.640937ms)
+  ✔ el desfase desplaza cada fila, y el patrón girado gira con su caja (395.846186ms)
+  ✔ puntos: el campo se desvanece hacia donde se le dice (420.896699ms)
+  ✔ cuadros: cuadros enteros que cubren la mitad; rayas: el grosor que se pide (208.20564ms)
+✔ F3 · patrón (1366.731267ms)
+▶ F3 · trama de semitonos
+  ✔ la cobertura crece con el radio y un punto de radio pleno llena su celda (106.42188ms)
+✔ F3 · trama de semitonos (106.584681ms)
+▶ F3 · trazo a mano
+  ✔ una pincelada es un contorno relleno, determinista, que no es una recta de grosor constante (6.312229ms)
+  ✔ el subrayado va bajo la última línea del texto y ocupa su ancho; el círculo lo rodea (827.773935ms)
+  ✔ la flecha señala un punto del sujeto y lo sigue cuando el sujeto se mueve (308.646992ms)
+  ✔ una mancha es una curva cerrada que ocupa su caja, siempre la misma para la misma semilla (2.127309ms)
+✔ F3 · trazo a mano (1145.274168ms)
+▶ Dirección de arte por capas · ventana fotográfica y eco de lettering
+  ✔ recorta respecto al marco desplazado, conserva el encuadre y deja los vértices editables (321.138349ms)
+  ✔ rechaza una ventana sin superficie o con vértices fuera del marco (2.473011ms)
+  ✔ exporta el papel, los filetes y la cápsula como geometría editable (143.594148ms)
+  ✔ conserva en el texto del SVG la variante óptica y los rasgos escogidos para la fuente (209.635546ms)
+  ✔ difumina solo la capa indicada, conserva letras editables y comprueba el sangrado del texto informativo (1456.555554ms)
+✔ Dirección de arte por capas · ventana fotográfica y eco de lettering (2134.182012ms)
+▶ F3 · reproducción a tinta de una foto
+  ✔ duotono: todos los colores quedan entre las dos tintas (416.739387ms)
+  ✔ trama: sin papel solo hay tinta o transparencia; con papel, solo tinta o papel (1233.237988ms)
+  ✔ el desenfoque ablanda los bordes (616.053742ms)
+✔ F3 · reproducción a tinta de una foto (2266.545419ms)
+▶ F3 · tipografía
+  ✔ las fuentes del catálogo existen, tienen su licencia OFL al lado y todos los caracteres del español (444.311905ms)
+  ✔ las cuatro familias nuevas cubren los dos huecos pendientes: didona condensada y manuscrita monolineal (25.344509ms)
+  ✔ los rasgos OpenType se aplican si la fuente los tiene y se ignoran si no (15.004365ms)
+  ✔ el estilo de una intención lleva los rasgos hasta el render (511.133192ms)
+✔ F3 · tipografía (996.616674ms)
+▶ F3 · papel
+  ✔ es gris neutro de media (no cambia el color de la marca), con textura, y determinista (614.257834ms)
+✔ F3 · papel (614.510035ms)
+▶ F3 · medidas de oficio
+  ✔ los niveles de tamaño se cuentan por saltos de más de un 25 % (0.207801ms)
+  ✔ el documento resuelto lleva las medidas, y una pieza plana da aviso de jerarquía (14.04136ms)
+  ✔ avisa de demasiadas palabras, voces, gestos y recursos (0.376301ms)
+  ✔ cuenta gestos y recursos de las capas nuevas (3.714716ms)
+✔ F3 · medidas de oficio (18.57388ms)
+▶ F3 · lo anterior no cambia
+  ✔ una intención sin nada de lo nuevo se resuelve sin ninguna de las claves nuevas (24.422905ms)
+✔ F3 · lo anterior no cambia (24.665805ms)
+▶ F3.3 · filo de pegatina
+  ✔ el recorte con «filo» crece el grosor por cada lado y el borde nuevo es del color pedido (364.483263ms)
+✔ F3.3 · filo de pegatina (364.977065ms)
+▶ F3.3 · patrón de línea de olas
+  ✔ pinta arcos finos, solo dentro de su caja, y flojo con la opacidad pedida (497.749734ms)
+✔ F3.3 · patrón de línea de olas (498.225936ms)
+▶ F3.3 · la rama dibujada a tinta
+  ✔ pinta tinta dentro de su caja y nada fuera (155.248465ms)
+✔ F3.3 · la rama dibujada a tinta (155.898169ms)
+▶ F1 · retícula y zona segura
+  ✔ pasa celdas y fracciones a píxeles (9.636443ms)
+  ✔ la zona segura del feed deja libre lo que recorta el 4:5 (0.258101ms)
+✔ F1 · retícula y zona segura (325.869557ms)
+▶ F1 · motor de texto
+  ✔ «ancho»: la palabra ocupa exactamente el ancho de la caja (92.700815ms)
+  ✔ «eje-ancho»: las mayúsculas llenan el alto y el eje de anchura de la fuente llena el ancho (31.569041ms)
+  ✔ parte las líneas sin dejar «de», «en», «una»… al final ni una palabra sola en la última (159.132811ms)
+  ✔ las dos fuentes tienen todos los caracteres del español (14.081363ms)
+✔ F1 · motor de texto (298.472534ms)
+▶ F1 · resolutor
+  ✔ «detrás»: mueve el titular hasta que el plato tape lo pedido en su parte más tapada (250.806021ms)
+  ✔ avisa del solape, la zona segura, el tamaño mínimo y la ampliación excesiva (88.375595ms)
+  ✔ el mínimo de lectura en el móvil es de 22 px de mayúscula: una línea de 24 px de cuerpo no llega (revisión 08/11) (81.770365ms)
+  ✔ avisa si dos textos apilados van pegados o montados, y no si respiran o están lado a lado (revisión 08/11) (11.296251ms)
+  ✔ «alineadoCon»: el recorte se queda en el mismo sitio y a la misma escala que su foto, aunque se salga del marco (2.435911ms)
+✔ F1 · resolutor (435.889349ms)
+▶ F1 · renderizador
+  ✔ pinta cada capa aparte, a 1080 × 1440, y siempre igual (4482.05363ms)
+  ✔ cambiar el titular solo repinta el titular; cambiar la foto no repinta los textos (5966.351989ms)
+  ✔ el SVG editable lleva el texto como texto y el exacto como trazos (2013.744735ms)
+  ✔ mide el contraste real del texto con su fondo (1798.578612ms)
+✔ F1 · renderizador (14261.48097ms)
+▶ F1 · componer y guardar una versión
+  ✔ guarda la versión entera, exporta a 3:4 y 4:5, avisa del activo de prueba y no sobrescribe (3519.02879ms)
+✔ F1 · componer y guardar una versión (3519.326391ms)
+▶ Comprobación de salida · la regla del dominio con las respuestas reales del prototipo
+  ✔ V1 (tercera cabeza): DESCARTA por recuento y anatomía (3.519915ms)
+  ✔ DAK 2 (texto inventado en el papel): DESCARTA por texto nuevo (0.568003ms)
+  ✔ café 1 (posavasos): DESCARTA por elemento añadido (0.389102ms)
+  ✔ V3D (tres colas): el checklist solo no lo ve; con la anatomía por teselas que cuente 3 colas, DESCARTA (2.556412ms)
+  ✔ V3 (bien): PASA, y con la misma toma que la foto subida, DESCARTA (0.481902ms)
+  ✔ si el revisor no está seguro, REVISAR (nunca PASA sin más) (0.839004ms)
+  ✔ sin la pregunta de la toma, la toma queda SIN_COMPROBAR y no descarta (0.305002ms)
+✔ Comprobación de salida · la regla del dominio con las respuestas reales del prototipo (10.300146ms)
+▶ Comprobación de salida · caso de uso con un revisor falso
+  ✔ pregunta lo que toca, decide y guarda la revisión sin tocar el veredicto humano ni los campos desconocidos (18.954885ms)
+  ✔ sin piezas no hay pasada de anatomía; con --sin-guardar no escribe; y solo revisa fotos generadas (14.587466ms)
+✔ Comprobación de salida · caso de uso con un revisor falso (50.991628ms)
+▶ Comprobación de salida · teselas y lista
+  ✔ cuatro recortes 2×2 que se solapan y cubren la foto entera (222.432095ms)
+  ✔ la lista y las piezas salen de la propuesta de foto nueva (156.189898ms)
+✔ Comprobación de salida · teselas y lista (379.259595ms)
+▶ F3.2 (punto 8) · el aire que pidió el director de foto
+  ✔ si la zona pedida no queda libre de plato, se descarta (y se reintenta si quedan intentos) (1.736008ms)
+✔ F3.2 (punto 8) · el aire que pidió el director de foto (1.918308ms)
+▶ F3.2 (punto 9) · lo copiado de la referencia descarta
+  ✔ un texto, un logotipo o un objeto de @image2 en la foto nueva es motivo de descarte (2.920613ms)
+✔ F3.2 (punto 9) · lo copiado de la referencia descarta (3.099513ms)
+▶ F3.2 · la misma disposición que la foto subida no es otra toma
+  ✔ aunque cambien la cámara y el fondo, si los elementos están colocados igual, se descarta (0.290301ms)
+✔ F3.2 · la misma disposición que la foto subida no es otra toma (0.376701ms)
+✔ el cierre del navegador no permite aprobar mientras se guarda una corrección de la comanda (817.109087ms)
+▶ F1.5 · perfil de marca v2
+  ✔ el perfil de Etxebarri es válido y cada dato dice de dónde sale (35.58916ms)
+  ✔ desde el marca.json de la web solo saca lo que hay; el resto queda pendiente (3.541316ms)
+✔ F1.5 · perfil de marca v2 (40.412382ms)
+▶ F1.5 · aprendizaje: hipótesis, observada, confirmada
+  ✔ una valoración es una hipótesis; dos piezas, observada; tres, confirmada (1.689307ms)
+  ✔ las votaciones de un script, del crítico o de una medida no se convierten en preferencia del dueño (0.437202ms)
+  ✔ el criterio del estudio no es el gusto de un restaurante, y viceversa (0.201801ms)
+  ✔ si las valoraciones humanas se contradicen, queda en duda y no se aplica (0.280302ms)
+  ✔ las observaciones del estudio (valoración de la F1) son válidas y están confirmadas (2.503911ms)
+  ✔ una valoración admite motivos estructurados, y las antiguas sin ellos siguen siendo válidas (1.344806ms)
+✔ F1.5 · aprendizaje: hipótesis, observada, confirmada (7.130032ms)
+▶ F1.5 · recuperación de conocimiento
+  ✔ lee la cabecera y rechaza fases desconocidas (0.809704ms)
+  ✔ el director recibe solo lo que toca en cada fase (36.551665ms)
+✔ F1.5 · recuperación de conocimiento (37.825271ms)
+✔ el consumo conserva el mes local del envío, separa estimaciones y excluye rechazos y tier gratuito del gasto (32.831048ms)
+✔ detecta la fotografía tras recompresión, espejo, giro, exposición y recorte centrado para el feed (641.047993ms)
+✔ permite una toma diferente del mismo producto y colores planos próximos con píxeles distintos (221.285699ms)
+▶ Productor · huella del inventario
+  ✔ no cambia con el orden, las tildes ni las mayúsculas; sí con un recuento o cortados (0.890604ms)
+  ✔ textoDelInventario sigue el formato de la especificación (0.363902ms)
+✔ Productor · huella del inventario (2.415111ms)
+▶ Productor · diferencia de inventario
+  ✔ detecta un añadido, un quitado y un cambio de recuento (0.872704ms)
+✔ Productor · diferencia de inventario (1.168905ms)
+▶ Productor · caso rollitos (propuesta de foto)
+  ✔ CONFIRMADO: cambio de inventario y contradicción con la nota (2.598811ms)
+  ✔ PROPUESTO: sin problema de inventario, pero sí la contradicción con la nota (0.981704ms)
+  ✔ tomas: una del inventario pasa; una ajena genera «La toma de detalle» (0.826704ms)
+✔ Productor · caso rollitos (propuesta de foto) (6.63953ms)
+▶ Productor · cotejo de textos
+  ✔ «Rollitos de papel de arroz» se marca; «Gunkan de toro» no (1.135005ms)
+  ✔ precio: sin constar en la nota se marca; con la cifra en la nota no (0.399202ms)
+  ✔ afirmación comercial: se marca salvo que conste en la marca (0.275001ms)
+✔ Productor · cotejo de textos (2.364711ms)
+▶ Productor · lista con inventario
+  ✔ añade el inventario confirmado debajo de la lista (1.423707ms)
+✔ Productor · lista con inventario (1.534407ms)
+▶ Productor · bitácora
+  ✔ rechaza una clave extra (2.871513ms)
+  ✔ nuevaEntrada pone la fecha dada (0.158801ms)
+✔ Productor · bitácora (3.137814ms)
+✔ desviación anotada en el plan no genera incidencia (7.269033ms)
+✔ PlanAnotado: cada anotación exige un motivo no vacío (2.088809ms)
+✔ PlanAnotado: cada anotación declara qué reglas anula (al menos una, de luz/movimiento/video) (0.417301ms)
+✔ anotada: true sin entrada en el plan genera incidencia mayor (0.450802ms)
+✔ la incidencia de desviación copia tiempo y fotogramas y asigna editor (0.608902ms)
+✔ desviación no anotada genera incidencia mayor (0.265001ms)
+✔ criterioDePase aprueba con 8,5 en todo y validación válida (0.301301ms)
+✔ rechaza por 8,4 en un solo tramo (0.477102ms)
+✔ rechaza por 8,4 de calidad y el mensaje usa coma decimal (0.736803ms)
+✔ editorial con 8,5 exacto aprueba y con 8,4 no (0.903204ms)
+✔ NaN no aprueba (0.305102ms)
+✔ aIssueDeRevision produce un issue válido de VisualReviewReport (2.711612ms)
+✔ rechaza por validación inválida (0.227101ms)
+✔ rechaza si falta un crítico o sus puntuaciones (0.1221ms)
+✔ incidencia mayor bloquea (0.106801ms)
+✔ decidirBucle continúa tras ronda 1 y 2 (3.132814ms)
+✔ decidirBucle valida numeración, máximo y vacío (1.072305ms)
+✔ decidirBucle aprueba en ronda 2 (0.390102ms)
+✔ parada humana tras 3 rondas fallidas con incidencias acumuladas (0.584803ms)
+✔ parada humana: incidencias idénticas de varias rondas una sola vez; desviaciones aceptadas de la última ronda (0.914804ms)
+▶ Crítica editorial de páginas compuestas
+  ✔ envía originales y páginas en un único lote con los bytes exactos, versión, hechos y ficha (83.532477ms)
+  ✔ acota las incidencias a páginas vistas, versiones exactas y cambios realizables (6.868131ms)
+  ✔ pide corregir el JSON si el modelo usa una versión ausente (11.313051ms)
+  ✔ rechaza sin transporte un encargo sin confirmar, una página que falta o bytes que no sean JPEG (19.731589ms)
+  ✔ permite simular una corrección validada o una pieza que ya funciona (2.757612ms)
+✔ Crítica editorial de páginas compuestas (126.227669ms)
+▶ críticos comparados (Hydrogen, contextos aislados)
+  ✔ aislamiento: el marcador de fidelidad (en un medio y en su informe) no llega al editorial ni en claro ni en base64 (39.083076ms)
+  ✔ copias profundas: mutar las entradas compartidas durante y después de las pasadas no cambia los contextos capturados (6.113728ms)
+  ✔ proveedores separados por crítico: cada uno recibe solo su pasada y el editorial nunca ve el marcador (4.709621ms)
+  ✔ editorial: exige las dos lecturas y una lectura por incidencia (5.001822ms)
+  ✔ una incidencia del modelo fuera de esperados se rechaza (1.905409ms)
+  ✔ criticarPorSeparado corre las dos pasadas sin compartir estado (7.221933ms)
+  ✔ ejes separados: rúbrica alta y parecido bajo ⇒ calidad ≥ 8,5 y parecido < 8,5 (0.419702ms)
+  ✔ parecido: la comparación de fichas cuenta si hay ficha del máster y de la referencia; si falta, se anota (2.492511ms)
+  ✔ techo de evidencia: rótulo delante en una banda ⇒ esa banda ≤ 5 e incidencia mayor; la otra conserva la nota alta (5.602926ms)
+  ✔ desviación no anotada ⇒ incidencia mayor en la crítica final (2.991014ms)
+  ✔ una incidencia sin responsable se rechaza: FalloDeModelo (3.278415ms)
+  ✔ la respuesta debe cubrir exactamente la rejilla esperada; si no, se rechaza (5.573326ms)
+  ✔ una celda faltante del máster (rejilla de la referencia) se exige puntuar y queda en 0 UNVERIFIED (6.73083ms)
+  ✔ el inventario debe estar confirmado para el crítico de fidelidad (0.596902ms)
+  ✔ los informes producidos parsean con VisualReviewReport (una entrada por tramo/banda) (7.691434ms)
+✔ críticos comparados (Hydrogen, contextos aislados) (101.819059ms)
+▶ datos reales de los locales
+  ✔ cada datos/locales/*/marca.json pasa el esquema Marca de la app (si hay datos) (20.588093ms)
+  ✔ el almacén de locales lista todos los locales reales sin fallar (lo que pide la portada de la web) (7.269933ms)
+✔ datos reales de los locales (29.298933ms)
+▶ decoradores del productor: brief como contexto
+  ✔ el director de foto recibe el brief y el resto del encargo igual (1.644707ms)
+  ✔ sin brief el director de foto recibe el encargo sin la clave contexto (0.191101ms)
+  ✔ el director de diseño recibe el brief, y sin brief no recibe la clave (0.388301ms)
+  ✔ el crítico recibe el brief, y sin brief no recibe la clave (0.266001ms)
+✔ decoradores del productor: brief como contexto (4.32252ms)
+▶ decoradores del productor: revisor con inventario confirmado
+  ✔ con inventario, la lista empieza por la original y añade el inventario confirmado (0.394302ms)
+  ✔ sin inventario, la lista es la original exacta (0.116301ms)
+✔ decoradores del productor: revisor con inventario confirmado (0.681303ms)
+▶ decoradores del productor: presupuesto de llamadas
+  ✔ si antesDeLlamar lanza, todos los métodos rechazan y el envuelto no se llama (2.336911ms)
+  ✔ si no lanza, cuenta una llamada por método con el quien correcto (0.343902ms)
+✔ decoradores del productor: presupuesto de llamadas (3.058213ms)
+▶ decoradores del productor: nombre
+  ✔ cada decorador conserva el nombre del envuelto (0.161901ms)
+✔ decoradores del productor: nombre (0.271901ms)
+▶ adaptador real de Gemini con el brief
+  ✔ añade el brief al cuerpo enviado a Gemini (426.247624ms)
+  ✔ sin contexto, el cuerpo no contiene el brief (368.053661ms)
+  ✔ con inventario pide la frase y la revisión del encuadre de cada elemento (389.571658ms)
+✔ adaptador real de Gemini con el brief (1184.339444ms)
+▶ F3 · los textos solo dicen lo que consta
+  ✔ acepta citas literales y palabras de los datos (singular y plural) (15.69047ms)
+  ✔ rechaza una palabra que no consta, una cifra inventada y una cita que no está en su fuente (0.836303ms)
+  ✔ el titular creativo solo si el encargo lo permite, corto y sin reclamos; nada del post de referencia (3.869317ms)
+✔ F3 · los textos solo dicen lo que consta (21.956999ms)
+▶ F3.3 · la flecha de una anotación se ve
+  ✔ más gruesa en las estéticas de color que en las editoriales (con 4 px no se veía) (18.600884ms)
+✔ F3.3 · la flecha de una anotación se ve (18.823085ms)
+▶ F3 · de la propuesta a la intención
+  ✔ compila una propuesta rica en una intención válida, con la silueta del plato y las relaciones medibles (1.868408ms)
+  ✔ dice lo que no se puede hacer: color o voz fuera de la lista, plato recortado sin máscara, sin decir qué toma de la referencia (1.857809ms)
+  ✔ un texto en la fila 1 o la 16 se sale de la zona segura (salvo un titular que sangra) (1.990709ms)
+  ✔ avisa si ningún texto toca al plato (titular encima y foto debajo: la plantilla) (0.929604ms)
+✔ F3 · de la propuesta a la intención (7.104432ms)
+▶ F3 · mapa de la foto
+  ✔ sitúa el plato, encuentra zonas libres fuera de él (oscura arriba, clara abajo) y el color del plato (28.964431ms)
+  ✔ el mayor rectángulo libre se busca entero y no se pisan entre sí (0.493402ms)
+  ✔ el medidor de sharp encuadra la foto y la máscara como caerán a sangre (111.380103ms)
+✔ F3 · mapa de la foto (141.316137ms)
+▶ F3 · el caso de uso: colores, voces y reintento
+  ✔ añade el color del plato y la voz manuscrita del estudio, sin repetir lo que la marca ya tiene (2.139609ms)
+  ✔ si la primera propuesta inventa, se le devuelve con los problemas y la segunda pasa (6.840431ms)
+  ✔ el salto de escala y el cruce son obligatorios si la foto lo permite, salvo una excepción razonada (20.111091ms)
+  ✔ lo que el código sabe arreglar (contraste, escala) lo arregla sin volver a llamar al director (11.732653ms)
+  ✔ la crítica visual mira la pieza pintada y su corrección se adopta solo si pasa todo lo medible (8.106236ms)
+  ✔ la firma del local es obligatoria, salvo excepción razonada (2.090309ms)
+  ✔ COBERTURA fuera de rango es un error: el código prueba el titular al otro lado antes de devolverlo (1.770408ms)
+  ✔ el titular simulado sale literal de la nota, sin acabar en una palabra gramatical (0.152401ms)
+✔ F3 · el caso de uso: colores, voces y reintento (54.048143ms)
+▶ F3 · director de diseño con Gemini (fetch falso)
+  ✔ manda el esquema en las instrucciones fijas, los hechos y el mapa en el mensaje, dos imágenes pequeñas, y valida la respuesta (227.585927ms)
+✔ F3 · director de diseño con Gemini (fetch falso) (227.951328ms)
+▶ F3 · la orden única con el director de diseño (simulado) y el compositor de verdad
+  ✔ ya no se para en INTENCION: el director la escribe, pasa las comprobaciones y la pieza se compone (4202.340247ms)
+  ✔ la propuesta rica (detrás del plato, sello, anotación con flecha, tinta) se compone sin errores (9977.764398ms)
+  ✔ si la crítica visual dice que no llega y no hay corrección que pase, queda EN REVISIÓN con su borrador, no HECHO (3628.303364ms)
+  ✔ si la propuesta no pasa, deja el borrador y la propuesta, se para, y no vuelve a llamar al director al relanzar (1073.751377ms)
+✔ F3 · la orden única con el director de diseño (simulado) y el compositor de verdad (18915.900187ms)
+▶ F3.2 · el plato que sale de su foto, compilado
+  ✔ «sobreLaFoto» es un recorte alineado con la foto en marco; el marco que sangra llega a los cantos y abajo (1.369489ms)
+✔ F3.2 · el plato que sale de su foto, compilado (1.539989ms)
+▶ F3.2 (punto 8) · aire medido con el mapa
+  ✔ aireEn: la mitad de arriba de la foto sintética está libre de plato y la de abajo, en parte, no (34.977534ms)
+✔ F3.2 (punto 8) · aire medido con el mapa (35.216232ms)
+▶ Punto 10 · la estética en el diseño
+  ✔ un mecanismo que no es de la estética se devuelve; la intención lleva la estética y sus límites al compositor (31.935558ms)
+✔ Punto 10 · la estética en el diseño (32.106856ms)
+▶ Punto 1 · carrusel en la orden única
+  ✔ portada del director, detalles de la misma foto y cierre con la firma, con la misma estética, en un plan de varias diapositivas (13219.190293ms)
+  ✔ F3.3 (punto 11): cada detalle con su propia foto; la primera parada dice cuántas fotos y el gasto; cada toma se comprueba aparte y la que no pasa vuelve al recorte (24668.954695ms)
+  ✔ F3.3 (punto 11): la foto adicional del dueño orienta una toma nueva para el detalle (23333.956432ms)
+  ✔ F3.3: --sin-toma quita una toma y --portada-toma hace la portada con otra; la foto confirmada queda para el cierre (22516.806234ms)
+  ✔ una foto de más que no corresponde a ningún elemento no deja confirmar (0.489601ms)
+✔ Punto 1 · carrusel en la orden única (83779.10971ms)
+▶ dominante amarilla
+  ✔ mide los blancos: neutra, corregible o excesiva (119.887441ms)
+  ✔ neutraliza una dominante moderada (los blancos vuelven a ser blancos) y deja en paz una foto neutra (125.569467ms)
+  ✔ los prompts no piden luz cálida (pero respetan el dorado de la comida) y piden blancos neutros (1.075305ms)
+✔ dominante amarilla (247.973119ms)
+✔ Gemini corrige el peso del sello y distingue giro libre de rotación de lectura al retocar capas (77.022447ms)
+✔ recoloca el texto editado si invade otro y conserva el titular y la foto (1958.031135ms)
+✔ edita el render real, conserva los píxeles de fondo y el acabado, y añade una sola imagen como capa editable (7916.856965ms)
+✔ los parches parciales conservan dimensiones, rechazan propiedades desconocidas y quitan solo capas nombradas (10.184443ms)
+▶ F0 · modo simulado y modo real separados
+  ✔ las piezas, los locales y los votos simulados no aparecen en el modo real (196.316886ms)
+  ✔ un trabajo de una pieza simulada no bloquea a la pieza real con el mismo id (1.030605ms)
+✔ F0 · modo simulado y modo real separados (247.273215ms)
+▶ F0 · subidas a Higgsfield
+  ✔ una subida que falla no se queda en la caché: el siguiente envío la vuelve a intentar (3.540316ms)
+✔ F0 · subidas a Higgsfield (3.839117ms)
+▶ F0 · escrituras a la vez sobre la misma pieza
+  ✔ un voto hecho mientras se generan las demás diapositivas no se pierde (648.985028ms)
+  ✔ importar una imagen mientras se envía la misma diapositiva: cada una se queda con su versión (491.798394ms)
+  ✔ veinte cambios a la vez sobre la misma pieza se guardan todos (30.967933ms)
+✔ F0 · escrituras a la vez sobre la misma pieza (1172.588759ms)
+▶ F0 · los cambios pasan las reglas
+  ✔ un cambio en el que el director inventa un precio se rechaza antes de gastar (133.535872ms)
+  ✔ las cifras que escribe el dueño en su comentario sí valen (280.030301ms)
+  ✔ el cambio tiene que partir de la imagen anterior, caber y escribir sus textos tal cual (0.563303ms)
+✔ F0 · los cambios pasan las reglas (414.702178ms)
+▶ F0 · límite diario por zona horaria
+  ✔ una imagen de las 00:40 en España cuenta para ese día, aunque en UTC sea el anterior (1.120604ms)
+  ✔ respeta el horario de verano (5.053021ms)
+  ✔ una zona horaria que no existe se rechaza al leer la configuración (5.539823ms)
+✔ F0 · límite diario por zona horaria (11.987252ms)
+▶ Pendientes de F0 · votos automáticos
+  ✔ los votos automáticos se conservan en el archivo, pero el director solo aprende de los humanos (30.505531ms)
+✔ Pendientes de F0 · votos automáticos (35.324852ms)
+▶ F0 · el director recibe la proporción real
+  ✔ el feed se describe como 3:4 con la zona segura 4:5, no como 4:5 (0.645803ms)
+✔ F0 · el director recibe la proporción real (0.757603ms)
+▶ Punto 10 · catálogo de estéticas
+  ✔ cada familia F1–F10 tiene su estética, y cada estética sale de familias reales (1.441807ms)
+  ✔ avisa si la estética elegida choca con la familia de la referencia (1.431706ms)
+  ✔ los límites de oficio miden contra la estética: lo que en editorial avisa, en maximalismo cabe (7.955434ms)
+  ✔ la foto: la frase de la estética va en el prompt y el director de foto la conoce (1.149705ms)
+  ✔ el diseño: el director recibe los mecanismos, el color y los límites de la estética (0.380201ms)
+✔ Punto 10 · catálogo de estéticas (14.445262ms)
+▶ F3.3 · elementos gráficos y tratamientos por estética
+  ✔ maximalismo admite muchos elementos; editorial sereno, casi ninguno (0.291101ms)
+✔ F3.3 · elementos gráficos y tratamientos por estética (0.425802ms)
+✔ da al titular breve de cartel peso real y tinta impresa, sin alterar la firma ni el apoyo (168.549323ms)
+✔ reserva más ancho para un titular corto sin forzarlo si la dirección pide sobriedad (91.198091ms)
+✔ conserva la voz fina en una pieza sobria y el literal íntegro en un titular largo (17.330475ms)
+▶ Estudio de arte · partir líneas
+  ✔ corta por los separadores y no deja palabras vacías al final de una línea (0.193601ms)
+✔ Estudio de arte · partir líneas (0.497802ms)
+▶ Estudio de arte · compilar la receta
+  ✔ PRODUCTO_SOBRE_COLOR: coloca titular, producto, apoyo y firma sin problemas (14.473862ms)
+  ✔ CARTEL: coloca titular, producto, apoyo y firma sin problemas (14.468062ms)
+  ✔ COLUMNA: coloca titular, producto, apoyo y firma sin problemas (18.395278ms)
+  ✔ MARCO: coloca titular, producto, apoyo y firma sin problemas (16.706072ms)
+  ✔ EDITORIAL: coloca titular, producto, apoyo y firma sin problemas (16.635572ms)
+  ✔ la firma es un invariante: en una voz que no es de la marca, se rechaza (18.162078ms)
+  ✔ la tinta de cada texto contrasta con el campo de color (13.098856ms)
+  ✔ fuera de PATRON la repetición es fondo: una tinta que grita se calla a ~1,45:1 con el campo (Torre, lote-1) (38.574865ms)
+  ✔ en CARTEL el titular nunca va «aparte»: el producto tapa las letras (16.25337ms)
+  ✔ el sello va donde quepa sin tapar otro texto; si no cabe, se quita con una nota (la dirección no se pierde) (30.889933ms)
+  ✔ ESCENA: la imagen generada va a sangre encima del campo y los textos miden su tinta contra ella (41.738579ms)
+  ✔ las anotaciones que no caben se quitan si cabe alguna; la dirección no se pierde (17.812277ms)
+  ✔ una foto sin máscara no se puede recortar: se pide otro esqueleto (13.848159ms)
+✔ Estudio de arte · compilar la receta (272.241368ms)
+▶ Estudio de arte · rúbrica y variedad
+  ✔ la nota va de 0 a 100 y la compuerta de fidelidad la anula (0.302601ms)
+  ✔ dos direcciones con el mismo esqueleto son variaciones, no direcciones (1.259406ms)
+✔ Estudio de arte · rúbrica y variedad (1.706407ms)
+▶ Estudio de arte · corpus de referencias
+  ✔ lee las filas de las tablas del README (0.490003ms)
+  ✔ elige posts con operaciones ejecutables, del tipo de local primero, sin repetir operación (0.378401ms)
+✔ Estudio de arte · corpus de referencias (0.977804ms)
+▶ Estudio de arte · máscara principal
+  ✔ quita otro objeto cortado por el borde que toca al principal por una cintura (128.543251ms)
+  ✔ no quita las piezas sueltas de un conjunto que no tocan el borde (las tazas junto a la bandeja) (40.402574ms)
+  ✔ no toca una máscara de una sola pieza (22.932498ms)
+✔ Estudio de arte · máscara principal (192.730726ms)
+▶ Estudio de arte · imágenes de un canal (regresión: sharp devuelve 3 canales al leer un gris en crudo)
+  ✔ la rejilla de la silueta tiene lado × lado valores y su forma (10.704646ms)
+  ✔ la inserción protegida restaura lo protegido y conserva lo añadido fuera (18.237378ms)
+✔ Estudio de arte · imágenes de un canal (regresión: sharp devuelve 3 canales al leer un gris en crudo) (29.303726ms)
+▶ Estudio de arte · arreglos del código tras pintar
+  ✔ un texto pequeño sin contraste sobre la foto a sangre: velo oscuro en su lado y tinta clara (lote-1) (0.653703ms)
+  ✔ el titular (o un texto sobre un campo liso) solo cambia de tinta, sin velo (0.375902ms)
+  ✔ si la foto ya tenía velo en el otro lado, quedan los dos (0.258902ms)
+✔ Estudio de arte · arreglos del código tras pintar (1.541707ms)
+▶ estudio de arte · legibilidad del titular a 360 px
+  ✔ tolera una letra confundida por el OCR, pero no una palabra tapada (1.127905ms)
+✔ estudio de arte · legibilidad del titular a 360 px (1.211705ms)
+▶ estudio de arte · textos que explican
+  ✔ un «parentesco» o una idea demasiado largos se recortan en lugar de tumbar el plan (Argon, 23/11) (0.503802ms)
+✔ estudio de arte · textos que explican (0.600403ms)
+▶ puntuarMovimiento
+  ✔ misma dirección, misma salida y amplitud parecida ⇒ ≥ 8,5 (5.385723ms)
+  ✔ dirección contraria pesa más que la salida, y esta más que la amplitud (0.396802ms)
+  ✔ recorte rígido frente a referencia no rígida ⇒ ≤ 5; duplicado ⇒ ≤ 2 (0.283602ms)
+  ✔ sin desplazamiento en ambos: la amplitud compara la energía (0.182901ms)
+✔ puntuarMovimiento (11.310948ms)
+▶ esEquivalente y claveDeTecho
+  ✔ equivalente = vídeo real ∧ trayectoria (dirección y amplitud) ≥ 8,5 ∧ sin duplicado; la salida de cuadro no decide (0.332402ms)
+  ✔ claveDeTecho: tramo de la referencia y banda del máster (0.178501ms)
+✔ esEquivalente y claveDeTecho (0.692603ms)
+▶ compararLuz
+  ✔ misma luz ⇒ no supera; banda oscura frente a clara ⇒ supera (0.385101ms)
+✔ compararLuz (0.829004ms)
+▶ techosDeEvidencia
+  ✔ evidencia conforme ⇒ techos 10 y sin incidencias (2.34261ms)
+  ✔ no equivalente (imagen fija donde la referencia es vídeo) ⇒ parecido ≤ 3, calidad ≤ 5, incidencia image_operator con la acción (7.686333ms)
+  ✔ referencia quieta y no vídeo: equivale si el movimiento se parece, aunque el máster sea imagen fija (0.865704ms)
+  ✔ vídeo real con acción distinta de la referencia ⇒ no equivalente: image_operator además de motion_director (1.648607ms)
+  ✔ sujeto rígido (recorte animado) ⇒ incidencia motion_director «el sujeto no es un recorte animado» (0.769203ms)
+  ✔ sujeto duplicado de otra banda ⇒ movimiento ≤ 2 e incidencia mayor image_operator que nombra la banda de origen (0.798703ms)
+  ✔ movimiento < 8,5 ⇒ parecido ≤ puntuación; incidencia motion_director siempre mayor (desviación no anotada) (1.138004ms)
+  ✔ error tipográfico > 3 % ⇒ calidad ≤ 6 en las bandas del rótulo; incidencia editor/texto con la fuente medida (0.959404ms)
+  ✔ rótulo en un tramo sin evidencia de tramo ⇒ celda UNVERIFIED y ninguna incidencia con tiempo/fotogramas inventados (0.952804ms)
+  ✔ tinta sin medir (errorAnchoPct nulo) ⇒ calidad 0 UNVERIFIED, sin incidencia (0.397402ms)
+  ✔ rótulo delante del sujeto donde la referencia lo tapa ⇒ calidad y parecido ≤ 5; incidencia editor/texto con máscara (0.635003ms)
+  ✔ rótulo delante igual que en la referencia ⇒ sin techo (0.640003ms)
+  ✔ luz distinta sin anotar ⇒ parecido ≤ 5 e incidencia desviacion_no_anotada (0.649603ms)
+  ✔ luz distinta anotada en el plan ⇒ sin incidencia y sin techo de parecido por esa regla (1.060605ms)
+  ✔ sin evidencia de un tramo/banda esperado ⇒ techo 0 con UNVERIFIED (1.112805ms)
+✔ techosDeEvidencia (22.533497ms)
+▶ techosDeEvidencia · desviación anotada (ruling tarea 8)
+  ✔ sin plan, las dos celdas reciben las reglas 1, 2 y 5 (control) (0.991805ms)
+  ✔ la anotación con anula [video, movimiento, luz] anula 1, 2 y 5 solo en su celda y deja el motivo en techo.motivos (1.004804ms)
+  ✔ la anotación no anula tipografía (3), capas (4) ni UNVERIFIED (6) (0.651803ms)
+  ✔ anotación con anula [luz]: anula la regla 5 pero no el movimiento (2) ni la equivalencia (1) (2.504511ms)
+  ✔ anotación con anula [movimiento]: anula rigidez, duplicado y movimiento; no la equivalencia ni la luz (1.713008ms)
+  ✔ anotación con anula [video]: anula solo la no equivalencia (0.665603ms)
+✔ techosDeEvidencia · desviación anotada (ruling tarea 8) (7.873734ms)
+▶ aplicarTechos
+  ✔ baja un 9,2 simulado a su techo y añade las incidencias de evidencia (1.023605ms)
+  ✔ no duplica incidencias ya presentes y respeta una nota del modelo menor que el techo (0.694903ms)
+  ✔ puntuación de un tramo/banda sin techo ⇒ 0 (UNVERIFIED) (0.354502ms)
+✔ aplicarTechos (2.30111ms)
+▶ aceptación sobre el fixture real de cócteles (sin vídeo)
+  ✔ v2 suspende con las incidencias del piloto (3.488815ms)
+  ✔ v3: sin incidencias de tipografía ni de capas (1.042205ms)
+  ✔ equivalencia del v2: apertura de clover y old-fashioned sí; espresso (duplicado), elaboración y servicio no (0.161601ms)
+  ✔ detector de duplicados fijado: v2 espresso ← clover; v2 old-fashioned, v3 y referencia sin duplicado (0.1338ms)
+✔ aceptación sobre el fixture real de cócteles (sin vídeo) (5.022422ms)
+▶ rejillaEsperada (análisis de la referencia × máster, por orden)
+  ✔ máster completo ⇒ 9 celdas con el tramo de la referencia y la banda del máster, sin faltantes ni sobrantes (0.426502ms)
+  ✔ máster con un tramo menos ⇒ esperados = tramos × bandas y el tramo sin equivalente queda en faltantes (0.1746ms)
+  ✔ máster con una banda menos ⇒ la celda sigue esperada (con el id de banda de la referencia) y faltante (0.1785ms)
+  ✔ máster con un tramo que la referencia no tiene ⇒ sobrantes, sin romper (0.132001ms)
+  ✔ la celda faltante no tiene evidencia ⇒ techo 0 UNVERIFIED; EvidenciaComparada admite faltantes/sobrantes y su ausencia (1.564607ms)
+✔ rejillaEsperada (análisis de la referencia × máster, por orden) (2.670311ms)
+▶ flujo completo en simulado
+  ✔ crea local y pieza, propone, planifica, genera, corrige, valora y exporta (984.10172ms)
+  ✔ no deja crear una pieza sin foto de plato ni con fotos que no existen (1.530106ms)
+✔ flujo completo en simulado (1033.775533ms)
+▶ forma: sin ella, nada cambia
+  ✔ ancho: los mismos píxeles y los mismos SVG que antes de la Fase B (288.297236ms)
+  ✔ ancho-por-linea: los mismos píxeles y los mismos SVG que antes de la Fase B (283.643716ms)
+  ✔ eje-ancho: los mismos píxeles y los mismos SVG que antes de la Fase B (350.825305ms)
+  ✔ caja: los mismos píxeles y los mismos SVG que antes de la Fase B (396.872002ms)
+  ✔ fijo: los mismos píxeles y los mismos SVG que antes de la Fase B (297.439675ms)
+  ✔ derretida2: los mismos píxeles y los mismos SVG que antes de la Fase B (772.929014ms)
+  ✔ papel: los mismos píxeles y los mismos SVG que antes de la Fase B (2800.110368ms)
+  ✔ corte: los mismos píxeles y los mismos SVG que antes de la Fase B (521.700283ms)
+  ✔ una forma neutra (todo a su valor por defecto) pinta lo mismo que no tenerla (807.994071ms)
+✔ forma: sin ella, nada cambia (6522.318777ms)
+▶ forma: la misma geometría al medir, ajustar y pintar
+  ✔ escalaX estrecha la letra: con ajuste «ancho» el cuerpo crece y el bloque sigue ocupando justo la caja (622.865921ms)
+  ✔ inclinación y ajustes por letra: la caja medida es la de la tinta pintada (389.112912ms)
+  ✔ escalaY cambia la altura de mayúscula: el ajuste «alto» da un cuerpo mayor y las mayúsculas llenan la caja (1045.461ms)
+  ✔ trackingPorLinea: cada línea con su espaciado; uno por línea o un error claro (756.87533ms)
+  ✔ los ajustes por letra cuentan las letras sin espacios y a través de las líneas; fuera de rango es un error claro (334.422771ms)
+  ✔ una letra agrandada empuja a las siguientes (no se monta) y el trazo es la suma de sus letras (7.453933ms)
+  ✔ el SVG exacto lleva la letra transformada (igual que el PNG); el editable, la escala y la inclinación en el <text> (738.57975ms)
+✔ forma: la misma geometría al medir, ajustar y pintar (3900.909542ms)
+▶ forma: las comprobaciones miden la letra donde queda
+  ✔ LETRA_PERDIDA: una letra que la escala horizontal saca del lienzo se detecta (sin forma, cabe) (6.036527ms)
+  ✔ LETRA_TAPADA: una letra que se baja sobre el plato se detecta (sin bajarla, el plato no la toca) (213.362539ms)
+  ✔ SEPARACION: la letra más alta (escalaY) acerca dos textos apilados y se avisa (6.317428ms)
+  ✔ el tratamiento recibe las letras con su forma: la antigua sobre una letra estrecha ocupa menos (3250.604118ms)
+✔ forma: las comprobaciones miden la letra donde queda (3558.474572ms)
+▶ Plantilla de foto nueva
+  ✔ monta el prompt con la estructura del de la gamba (1.314905ms)
+  ✔ la cámara nueva tiene que quedar a más de 30° de la foto subida (2.921713ms)
+  ✔ otra toma sin subir 30°: dos cambios entre lado, distancia y altura (09/11, caso DAK a 5°) (0.429902ms)
+  ✔ una foto pequeña obliga a anotar la resolución en los defectos (0.628103ms)
+  ✔ las instrucciones de foto van aparte de las de diseño y no fijan macro, 10° ni clave baja (2.50411ms)
+✔ Plantilla de foto nueva (9.771542ms)
+▶ Texto en arco (F10): circulo-texto con arco parcial
+  ✔ con arco 180 y giro −90 todas las letras quedan en la mitad de arriba (se leen derechas) (82.507554ms)
+  ✔ sin arco sigue siendo la vuelta entera, como un sello (7.250431ms)
+✔ Texto en arco (F10): circulo-texto con arco parcial (90.049286ms)
+▶ F3.2 (punto 5) · recuento: piezas enteras, cortadas por el borde y dudosas
+  ✔ lo cortado y lo dudoso se dice aparte para que lo mire una persona (4.035817ms)
+✔ F3.2 (punto 5) · recuento: piezas enteras, cortadas por el borde y dudosas (4.222919ms)
+▶ F3.2 (punto 9) · la referencia al generador como @image2, solo de estilo
+  ✔ sin opciones, el prompt es el de siempre; con «estiloDeReferencia», lleva el papel de @image2 tal cual (0.299902ms)
+  ✔ con una referencia F1 o F3 pide un fondo limpio y uniforme para recortar (0.212501ms)
+  ✔ el director de foto sabe que el generador verá la referencia (0.1292ms)
+✔ F3.2 (punto 9) · la referencia al generador como @image2, solo de estilo (0.865703ms)
+▶ franjas planas de las fotos generadas
+  ✔ mide la franja negra lisa de arriba (36.697857ms)
+  ✔ una foto con grano, aunque sea oscura, no tiene franjas (67.46499ms)
+✔ franjas planas de las fotos generadas (105.911655ms)
+▶ Ganchos · viaDeLaTerminal
+  ✔ con el productor encendido, confirmar desde un script (sin terminal interactiva) lanza un error de usuario (1.267297ms)
+  ✔ con terminal interactiva, la confirmación viene de la terminal (0.209499ms)
+  ✔ con el productor apagado y sin terminal, no hay via (como hasta ahora) (0.1285ms)
+  ✔ sin confirmar ni rechazar, no hay via aunque sea una terminal interactiva (0.1107ms)
+✔ Ganchos · viaDeLaTerminal (29.824136ms)
+▶ Ganchos · en la orden
+  ✔ antesDePaso puede parar la orden antes de un paso, con notas que quedan en el historial guardado (28.755639ms)
+  ✔ trasPaso añade su texto a la parada que ya da el paso (27.832741ms)
+  ✔ trasPaso puede parar la orden tras un paso que no paraba; el encargo ya está en el paso siguiente (14.516468ms)
+  ✔ el gancho ve la acción: la confirmación y su via en el paso confirmado, y acción vacía en los siguientes (537.56145ms)
+  ✔ sin productor, la orden no cambia: para en CONFIRMAR_ELEMENTOS con su parada de siempre (16.064466ms)
+✔ Ganchos · en la orden (625.578662ms)
+▶ Nano Banana Pro (imagenGemini)
+  ✔ cada referencia va precedida de su etiqueta, en orden, y el brief al final (2.655612ms)
+  ✔ la estimación va por arriba: entrada + reserva de razonamiento + una imagen 2K (0.315901ms)
+  ✔ el coste real separa los tokens de imagen de los de texto y razonamiento (1.320505ms)
+  ✔ el registro de gasto: el tier gratuito y los rechazos cuentan 0; lo enviado sin respuesta cuenta el estimado (3.166414ms)
+  ✔ el tope es mensual: solo cuenta lo enviado desde el día 1 del mes en curso (por la fecha del envío, no de la respuesta) (0.905304ms)
+  ✔ sin tarifa comprobada no hay estimación (no se puede vigilar el tope) (0.415402ms)
+  ✔ lee la imagen final e ignora las de razonamiento; sin imagen devuelve el motivo (1.944109ms)
+✔ Nano Banana Pro (imagenGemini) (12.357553ms)
+▶ Briefs de la prueba del método Society
+  ✔ el JSON de S1 tiene los campos del Decoded Brief y de hostelería, y cada referencia con rol (8.565337ms)
+  ✔ S2 es S1 sin la referencia de encuadre (1.685908ms)
+  ✔ el párrafo NL termina con la coda fotográfica (1.371406ms)
+  ✔ las recetas apuntan a referencias que existen, en el orden de las etiquetas (7.547733ms)
+✔ Briefs de la prueba del método Society (19.835885ms)
+▶ Generación manual en la app de Gemini (appManual)
+  ✔ el prompt de la app dice qué adjunto es cada @imageN y lleva el brief entero (0.247901ms)
+  ✔ las imágenes del paquete van numeradas en el orden de adjunto y cada una tiene su rol (0.265301ms)
+  ✔ la imagen importada es GENERADO, solo para pruebas, coste de API 0 y con toda la procedencia (4.58152ms)
+  ✔ por el MCP de Higgsfield: guarda el modelo pedido y el servido, el trabajo y los créditos (0.336102ms)
+✔ Generación manual en la app de Gemini (appManual) (5.649924ms)
+▶ Ensayo del director: prompt de foto nueva
+  ✔ pide solo la foto, sin texto, y no añade reglas del estudio (el ensayo mide la biblioteca) (2.030109ms)
+✔ Ensayo del director: prompt de foto nueva (2.155409ms)
+▶ ClienteGemini
+  ✔ pasa al modelo de respaldo si el principal está saturado (39.246116ms)
+  ✔ si la respuesta no cuadra con el esquema, se la devuelve una vez para que la corrija (2.155295ms)
+  ✔ el presupuesto corta el reintento del transporte antes del siguiente envío (0.869498ms)
+  ✔ acepta JSON envuelto en un bloque de código (0.642998ms)
+✔ ClienteGemini (44.673905ms)
+▶ Generador de foto con Gemini de pago
+  ✔ sin facturación no está disponible y no envía nada (2.279395ms)
+  ✔ genera, apunta ENVIADO y COMPLETADO con el coste real de la respuesta (782.714725ms)
+  ✔ se niega ANTES de enviar si el gasto apuntado más el estimado pasa del tope (947.204073ms)
+  ✔ reserva el coste antes del envío y los 503 conservan el importe estimado (1453.666546ms)
+✔ Generador de foto con Gemini de pago (3219.06787ms)
+▶ tope de Gemini: reinicio del contador
+  ✔ con gemini-reinicio.json cuenta desde esa fecha, sin borrar el historial; uno anterior al día 1 no cambia nada (4.74962ms)
+✔ tope de Gemini: reinicio del contador (5.128923ms)
+▶ herramientas del chat
+  ✔ abrir → formulario; lanzar → en curso → hecho, con lo que devuelve la herramienta y su progreso (33.727728ms)
+  ✔ un fallo queda en la tarjeta (ERROR con su motivo), sin romper la conversación (20.304756ms)
+  ✔ las que usan los hechos del plato no se lanzan sin ellos; las que no piden nada se ejecutan al abrirlas; el encargo abre su tarjeta (20.904255ms)
+  ✔ el catálogo: ids únicos y cada campo con id (0.544599ms)
+✔ herramientas del chat (76.822935ms)
+▶ tipografía especial · creador (Fase C)
+  ✔ corrige con las medidas y la crítica hasta que pasa; se guarda en PRUEBA (nunca APROBADO solo) y se aprueba aparte (18.92376ms)
+  ✔ si el diseñador falla en una ronda, se cierra con lo que había (sin lanzar el error) (1.849896ms)
+  ✔ si no pasa en 4 rondas no se guarda nada (2.454694ms)
+✔ tipografía especial · creador (Fase C) (24.091149ms)
+▶ tipografía especial · buscador (Fase B)
+  ✔ para Etxebarri (asador sobrio) ordena la biblioteca con razones y descarta la derretida (24.809747ms)
+✔ tipografía especial · buscador (Fase B) (25.279646ms)
+▶ estrategias de modelo
+  ✔ marketing-studio va en modo directo, sin 4:5 (3:4) y con todas las referencias (1.261097ms)
+  ✔ ideogram usa una sola imagen y el mismo lienzo 3:4 que los demás (0.190299ms)
+  ✔ el feed se pide a 3:4 en todos los modelos (0.2301ms)
+  ✔ las historias van a 9:16 en todos los modelos (0.1274ms)
+✔ estrategias de modelo (3.147693ms)
+▶ ClienteHiggsfield
+  ✔ envía con Idempotency-Key y espera hasta completed (32.49363ms)
+  ✔ nsfw es un fallo definitivo de moderación (1.014198ms)
+  ✔ si se agota la espera, el error es reintentable (el trabajo se retoma, no se reenvía) (0.698998ms)
+  ✔ sube con las cabeceras que pide la URL firmada y sin nuestras credenciales (1.503697ms)
+✔ ClienteHiggsfield (36.154022ms)
+✔ la hoja comparada indexa celdas por tramo, banda y punto (2171.938282ms)
+✔ el preview móvil mide 360x640 con h264 y aac y genera hoja (903.910077ms)
+✔ el registro expone ambas herramientas y rechaza puntos fuera de [0,1] (5.263624ms)
+✔ rechaza tramos×puntos por encima del límite antes de sondear (1.866308ms)
+✔ acepta el ancho de celda mínimo y rechaza bandas fuera del vídeo (448.510273ms)
+▶ F3.3 · huella tipográfica
+  ✔ cuenta los efectos del local en sus piezas y los de la referencia, y da la regla de mezcla (9.40348ms)
+✔ F3.3 · huella tipográfica (10.515078ms)
+▶ F3.1 · mecanismos: TITULAR_DETRAS
+  ✔ el titular ocupa el aire del lado con más sitio y puede bajar hasta meterse en el plato; lo pequeño va al otro lado, sin pisarlo (60.236471ms)
+  ✔ lo pequeño nunca cae en la franja por la que el compositor mueve el titular hacia el plato (Etxebarri, 22/11) (178.167619ms)
+  ✔ con «lado: abajo» el titular va debajo; con más aire abajo, va abajo solo (49.729393ms)
+  ✔ la tinta sale de la luz medida: clara sobre oscuro, oscura sobre claro, y velo si ninguna llega (70.632149ms)
+  ✔ elegirTinta respeta la del estilo si contrasta y busca otra si no (21.284654ms)
+✔ F3.1 · mecanismos: TITULAR_DETRAS (382.172483ms)
+▶ F3.1 · mecanismos: TITULAR_CON_ACENTO, ANOTACIONES y sello
+  ✔ el acento va en su voz, escalonado en el borde, pegado al titular y pintado antes (si se tocan, manda el titular) (24.606448ms)
+  ✔ sin voz de acento, sin texto de acento o sin cuatro filas de aire, lo dice (70.08625ms)
+  ✔ ANOTACIONES: cada nota cerca de lo que señala, sin pisar el plato ni las demás; el titular, aparte en el aire (60.298671ms)
+  ✔ el sello va en un hueco libre de 3 × 3, con letras que contrastan con su fondo; si no cabe, lo dice (111.417162ms)
+  ✔ sin máscara no hay «detrás»: el titular va aparte, en la zona libre mayor (62.120067ms)
+✔ F3.1 · mecanismos: TITULAR_CON_ACENTO, ANOTACIONES y sello (329.353895ms)
+▶ F3.1 · voces del estudio y arreglos del código
+  ✔ la de pincel pide Kaushan (pincel, OFL) (0.449599ms)
+  ✔ la referencia de florituras pide un acento de florituras; la didona, una didona; sin nada de eso, ninguno (0.332699ms)
+  ✔ el acento del estudio se añade marcado como propuesta pendiente, y el titular sigue siendo el de la marca (1.721096ms)
+  ✔ un CONTRASTE se arregla con velo en su lado y la tinta más clara; una JERARQUIA, con el titular más alto (0.777298ms)
+✔ F3.1 · voces del estudio y arreglos del código (3.550092ms)
+▶ F3.2 · sin aire no hay titular detrás
+  ✔ si el plato llena la foto (Sushita), TITULAR_DETRAS no se coloca y propone PLATO_SOBRE_COLOR (28.09404ms)
+✔ F3.2 · sin aire no hay titular detrás (28.20854ms)
+▶ F3.2 · el aire real de una escena (Etxebarri, 23/11)
+  ✔ con una botella que llega al borde de arriba, el titular va en el aire de la esquina, sin pasar por detrás y sin pisar nada (26.941742ms)
+✔ F3.2 · el aire real de una escena (Etxebarri, 23/11) (27.043442ms)
+▶ F3.1 · mecanismos: detalles de oficio
+  ✔ «sangra» corta los dos cantos con una sola palabra (ancho, centrado); con varias se ignora y se dice (34.823525ms)
+  ✔ con acento, el apoyo va en la voz de la firma: tres voces como mucho (22.844751ms)
+✔ F3.1 · mecanismos: detalles de oficio (58.223375ms)
+▶ F3.2 · PLATO_SOBRE_COLOR (familias F1 y F3)
+  ✔ con la silueta entera: campo de color partido en diagonal, el plato recortado girado y cortado por abajo, el titular entero por delante (1.356297ms)
+  ✔ si la foto corta el plato por los lados, se agranda hasta que esos cortes quedan fuera del lienzo (0.390099ms)
+  ✔ si la foto corta el plato por arriba, no se puede: lo dice (0.1416ms)
+  ✔ sin máscara no hay recorte (0.085999ms)
+✔ F3.2 · PLATO_SOBRE_COLOR (familias F1 y F3) (2.186895ms)
+▶ F3.3 · tratamiento de la referencia y elementos gráficos de la estética
+  ✔ PLATO_SOBRE_COLOR reproduce la pegatina, el papel, el pincel y la tinta, y coloca los gráficos que admite la estética (28.23054ms)
+✔ F3.3 · tratamiento de la referencia y elementos gráficos de la estética (28.32424ms)
+▶ zona segura 9:16
+  ✔ zonaSeguraPara escala la de referencia (1.062405ms)
+✔ zona segura 9:16 (2.084609ms)
+▶ rotulosDesdePaquete (v3 real)
+  ✔ deriva los 9 rótulos con frames y región que contiene la base (30.317934ms)
+✔ rotulosDesdePaquete (v3 real) (30.499634ms)
+▶ medirMaster sintético
+  ✔ rectángulo fijo: sin saltos, caja medida, sin negros (2803.455434ms)
+  ✔ rectángulo que salta 30 px: un salto; con motivo declarado, salto declarado (4011.650268ms)
+  ✔ salto de 30 px con una oclusión temporal encima: se detecta (2327.370031ms)
+  ✔ salto en el último 20 % del intervalo: se detecta (2316.065582ms)
+  ✔ salto de 150 px en x: se detecta con su magnitud (2746.771418ms)
+  ✔ deriva de 1 px por fotograma y deriva lenta (acumulada): se detectan (4228.604404ms)
+  ✔ rótulo sin tinta en todo su intervalo: caja null y rotulo-ausente (1821.828942ms)
+  ✔ revelado al paso: ancho creciente con borde izquierdo y base fijos no es salto (2154.581406ms)
+  ✔ 0,4 s de negro: bloque no declarado, y declarado con fundido (2573.075177ms)
+  ✔ un único fotograma negro a 30 fps: se detecta como bloque (1070.140084ms)
+  ✔ rótulo largo de 650 fotogramas (más de 200 muestras): se mide sin error (12048.404051ms)
+✔ medirMaster sintético (38103.970405ms)
+▶ medirMaster sobre cocteles-v3 real
+  ✔ medidas reales del máster v3 (33744.732241ms)
+✔ medirMaster sobre cocteles-v3 real (33745.369842ms)
+▶ movimiento del sujeto
+  ✔ un cuadrado que cruza a la izquierda frente a uno a la derecha (3376.624344ms)
+✔ movimiento del sujeto (3378.205652ms)
+▶ sale de cuadro
+  ✔ llegar al borde moviéndose al final del tramo no es salir; salir y quedar quieto sí (3286.635092ms)
+✔ sale de cuadro (3286.975593ms)
+▶ rigidez del sujeto
+  ✔ un recorte rígido desplazado es rígido; el mismo recorte deformándose no (4123.110035ms)
+✔ rigidez del sujeto (4123.797838ms)
+▶ sujeto duplicado entre bandas
+  ✔ el mismo clip en dos bandas (también en espejo) se marca; un movimiento propio no (805.21531ms)
+✔ sujeto duplicado entre bandas (805.818213ms)
+▶ vídeo real frente a imagen fija con zoom
+  ✔ zoompan sobre una imagen fija no es vídeo real; ruido y objeto en movimiento sí (7187.296432ms)
+✔ vídeo real frente a imagen fija con zoom (7187.761734ms)
+▶ luz y paleta
+  ✔ una banda oscura frente a una clara supera el umbral; la misma banda no (2809.138139ms)
+✔ luz y paleta (2809.506439ms)
+▶ tipografía y orden de capas
+  ✔ la caja de tinta se mide y el error de ancho es ≈ 0 con el mismo texto (352.251159ms)
+  ✔ el sujeto tapa el rótulo ⇒ rotuloDelante false; el rótulo queda entero ⇒ true (699.131811ms)
+✔ tipografía y orden de capas (1056.729678ms)
+▶ fixture real de cócteles
+  ✔ el fixture es EvidenciaComparada válida para v2 y v3; la referencia no tiene sujetos duplicados (72.870095ms)
+  ✔ recalcula el tramo 2 de la banda superior (referencia y v2) y coincide con el fixture (8575.379918ms)
+  ✔ máster con un tramo menos ⇒ esperados = tramos × bandas de la referencia; la celda faltante sin evidencia y en faltantes (16649.028949ms)
+✔ fixture real de cócteles (25298.338265ms)
+✔ produce una tercera composición desde una receta editorial con dos voces, eco y ventana, como capas revisables (3433.800868ms)
+✔ exige la foto, ids únicos y una versión informativa completa de cada texto, incluso si se repite en el fondo (2.767279ms)
+▶ F3.3 · la nota del dueño y los elementos
+  ✔ parte la nota en sus platos sin romper «foie y trufa» (3.008677ms)
+  ✔ el caso de Sushita: «rollitos de papel de arroz con tartar de toro» contradice «gunkan de toro»; el nigiri no (2.796878ms)
+  ✔ el título de un detalle sale de la nota cuando la nota nombra el elemento (0.323297ms)
+  ✔ la comprobación de una foto pregunta por los cambios frente a la foto real (manda la foto, no la lista) y los descarta (0.471796ms)
+✔ F3.3 · la nota del dueño y los elementos (8.145939ms)
+▶ Orden única · reglas del dominio
+  ✔ cuenta los descartes seguidos para interpretar bloqueos antiguos (0.749203ms)
+✔ Orden única · reglas del dominio (30.131932ms)
+▶ Orden única · de punta a punta (simulada)
+  ✔ sin referencia, con menos de 5 piezas, se bloquea y propone familias (55.685745ms)
+  ✔ recorre todo: paradas de elementos y de foto, borrador de intención, composición y pieza que cuenta (3490.804147ms)
+  ✔ presenta cada descarte y permite escoger una foto del historial al agotar la autorización (1717.672001ms)
+  ✔ rechaza la foto original incluso si el local tiene permiso de publicación (1150.918832ms)
+  ✔ una candidata antigua etiquetada como generada que contiene el original no se puede confirmar (542.181755ms)
+  ✔ si rechazas la foto, vuelve a generar (1160.201021ms)
+  ✔ sin facturación no genera nada: explica cómo seguir y acepta una foto importada a mano (387.06144ms)
+  ✔ un fallo tras reservar deja la orden esperando la importación y no vuelve a enviar (408.256183ms)
+  ✔ recupera portada y detalle compatibles si los archivos quedaron guardados antes del post.json (1860.30141ms)
+✔ Orden única · de punta a punta (simulada) (10774.892734ms)
+▶ F3.2 (punto 9) · la orden manda la referencia como @image2 solo si el encargo lo pide
+  ✔ con «estiloDeReferencia»: la referencia reducida a 768 px va como @image2 y el prompt dice su papel (1190.086788ms)
+✔ F3.2 (punto 9) · la orden manda la referencia como @image2 solo si el encargo lo pide (1191.213793ms)
+▶ F3.3 (punto 12) · el tratamiento de una referencia con ficha a mano
+  ✔ lo mira el analista una vez y queda en el encargo; la ficha a mano no se toca (42.432285ms)
+✔ F3.3 (punto 12) · el tratamiento de una referencia con ficha a mano (42.767087ms)
+▶ Productor (fase 1) · el orquestador
+  ✔ 1. encargo nuevo con productor: para en elementos con el brief v1 escrito por el código (110.124684ms)
+  ✔ 2. confirmar sin vía: la parada es CONFIRMACIÓN RECHAZADA, el encargo y el brief no se mueven (35.919058ms)
+  ✔ 3. confirmar desde la terminal: congela el inventario en el brief v2 y llega a CONFIRMAR_FOTO (503.083011ms)
+  ✔ 4. inventario cambiado tras confirmar (rollitos): CONFLICTO CON EL BRIEF y el encargo se queda en CONFIRMAR_FOTO (504.172616ms)
+  ✔ 5. encargo empezado sin productor y seguido con productor: no se crea brief y la parada no lo menciona (208.780718ms)
+  ✔ 6. presupuesto de llamadas de texto: la segunda llamada se corta y queda en la bitácora (184.201109ms)
+  ✔ 7. textos (rollitos): COTEJO DE TEXTOS para la intención que nombra lo que la nota no dice; con «Gamba roja» llega a HECHO (3854.301766ms)
+  ✔ 8. fuente: el contexto solo con brief; el inventario confirmado solo después de confirmar (571.380921ms)
+✔ Productor (fase 1) · el orquestador (6007.608038ms)
+▶ Punto 2 · tokens y fuentes al dar de alta un local
+  ✔ nombres: la familia sin palabras de clasificación, la carpeta de Google y un token por color (2.930897ms)
+  ✔ una fuente que no está: se descarga, se comprueba la Ñ y entra en el catálogo; las que están, se usan; la que no existe, se sustituye y queda pendiente (40.180752ms)
+✔ Punto 2 · tokens y fuentes al dar de alta un local (49.570641ms)
+▶ Productor editorial
+  ✔ envía al modelo los bytes fuente y el brief con las fichas de oficio (60.996928ms)
+  ✔ pide corregir una referencia fuera del brief una sola vez (10.434987ms)
+  ✔ rechaza copy, cambios de orden, recortes inválidos y cierres sin respaldo (2.462197ms)
+  ✔ no contacta Gemini si el contenido de la foto no coincide con su formato (4.330995ms)
+  ✔ simula el mismo plan y solo resuelve los elementos cuando quedan confirmados (3.776995ms)
+  ✔ usa Hydrogen en el Productor y conserva la configuración de texto e imagen existente (2.048798ms)
+✔ Productor editorial (85.831498ms)
+▶ Productor · apagado es como antes
+  ✔ sin productor, la gamba llega a HECHO igual que siempre y no escribe brief.json ni bitacora.jsonl (3638.069559ms)
+✔ Productor · apagado es como antes (3692.789198ms)
+▶ Productor · el revisor compara contra el inventario confirmado
+  ✔ con productor, el intento 1 sale DESCARTA por el cambio del gunkan; el revisor recibió el inventario (645.011329ms)
+  ✔ sin productor, la lista no lleva el inventario y el intento 1 sale PASA (594.223533ms)
+✔ Productor · el revisor compara contra el inventario confirmado (1240.10556ms)
+▶ Productor · la confirmación necesita vía
+  ✔ con productor, confirmar los elementos sin vía se rechaza y la orden sigue en CONFIRMAR_ELEMENTOS (106.936818ms)
+✔ Productor · la confirmación necesita vía (107.219015ms)
+▶ Productor · la toma de jamón se valida antes de gastar
+  ✔ detiene jamon-inventado antes de generar, aunque se intente confirmar (86.707641ms)
+  ✔ detiene jamon-sin-frase antes de generar, aunque se intente confirmar (63.995216ms)
+  ✔ detiene jamon-fuera-de-toma antes de generar, aunque se intente confirmar (68.069222ms)
+  ✔ detiene jamon-encuadre-sin-revisar antes de generar, aunque se intente confirmar (67.973222ms)
+  ✔ monta el prompt desde el inventario y usa la corrección guardada tras confirmar (1120.90845ms)
+✔ Productor · la toma de jamón se valida antes de gastar (1409.628652ms)
+▶ Productor · el brief llega al director de diseño
+  ✔ el encargo de diseño lleva el inventario confirmado y la nota del dueño (1728.515828ms)
+  ✔ al final de ese caso, la bitácora tiene ENCARGO, CONFIRMACION de usuario, INFORME de revisor y LLAMADAS de revisor (3.768412ms)
+✔ Productor · el brief llega al director de diseño (1733.784144ms)
+▶ Productor · el contenedor lo enciende con la configuración
+  ✔ ESTUDIO_PRODUCTOR=si enciende; sin variable, apagado; con la opción productor, encendido (12.46074ms)
+✔ Productor · el contenedor lo enciende con la configuración (12.760541ms)
+▶ El prompt sale del inventario
+  ✔ huecosEfectivos: sin opciones devuelve p.huecos; con desdeElInventario, elementos y recuento salen de la lista (37.329663ms)
+  ✔ recuento sin elementos contables usa la frase fija (1.000505ms)
+  ✔ quitar un elemento de la lista lo saca del prompt; añadir uno sin frase pone «Pan, tostado» (7.164331ms)
+  ✔ huecosDeTomaEfectivos cambia elementos por la frase y deja el recuento de la toma (2.666512ms)
+  ✔ sin desdeElInventario, revisarPropuesta da el mismo prompt y los mismos problemas de antes (2.42871ms)
+  ✔ fraseDelElemento usa el inglés recortado o «nombre, estado» si no hay (0.494002ms)
+✔ El prompt sale del inventario (53.299933ms)
+▶ Lo inventado en el prompt se detecta
+  ✔ acorn-fed, ibérico, bodega, spanish y traditional sin constar en la nota ni en la lista dan problema (2.231009ms)
+  ✔ un plato y un local sin afirmaciones no dan problemas (0.665503ms)
+  ✔ «grilled» no da problema cuando la marca dice «brasa» (2.009209ms)
+✔ Lo inventado en el prompt se detecta (5.518624ms)
+▶ Elemento sin frase o fuera del encuadre
+  ✔ un elemento sin ingles da «no tiene su frase para el prompt» (1.478606ms)
+  ✔ enEncuadre false da «La toma nueva deja fuera»; si falta, «No consta si» (3.684317ms)
+  ✔ ningún problema del inventario lleva «--» ni nombres de fichero (1.243706ms)
+✔ Elemento sin frase o fuera del encuadre (6.91233ms)
+▶ Bloqueo explicado en castellano llano
+  ✔ motivoLlano traduce las reglas y deja el resto tal cual (0.661203ms)
+  ✔ sin bloqueo no hay explicación (0.255201ms)
+  ✔ con bloqueo: un solo «falta» en el relato, el coste de los dos intentos y sin comandos (0.457601ms)
+✔ Bloqueo explicado en castellano llano (1.641307ms)
+▶ recetas: validación
+  ✔ una receta bien hecha no tiene problemas (26.165511ms)
+  ✔ caza parámetros sin declarar o del tipo equivocado, entradas que no existen y filtros o emisores que faltan (6.805925ms)
+  ✔ una receta demasiado grande no pasa (0.959189ms)
+  ✔ el esquema rechaza piezas que no están en la lista blanca (1.517483ms)
+  ✔ los parámetros pedidos se comprueban; los que faltan toman su valor por defecto (0.832591ms)
+✔ recetas: validación (43.755317ms)
+▶ recetas: en el compositor
+  ✔ una receta en línea se pinta, pero en PRUEBA no se puede publicar (error) (645.520767ms)
+  ✔ un parámetro fuera de rango o un estilo que no existe paran con un error claro (18.648394ms)
+  ✔ un estilo retirado no se puede usar (1.223287ms)
+  ✔ un color de parámetro puede ser un token de la marca (12.827558ms)
+✔ recetas: en el compositor (680.648478ms)
+▶ recetas: biblioteca
+  ✔ las recetas de recursos/tratamientos son válidas, están aprobadas y su id coincide con su carpeta (7.972212ms)
+  ✔ cada receta declara en su ficha lo que observamos en la hoja del 19/11 (2.104377ms)
+✔ recetas: biblioteca (10.332986ms)
+✔ Hydrogen recibe evidencia del MP4 por celda, entrega fichas medidas y coteja con la hoja desplazada (17630.491992ms)
+✔ el cotejo conserva la evidencia y marca las lecturas erróneas de los tramos 2 y 3 (4013.235687ms)
+✔ un resultado no puede citar un fotograma que no se adjuntó (2850.875394ms)
+✔ analiza el MP4 del pin con dos cortes y tres bandas, y guarda evidencia de cada celda (13005.224046ms)
+✔ el detector conserva el lienzo entero si no hay separaciones horizontales (15.648625ms)
+✖ analiza la pista diferida hasta su final y sondea una región parcial indicada (1013.548545ms)
+✔ la hoja a 2,5 fps pagina la referencia completa cuando supera 160 muestras (7460.297725ms)
+✔ el catálogo arranca con cut, xfade, un GL Transition y un título GSAP, todos con uso comercial (1.075802ms)
+✔ el GL Transition sale de efectos-candidatos.json con su licencia y valores por defecto (1.224803ms)
+✔ cada efecto que no es nativo de FFmpeg termina en una alternativa FFmpeg (0.153101ms)
+✔ el catálogo rechaza una entrada sin uso comercial o con alternativa que no existe (1.115702ms)
+✔ resolverEfecto valida parámetros, rango y alternativa declarada (4.932011ms)
+✔ la alternativa traduce los parámetros a su propio esquema (0.859202ms)
+✔ efectos.leerCatalogo devuelve efectos, licencias y esquemas serializables (3.407508ms)
+✔ el registro despacha efectos.leerCatalogo al motion designer y lo niega fuera de su encargo (270.203614ms)
+✔ flujo completo: las cuatro paradas, aprobadas por la terminal, llevan la comanda a entrega (1787.865365ms)
+✔ una aprobación con la huella caducada o sin vía humana se rechaza y la parada sigue pendiente (123.177581ms)
+✔ cambiar un plato tras la parada 4 regenera solo sus planos y caduca las paradas 1-4 (3646.84519ms)
+✔ cambiar un rótulo tras la parada 4: cero llamadas a Nano y Magi, nueva versión del máster y solo caduca la parada 4 (2106.381079ms)
+✔ reanudar tras una muerte en mitad de la tanda continúa sin repetir cargos (1305.151076ms)
+✔ un escalado a Argon sin autorización queda como petición de gasto en la cola y su autorización reanuda la crítica (1711.55864ms)
+✔ un análisis que no coincide bloquea la comanda con una aclaración que el chat responde (121.911659ms)
+✔ con un Magi en vuelo de ese plato, el cambio queda pendiente y se aplica al terminar sin cobrar dos veces el envío (3194.660736ms)
+✔ con un Magi en vuelo de otro plato, el cambio se aplica enseguida y el envío en vuelo se conserva (3369.982921ms)
+✔ tras un reinicio sin tanda nueva, la tanda de 0 USD se aprueba con la parada 3 vigente y no crea otra parada (4178.118329ms)
+✔ rechazar el lote pide otro con el motivo; rechazar el máster lo bloquea hasta cambiar la mezcla (1621.965893ms)
+✔ si se deniega el escalado a Argon, la crítica no gasta y la parada 4 enseña el corte con el motivo (2140.298034ms)
+▶ comanda del reel: contrato
+  ✔ crearComanda copia la mezcla inicial y arranca en análisis con las cuatro paradas vacías (14.194032ms)
+  ✔ el expediente admite comanda opcional (los antiguos siguen valiendo) (8.177518ms)
+  ✔ la cola única de peticiones guarda una petición de gasto de la crítica (escalado a Argon) (6.382515ms)
+  ✔ la huella canónica vive en el dominio y la generación la reexporta (un solo algoritmo) (0.348001ms)
+✔ comanda del reel: contrato (30.495869ms)
+▶ comanda del reel: huellas encadenadas
+  ✔ la huella de los fotogramas incluye la aprobación del concepto (concepto elegido) (6.580215ms)
+  ✔ las cuatro huellas son distintas y deterministas (8.81502ms)
+  ✔ caducar una parada caduca las descendientes y solo esas (5.287112ms)
+  ✔ una aprobación vale solo para la huella vigente; al caducar la 1, la 2 deja de estar vigente (2.448106ms)
+  ✔ la mezcla solo entra en la huella del máster (8.100319ms)
+  ✔ las desviaciones aceptadas entran en la huella del máster (17.113739ms)
+✔ comanda del reel: huellas encadenadas (49.017811ms)
+▶ comanda del reel: aprobación de paradas
+  ✔ vía ausente o no humana: CONFIRMACIÓN RECHAZADA (3.293708ms)
+  ✔ huella obsoleta: REVISION_OBSOLETA con el mismo texto del Productor de posts (1.475703ms)
+  ✔ aprobar la parada 2 sin la 1 vigente queda bloqueado; una parada ya aprobada o no mostrada está fuera de paso (1.685903ms)
+  ✔ el concepto exige conceptoId y confirma los inventarios con la vía; registra la aprobación en la bitácora (8.476019ms)
+✔ comanda del reel: aprobación de paradas (15.397835ms)
+▶ comanda del reel: invalidación selectiva
+  ✔ cambio de plato: caducan las cuatro huellas, sus fotogramas y brutos, el máster y todas las aprobaciones (21.881249ms)
+  ✔ un elemento nuevo del inventario queda sin confirmar y bloquea la generación hasta la parada 1 (13.45673ms)
+  ✔ un plato desconocido o un cambio vacío se rechazan (6.561415ms)
+  ✔ cambio de mezcla (rótulo): solo cambia la huella del máster; conserva fotogramas, brutos y aprobaciones 1-3 (8.98712ms)
+  ✔ cambio de audio: mismo alcance que el rótulo (8.390719ms)
+  ✔ un rótulo con un reclamo no confirmado se rechaza y la comanda no cambia (17.55134ms)
+  ✔ un efecto fuera del catálogo o con parámetros fuera de rango se rechaza (27.441462ms)
+  ✔ un efecto válido o su cambio de intensidad produce revisión nueva solo del máster (16.035536ms)
+✔ comanda del reel: invalidación selectiva (121.399077ms)
+▶ comanda del reel: parada del máster y mezcla inicial
+  ✔ sin máster o sin informe vigentes, la parada 4 está fuera de paso (2.574506ms)
+  ✔ caso 1: tras un cambio de mezcla, el máster obsoleto no se puede mostrar ni aprobar aunque su sha dé una huella válida (14.938234ms)
+  ✔ caso 2: cambiar la mezcla y volver a la anterior no resucita la parada mostrada (13.696731ms)
+  ✔ un cambio de plato borra la huella mostrada de las cuatro paradas (2.751906ms)
+  ✔ la mezcla inicial pasa por el mismo cotejo de rótulos y el mismo catálogo de efectos (11.694227ms)
+✔ comanda del reel: parada del máster y mezcla inicial (46.481505ms)
+▶ comanda del reel: siguiente paso y reanudación
+  ✔ decide el paso según las aprobaciones vigentes y reanuda desde una comanda guardada (19.595044ms)
+  ✔ mostrar una parada anota la huella mostrada y el contenido (3.539609ms)
+✔ comanda del reel: siguiente paso y reanudación (23.488453ms)
+✔ acepta exactamente tres conceptos con mecanismos distintos (5.983014ms)
+✔ exige un concepto estructurado con fuente y escaleta (0.848302ms)
+✔ rechaza el ID de un concepto ya presente (1.093003ms)
+✔ rechaza un mecanismo repetido aunque cambien prueba y escaleta (0.376001ms)
+✔ rechaza una copia de prueba y escaleta con otro mecanismo (0.234ms)
+✔ admite compartir una prueba si la escaleta cambia (0.249ms)
+✔ AgentTask conserva el alcance y el presupuesto del encargo (11.056625ms)
+✔ AgentTask normaliza la huella prefijada de la propuesta al formato del Productor (0.742702ms)
+✔ AgentTask rechaza una huella de revisión incompleta y un presupuesto negativo (1.434203ms)
+✔ AgentResult conserva el consumo del modelo servido y la evidencia (4.035709ms)
+✔ AgentResult rechaza confianza superior a uno y tokens fraccionarios (1.798404ms)
+✔ DecisionDelDirector conserva los encargos y las peticiones en una parada humana (3.544008ms)
+✔ DecisionDelDirector rechaza un siguiente paso que ordena gastar (0.698301ms)
+✔ VisualReviewReport conserva la reparación y la comparación por tramo y banda (4.40401ms)
+✔ VisualReviewReport rechaza un parecido por banda sin evidencia comparada (0.953302ms)
+✔ VisualReviewReport rechaza dos puntuaciones para el mismo tramo y banda (0.976802ms)
+✔ las peticiones humanas discriminan revisión creativa, aclaración y gasto (3.191007ms)
+✔ TextoMedido conserva caja, versal, línea de base y error de ancho (5.171612ms)
+✔ TextoMedido rechaza un ancho de tinta de cero píxeles (0.844302ms)
+✔ TypographySpec acepta una fuente variable y una fuente con peso fijo (7.936318ms)
+✔ TypographySpec rechaza una fuente sin peso ni ejes activos (0.517901ms)
+✔ ShotContract conserva el contacto, la dirección y la máscara del sujeto (6.514215ms)
+✔ ShotContract rechaza una capa de sujeto sin máscara (0.715802ms)
+✔ ShotContract exige declarar la capa de sujeto, incluso cuando el plano no la separa (0.482401ms)
+✔ TimelineManifest conserva origen, destino, ancla y aprobación en fotogramas (19.524644ms)
+✔ TimelineManifest rechaza un intervalo vacío y un ancla fuera del segmento (1.993004ms)
+✔ EffectRecipe conserva parámetros, ventana, licencia, alternativa y previsualización (11.722827ms)
+✔ EffectRecipe rechaza recetas con campos de código ejecutable (0.640502ms)
+✔ EffectRecipe requiere declarar la región, incluso para un efecto de lienzo completo (0.856002ms)
+✔ rechaza cambiar titulares y ganchos sin cambiar el mecanismo (43.691699ms)
+✔ rechaza una fuente de inventario ajena al encargo (31.706972ms)
+✔ el paso B exige una elección humana de la revisión vigente (71.445562ms)
+✔ cócteles rechaza zoom sobre foto en el tramo 2 sin desviación y lo admite si figura en el plano (292.639365ms)
+✔ rechaza una desviación tipográfica sin anotarla para su rótulo (42.567897ms)
+✔ rechaza una tipografía contraria a la fuente de rótulos del perfil de marca (30.180068ms)
+✔ rechaza rótulos al paso de un sujeto si falta la máscara (17.652641ms)
+✔ rechaza tramos sin plano y sin desviación (7.985018ms)
+✔ rechaza un rótulo con una afirmación que no consta en el brief (10.523324ms)
+✔ cócteles aprueba el gesto de guarnición en vídeo y señala el plano de control de 4 segundos (18.041141ms)
+✔ el modo económico usa Hydrogen mediante el router para los tres encargos (29.161366ms)
+✔ la estrategia usa Hydrogen con el presupuesto de su perfil de generación (3.346608ms)
+✔ rechaza cambiar el contexto entre el lote y la elección aun con la misma revisión (6.633415ms)
+✔ el contenedor ofrece la dirección temporal a través del DirectorCreativo existente (40.721893ms)
+✔ el plan conserva la revisión de la elección, la evidencia y la luz de ventana (20.617447ms)
+✔ el Director rechaza un concepto modificado después de la parada humana (6.932216ms)
+✔ un eje wght incompatible con peso jamás altera la tipografía medida (15.254135ms)
+✔ un archivo tipográfico histórico requiere una desviación antes de resolver su sustituto (26.966161ms)
+✔ precompila vídeo y máscara del arrastre por banda a partir de la medición real (2.202005ms)
+✔ reconstruye el fallo de cócteles y repara máscara y activo en Hydrogen 2 (14.650134ms)
+✔ una desviación de aparición se aplica solo al rótulo y celda declarados (28.821465ms)
+✔ una petición de revisión de gancho exige respuesta humana en la elección (18.811942ms)
+✔ las skills aprobadas se cargan por rol, encargo y licencia comercial (77.988377ms)
+✔ Hydrogen corrige el plano de riesgo antes de encargar la fotografía (19.979545ms)
+✔ el ancla temporal distingue dos rótulos sucesivos en la misma banda (2.704307ms)
+✔ Fase 6: un contrato de vídeo con magiEnIngles sale de la dirección con el prompt Magi en inglés (18.838543ms)
+✔ los dobles del reel son deterministas, gratis, sin red y cuentan sus llamadas (75.535961ms)
+✔ ffprobe mide el primer vídeo y su pista de audio (328.371098ms)
+✔ las rutas locales rechazan protocolos y los esquemas rechazan argumentos adicionales (4.238309ms)
+✔ extrae el fotograma correspondiente a cada instante pedido (83.875278ms)
+✔ muestrea el fotograma visible entre marcas de tiempo y antes del final (84.971281ms)
+✔ muestrea a una cadencia de 2,5 fps (116.328547ms)
+✔ compone una hoja PNG ordenada con rótulos de tiempo (113.113041ms)
+✔ detecta el corte global y lo descarta fuera de la región que cambia (266.071966ms)
+✖ respeta la posición de una pista de vídeo que empieza después del audio (197.63392ms)
+✔ mide la sonoridad del audio original en LUFS y dBTP (100.638914ms)
+✔ publica un MP4 verificado y preserva destinos existentes (135.94359ms)
+✔ rechaza HLS truncado y limpia la descarga temporal (89.839691ms)
+✔ rechaza un HLS con vídeo truncado aunque el audio tenga la duración declarada (111.548037ms)
+✔ rechaza discrepancias entre la duración aportada y la publicada en HLS (21.584546ms)
+✔ exige duración declarada para publicar HLS (5.385611ms)
+✔ elige el MP4 de mayor resolución de los metadatos del pin solicitado (118.236751ms)
+✔ usa el MP4 de mayor resolución anunciado en VideoObject si falla yt-dlp (104.474922ms)
+✔ usa el VideoObject del pin cuando Pinterest entrega el índice de pins vacío (92.920898ms)
+✔ desplaza la rejilla de muestreo en fps conservando la marca temporal del original (66.376941ms)
+✔ ejecutarConLimite nunca supera el límite y conserva el orden de salida (43.038292ms)
+✔ ejecutarConLimite propaga el error y no lanza más tareas tras fallar (47.0615ms)
+✔ ejecutarConLimite rechaza límites no válidos y acepta lista vacía (0.397501ms)
+✔ Magi recibe instrucciones en inglés y escala el plazo de salida para el control de cuatro segundos (1.488103ms)
+✔ Magi requiere una descripción inglesa aprobable y rechaza salidas sin borde de pantalla (0.632002ms)
+✔ El mate por diferencia aprueba derecha (701.801292ms)
+✔ El mate por diferencia rechaza izquierda (521.517509ms)
+✔ El mate por diferencia rechaza giro (918.987754ms)
+✔ El mate por diferencia rechaza centro (818.582641ms)
+✔ El mate por diferencia rechaza borde (494.203751ms)
+✔ Una salida correcta posterior al plazo no pasa el detector (528.472324ms)
+✔ Un plano que mantiene al sujeto también entrega inicio, contacto y final (764.634901ms)
+✔ image-to-video sube los fotogramas aprobados y envía image_url, end_image_url y los parámetros explícitos (60.611929ms)
+✔ reference-to-video conserva el orden de las referencias en image_urls (10.221122ms)
+✔ un timeout en el POST de generación no se reintenta y deja el resultado en duda (4.98841ms)
+✔ un 422, una cotización mayor que la aprobada o un fotograma alterado son rechazos sin cargo (5.686912ms)
+✔ consultar traduce los estados de Higgsfield y exige video.url al completar (4.72861ms)
+✔ PeticionVideo exige 9:16 o 16:9, 1080p, segundos enteros de 4 a 30, audio explícito y fotogramas por modo (1.767804ms)
+✔ el análisis de referencia correcto del pin de cócteles obtiene la puntuación máxima (36.646778ms)
+✔ el error documentado del piloto («zoom sobre la bebida», «vuelve la copa») suspende (0.747102ms)
+✔ mide caja de tinta, versal, base y color en coordenadas del original (31.106366ms)
+✔ los tres rótulos medidos en el MP4 seleccionan Montserrat, aproximadamente a 30 px y 400 (3138.582163ms)
+✔ sin recorte de versal estima la base común en lugar de usar el descendente inicial (7.453817ms)
+✔ los dos fallos de Hydrogen conservan el error exacto y Neon recibe artefacto y evidencias (20.268646ms)
+✔ Argon exige un problema estructurado de Neon y autorización específica del Productor (1.803604ms)
+✔ el router cambia el Director a Hydrogen si el importe solo alcanza para ese perfil (0.504801ms)
+✔ Argon aplica las dos tarifas al cruzar diciembre y cobra el razonamiento como salida (0.226601ms)
+✔ el router bloquea datos reales de cliente antes de llamar a cualquier proveedor sin facturación (1.399503ms)
+✔ la configuración reúne los modelos y el tope de reels sin heredar el tope de imagen (6.532514ms)
+✔ Neon conserva la última evidencia disponible si Hydrogen falla en transporte al corregir (1.361203ms)
+✔ una autorización de Argon que cruza la vigencia se vuelve a solicitar con el importe nuevo (1.029802ms)
+✔ tres reservas paralelas pueden sumar exactamente el tope sin falsos rechazos por redondeo (0.617702ms)
+✔ sin tope ni facturación se puede dirigir un expediente anonimizado con Hydrogen (1.101902ms)
+✔ ClienteGemini con presupuesto cuenta las mismas entradas que envía y limita la generación al remanente (44.577401ms)
+✔ los tres adaptadores cuentan fotos y vídeo, especifican el esquema JSON y registran el uso de pensamiento (28.283364ms)
+✔ el adaptador corta antes de generar si la entrada consume el presupuesto (5.999813ms)
+✔ una respuesta inválida conserva el error, el artefacto bruto y el gasto sin corregir por su cuenta (6.198314ms)
+✔ el adaptador marca el gasto incierto de una transmisión interrumpida sin repetirla (3.692208ms)
+✔ una revisión conserva el error exacto en el contexto y anuncia el esquema de entrada de las transformaciones (6.646815ms)
+✔ el rechazo explícito por cuota no consume una reserva incierta ni activa un reintento local (3.738208ms)
+✔ el tier gratuito registra la tarifa de referencia y devuelve coste cero (5.793913ms)
+✔ un adaptador gratuito rechaza datos reales antes del conteo de tokens (1.586903ms)
+✔ la composición de producción enruta al ID configurado y aplica el tope de reels (24.939456ms)
+✔ la ventana de salida suma JSON y thinking con independencia de la entrada (4.47461ms)
+✔ el adaptador distingue MAX_TOKENS aunque el JSON parezca válido y el timeout (10.428423ms)
+✔ el router reserva la entrada medida y el límite de salida antes de generar (3.406408ms)
+✔ Hydrogen 2 recibe el motivo de truncado, JSON malformado con STOP o timeout antes de reparar (22.963952ms)
+✔ Argon reconfirma el coste medido y la tarifa que cambia durante la autorización (5.524913ms)
+✖ el corte limpio sale primero, con el formato del manifiesto y sin rótulos (20179.40257ms)
+✖ el máster valida 1080 × 1920, 25 fps, duración exacta y audio AAC (1.295403ms)
+✖ el rótulo se revela columna a columna detrás del borde del sujeto que sale por la izquierda (15.796432ms)
+✖ las capas quedan fondo / texto / sujeto: la caja tapa el rótulo entero (0.1078ms)
+✖ el detalle lleva el rótulo directo y el título del catálogo entra con fundido (0.1276ms)
+✖ el expediente de la composición registra efectos aplicados y rótulos con su intervalo legible (1.981104ms)
+✖ con cámara en movimiento la máscara llega del Segmentador y el revelado se mantiene (0.1653ms)
+✖ el montaje entrega corte limpio, máster, preview y audio verificados, sin editable explícito (20051.276421ms)
+✖ cada rótulo pasa OCR y medida de tinta en su peor fotograma (1.933204ms)
+✖ cambiar solo un rótulo da un máster nuevo y válido sin ninguna llamada de generación (0.431101ms)
+✖ un rótulo ilegible para el OCR deja el montaje como no conforme (0.0451ms)
+✖ no sobrescribe una versión existente y anota el montaje en el expediente (0.0488ms)
+✔ la composición HyperFrames es determinista, local y solo lleva la representación del efecto (2217.939004ms)
+✔ sin HyperFrames instalado el adaptador lo declara y la transición GL no se inventa (26.023556ms)
+✖ con el compositor disponible, la transición GL y el título GSAP pasan por él con su representación (12681.413315ms)
+✖ sin compositor disponible se aplica la alternativa FFmpeg del catálogo y se anota el motivo (38659.309486ms)
+✖ si el render del compositor falla, el montaje sigue con la alternativa (10471.81533ms)
+✔ Nano Banana Pro recibe hasta 14 referencias ordenadas con su papel, 9:16 y 2K, y apunta reelId y planoId (8127.726836ms)
+✔ con 15 referencias se rechaza antes de contar tokens o gastar (7.769416ms)
+✔ Neon propone una herramienta ajena a montaje y el orquestador rechaza el encargo (729.060102ms)
+✔ el encargo cuyo coste estimado supera el resto pasa al Productor y provoca parada humana (12.464828ms)
+✔ dos encargos se solapan con límite dos y el dependiente espera el resultado persistido (20.698945ms)
+✔ el modo económico y la decisión de Hydrogen quedan en la bitácora del reel (9.07872ms)
+✔ el Director recibe los identificadores de herramientas por rol y de esquemas instalados (7.525316ms)
+✔ un taskId duplicado en otra ronda conserva la dependencia al resultado original (22.87385ms)
+✔ con un problema concreto de Neon, la falta de autorización de Argon pide una parada humana (12.131527ms)
+✔ el orquestador rechaza un efecto catalogado sin licencia comercial (8.262218ms)
+✔ el agente recibe la skill aprobada y el expediente guarda la versión y el hash (13.084629ms)
+✔ un encargo de voz sin herramientas también requiere material talking-head (16.330035ms)
+✔ la revisión creativa detiene los encargos y queda registrada en el expediente (8.652519ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/padre/Documents/victor/pantallas/pase-hydrogen/node_modules/fontkit/dist/main.cjs' imported from /home/pango/vibe-soci/diseno/reel/piloto-cocteles/montaje-v3/rotulos.mjs
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at resolveBaseSync (file:///home/pango/vibe-soci/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:11092)
+    at resolveDirectorySync (file:///home/pango/vibe-soci/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:12398)
+    at resolveTsPathsSync (file:///home/pango/vibe-soci/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:13605)
+    at resolve (file:///home/pango/vibe-soci/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:16832) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///Users/padre/Documents/victor/pantallas/pase-hydrogen/node_modules/fontkit/dist/main.cjs'
+}
+
+Node.js v24.23.0
+✖ test/reel-plan-montaje.test.ts (3692.835403ms)
+✔ Productor reanuda envío y consulta tras pérdidas sin duplicar el cargo ni saltar aprobaciones (381.904135ms)
+✔ un fallo remoto registra importes separados y bloquea el resto de la tanda y el montaje (276.567308ms)
+✔ una cuenta solo tiene un Magi activo entre reels y productores independientes (411.238504ms)
+✔ con datos reales de cliente y sin GEMINI_FACTURACION=si no se genera ninguna imagen (215.984675ms)
+✔ cada fotograma guarda original y normalizado 1080 × 1920 con SHA-256, referencias con papel, 9:16 y 2K (244.814538ms)
+✔ sin recuperación por clave, un envío perdido pide conciliación y no se reenvía (280.002416ms)
+✔ un bruto que no sale por el lado declarado queda rechazado y bloquea la tanda y el montaje (795.481448ms)
+✔ cambiar un plato regenera solo sus planos: los demás conservan fotograma, bruto, SHA-256 y gasto (542.559692ms)
+✔ el plan no se reinicia si se descartaría un Magi en curso; uno del plano intacto se conserva (355.977283ms)
+✔ aprobar exige una vía humana y la guarda; una huella obsoleta usa el texto del Productor (213.116368ms)
+✔ cada fotograma guarda el prompt efectivo enviado a Nano y cada Magi el suyo (420.603224ms)
+✔ un reinicio selectivo guarda lo descartado con su gasto y el gasto por proveedor lo sigue contando (799.816458ms)
+✔ tras un reinicio selectivo la parada de tanda pide solo el gasto nuevo y la aprobación lo guarda (840.143347ms)
+✔ valida el análisis real del pin y conserva las mediciones y la evidencia local (194.761828ms)
+✔ rechaza un tramo sin fotogramas, con solo dos o con evidencia repetida o desordenada (19.054441ms)
+✔ rechaza un tramo sin el análisis de cada banda o con una descripción insuficiente (4.91851ms)
+✔ conserva la aptitud de posts y las señales de plantilla y tarjeta final (3.973708ms)
+✔ requiere lectura fotográfica en las fichas de cada banda (2.325005ms)
+✔ rechaza decisiones y mediciones con referencias a bandas o tramos inexistentes (3.025907ms)
+✔ el registro y el orquestador reservan la descarga al analista de referencias (1.915004ms)
+✔ la ruta comercial bloquea herramientas y efectos sin permiso comercial (0.618602ms)
+✔ el registro fija los modelos de generación HTTP y limita su autorización al Productor (0.898402ms)
+✔ el catálogo mantiene las opciones de la matriz y el alcance de análisis web (0.368701ms)
+✔ el despacho comprueba el encargo y valida sus argumentos (2.535805ms)
+✔ el despacho valida la salida del adaptador antes de devolverla (1.028502ms)
+✔ las herramientas compartidas del editor de voz solo se activan para talking-head (0.435801ms)
+✔ el esquema exige versiones exactas y la separación de generación (0.985002ms)
+✔ la máscara por diferencia marca lo que se aparta del fondo vacío más que el umbral (1.847005ms)
+✔ el sujeto ocupa una columna solo con el mínimo de píxeles dentro de las filas medidas (0.406201ms)
+✔ hacia la izquierda el borde es el mínimo acumulado del lado derecho del sujeto (0.2065ms)
+✔ hacia la derecha el borde es el máximo acumulado del lado izquierdo del sujeto (0.140201ms)
+✔ antes de que el sujeto entre en cuadro no se revela nada; cuando sale, se revela todo (0.2256ms)
+✔ el alfa sube en una rampa de suavizado detrás del borde, en el sentido de la salida (0.1413ms)
+✔ aplicarRevelado multiplica solo el canal alfa de la capa de texto (0.229401ms)
+✔ el rótulo queda revelado cuando el borde deja atrás su caja de tinta y la rampa (0.2386ms)
+✔ el tramo legible es el más largo en que el sujeto no pisa las columnas de la tinta (1.690703ms)
+✔ la capa RGBA de MotorTexto coincide al píxel con los rótulos del v3 (386.88155ms)
+✔ la pregunta con degradado coincide con pregunta.png del v3 (146.956623ms)
+✔ la fuente se resuelve por archivo del catálogo y una ajena se rechaza (1.492604ms)
+✔ el peor fotograma es el de menor contraste entre la tinta y su fondo (0.825202ms)
+✔ el Director recibe la skill interna de dirección desde el índice comercial (19.879843ms)
+✔ solo entrega skills aprobadas que coinciden con el rol, material y licencia (24.150253ms)
+✔ rechaza contenido alterado y archivos externos aunque tengan el hash esperado (7.310216ms)
+✔ el índice de producción empieza vacío antes de la auditoría de skills (2.312605ms)
+▶ linter de skills internas
+  ✔ detecta MCP, motores ajenos y shell libre (2.009805ms)
+  ✔ no confunde el español corriente con nombres prohibidos (1.241303ms)
+✔ linter de skills internas (4.50951ms)
+▶ skills internas en recursos/reel/skills
+  ✔ director/direccion-reel/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.628701ms)
+  ﹣ director/direccion-reel/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.486901ms) # skill sin procedencia de la auditoría 3b
+  ✔ director/direccion-reel/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.440201ms)
+  ✔ editor/montaje-por-capas/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.655501ms)
+  ✔ editor/montaje-por-capas/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.643302ms)
+  ✔ editor/montaje-por-capas/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.371101ms)
+  ✔ editorial_social/critica-editorial/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.2234ms)
+  ✔ editorial_social/critica-editorial/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.2177ms)
+  ✔ editorial_social/critica-editorial/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.1129ms)
+  ✔ motion_designer/efectos-con-funcion/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.188001ms)
+  ✔ motion_designer/efectos-con-funcion/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.0803ms)
+  ✔ motion_designer/efectos-con-funcion/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.17ms)
+  ✔ motion_designer/tipografia-cinetica/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.1717ms)
+  ✔ motion_designer/tipografia-cinetica/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.0699ms)
+  ✔ motion_designer/tipografia-cinetica/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.1037ms)
+  ✔ motion_director/prompt-de-movimiento/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.153701ms)
+  ✔ motion_director/prompt-de-movimiento/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.1123ms)
+  ✔ motion_director/prompt-de-movimiento/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.200201ms)
+  ✔ photo_art_director/continuidad-y-realismo/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.1824ms)
+  ✔ photo_art_director/continuidad-y-realismo/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.0871ms)
+  ✔ photo_art_director/continuidad-y-realismo/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.080201ms)
+  ✔ photo_art_director/contrato-de-plano/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.2107ms)
+  ✔ photo_art_director/contrato-de-plano/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.0654ms)
+  ✔ photo_art_director/contrato-de-plano/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.0822ms)
+  ✔ productor/qc-de-entrega/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.1002ms)
+  ✔ productor/qc-de-entrega/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.1009ms)
+  ✔ productor/qc-de-entrega/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.0719ms)
+  ✔ productor/tablero-de-activos/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.1071ms)
+  ✔ productor/tablero-de-activos/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.0626ms)
+  ✔ productor/tablero-de-activos/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.0688ms)
+  ✔ reference_analyst/analisis-por-tramo/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.1116ms)
+  ✔ reference_analyst/analisis-por-tramo/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.0434ms)
+  ✔ reference_analyst/analisis-por-tramo/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.0687ms)
+  ✔ sound/mezcla-y-sonoridad/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.1171ms)
+  ✔ sound/mezcla-y-sonoridad/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.0458ms)
+  ✔ sound/mezcla-y-sonoridad/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.0689ms)
+  ✔ sound/voz-y-subtitulos/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.1179ms)
+  ✔ sound/voz-y-subtitulos/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.042601ms)
+  ✔ sound/voz-y-subtitulos/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.0625ms)
+  ✔ strategist/conceptos-y-escaleta/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.1455ms)
+  ✔ strategist/conceptos-y-escaleta/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.800402ms)
+  ✔ strategist/conceptos-y-escaleta/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.1675ms)
+  ✔ strategist/interrogatorio-de-gancho/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.144501ms)
+  ✔ strategist/interrogatorio-de-gancho/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.1111ms)
+  ✔ strategist/interrogatorio-de-gancho/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.0908ms)
+  ✔ talking_head_editor/corte-por-palabra/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.213401ms)
+  ✔ talking_head_editor/corte-por-palabra/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.0869ms)
+  ✔ talking_head_editor/corte-por-palabra/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.105901ms)
+  ✔ visual_fidelity/critica-de-fidelidad/SKILL.md: no menciona MCP, motores fuera de Nano/Magi ni comandos shell libres (0.1302ms)
+  ✔ visual_fidelity/critica-de-fidelidad/SKILL.md: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos (0.0591ms)
+  ✔ visual_fidelity/critica-de-fidelidad/SKILL.md: solo cita herramientas registradas y permitidas a su rol (0.0971ms)
+  ✔ el índice apunta a skills existentes con su SHA-256 y el resolver lo acepta (4.827011ms)
+  ✔ solo las skills aprobadas pueden entregarse; las pendientes de medición quedan inactivas (2.689406ms)
+✔ skills internas en recursos/reel/skills (18.529541ms)
+✔ evaluarSonoridad exige −16…−14 LUFS, ±0,5 LU del objetivo y pico ≤ −1 dBTP (154.74754ms)
+✔ una pista sin uso comercial o sin procedencia no entra en la mezcla (4.016009ms)
+✔ la mezcla alinea al fotograma, normaliza en dos pasadas y registra la procedencia (375.723926ms)
+✔ detecta el silencio de una pista con un hueco (47.094303ms)
+✔ ffmpeg.detectarSilencios y ffmpeg.mezclar se despachan por el registro con firma validada (741.125729ms)
+▶ tablero de activos
+  ✔ regla 1: sin tipo de procedencia no entra; con procedencia incompleta queda bloqueado (22.73205ms)
+  ✔ regla 2: registra ruta, sha, fuente, fecha, medidas, licencia y estado; rechaza sha mal formado (1.496803ms)
+  ✔ regla 2: un sha repetido con otro id es error; el alterno se pide expresamente (2.300105ms)
+  ✔ regla 2: verificarIntegridad compara el sha medido (0.504501ms)
+  ✔ regla 3: solo aprobado puede estar en el timeline; recomendado ⇒ bloqueo (4.54911ms)
+  ✔ regla 4: aprobación sin persona o vía no humana ⇒ needs_correction; registra persona y fecha (3.021107ms)
+  ✔ regla 5: sin licencia, o con alerta de fuente o marca de agua ⇒ bloqueado y no aprobable (1.103402ms)
+  ✔ regla 5: sustituir nunca en silencio; relleno exige su propia aprobación (2.086404ms)
+  ✔ regla 6: el cambio de plato invalida solo los activos de ese plato y sus derivados (4.28871ms)
+  ✔ regla 7: aprobación con huella anterior ⇒ needs_correction con el texto del Productor (0.421501ms)
+  ✔ regla 8: cada cambio de estado e invalidación devuelve un evento con motivo y autor (0.395401ms)
+  ✔ rechazo: activo rechazado o bloqueado no se aprueba (0.222601ms)
+✔ tablero de activos (47.040604ms)
+✔ sin tsrct en la máquina la detección lo dice y no rompe (126.637378ms)
+✔ detecta tsrct cuando el binario existe y responde a --version (30.334767ms)
+✔ empaqueta un .tsrct con capas nativas fondo / texto / sujeto, medios y fuentes (392.450663ms)
+▶ estética de referencia · buscador
+  ✔ junta Pinterest (curado), el local, la biblioteca y el corpus en la carpeta de la conversación (66.015245ms)
+  ✔ ofrece hasta doce referencias de Pinterest de distintas búsquedas para un post (27.527161ms)
+  ✔ ofrece hasta doce referencias de Pinterest de distintas búsquedas para un carrusel (16.948038ms)
+  ✔ sin búsquedas del director, unas razonables (0.621401ms)
+✔ estética de referencia · buscador (112.871849ms)
+▶ F1.6 · regla de la referencia obligatoria
+  ✔ el umbral por defecto es 5 (0.836402ms)
+  ✔ con menos de 5 piezas reales no pasa a concepto sin referencia; con 5 sí (0.2796ms)
+  ✔ una referencia sin ficha o un enlace que pide captura no bastan; con ficha, sí (27.756661ms)
+  ✔ solo cuentan las piezas reales del local (ni otros locales ni las simuladas) (0.567401ms)
+  ✔ propone tres familias que encajan con el local y con fondos distintos (5.263712ms)
+  ✔ reconoce Canva y Pinterest por el dominio (0.585601ms)
+✔ F1.6 · regla de la referencia obligatoria (37.624283ms)
+▶ F1.6 · fichas y familias de la biblioteca
+  ✔ las 29 fichas son válidas y cada post está en una sola familia, la misma que dice su ficha (165.337163ms)
+  ✔ una ficha sin lectura de tres niveles o con un HEX mal escrito no es válida (7.311616ms)
+✔ F1.6 · fichas y familias de la biblioteca (176.779788ms)
+▶ F1.6 · lectura de enlaces (fetch simulado)
+  ✔ lee og:image con los atributos en cualquier orden (0.640501ms)
+  ✔ un pin con su imagen se obtiene; el sitio que bloquea pide captura (40.058288ms)
+  ✔ no confunde la imagen genérica de Pinterest con el post (comprobado en real el 07/11/2026) (1.619403ms)
+  ✔ un enlace directo a una imagen se obtiene sin más (0.452001ms)
+✔ F1.6 · lectura de enlaces (fetch simulado) (43.137694ms)
+▶ F1.6 · casos de uso de referencias (carpetas temporales)
+  ✔ sin referencia, el paso a concepto se bloquea y propone tres familias del local (2.377705ms)
+  ✔ un post de la biblioteca llega con su ficha y desbloquea el paso (4.43751ms)
+  ✔ un enlace bloqueado pide captura: no se puede analizar hasta subirla, y después sí (5.775713ms)
+  ✔ con 5 piezas reales ya no hace falta referencia (0.3975ms)
+  ✔ solo admite imágenes como referencia subida (0.921402ms)
+✔ F1.6 · casos de uso de referencias (carpetas temporales) (26.065457ms)
+▶ F1.6 · fidelidad en el perfil de marca
+  ✔ por defecto es FLEXIBLE (decisión del 07/11/2026) y un local puede pedir ESTRICTA (10.901724ms)
+✔ F1.6 · fidelidad en el perfil de marca (11.151125ms)
+▶ F1.6 · fuentes nuevas del catálogo
+  ✔ Bodoni Moda, Ballet y Kaushan Script componen texto en castellano con acentos y eñe (93.343305ms)
+✔ F1.6 · fuentes nuevas del catálogo (93.894906ms)
+▶ F1.6 · piezas hechas con herramientas (cuentan para el umbral desde el 09/11/2026)
+  ✔ cuentan junto a las de la app, solo las del local (1.329203ms)
+  ✔ el lector de proyectos solo cuenta los planes que declaran `pieza` (no los experimentos) (19.806643ms)
+  ✔ con las piezas hechas con herramientas se llega al umbral y ya no hace falta referencia (1.713203ms)
+✔ F1.6 · piezas hechas con herramientas (cuentan para el umbral desde el 09/11/2026) (23.443452ms)
+▶ F1.6 · «referencia comprobar» solo lee (09/11/2026)
+  ✔ sin referencia nombra las familias pero no escribe ningún archivo; «propuestas» sí pinta la hoja (11055.347325ms)
+✔ F1.6 · «referencia comprobar» solo lee (09/11/2026) (11055.704926ms)
+▶ brief
+  ✔ exige una foto de plato (1.195602ms)
+  ✔ exige condiciones en ofertas y eventos (0.243301ms)
+  ✔ respeta el número de diapositivas del formato (0.1793ms)
+  ✔ rechaza fotos que no existen, pesadas o en HEIC (0.260501ms)
+✔ brief (3.218707ms)
+▶ cifras
+  ✔ solo deja las cifras que dio el dueño (0.978003ms)
+✔ cifras (5.512212ms)
+▶ plan
+  ✔ acepta un plan correcto (2.030904ms)
+  ✔ detecta diapositivas de más, fotos inventadas y precios inventados (4.79751ms)
+  ✔ un carrusel necesita hilo visual; un post no (0.442001ms)
+  ✔ limita las palabras en la imagen y el largo del titular (0.352ms)
+  ✔ exige que cada texto esté escrito literalmente en el prompt (0.464401ms)
+  ✔ acepta el contador del carrusel y los contactos, pero no otras cifras (0.483301ms)
+  ✔ cuenta palabras sin contar separadores (0.0806ms)
+✔ plan (9.13272ms)
+▶ versiones
+  ✔ exporta la última que gustó y, si no, la última completada (0.211901ms)
+  ✔ los fallos del proveedor no gastan cambios (0.1042ms)
+✔ versiones (0.411401ms)
+▶ nombres
+  ✔ crea ids legibles y sin tildes (20.218445ms)
+  ✔ la fecha del id es la del día en España, no la de UTC (0.911102ms)
+✔ nombres (21.415747ms)
+▶ referencias visuales
+  ✔ elige por afinidad, pero con tratamientos distintos (4.29371ms)
+  ✔ el tipo de pieza también cuenta y no hace falta que coincidan tildes ni mayúsculas (0.287201ms)
+✔ referencias visuales (4.760411ms)
+▶ cámara
+  ✔ exige describir la toma original y pedir otra posición de cámara (0.1553ms)
+✔ cámara (0.2261ms)
+▶ proporciones y exportación (3:4 con zona segura 4:5)
+  ✔ el feed se diseña a 3:4, se exporta a 3:4 y a 4:5, y las historias a 9:16 (0.226801ms)
+  ✔ la exportación 4:5 recorta 45 px arriba y abajo de una pieza 3:4, y nada más (565.668743ms)
+✔ proporciones y exportación (3:4 con zona segura 4:5) (566.184645ms)
+# regresión cócteles: mediciones reales de v2 y v3 en 93.7 s
+▶ regresión real del piloto de cócteles (Hydrogen/Neon simulados, mediciones reales)
+  ✔ los críticos simulados son generosos: sin techos de evidencia aprobarían el v2 (≈ 9,2, como el 8,8 de los revisores internos) (14.044724ms)
+  ✔ v2 SUSPENDE con las cinco incidencias equivalentes a las quejas del usuario (44.305622ms)
+  ℹ v2 · peor eje fidelidad 2, editorial 2; motivos 38
+  ℹ v2 · movimiento apertura clover-club 6,8 / old-fashioned 6,1 / espresso-martini 2 (usuario 7 / 3 / 0)
+  ℹ v2 · equivalente arrastre/clover-club=true, arrastre/old-fashioned=true, arrastre/espresso-martini=false, elaboracion/clover-club=false, elaboracion/old-fashioned=false, elaboracion/espresso-martini=false, servicio/clover-club=false, servicio/old-fashioned=false, servicio/espresso-martini=false
+  ℹ v2 · error de ancho Clover Club 21,25 % / Old Fashioned 23,68 % / Espresso Martini 22,09 %
+  ℹ v2 · rótulo delante clover-club/elaboracion, clover-club/servicio, old-fashioned/elaboracion
+  ℹ v2 · incidencias fidelidad 35: no equivalente 7, image_operator 8, motion_director 9, tipografía 9, capas 2, desviación no anotada 7
+  ℹ v2 · validador rotulo-fuera-de-zona(espresso-martini.apertura), rotulo-fuera-de-zona(espresso-martini.detalle), rotulo-fuera-de-zona(espresso-martini.cierre); LUFS -15.01, dBTP -4.09
+  ✔ bucle v2: reparar devuelve el mismo v2 ⇒ 3 rondas y parada humana revision_creativa, sin tareas globales (94.056169ms)
+  ℹ bucle v2 · 38 incidencias distintas (219 sumando las 3 rondas), 64 AgentTask localizadas (motion_director, editor, image_operator)
+  ✔ v3 real: técnica en verde salvo la zona segura del rótulo inferior; sin incidencias de tipografía ni de capas; tramos 2/3 sin anotar aparecen (38.381786ms)
+  ℹ v3 · LUFS -15, dBTP -4.08; validador rotulo-fuera-de-zona(espresso-martini.apertura), rotulo-fuera-de-zona(espresso-martini.detalle), rotulo-fuera-de-zona(espresso-martini.cierre)
+  ℹ v3 · peor eje sin anotar: fidelidad 3, editorial 3; incidencias fidelidad 18
+  ℹ v3 · movimiento arrastre/clover-club 9,9, arrastre/old-fashioned 6,3, arrastre/espresso-martini 7, elaboracion/clover-club 9,6, elaboracion/old-fashioned 9,7, elaboracion/espresso-martini 8,9, servicio/clover-club 3, servicio/old-fashioned 3, servicio/espresso-martini 3
+  ℹ v3 · equivalente arrastre/clover-club=true, arrastre/old-fashioned=true, arrastre/espresso-martini=true, elaboracion/clover-club=false, elaboracion/old-fashioned=false, elaboracion/espresso-martini=false, servicio/clover-club=false, servicio/old-fashioned=false, servicio/espresso-martini=false
+  ℹ v3 · error de ancho clover-club.apertura 0,28 % / clover-club.detalle 0,28 % / clover-club.cierre 0,28 % / old-fashioned.apertura 0,62 % / old-fashioned.detalle 0,62 % / old-fashioned.cierre 0,62 % / espresso-martini.apertura 0,69 % / espresso-martini.detalle 0,69 % / espresso-martini.cierre 0,69 %
+  ℹ v3 · solo README anotado: peor eje 5; mayores restantes motion_director@arrastre/old-fashioned, editor@arrastre/old-fashioned, motion_director@arrastre/espresso-martini; motivos fidelidad: parecido 5 < 8,5 en arrastre/old-fashioned. | fidelidad: parecido 7 < 8,5 en arrastre/espresso-martini. | editorial: parecido 5 < 8,5 en arrastre/old-fashioned. | editorial: parecido 7 < 8,5 en arrastre/espresso-martini. | 6 incidencia(s) de gravedad mayor. | El validador técnico del máster no es válido.
+  ✔ corte conforme: mediciones reales del v3 + desviaciones anotadas con motivo + rótulo inferior en zona ⇒ pasa en la ronda 1 (40.081324ms)
+  ℹ corte conforme · peor eje fidelidad 9,19, editorial 9,19; incidencias menores 0; 8 celdas anotadas
+✔ regresión real del piloto de cócteles (Hydrogen/Neon simulados, mediciones reales) (93979.116536ms)
+✔ dirige en Hydrogen con dos fotos etiquetadas y exige un cambio de plano, cámara y gesto (185.125907ms)
+✔ entrega a los dos directores las seis piezas terminadas más recientes del local, con sus fotos si están disponibles (714.17997ms)
+✔ normaliza el 4:5 del proveedor y deja la foto pendiente de la revisión humana (1795.579167ms)
+✔ maqueta un guion variable con ventana arqueada, dos fotos en una lámina y apertura sin texto (29252.13911ms)
+✔ guarda fotografía, titular editable y primer plano en ese orden, con su máscara vinculada a la lámina (2944.431625ms)
+✔ valora el guion frente a todas las tomas aprobadas y guarda cada foto byte por byte en el orden recomendado (94.067066ms)
+✔ muestreo regular de 217 fotogramas: un único término de progresión (1.660104ms)
+✔ fotograma suelto, tramo contiguo y progresión mezclados (0.342001ms)
+✔ conjunto irregular grande: tandas de como mucho MAX_TERMINOS términos que cubren todos los fotogramas (0.495501ms)
+✔ fotogramas desordenados o repetidos: error explícito (0.469101ms)
+✔ la puesta cambia el alcance de la evidencia sin transferir instrucciones al texto público (41.548194ms)
+✔ la ficha cambia el tratamiento de la misma imagen y permite editar el literal sin regenerar (11453.067672ms)
+✔ acepta apoyos sin título, conserva el pie en zona segura y mantiene foto limpia en el cierre (18180.34665ms)
+▶ LocalesSuperpuestos
+  ✔ une los locales de los dos almacenes y obtiene el de solo lectura (54.531148ms)
+  ✔ solo lectura: guardar escribe en la simulada y el marca.json real no cambia (12.543834ms)
+✔ LocalesSuperpuestos (149.617304ms)
+▶ ReferenciasSuperpuestas
+  ✔ lista, obtiene y resuelve archivos desde la real; lo guardado va a la simulada (36.7128ms)
+✔ ReferenciasSuperpuestas (39.175606ms)
+▶ crearDepsPost en la web (simulado, DEL_MODO)
+  ✔ ve los locales reales en solo lectura (45.773024ms)
+  ✔ con REALES sigue como antes (lee de los reales) (2.854008ms)
+✔ crearDepsPost en la web (simulado, DEL_MODO) (52.587742ms)
+✔ dirige desde el plato y la ficha, conserva los hechos y extrae un nombre de la nota (556.113406ms)
+✔ resuelve la cámara según producto, referencia y observación del origen, incluso en vista cenital (56.321674ms)
+✔ acepta solo detalles distintos dentro de la foto y un recuento positivo de la fuente (1.967156ms)
+✔ reserva atómicamente la dirección una vez, respeta el cupo global y no reintenta envíos inciertos (757.680291ms)
+✔ Images API recibe una única edición con foto JPEG y la dirección completa (49.400424ms)
+✔ elige la dirección editorial según el asunto y la tarea, con la procedencia de cada referencia (732.754411ms)
+✔ imprime con tinta clara en una zona oscura y reserva el papel para una caja con detalle incompatible (3215.272042ms)
+✔ oculta sólo tinta sobre la silueta y conserva la fotografía del sujeto en ambas maquetas (2545.414949ms)
+▶ tipografías especiales
+  ✔ el motor da cada letra por separado, con su carácter, y juntas son el mismo trazo de siempre (51.773106ms)
+  ✔ derretida: cuelgan gotas por debajo de la línea base que el texto limpio no tiene (1056.836032ms)
+  ✔ es determinista: la misma intención pinta los mismos píxeles; otra semilla, otras gotas (1978.657286ms)
+  ✔ papel, antigua y neón pintan y cambian la letra; el neón se sale de la letra (halo) (12563.020244ms)
+  ✔ en un texto pequeño no se aplica: avisa y lo pinta limpio (437.103318ms)
+  ✔ no se combina con contorno, corte ni tinta; y dos en la misma pieza avisan (634.960988ms)
+✔ tipografías especiales (16942.310255ms)
+▶ cada letra se lee
+  ✔ LETRA_PERDIDA: un sangrado que se come la «E» de ENTRECOT es error; uno que solo roza el borde, no (407.13961ms)
+  ✔ LETRA_TAPADA: avisa cuando el plato tapa casi entera una letra, no cuando solo pisa su pie (726.762955ms)
+  ✔ MARCADOR: un hueco de plantilla sin rellenar es error (193.744473ms)
+  ✔ una script girada que se monta sobre el titular avisa; apartada, no (887.672253ms)
+✔ cada letra se lee (2216.420218ms)
+▶ tipografías especiales y fuentes de trazo fino
+  ✔ derretida o antigua sobre una didona de alto contraste avisa y pinta limpio; papel sí se aplica (25.372099ms)
+✔ tipografías especiales y fuentes de trazo fino (25.609304ms)
+▶ contraste por líneas
+  ✔ una línea sobre fondo malo no se esconde detrás de otra sobre fondo bueno (217.243128ms)
+✔ contraste por líneas (217.659538ms)
+▶ derretida en varias líneas
+  ✔ las gotas de una línea no caen sobre la de debajo (862.422057ms)
+✔ derretida en varias líneas (862.953369ms)
+✔ master válido sin fallos (1.617413ms)
+✔ falla por dimensiones distintas de 1080x1920 (0.170823ms)
+✔ falla por fps distinto del esperado (0.117115ms)
+✔ fps con tolerancia de ±0,01: 29,97 equivale a 30000/1001; 29,95 no (0.182023ms)
+✔ falla por duración fuera de rango (0.205327ms)
+✔ falla por códecs distintos de H.264 y AAC (0.133418ms)
+✔ falla por LUFS fuera de [-16, -14] (0.148319ms)
+✔ falla por dBTP superior a -1 (0.139018ms)
+✔ falla por bloque negro no declarado y admite el declarado (0.278037ms)
+✔ falla por rótulo fuera de su zona segura (0.233631ms)
+✔ falla por rótulo ausente (caja null) (0.143218ms)
+✔ falla por salto de texto sin motivo declarado (0.094312ms)
+▶ API web · encargos de la orden única (simulado)
+  ✔ de la foto subida al post exportado, con la referencia, las dos paradas y la intención (15786.90306ms)
+  ✔ El pase de entrecot conserva una foto y tres páginas al corregir únicamente el cierre (6889.23044ms)
+  ✔ revisa el render, corrige solo el detalle y conserva la candidata durante la revisión humana del cierre (21573.685492ms)
+  ✔ el post editorial explora, confirma e importa una toma nueva para revisar sus rótulos (1932.544716ms)
+  ✔ compone sobre la misma foto de café, conserva permisos y exige revisar cada versión (1474.938651ms)
+  ✔ quien pide una referencia al abrir el post editorial puede elegir la biblioteca o seguir con su foto (677.158633ms)
+  ✔ un cartel manual conserva el permiso, exige cotejo de la versión y exporta el PNG revisado (5600.975368ms)
+  ✔ produce desde las ventanas confirmadas y exige contar sobre la candidata y la fuente completa (3101.473233ms)
+  ✔ el permiso de prueba de la fuente prevalece tras importar, aprobar y volver a abrir el encargo (768.462624ms)
+  ✔ el local de ejemplo solo existe en simulado y las rutas no salen de su carpeta (12.403786ms)
+✔ API web · encargos de la orden única (simulado) (57910.552985ms)
+▶ API web · procesos para el diorama (simulado, solo lectura)
+  ✔ sin encargos, la escena queda en reposo: lista vacía (106.592653ms)
+  ✔ sigue un encargo por sus pasos reales, con el rechazo de la foto y el director de diseño, sin escribir nada (7199.426235ms)
+✔ API web · procesos para el diorama (simulado, solo lectura) (7433.669225ms)
+▶ API web (simulado)
+  ✔ recorre el flujo entero: local → pieza → conceptos → plan → generar → cambio → voto → exportar (2538.998223ms)
+  ✔ carga los ejemplos de plantillas/ con las fotos reales (28.998685ms)
+  ✔ responde con el formato de error de la API (9.257918ms)
+  ✔ no sirve archivos fuera de la carpeta de la pieza (35.899547ms)
+  ✔ rechaza subidas que no son fotos (7.22657ms)
+✔ API web (simulado) (3141.87358ms)
+▶ estimación del tiempo restante
+  ✔ usa la media real de las imágenes terminadas de ese origen (75.030656ms)
+  ✔ cuenta el director y las tandas de imágenes (las de una tanda van en paralelo) (0.192404ms)
+Error: boom
+    at ejecutar (/home/pango/vibe-soci/test/webEstimacion.test.ts:81:15)
+    at <anonymous> (/home/pango/vibe-soci/src/web/trabajos.ts:110:35)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_context_frame:66:14)
+    at RegistroTrabajos.lanzar (/home/pango/vibe-soci/src/web/trabajos.ts:108:23)
+    at TestContext.<anonymous> (/home/pango/vibe-soci/test/webEstimacion.test.ts:75:30)
+    at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+    at Test.run (node:internal/test_runner/test:1432:25)
+    at Suite.processPendingSubtests (node:internal/test_runner/test:1004:18)
+    at Test.postRun (node:internal/test_runner/test:1572:19)
+    at Test.run (node:internal/test_runner/test:1497:12)
+  ✔ el registro da una cuenta atrás, no baja de 0 y avisa de «casi listo» (17.893495ms)
+  ✔ los avisos van al trabajo en curso y los errores se guardan con el formato de la API (12.749082ms)
+✔ estimación del tiempo restante (113.766111ms)
+ℹ tests 1074
+ℹ suites 213
+ℹ pass 1055
+ℹ fail 18
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 217781.096784
+
+✖ failing tests:
+
+test at test/reel-analizador-temporal.test.ts:56:1
+✖ analiza la pista diferida hasta su final y sondea una región parcial indicada (1013.548545ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 0.5
+  
+      at TestContext.<anonymous> (/home/pango/vibe-soci/test/reel-analizador-temporal.test.ts:71:10)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 0.5,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/reel-herramientas-video.test.ts:115:1
+✖ respeta la posición de una pista de vídeo que empieza después del audio (197.63392ms)
+  Error: ENOENT: no such file or directory, stat '/tmp/reel-herramientas-cB0ZFu/fotogramas-RSOE7B/fotograma-003.png'
+      at async stat (node:internal/fs/promises:1750:18)
+      at async <anonymous> (/home/pango/vibe-soci/src/adaptadores/video/herramientasReel.ts:69:13)
+      at async Promise.all (index 2)
+      at async extraerFotogramas (/home/pango/vibe-soci/src/adaptadores/video/herramientasReel.ts:68:5)
+      at async TestContext.<anonymous> (/home/pango/vibe-soci/test/reel-herramientas-video.test.ts:125:20)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'stat',
+    path: '/tmp/reel-herramientas-cB0ZFu/fotogramas-RSOE7B/fotograma-003.png'
+  }
+
+test at test/reel-montador-ffmpeg.test.ts:41:1
+✖ el corte limpio sale primero, con el formato del manifiesto y sin rótulos (20179.40257ms)
+  Error: Command failed: ffmpeg -hide_banner -nostdin -y -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/abajo_detalle/compuesto.mp4 -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/abajo_cierre/compuesto.mp4 -loglevel error -filter_complex [0:v]settb=AVTB,setpts=PTS-STARTPTS[s0];[1:v]settb=AVTB,setpts=PTS-STARTPTS[s1];[s0][s1]xfade=transition=fade:duration=0.200000:offset=0.400000[c1];[c1]fps=25,format=yuv420p[v] -map [v] -frames:v 30 -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/banda-abajo.mp4
+  [Parsed_xfade_4 @ 0x74c56c007000] The inputs needs to be a constant frame rate; current rate of 1/0 is invalid
+  [Parsed_xfade_4 @ 0x74c56c007000] Failed to configure output pad on Parsed_xfade_4
+  [fc#0 @ 0x151200c0] Error reinitializing filters!
+  [fc#0 @ 0x151200c0] Task finished with error code: -22 (Invalid argument)
+  [fc#0 @ 0x151200c0] Terminating thread with return code -22 (Invalid argument)
+  [vost#0:0/libx264 @ 0x151d3280] Could not open encoder before EOF
+  [vost#0:0/libx264 @ 0x151d3280] Task finished with error code: -22 (Invalid argument)
+  [vost#0:0/libx264 @ 0x151d3280] Terminating thread with return code -22 (Invalid argument)
+  [out#0/mp4 @ 0x15197940] Nothing was written into output file, because at least one of its streams received no packets.
+  
+      at genericNodeError (node:internal/errors:986:15)
+      at wrappedFn (node:internal/errors:540:14)
+      at ChildProcess.exithandler (node:child_process:422:12)
+      at ChildProcess.emit (node:events:514:28)
+      at maybeClose (node:internal/child_process:1172:16)
+      at ChildProcess._handle.onexit (node:internal/child_process:335:5) {
+    code: 234,
+    killed: false,
+    signal: null,
+    cmd: 'ffmpeg -hide_banner -nostdin -y -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/abajo_detalle/compuesto.mp4 -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/abajo_cierre/compuesto.mp4 -loglevel error -filter_complex [0:v]settb=AVTB,setpts=PTS-STARTPTS[s0];[1:v]settb=AVTB,setpts=PTS-STARTPTS[s1];[s0][s1]xfade=transition=fade:duration=0.200000:offset=0.400000[c1];[c1]fps=25,format=yuv420p[v] -map [v] -frames:v 30 -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/banda-abajo.mp4',
+    stdout: '',
+    stderr: '[Parsed_xfade_4 @ 0x74c56c007000] The inputs needs to be a constant frame rate; current rate of 1/0 is invalid\n[Parsed_xfade_4 @ 0x74c56c007000] Failed to configure output pad on Parsed_xfade_4\n[fc#0 @ 0x151200c0] Error reinitializing filters!\n[fc#0 @ 0x151200c0] Task finished with error code: -22 (Invalid argument)\n[fc#0 @ 0x151200c0] Terminating thread with return code -22 (Invalid argument)\n[vost#0:0/libx264 @ 0x151d3280] Could not open encoder before EOF\n[vost#0:0/libx264 @ 0x151d3280] Task finished with error code: -22 (Invalid argument)\n[vost#0:0/libx264 @ 0x151d3280] Terminating thread with return code -22 (Invalid argument)\n[out#0/mp4 @ 0x15197940] Nothing was written into output file, because at least one of its streams received no packets.\n'
+  }
+
+test at test/reel-montador-ffmpeg.test.ts:50:1
+✖ el máster valida 1080 × 1920, 25 fps, duración exacta y audio AAC (1.295403ms)
+  Error: Command failed: ffmpeg -hide_banner -nostdin -y -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/abajo_detalle/compuesto.mp4 -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/abajo_cierre/compuesto.mp4 -loglevel error -filter_complex [0:v]settb=AVTB,setpts=PTS-STARTPTS[s0];[1:v]settb=AVTB,setpts=PTS-STARTPTS[s1];[s0][s1]xfade=transition=fade:duration=0.200000:offset=0.400000[c1];[c1]fps=25,format=yuv420p[v] -map [v] -frames:v 30 -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/banda-abajo.mp4
+  [Parsed_xfade_4 @ 0x74c56c007000] The inputs needs to be a constant frame rate; current rate of 1/0 is invalid
+  [Parsed_xfade_4 @ 0x74c56c007000] Failed to configure output pad on Parsed_xfade_4
+  [fc#0 @ 0x151200c0] Error reinitializing filters!
+  [fc#0 @ 0x151200c0] Task finished with error code: -22 (Invalid argument)
+  [fc#0 @ 0x151200c0] Terminating thread with return code -22 (Invalid argument)
+  [vost#0:0/libx264 @ 0x151d3280] Could not open encoder before EOF
+  [vost#0:0/libx264 @ 0x151d3280] Task finished with error code: -22 (Invalid argument)
+  [vost#0:0/libx264 @ 0x151d3280] Terminating thread with return code -22 (Invalid argument)
+  [out#0/mp4 @ 0x15197940] Nothing was written into output file, because at least one of its streams received no packets.
+  
+      at genericNodeError (node:internal/errors:986:15)
+      at wrappedFn (node:internal/errors:540:14)
+      at ChildProcess.exithandler (node:child_process:422:12)
+      at ChildProcess.emit (node:events:514:28)
+      at maybeClose (node:internal/child_process:1172:16)
+      at ChildProcess._handle.onexit (node:internal/child_process:335:5) {
+    code: 234,
+    killed: false,
+    signal: null,
+    cmd: 'ffmpeg -hide_banner -nostdin -y -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/abajo_detalle/compuesto.mp4 -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/abajo_cierre/compuesto.mp4 -loglevel error -filter_complex [0:v]settb=AVTB,setpts=PTS-STARTPTS[s0];[1:v]settb=AVTB,setpts=PTS-STARTPTS[s1];[s0][s1]xfade=transition=fade:duration=0.200000:offset=0.400000[c1];[c1]fps=25,format=yuv420p[v] -map [v] -frames:v 30 -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/banda-abajo.mp4',
+    stdout: '',
+    stderr: '[Parsed_xfade_4 @ 0x74c56c007000] The inputs needs to be a constant frame rate; current rate of 1/0 is invalid\n[Parsed_xfade_4 @ 0x74c56c007000] Failed to configure output pad on Parsed_xfade_4\n[fc#0 @ 0x151200c0] Error reinitializing filters!\n[fc#0 @ 0x151200c0] Task finished with error code: -22 (Invalid argument)\n[fc#0 @ 0x151200c0] Terminating thread with return code -22 (Invalid argument)\n[vost#0:0/libx264 @ 0x151d3280] Could not open encoder before EOF\n[vost#0:0/libx264 @ 0x151d3280] Task finished with error code: -22 (Invalid argument)\n[vost#0:0/libx264 @ 0x151d3280] Terminating thread with return code -22 (Invalid argument)\n[out#0/mp4 @ 0x15197940] Nothing was written into output file, because at least one of its streams received no packets.\n'
+  }
+
+test at test/reel-montador-ffmpeg.test.ts:57:1
+✖ el rótulo se revela columna a columna detrás del borde del sujeto que sale por la izquierda (15.796432ms)
+  Error: Command failed: ffmpeg -hide_banner -nostdin -y -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/abajo_detalle/compuesto.mp4 -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/abajo_cierre/compuesto.mp4 -loglevel error -filter_complex [0:v]settb=AVTB,setpts=PTS-STARTPTS[s0];[1:v]settb=AVTB,setpts=PTS-STARTPTS[s1];[s0][s1]xfade=transition=fade:duration=0.200000:offset=0.400000[c1];[c1]fps=25,format=yuv420p[v] -map [v] -frames:v 30 -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/banda-abajo.mp4
+  [Parsed_xfade_4 @ 0x74c56c007000] The inputs needs to be a constant frame rate; current rate of 1/0 is invalid
+  [Parsed_xfade_4 @ 0x74c56c007000] Failed to configure output pad on Parsed_xfade_4
+  [fc#0 @ 0x151200c0] Error reinitializing filters!
+  [fc#0 @ 0x151200c0] Task finished with error code: -22 (Invalid argument)
+  [fc#0 @ 0x151200c0] Terminating thread with return code -22 (Invalid argument)
+  [vost#0:0/libx264 @ 0x151d3280] Could not open encoder before EOF
+  [vost#0:0/libx264 @ 0x151d3280] Task finished with error code: -22 (Invalid argument)
+  [vost#0:0/libx264 @ 0x151d3280] Terminating thread with return code -22 (Invalid argument)
+  [out#0/mp4 @ 0x15197940] Nothing was written into output file, because at least one of its streams received no packets.
+  
+      at genericNodeError (node:internal/errors:986:15)
+      at wrappedFn (node:internal/errors:540:14)
+      at ChildProcess.exithandler (node:child_process:422:12)
+      at ChildProcess.emit (node:events:514:28)
+      at maybeClose (node:internal/child_process:1172:16)
+      at ChildProcess._handle.onexit (node:internal/child_process:335:5) {
+    code: 234,
+    killed: false,
+    signal: null,
+    cmd: 'ffmpeg -hide_banner -nostdin -y -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/abajo_detalle/compuesto.mp4 -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/abajo_cierre/compuesto.mp4 -loglevel error -filter_complex [0:v]settb=AVTB,setpts=PTS-STARTPTS[s0];[1:v]settb=AVTB,setpts=PTS-STARTPTS[s1];[s0][s1]xfade=transition=fade:duration=0.200000:offset=0.400000[c1];[c1]fps=25,format=yuv420p[v] -map [v] -frames:v 30 -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/banda-abajo.mp4',
+    stdout: '',
+    stderr: '[Parsed_xfade_4 @ 0x74c56c007000] The inputs needs to be a constant frame rate; current rate of 1/0 is invalid\n[Parsed_xfade_4 @ 0x74c56c007000] Failed to configure output pad on Parsed_xfade_4\n[fc#0 @ 0x151200c0] Error reinitializing filters!\n[fc#0 @ 0x151200c0] Task finished with error code: -22 (Invalid argument)\n[fc#0 @ 0x151200c0] Terminating thread with return code -22 (Invalid argument)\n[vost#0:0/libx264 @ 0x151d3280] Could not open encoder before EOF\n[vost#0:0/libx264 @ 0x151d3280] Task finished with error code: -22 (Invalid argument)\n[vost#0:0/libx264 @ 0x151d3280] Terminating thread with return code -22 (Invalid argument)\n[out#0/mp4 @ 0x15197940] Nothing was written into output file, because at least one of its streams received no packets.\n'
+  }
+
+test at test/reel-montador-ffmpeg.test.ts:64:1
+✖ las capas quedan fondo / texto / sujeto: la caja tapa el rótulo entero (0.1078ms)
+  Error: Command failed: ffmpeg -hide_banner -nostdin -y -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/abajo_detalle/compuesto.mp4 -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/abajo_cierre/compuesto.mp4 -loglevel error -filter_complex [0:v]settb=AVTB,setpts=PTS-STARTPTS[s0];[1:v]settb=AVTB,setpts=PTS-STARTPTS[s1];[s0][s1]xfade=transition=fade:duration=0.200000:offset=0.400000[c1];[c1]fps=25,format=yuv420p[v] -map [v] -frames:v 30 -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/banda-abajo.mp4
+  [Parsed_xfade_4 @ 0x74c56c007000] The inputs needs to be a constant frame rate; current rate of 1/0 is invalid
+  [Parsed_xfade_4 @ 0x74c56c007000] Failed to configure output pad on Parsed_xfade_4
+  [fc#0 @ 0x151200c0] Error reinitializing filters!
+  [fc#0 @ 0x151200c0] Task finished with error code: -22 (Invalid argument)
+  [fc#0 @ 0x151200c0] Terminating thread with return code -22 (Invalid argument)
+  [vost#0:0/libx264 @ 0x151d3280] Could not open encoder before EOF
+  [vost#0:0/libx264 @ 0x151d3280] Task finished with error code: -22 (Invalid argument)
+  [vost#0:0/libx264 @ 0x151d3280] Terminating thread with return code -22 (Invalid argument)
+  [out#0/mp4 @ 0x15197940] Nothing was written into output file, because at least one of its streams received no packets.
+  
+      at genericNodeError (node:internal/errors:986:15)
+      at wrappedFn (node:internal/errors:540:14)
+      at ChildProcess.exithandler (node:child_process:422:12)
+      at ChildProcess.emit (node:events:514:28)
+      at maybeClose (node:internal/child_process:1172:16)
+      at ChildProcess._handle.onexit (node:internal/child_process:335:5) {
+    code: 234,
+    killed: false,
+    signal: null,
+    cmd: 'ffmpeg -hide_banner -nostdin -y -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/abajo_detalle/compuesto.mp4 -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/abajo_cierre/compuesto.mp4 -loglevel error -filter_complex [0:v]settb=AVTB,setpts=PTS-STARTPTS[s0];[1:v]settb=AVTB,setpts=PTS-STARTPTS[s1];[s0][s1]xfade=transition=fade:duration=0.200000:offset=0.400000[c1];[c1]fps=25,format=yuv420p[v] -map [v] -frames:v 30 -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/banda-abajo.mp4',
+    stdout: '',
+    stderr: '[Parsed_xfade_4 @ 0x74c56c007000] The inputs needs to be a constant frame rate; current rate of 1/0 is invalid\n[Parsed_xfade_4 @ 0x74c56c007000] Failed to configure output pad on Parsed_xfade_4\n[fc#0 @ 0x151200c0] Error reinitializing filters!\n[fc#0 @ 0x151200c0] Task finished with error code: -22 (Invalid argument)\n[fc#0 @ 0x151200c0] Terminating thread with return code -22 (Invalid argument)\n[vost#0:0/libx264 @ 0x151d3280] Could not open encoder before EOF\n[vost#0:0/libx264 @ 0x151d3280] Task finished with error code: -22 (Invalid argument)\n[vost#0:0/libx264 @ 0x151d3280] Terminating thread with return code -22 (Invalid argument)\n[out#0/mp4 @ 0x15197940] Nothing was written into output file, because at least one of its streams received no packets.\n'
+  }
+
+test at test/reel-montador-ffmpeg.test.ts:73:1
+✖ el detalle lleva el rótulo directo y el título del catálogo entra con fundido (0.1276ms)
+  Error: Command failed: ffmpeg -hide_banner -nostdin -y -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/abajo_detalle/compuesto.mp4 -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/abajo_cierre/compuesto.mp4 -loglevel error -filter_complex [0:v]settb=AVTB,setpts=PTS-STARTPTS[s0];[1:v]settb=AVTB,setpts=PTS-STARTPTS[s1];[s0][s1]xfade=transition=fade:duration=0.200000:offset=0.400000[c1];[c1]fps=25,format=yuv420p[v] -map [v] -frames:v 30 -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/banda-abajo.mp4
+  [Parsed_xfade_4 @ 0x74c56c007000] The inputs needs to be a constant frame rate; current rate of 1/0 is invalid
+  [Parsed_xfade_4 @ 0x74c56c007000] Failed to configure output pad on Parsed_xfade_4
+  [fc#0 @ 0x151200c0] Error reinitializing filters!
+  [fc#0 @ 0x151200c0] Task finished with error code: -22 (Invalid argument)
+  [fc#0 @ 0x151200c0] Terminating thread with return code -22 (Invalid argument)
+  [vost#0:0/libx264 @ 0x151d3280] Could not open encoder before EOF
+  [vost#0:0/libx264 @ 0x151d3280] Task finished with error code: -22 (Invalid argument)
+  [vost#0:0/libx264 @ 0x151d3280] Terminating thread with return code -22 (Invalid argument)
+  [out#0/mp4 @ 0x15197940] Nothing was written into output file, because at least one of its streams received no packets.
+  
+      at genericNodeError (node:internal/errors:986:15)
+      at wrappedFn (node:internal/errors:540:14)
+      at ChildProcess.exithandler (node:child_process:422:12)
+      at ChildProcess.emit (node:events:514:28)
+      at maybeClose (node:internal/child_process:1172:16)
+      at ChildProcess._handle.onexit (node:internal/child_process:335:5) {
+    code: 234,
+    killed: false,
+    signal: null,
+    cmd: 'ffmpeg -hide_banner -nostdin -y -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/abajo_detalle/compuesto.mp4 -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/abajo_cierre/compuesto.mp4 -loglevel error -filter_complex [0:v]settb=AVTB,setpts=PTS-STARTPTS[s0];[1:v]settb=AVTB,setpts=PTS-STARTPTS[s1];[s0][s1]xfade=transition=fade:duration=0.200000:offset=0.400000[c1];[c1]fps=25,format=yuv420p[v] -map [v] -frames:v 30 -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/banda-abajo.mp4',
+    stdout: '',
+    stderr: '[Parsed_xfade_4 @ 0x74c56c007000] The inputs needs to be a constant frame rate; current rate of 1/0 is invalid\n[Parsed_xfade_4 @ 0x74c56c007000] Failed to configure output pad on Parsed_xfade_4\n[fc#0 @ 0x151200c0] Error reinitializing filters!\n[fc#0 @ 0x151200c0] Task finished with error code: -22 (Invalid argument)\n[fc#0 @ 0x151200c0] Terminating thread with return code -22 (Invalid argument)\n[vost#0:0/libx264 @ 0x151d3280] Could not open encoder before EOF\n[vost#0:0/libx264 @ 0x151d3280] Task finished with error code: -22 (Invalid argument)\n[vost#0:0/libx264 @ 0x151d3280] Terminating thread with return code -22 (Invalid argument)\n[out#0/mp4 @ 0x15197940] Nothing was written into output file, because at least one of its streams received no packets.\n'
+  }
+
+test at test/reel-montador-ffmpeg.test.ts:82:1
+✖ el expediente de la composición registra efectos aplicados y rótulos con su intervalo legible (1.981104ms)
+  Error: Command failed: ffmpeg -hide_banner -nostdin -y -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/abajo_detalle/compuesto.mp4 -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/abajo_cierre/compuesto.mp4 -loglevel error -filter_complex [0:v]settb=AVTB,setpts=PTS-STARTPTS[s0];[1:v]settb=AVTB,setpts=PTS-STARTPTS[s1];[s0][s1]xfade=transition=fade:duration=0.200000:offset=0.400000[c1];[c1]fps=25,format=yuv420p[v] -map [v] -frames:v 30 -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/banda-abajo.mp4
+  [Parsed_xfade_4 @ 0x74c56c007000] The inputs needs to be a constant frame rate; current rate of 1/0 is invalid
+  [Parsed_xfade_4 @ 0x74c56c007000] Failed to configure output pad on Parsed_xfade_4
+  [fc#0 @ 0x151200c0] Error reinitializing filters!
+  [fc#0 @ 0x151200c0] Task finished with error code: -22 (Invalid argument)
+  [fc#0 @ 0x151200c0] Terminating thread with return code -22 (Invalid argument)
+  [vost#0:0/libx264 @ 0x151d3280] Could not open encoder before EOF
+  [vost#0:0/libx264 @ 0x151d3280] Task finished with error code: -22 (Invalid argument)
+  [vost#0:0/libx264 @ 0x151d3280] Terminating thread with return code -22 (Invalid argument)
+  [out#0/mp4 @ 0x15197940] Nothing was written into output file, because at least one of its streams received no packets.
+  
+      at genericNodeError (node:internal/errors:986:15)
+      at wrappedFn (node:internal/errors:540:14)
+      at ChildProcess.exithandler (node:child_process:422:12)
+      at ChildProcess.emit (node:events:514:28)
+      at maybeClose (node:internal/child_process:1172:16)
+      at ChildProcess._handle.onexit (node:internal/child_process:335:5) {
+    code: 234,
+    killed: false,
+    signal: null,
+    cmd: 'ffmpeg -hide_banner -nostdin -y -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/abajo_detalle/compuesto.mp4 -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/abajo_cierre/compuesto.mp4 -loglevel error -filter_complex [0:v]settb=AVTB,setpts=PTS-STARTPTS[s0];[1:v]settb=AVTB,setpts=PTS-STARTPTS[s1];[s0][s1]xfade=transition=fade:duration=0.200000:offset=0.400000[c1];[c1]fps=25,format=yuv420p[v] -map [v] -frames:v 30 -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/banda-abajo.mp4',
+    stdout: '',
+    stderr: '[Parsed_xfade_4 @ 0x74c56c007000] The inputs needs to be a constant frame rate; current rate of 1/0 is invalid\n[Parsed_xfade_4 @ 0x74c56c007000] Failed to configure output pad on Parsed_xfade_4\n[fc#0 @ 0x151200c0] Error reinitializing filters!\n[fc#0 @ 0x151200c0] Task finished with error code: -22 (Invalid argument)\n[fc#0 @ 0x151200c0] Terminating thread with return code -22 (Invalid argument)\n[vost#0:0/libx264 @ 0x151d3280] Could not open encoder before EOF\n[vost#0:0/libx264 @ 0x151d3280] Task finished with error code: -22 (Invalid argument)\n[vost#0:0/libx264 @ 0x151d3280] Terminating thread with return code -22 (Invalid argument)\n[out#0/mp4 @ 0x15197940] Nothing was written into output file, because at least one of its streams received no packets.\n'
+  }
+
+test at test/reel-montador-ffmpeg.test.ts:93:1
+✖ con cámara en movimiento la máscara llega del Segmentador y el revelado se mantiene (0.1653ms)
+  Error: Command failed: ffmpeg -hide_banner -nostdin -y -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/abajo_detalle/compuesto.mp4 -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/abajo_cierre/compuesto.mp4 -loglevel error -filter_complex [0:v]settb=AVTB,setpts=PTS-STARTPTS[s0];[1:v]settb=AVTB,setpts=PTS-STARTPTS[s1];[s0][s1]xfade=transition=fade:duration=0.200000:offset=0.400000[c1];[c1]fps=25,format=yuv420p[v] -map [v] -frames:v 30 -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/banda-abajo.mp4
+  [Parsed_xfade_4 @ 0x74c56c007000] The inputs needs to be a constant frame rate; current rate of 1/0 is invalid
+  [Parsed_xfade_4 @ 0x74c56c007000] Failed to configure output pad on Parsed_xfade_4
+  [fc#0 @ 0x151200c0] Error reinitializing filters!
+  [fc#0 @ 0x151200c0] Task finished with error code: -22 (Invalid argument)
+  [fc#0 @ 0x151200c0] Terminating thread with return code -22 (Invalid argument)
+  [vost#0:0/libx264 @ 0x151d3280] Could not open encoder before EOF
+  [vost#0:0/libx264 @ 0x151d3280] Task finished with error code: -22 (Invalid argument)
+  [vost#0:0/libx264 @ 0x151d3280] Terminating thread with return code -22 (Invalid argument)
+  [out#0/mp4 @ 0x15197940] Nothing was written into output file, because at least one of its streams received no packets.
+  
+      at genericNodeError (node:internal/errors:986:15)
+      at wrappedFn (node:internal/errors:540:14)
+      at ChildProcess.exithandler (node:child_process:422:12)
+      at ChildProcess.emit (node:events:514:28)
+      at maybeClose (node:internal/child_process:1172:16)
+      at ChildProcess._handle.onexit (node:internal/child_process:335:5) {
+    code: 234,
+    killed: false,
+    signal: null,
+    cmd: 'ffmpeg -hide_banner -nostdin -y -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/abajo_detalle/compuesto.mp4 -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/abajo_cierre/compuesto.mp4 -loglevel error -filter_complex [0:v]settb=AVTB,setpts=PTS-STARTPTS[s0];[1:v]settb=AVTB,setpts=PTS-STARTPTS[s1];[s0][s1]xfade=transition=fade:duration=0.200000:offset=0.400000[c1];[c1]fps=25,format=yuv420p[v] -map [v] -frames:v 30 -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p /tmp/reel-montaje-mp9Uqy/trabajo/composicion-mx5z5o3x/banda-abajo.mp4',
+    stdout: '',
+    stderr: '[Parsed_xfade_4 @ 0x74c56c007000] The inputs needs to be a constant frame rate; current rate of 1/0 is invalid\n[Parsed_xfade_4 @ 0x74c56c007000] Failed to configure output pad on Parsed_xfade_4\n[fc#0 @ 0x151200c0] Error reinitializing filters!\n[fc#0 @ 0x151200c0] Task finished with error code: -22 (Invalid argument)\n[fc#0 @ 0x151200c0] Terminating thread with return code -22 (Invalid argument)\n[vost#0:0/libx264 @ 0x151d3280] Could not open encoder before EOF\n[vost#0:0/libx264 @ 0x151d3280] Task finished with error code: -22 (Invalid argument)\n[vost#0:0/libx264 @ 0x151d3280] Terminating thread with return code -22 (Invalid argument)\n[out#0/mp4 @ 0x15197940] Nothing was written into output file, because at least one of its streams received no packets.\n'
+  }
+
+test at test/reel-montar-reel.test.ts:44:1
+✖ el montaje entrega corte limpio, máster, preview y audio verificados, sin editable explícito (20051.276421ms)
+  Error: Command failed: ffmpeg -hide_banner -nostdin -y -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-4hfiUH/v1/.trabajo-AU5rqh/composicion-mx5z5o47/abajo_detalle/compuesto.mp4 -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-4hfiUH/v1/.trabajo-AU5rqh/composicion-mx5z5o47/abajo_cierre/compuesto.mp4 -loglevel error -filter_complex [0:v]settb=AVTB,setpts=PTS-STARTPTS[s0];[1:v]settb=AVTB,setpts=PTS-STARTPTS[s1];[s0][s1]xfade=transition=fade:duration=0.200000:offset=0.400000[c1];[c1]fps=25,format=yuv420p[v] -map [v] -frames:v 30 -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p /tmp/reel-montaje-4hfiUH/v1/.trabajo-AU5rqh/composicion-mx5z5o47/banda-abajo.mp4
+  [Parsed_xfade_4 @ 0x775af4007dc0] The inputs needs to be a constant frame rate; current rate of 1/0 is invalid
+  [Parsed_xfade_4 @ 0x775af4007dc0] Failed to configure output pad on Parsed_xfade_4
+  [fc#0 @ 0x3c3650c0] Error reinitializing filters!
+  [fc#0 @ 0x3c3650c0] Task finished with error code: -22 (Invalid argument)
+  [fc#0 @ 0x3c3650c0] Terminating thread with return code -22 (Invalid argument)
+  [vost#0:0/libx264 @ 0x3c3a1e00] Could not open encoder before EOF
+  [vost#0:0/libx264 @ 0x3c3a1e00] Task finished with error code: -22 (Invalid argument)
+  [vost#0:0/libx264 @ 0x3c3a1e00] Terminating thread with return code -22 (Invalid argument)
+  [out#0/mp4 @ 0x3c3a1b40] Nothing was written into output file, because at least one of its streams received no packets.
+  
+      at genericNodeError (node:internal/errors:986:15)
+      at wrappedFn (node:internal/errors:540:14)
+      at ChildProcess.exithandler (node:child_process:422:12)
+      at ChildProcess.emit (node:events:514:28)
+      at maybeClose (node:internal/child_process:1172:16)
+      at ChildProcess._handle.onexit (node:internal/child_process:335:5) {
+    code: 234,
+    killed: false,
+    signal: null,
+    cmd: 'ffmpeg -hide_banner -nostdin -y -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-4hfiUH/v1/.trabajo-AU5rqh/composicion-mx5z5o47/abajo_detalle/compuesto.mp4 -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-4hfiUH/v1/.trabajo-AU5rqh/composicion-mx5z5o47/abajo_cierre/compuesto.mp4 -loglevel error -filter_complex [0:v]settb=AVTB,setpts=PTS-STARTPTS[s0];[1:v]settb=AVTB,setpts=PTS-STARTPTS[s1];[s0][s1]xfade=transition=fade:duration=0.200000:offset=0.400000[c1];[c1]fps=25,format=yuv420p[v] -map [v] -frames:v 30 -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p /tmp/reel-montaje-4hfiUH/v1/.trabajo-AU5rqh/composicion-mx5z5o47/banda-abajo.mp4',
+    stdout: '',
+    stderr: '[Parsed_xfade_4 @ 0x775af4007dc0] The inputs needs to be a constant frame rate; current rate of 1/0 is invalid\n[Parsed_xfade_4 @ 0x775af4007dc0] Failed to configure output pad on Parsed_xfade_4\n[fc#0 @ 0x3c3650c0] Error reinitializing filters!\n[fc#0 @ 0x3c3650c0] Task finished with error code: -22 (Invalid argument)\n[fc#0 @ 0x3c3650c0] Terminating thread with return code -22 (Invalid argument)\n[vost#0:0/libx264 @ 0x3c3a1e00] Could not open encoder before EOF\n[vost#0:0/libx264 @ 0x3c3a1e00] Task finished with error code: -22 (Invalid argument)\n[vost#0:0/libx264 @ 0x3c3a1e00] Terminating thread with return code -22 (Invalid argument)\n[out#0/mp4 @ 0x3c3a1b40] Nothing was written into output file, because at least one of its streams received no packets.\n'
+  }
+
+test at test/reel-montar-reel.test.ts:60:1
+✖ cada rótulo pasa OCR y medida de tinta en su peor fotograma (1.933204ms)
+  Error: Command failed: ffmpeg -hide_banner -nostdin -y -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-4hfiUH/v1/.trabajo-AU5rqh/composicion-mx5z5o47/abajo_detalle/compuesto.mp4 -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-4hfiUH/v1/.trabajo-AU5rqh/composicion-mx5z5o47/abajo_cierre/compuesto.mp4 -loglevel error -filter_complex [0:v]settb=AVTB,setpts=PTS-STARTPTS[s0];[1:v]settb=AVTB,setpts=PTS-STARTPTS[s1];[s0][s1]xfade=transition=fade:duration=0.200000:offset=0.400000[c1];[c1]fps=25,format=yuv420p[v] -map [v] -frames:v 30 -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p /tmp/reel-montaje-4hfiUH/v1/.trabajo-AU5rqh/composicion-mx5z5o47/banda-abajo.mp4
+  [Parsed_xfade_4 @ 0x775af4007dc0] The inputs needs to be a constant frame rate; current rate of 1/0 is invalid
+  [Parsed_xfade_4 @ 0x775af4007dc0] Failed to configure output pad on Parsed_xfade_4
+  [fc#0 @ 0x3c3650c0] Error reinitializing filters!
+  [fc#0 @ 0x3c3650c0] Task finished with error code: -22 (Invalid argument)
+  [fc#0 @ 0x3c3650c0] Terminating thread with return code -22 (Invalid argument)
+  [vost#0:0/libx264 @ 0x3c3a1e00] Could not open encoder before EOF
+  [vost#0:0/libx264 @ 0x3c3a1e00] Task finished with error code: -22 (Invalid argument)
+  [vost#0:0/libx264 @ 0x3c3a1e00] Terminating thread with return code -22 (Invalid argument)
+  [out#0/mp4 @ 0x3c3a1b40] Nothing was written into output file, because at least one of its streams received no packets.
+  
+      at genericNodeError (node:internal/errors:986:15)
+      at wrappedFn (node:internal/errors:540:14)
+      at ChildProcess.exithandler (node:child_process:422:12)
+      at ChildProcess.emit (node:events:514:28)
+      at maybeClose (node:internal/child_process:1172:16)
+      at ChildProcess._handle.onexit (node:internal/child_process:335:5) {
+    code: 234,
+    killed: false,
+    signal: null,
+    cmd: 'ffmpeg -hide_banner -nostdin -y -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-4hfiUH/v1/.trabajo-AU5rqh/composicion-mx5z5o47/abajo_detalle/compuesto.mp4 -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-4hfiUH/v1/.trabajo-AU5rqh/composicion-mx5z5o47/abajo_cierre/compuesto.mp4 -loglevel error -filter_complex [0:v]settb=AVTB,setpts=PTS-STARTPTS[s0];[1:v]settb=AVTB,setpts=PTS-STARTPTS[s1];[s0][s1]xfade=transition=fade:duration=0.200000:offset=0.400000[c1];[c1]fps=25,format=yuv420p[v] -map [v] -frames:v 30 -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p /tmp/reel-montaje-4hfiUH/v1/.trabajo-AU5rqh/composicion-mx5z5o47/banda-abajo.mp4',
+    stdout: '',
+    stderr: '[Parsed_xfade_4 @ 0x775af4007dc0] The inputs needs to be a constant frame rate; current rate of 1/0 is invalid\n[Parsed_xfade_4 @ 0x775af4007dc0] Failed to configure output pad on Parsed_xfade_4\n[fc#0 @ 0x3c3650c0] Error reinitializing filters!\n[fc#0 @ 0x3c3650c0] Task finished with error code: -22 (Invalid argument)\n[fc#0 @ 0x3c3650c0] Terminating thread with return code -22 (Invalid argument)\n[vost#0:0/libx264 @ 0x3c3a1e00] Could not open encoder before EOF\n[vost#0:0/libx264 @ 0x3c3a1e00] Task finished with error code: -22 (Invalid argument)\n[vost#0:0/libx264 @ 0x3c3a1e00] Terminating thread with return code -22 (Invalid argument)\n[out#0/mp4 @ 0x3c3a1b40] Nothing was written into output file, because at least one of its streams received no packets.\n'
+  }
+
+test at test/reel-montar-reel.test.ts:69:1
+✖ cambiar solo un rótulo da un máster nuevo y válido sin ninguna llamada de generación (0.431101ms)
+  Error: Command failed: ffmpeg -hide_banner -nostdin -y -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-4hfiUH/v1/.trabajo-AU5rqh/composicion-mx5z5o47/abajo_detalle/compuesto.mp4 -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-4hfiUH/v1/.trabajo-AU5rqh/composicion-mx5z5o47/abajo_cierre/compuesto.mp4 -loglevel error -filter_complex [0:v]settb=AVTB,setpts=PTS-STARTPTS[s0];[1:v]settb=AVTB,setpts=PTS-STARTPTS[s1];[s0][s1]xfade=transition=fade:duration=0.200000:offset=0.400000[c1];[c1]fps=25,format=yuv420p[v] -map [v] -frames:v 30 -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p /tmp/reel-montaje-4hfiUH/v1/.trabajo-AU5rqh/composicion-mx5z5o47/banda-abajo.mp4
+  [Parsed_xfade_4 @ 0x775af4007dc0] The inputs needs to be a constant frame rate; current rate of 1/0 is invalid
+  [Parsed_xfade_4 @ 0x775af4007dc0] Failed to configure output pad on Parsed_xfade_4
+  [fc#0 @ 0x3c3650c0] Error reinitializing filters!
+  [fc#0 @ 0x3c3650c0] Task finished with error code: -22 (Invalid argument)
+  [fc#0 @ 0x3c3650c0] Terminating thread with return code -22 (Invalid argument)
+  [vost#0:0/libx264 @ 0x3c3a1e00] Could not open encoder before EOF
+  [vost#0:0/libx264 @ 0x3c3a1e00] Task finished with error code: -22 (Invalid argument)
+  [vost#0:0/libx264 @ 0x3c3a1e00] Terminating thread with return code -22 (Invalid argument)
+  [out#0/mp4 @ 0x3c3a1b40] Nothing was written into output file, because at least one of its streams received no packets.
+  
+      at genericNodeError (node:internal/errors:986:15)
+      at wrappedFn (node:internal/errors:540:14)
+      at ChildProcess.exithandler (node:child_process:422:12)
+      at ChildProcess.emit (node:events:514:28)
+      at maybeClose (node:internal/child_process:1172:16)
+      at ChildProcess._handle.onexit (node:internal/child_process:335:5) {
+    code: 234,
+    killed: false,
+    signal: null,
+    cmd: 'ffmpeg -hide_banner -nostdin -y -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-4hfiUH/v1/.trabajo-AU5rqh/composicion-mx5z5o47/abajo_detalle/compuesto.mp4 -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-4hfiUH/v1/.trabajo-AU5rqh/composicion-mx5z5o47/abajo_cierre/compuesto.mp4 -loglevel error -filter_complex [0:v]settb=AVTB,setpts=PTS-STARTPTS[s0];[1:v]settb=AVTB,setpts=PTS-STARTPTS[s1];[s0][s1]xfade=transition=fade:duration=0.200000:offset=0.400000[c1];[c1]fps=25,format=yuv420p[v] -map [v] -frames:v 30 -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p /tmp/reel-montaje-4hfiUH/v1/.trabajo-AU5rqh/composicion-mx5z5o47/banda-abajo.mp4',
+    stdout: '',
+    stderr: '[Parsed_xfade_4 @ 0x775af4007dc0] The inputs needs to be a constant frame rate; current rate of 1/0 is invalid\n[Parsed_xfade_4 @ 0x775af4007dc0] Failed to configure output pad on Parsed_xfade_4\n[fc#0 @ 0x3c3650c0] Error reinitializing filters!\n[fc#0 @ 0x3c3650c0] Task finished with error code: -22 (Invalid argument)\n[fc#0 @ 0x3c3650c0] Terminating thread with return code -22 (Invalid argument)\n[vost#0:0/libx264 @ 0x3c3a1e00] Could not open encoder before EOF\n[vost#0:0/libx264 @ 0x3c3a1e00] Task finished with error code: -22 (Invalid argument)\n[vost#0:0/libx264 @ 0x3c3a1e00] Terminating thread with return code -22 (Invalid argument)\n[out#0/mp4 @ 0x3c3a1b40] Nothing was written into output file, because at least one of its streams received no packets.\n'
+  }
+
+test at test/reel-montar-reel.test.ts:83:1
+✖ un rótulo ilegible para el OCR deja el montaje como no conforme (0.0451ms)
+  Error: Command failed: ffmpeg -hide_banner -nostdin -y -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-4hfiUH/v1/.trabajo-AU5rqh/composicion-mx5z5o47/abajo_detalle/compuesto.mp4 -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-4hfiUH/v1/.trabajo-AU5rqh/composicion-mx5z5o47/abajo_cierre/compuesto.mp4 -loglevel error -filter_complex [0:v]settb=AVTB,setpts=PTS-STARTPTS[s0];[1:v]settb=AVTB,setpts=PTS-STARTPTS[s1];[s0][s1]xfade=transition=fade:duration=0.200000:offset=0.400000[c1];[c1]fps=25,format=yuv420p[v] -map [v] -frames:v 30 -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p /tmp/reel-montaje-4hfiUH/v1/.trabajo-AU5rqh/composicion-mx5z5o47/banda-abajo.mp4
+  [Parsed_xfade_4 @ 0x775af4007dc0] The inputs needs to be a constant frame rate; current rate of 1/0 is invalid
+  [Parsed_xfade_4 @ 0x775af4007dc0] Failed to configure output pad on Parsed_xfade_4
+  [fc#0 @ 0x3c3650c0] Error reinitializing filters!
+  [fc#0 @ 0x3c3650c0] Task finished with error code: -22 (Invalid argument)
+  [fc#0 @ 0x3c3650c0] Terminating thread with return code -22 (Invalid argument)
+  [vost#0:0/libx264 @ 0x3c3a1e00] Could not open encoder before EOF
+  [vost#0:0/libx264 @ 0x3c3a1e00] Task finished with error code: -22 (Invalid argument)
+  [vost#0:0/libx264 @ 0x3c3a1e00] Terminating thread with return code -22 (Invalid argument)
+  [out#0/mp4 @ 0x3c3a1b40] Nothing was written into output file, because at least one of its streams received no packets.
+  
+      at genericNodeError (node:internal/errors:986:15)
+      at wrappedFn (node:internal/errors:540:14)
+      at ChildProcess.exithandler (node:child_process:422:12)
+      at ChildProcess.emit (node:events:514:28)
+      at maybeClose (node:internal/child_process:1172:16)
+      at ChildProcess._handle.onexit (node:internal/child_process:335:5) {
+    code: 234,
+    killed: false,
+    signal: null,
+    cmd: 'ffmpeg -hide_banner -nostdin -y -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-4hfiUH/v1/.trabajo-AU5rqh/composicion-mx5z5o47/abajo_detalle/compuesto.mp4 -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-4hfiUH/v1/.trabajo-AU5rqh/composicion-mx5z5o47/abajo_cierre/compuesto.mp4 -loglevel error -filter_complex [0:v]settb=AVTB,setpts=PTS-STARTPTS[s0];[1:v]settb=AVTB,setpts=PTS-STARTPTS[s1];[s0][s1]xfade=transition=fade:duration=0.200000:offset=0.400000[c1];[c1]fps=25,format=yuv420p[v] -map [v] -frames:v 30 -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p /tmp/reel-montaje-4hfiUH/v1/.trabajo-AU5rqh/composicion-mx5z5o47/banda-abajo.mp4',
+    stdout: '',
+    stderr: '[Parsed_xfade_4 @ 0x775af4007dc0] The inputs needs to be a constant frame rate; current rate of 1/0 is invalid\n[Parsed_xfade_4 @ 0x775af4007dc0] Failed to configure output pad on Parsed_xfade_4\n[fc#0 @ 0x3c3650c0] Error reinitializing filters!\n[fc#0 @ 0x3c3650c0] Task finished with error code: -22 (Invalid argument)\n[fc#0 @ 0x3c3650c0] Terminating thread with return code -22 (Invalid argument)\n[vost#0:0/libx264 @ 0x3c3a1e00] Could not open encoder before EOF\n[vost#0:0/libx264 @ 0x3c3a1e00] Task finished with error code: -22 (Invalid argument)\n[vost#0:0/libx264 @ 0x3c3a1e00] Terminating thread with return code -22 (Invalid argument)\n[out#0/mp4 @ 0x3c3a1b40] Nothing was written into output file, because at least one of its streams received no packets.\n'
+  }
+
+test at test/reel-montar-reel.test.ts:89:1
+✖ no sobrescribe una versión existente y anota el montaje en el expediente (0.0488ms)
+  Error: Command failed: ffmpeg -hide_banner -nostdin -y -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-4hfiUH/v1/.trabajo-AU5rqh/composicion-mx5z5o47/abajo_detalle/compuesto.mp4 -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-4hfiUH/v1/.trabajo-AU5rqh/composicion-mx5z5o47/abajo_cierre/compuesto.mp4 -loglevel error -filter_complex [0:v]settb=AVTB,setpts=PTS-STARTPTS[s0];[1:v]settb=AVTB,setpts=PTS-STARTPTS[s1];[s0][s1]xfade=transition=fade:duration=0.200000:offset=0.400000[c1];[c1]fps=25,format=yuv420p[v] -map [v] -frames:v 30 -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p /tmp/reel-montaje-4hfiUH/v1/.trabajo-AU5rqh/composicion-mx5z5o47/banda-abajo.mp4
+  [Parsed_xfade_4 @ 0x775af4007dc0] The inputs needs to be a constant frame rate; current rate of 1/0 is invalid
+  [Parsed_xfade_4 @ 0x775af4007dc0] Failed to configure output pad on Parsed_xfade_4
+  [fc#0 @ 0x3c3650c0] Error reinitializing filters!
+  [fc#0 @ 0x3c3650c0] Task finished with error code: -22 (Invalid argument)
+  [fc#0 @ 0x3c3650c0] Terminating thread with return code -22 (Invalid argument)
+  [vost#0:0/libx264 @ 0x3c3a1e00] Could not open encoder before EOF
+  [vost#0:0/libx264 @ 0x3c3a1e00] Task finished with error code: -22 (Invalid argument)
+  [vost#0:0/libx264 @ 0x3c3a1e00] Terminating thread with return code -22 (Invalid argument)
+  [out#0/mp4 @ 0x3c3a1b40] Nothing was written into output file, because at least one of its streams received no packets.
+  
+      at genericNodeError (node:internal/errors:986:15)
+      at wrappedFn (node:internal/errors:540:14)
+      at ChildProcess.exithandler (node:child_process:422:12)
+      at ChildProcess.emit (node:events:514:28)
+      at maybeClose (node:internal/child_process:1172:16)
+      at ChildProcess._handle.onexit (node:internal/child_process:335:5) {
+    code: 234,
+    killed: false,
+    signal: null,
+    cmd: 'ffmpeg -hide_banner -nostdin -y -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-4hfiUH/v1/.trabajo-AU5rqh/composicion-mx5z5o47/abajo_detalle/compuesto.mp4 -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-4hfiUH/v1/.trabajo-AU5rqh/composicion-mx5z5o47/abajo_cierre/compuesto.mp4 -loglevel error -filter_complex [0:v]settb=AVTB,setpts=PTS-STARTPTS[s0];[1:v]settb=AVTB,setpts=PTS-STARTPTS[s1];[s0][s1]xfade=transition=fade:duration=0.200000:offset=0.400000[c1];[c1]fps=25,format=yuv420p[v] -map [v] -frames:v 30 -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p /tmp/reel-montaje-4hfiUH/v1/.trabajo-AU5rqh/composicion-mx5z5o47/banda-abajo.mp4',
+    stdout: '',
+    stderr: '[Parsed_xfade_4 @ 0x775af4007dc0] The inputs needs to be a constant frame rate; current rate of 1/0 is invalid\n[Parsed_xfade_4 @ 0x775af4007dc0] Failed to configure output pad on Parsed_xfade_4\n[fc#0 @ 0x3c3650c0] Error reinitializing filters!\n[fc#0 @ 0x3c3650c0] Task finished with error code: -22 (Invalid argument)\n[fc#0 @ 0x3c3650c0] Terminating thread with return code -22 (Invalid argument)\n[vost#0:0/libx264 @ 0x3c3a1e00] Could not open encoder before EOF\n[vost#0:0/libx264 @ 0x3c3a1e00] Task finished with error code: -22 (Invalid argument)\n[vost#0:0/libx264 @ 0x3c3a1e00] Terminating thread with return code -22 (Invalid argument)\n[out#0/mp4 @ 0x3c3a1b40] Nothing was written into output file, because at least one of its streams received no packets.\n'
+  }
+
+test at test/reel-motion-graphics.test.ts:67:1
+✖ con el compositor disponible, la transición GL y el título GSAP pasan por él con su representación (12681.413315ms)
+  Error: Command failed: ffmpeg -hide_banner -nostdin -y -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-bHUF6p/trabajo-hf/composicion-mx5z5yfo/abajo_detalle/compuesto.mp4 -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-bHUF6p/trabajo-hf/composicion-mx5z5yfo/abajo_cierre/compuesto.mp4 -loglevel error -filter_complex [0:v]settb=AVTB,setpts=PTS-STARTPTS[s0];[1:v]settb=AVTB,setpts=PTS-STARTPTS[s1];[s0][s1]xfade=transition=wipeleft:duration=0.320000:offset=0.280000[c1];[c1]fps=25,format=yuv420p[v] -map [v] -frames:v 30 -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p /tmp/reel-montaje-bHUF6p/trabajo-hf/composicion-mx5z5yfo/banda-abajo.mp4
+  [Parsed_xfade_4 @ 0x7da724007f80] The inputs needs to be a constant frame rate; current rate of 1/0 is invalid
+  [Parsed_xfade_4 @ 0x7da724007f80] Failed to configure output pad on Parsed_xfade_4
+  [fc#0 @ 0x2a3be0c0] Error reinitializing filters!
+  [fc#0 @ 0x2a3be0c0] Task finished with error code: -22 (Invalid argument)
+  [fc#0 @ 0x2a3be0c0] Terminating thread with return code -22 (Invalid argument)
+  [vost#0:0/libx264 @ 0x2a421f40] Could not open encoder before EOF
+  [vost#0:0/libx264 @ 0x2a421f40] Task finished with error code: -22 (Invalid argument)
+  [vost#0:0/libx264 @ 0x2a421f40] Terminating thread with return code -22 (Invalid argument)
+  [out#0/mp4 @ 0x2a428b00] Nothing was written into output file, because at least one of its streams received no packets.
+  
+      at genericNodeError (node:internal/errors:986:15)
+      at wrappedFn (node:internal/errors:540:14)
+      at ChildProcess.exithandler (node:child_process:422:12)
+      at ChildProcess.emit (node:events:514:28)
+      at maybeClose (node:internal/child_process:1172:16)
+      at Socket.<anonymous> (node:internal/child_process:527:11)
+      at Socket.emit (node:events:514:28)
+      at Pipe.<anonymous> (node:net:362:12) {
+    code: 234,
+    killed: false,
+    signal: null,
+    cmd: 'ffmpeg -hide_banner -nostdin -y -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-bHUF6p/trabajo-hf/composicion-mx5z5yfo/abajo_detalle/compuesto.mp4 -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-bHUF6p/trabajo-hf/composicion-mx5z5yfo/abajo_cierre/compuesto.mp4 -loglevel error -filter_complex [0:v]settb=AVTB,setpts=PTS-STARTPTS[s0];[1:v]settb=AVTB,setpts=PTS-STARTPTS[s1];[s0][s1]xfade=transition=wipeleft:duration=0.320000:offset=0.280000[c1];[c1]fps=25,format=yuv420p[v] -map [v] -frames:v 30 -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p /tmp/reel-montaje-bHUF6p/trabajo-hf/composicion-mx5z5yfo/banda-abajo.mp4',
+    stdout: '',
+    stderr: '[Parsed_xfade_4 @ 0x7da724007f80] The inputs needs to be a constant frame rate; current rate of 1/0 is invalid\n[Parsed_xfade_4 @ 0x7da724007f80] Failed to configure output pad on Parsed_xfade_4\n[fc#0 @ 0x2a3be0c0] Error reinitializing filters!\n[fc#0 @ 0x2a3be0c0] Task finished with error code: -22 (Invalid argument)\n[fc#0 @ 0x2a3be0c0] Terminating thread with return code -22 (Invalid argument)\n[vost#0:0/libx264 @ 0x2a421f40] Could not open encoder before EOF\n[vost#0:0/libx264 @ 0x2a421f40] Task finished with error code: -22 (Invalid argument)\n[vost#0:0/libx264 @ 0x2a421f40] Terminating thread with return code -22 (Invalid argument)\n[out#0/mp4 @ 0x2a428b00] Nothing was written into output file, because at least one of its streams received no packets.\n'
+  }
+
+test at test/reel-motion-graphics.test.ts:81:1
+✖ sin compositor disponible se aplica la alternativa FFmpeg del catálogo y se anota el motivo (38659.309486ms)
+  Error: Command failed: ffmpeg -hide_banner -nostdin -y -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-bHUF6p/trabajo-alternativa/composicion-mx5z64yv/abajo_detalle/compuesto.mp4 -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-bHUF6p/trabajo-alternativa/composicion-mx5z64yv/abajo_cierre/compuesto.mp4 -loglevel error -filter_complex [0:v]settb=AVTB,setpts=PTS-STARTPTS[s0];[1:v]settb=AVTB,setpts=PTS-STARTPTS[s1];[s0][s1]xfade=transition=wipeleft:duration=0.320000:offset=0.280000[c1];[c1]fps=25,format=yuv420p[v] -map [v] -frames:v 30 -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p /tmp/reel-montaje-bHUF6p/trabajo-alternativa/composicion-mx5z64yv/banda-abajo.mp4
+  [Parsed_xfade_4 @ 0x7e288c007f80] The inputs needs to be a constant frame rate; current rate of 1/0 is invalid
+  [Parsed_xfade_4 @ 0x7e288c007f80] Failed to configure output pad on Parsed_xfade_4
+  [fc#0 @ 0x3be410c0] Error reinitializing filters!
+  [fc#0 @ 0x3be410c0] Task finished with error code: -22 (Invalid argument)
+  [fc#0 @ 0x3be410c0] Terminating thread with return code -22 (Invalid argument)
+  [vost#0:0/libx264 @ 0x3be4fc80] Could not open encoder before EOF
+  [vost#0:0/libx264 @ 0x3be4fc80] Task finished with error code: -22 (Invalid argument)
+  [vost#0:0/libx264 @ 0x3be4fc80] Terminating thread with return code -22 (Invalid argument)
+  [out#0/mp4 @ 0x3bef42c0] Nothing was written into output file, because at least one of its streams received no packets.
+  
+      at genericNodeError (node:internal/errors:986:15)
+      at wrappedFn (node:internal/errors:540:14)
+      at ChildProcess.exithandler (node:child_process:422:12)
+      at ChildProcess.emit (node:events:514:28)
+      at maybeClose (node:internal/child_process:1172:16)
+      at ChildProcess._handle.onexit (node:internal/child_process:335:5) {
+    code: 234,
+    killed: false,
+    signal: null,
+    cmd: 'ffmpeg -hide_banner -nostdin -y -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-bHUF6p/trabajo-alternativa/composicion-mx5z64yv/abajo_detalle/compuesto.mp4 -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-bHUF6p/trabajo-alternativa/composicion-mx5z64yv/abajo_cierre/compuesto.mp4 -loglevel error -filter_complex [0:v]settb=AVTB,setpts=PTS-STARTPTS[s0];[1:v]settb=AVTB,setpts=PTS-STARTPTS[s1];[s0][s1]xfade=transition=wipeleft:duration=0.320000:offset=0.280000[c1];[c1]fps=25,format=yuv420p[v] -map [v] -frames:v 30 -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p /tmp/reel-montaje-bHUF6p/trabajo-alternativa/composicion-mx5z64yv/banda-abajo.mp4',
+    stdout: '',
+    stderr: '[Parsed_xfade_4 @ 0x7e288c007f80] The inputs needs to be a constant frame rate; current rate of 1/0 is invalid\n[Parsed_xfade_4 @ 0x7e288c007f80] Failed to configure output pad on Parsed_xfade_4\n[fc#0 @ 0x3be410c0] Error reinitializing filters!\n[fc#0 @ 0x3be410c0] Task finished with error code: -22 (Invalid argument)\n[fc#0 @ 0x3be410c0] Terminating thread with return code -22 (Invalid argument)\n[vost#0:0/libx264 @ 0x3be4fc80] Could not open encoder before EOF\n[vost#0:0/libx264 @ 0x3be4fc80] Task finished with error code: -22 (Invalid argument)\n[vost#0:0/libx264 @ 0x3be4fc80] Terminating thread with return code -22 (Invalid argument)\n[out#0/mp4 @ 0x3bef42c0] Nothing was written into output file, because at least one of its streams received no packets.\n'
+  }
+
+test at test/reel-motion-graphics.test.ts:87:1
+✖ si el render del compositor falla, el montaje sigue con la alternativa (10471.81533ms)
+  Error: Command failed: ffmpeg -hide_banner -nostdin -y -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-bHUF6p/trabajo-roto/composicion-mx5z6z44/abajo_detalle/compuesto.mp4 -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-bHUF6p/trabajo-roto/composicion-mx5z6z44/abajo_cierre/compuesto.mp4 -loglevel error -filter_complex [0:v]settb=AVTB,setpts=PTS-STARTPTS[s0];[1:v]settb=AVTB,setpts=PTS-STARTPTS[s1];[s0][s1]xfade=transition=wipeleft:duration=0.320000:offset=0.280000[c1];[c1]fps=25,format=yuv420p[v] -map [v] -frames:v 30 -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p /tmp/reel-montaje-bHUF6p/trabajo-roto/composicion-mx5z6z44/banda-abajo.mp4
+  [Parsed_xfade_4 @ 0x7159980067c0] The inputs needs to be a constant frame rate; current rate of 1/0 is invalid
+  [Parsed_xfade_4 @ 0x7159980067c0] Failed to configure output pad on Parsed_xfade_4
+  [fc#0 @ 0x1780c0c0] Error reinitializing filters!
+  [fc#0 @ 0x1780c0c0] Task finished with error code: -22 (Invalid argument)
+  [vost#0:0/libx264 @ 0x1786ff40] Could not open encoder before EOF
+  [vost#0:0/libx264 @ 0x1786ff40] Task finished with error code: -22 (Invalid argument)
+  [vost#0:0/libx264 @ 0x1786ff40] Terminating thread with return code -22 (Invalid argument)
+  [fc#0 @ 0x1780c0c0] Terminating thread with return code -22 (Invalid argument)
+  [out#0/mp4 @ 0x17876b00] Nothing was written into output file, because at least one of its streams received no packets.
+  
+      at genericNodeError (node:internal/errors:986:15)
+      at wrappedFn (node:internal/errors:540:14)
+      at ChildProcess.exithandler (node:child_process:422:12)
+      at ChildProcess.emit (node:events:514:28)
+      at maybeClose (node:internal/child_process:1172:16)
+      at ChildProcess._handle.onexit (node:internal/child_process:335:5) {
+    code: 234,
+    killed: false,
+    signal: null,
+    cmd: 'ffmpeg -hide_banner -nostdin -y -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-bHUF6p/trabajo-roto/composicion-mx5z6z44/abajo_detalle/compuesto.mp4 -protocol_whitelist file -format_whitelist mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf -i /tmp/reel-montaje-bHUF6p/trabajo-roto/composicion-mx5z6z44/abajo_cierre/compuesto.mp4 -loglevel error -filter_complex [0:v]settb=AVTB,setpts=PTS-STARTPTS[s0];[1:v]settb=AVTB,setpts=PTS-STARTPTS[s1];[s0][s1]xfade=transition=wipeleft:duration=0.320000:offset=0.280000[c1];[c1]fps=25,format=yuv420p[v] -map [v] -frames:v 30 -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p /tmp/reel-montaje-bHUF6p/trabajo-roto/composicion-mx5z6z44/banda-abajo.mp4',
+    stdout: '',
+    stderr: '[Parsed_xfade_4 @ 0x7159980067c0] The inputs needs to be a constant frame rate; current rate of 1/0 is invalid\n[Parsed_xfade_4 @ 0x7159980067c0] Failed to configure output pad on Parsed_xfade_4\n[fc#0 @ 0x1780c0c0] Error reinitializing filters!\n[fc#0 @ 0x1780c0c0] Task finished with error code: -22 (Invalid argument)\n[vost#0:0/libx264 @ 0x1786ff40] Could not open encoder before EOF\n[vost#0:0/libx264 @ 0x1786ff40] Task finished with error code: -22 (Invalid argument)\n[vost#0:0/libx264 @ 0x1786ff40] Terminating thread with return code -22 (Invalid argument)\n[fc#0 @ 0x1780c0c0] Terminating thread with return code -22 (Invalid argument)\n[out#0/mp4 @ 0x17876b00] Nothing was written into output file, because at least one of its streams received no packets.\n'
+  }
+
+test at test/reel-plan-montaje.test.ts:1:1
+✖ test/reel-plan-montaje.test.ts (3692.835403ms)
+  'test failed'

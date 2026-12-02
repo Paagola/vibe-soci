@@ -1,0 +1,61 @@
+{
+  "id": "V14",
+  "categoria": "transiciones",
+  "panel": "B",
+  "desdeFrame": 135,
+  "hastaFrame": 144,
+  "nombre": "Barrido de salida a show",
+  "accion": "Sujeto y value salen; show entra muy grande desde la izquierda y se estabiliza.",
+  "trayectoria": "Movimiento horizontal izquierdo→centro, con zoom.",
+  "velocidad": "Entrada de unos 0,3 s con frenada fuerte, estimado.",
+  "acabado": "Desenfoque direccional horizontal y fondo negro.",
+  "tipografia": "show cambia la jerarquía a una gran palabra central.",
+  "desdeSegundos": 4.5,
+  "hastaSegundos": 4.8,
+  "duracionFrames": 9,
+  "coordenadas": "px del panel 360×640; x derecha, y abajo",
+  "certeza": {
+    "existencia": "observación visual directa",
+    "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+    "velocidades": "estimaciones visuales, no tracking óptico",
+    "fuenteTipografica": "familia aparente, no identificada exactamente"
+  },
+  "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+  "sonido": {
+    "archivo": "categorias/transiciones/V14/audio-mezcla.wav",
+    "aislado": false,
+    "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+  },
+  "evidencia": {
+    "fotogramas": [
+      {
+        "frame": 135,
+        "tiempoSegundos": 4.5,
+        "rutaImagen": "categorias/transiciones/V14/frame-0135.png"
+      },
+      {
+        "frame": 136,
+        "tiempoSegundos": 4.533333333333333,
+        "rutaImagen": "categorias/transiciones/V14/frame-0136.png"
+      },
+      {
+        "frame": 139,
+        "tiempoSegundos": 4.633333333333334,
+        "rutaImagen": "categorias/transiciones/V14/frame-0139.png"
+      },
+      {
+        "frame": 141,
+        "tiempoSegundos": 4.7,
+        "rutaImagen": "categorias/transiciones/V14/frame-0141.png"
+      },
+      {
+        "frame": 143,
+        "tiempoSegundos": 4.766666666666667,
+        "rutaImagen": "categorias/transiciones/V14/frame-0143.png"
+      }
+    ],
+    "hoja": "categorias/transiciones/V14/hoja.png",
+    "clip": "categorias/transiciones/V14/referencia.mp4"
+  },
+  "estado": "catalogado_pendiente"
+}

@@ -1,0 +1,243 @@
+{
+  "version": 1,
+  "biblioteca": "recursos/reel/biblioteca-mesa/recetas.json",
+  "casos": [
+    {
+      "pieza": "todo-al-centro",
+      "estado": "aprobado_por_el_usuario",
+      "encargo": "Marca ficticia Mesa del Olmo, anuncio editorial vertical construido con stock autorizado.",
+      "referenciaDeEstudio": "diseno/reel/laboratorio-snapgram/referencia/hojas",
+      "analisis": "diseno/reel/demo-creativa-stock/mejora-astra/diagnostico.md",
+      "manifiesto": "diseno/reel/demo-creativa-stock/mejora-astra/montaje.json",
+      "fuentes": "diseno/reel/demo-creativa-stock/fuentes.json",
+      "original": {
+        "ruta": "diseno/reel/demo-creativa-stock/mejora-astra/todo-al-centro.mp4",
+        "sha256": "37a590de855342dab2037460c940e5bd96e54bd592439141427beec31ed8f8fd",
+        "fps": 30,
+        "frames": 600
+      },
+      "iteraciones": [
+        {
+          "problema": "La entrega previa de 33 s mostraba tres masas de papel y comida encerrada en rectángulos.",
+          "decision": "Reorganizar la información alrededor del tenedor, el tomate y la elección.",
+          "testigo": "diseno/reel/demo-creativa-stock/renders/contacto-final.jpg"
+        },
+        {
+          "problema": "Utensilio y bandeja dibujados discrepaban de la fotografía. Había un mordisco falso en el tomate y la albahaca mostraba cortes.",
+          "decision": "Recortar el cubierto real y otra mitad de tomate, volver a trazar la albahaca sobre una ampliación y sustituir la bandeja por luz.",
+          "testigo": "diseno/reel/demo-creativa-stock/mejora-astra/revision-coordinador/portada-primer-pase.png"
+        },
+        {
+          "problema": "Cambios de exposición y encuadre del macro al entrar la carta.",
+          "decision": "Retirar el sombreado y el titular al final del macro; igualar escala y punto de interés en los frames 163 y 164.",
+          "antes": "diseno/reel/demo-creativa-stock/mejora-astra/revision-coordinador/empalme-antes.png",
+          "despues": "diseno/reel/demo-creativa-stock/mejora-astra/revision-coordinador/empalme-corregido.png"
+        },
+        {
+          "problema": "El chorro tapaba el logotipo. El cubierto tapaba parte de «centro.».",
+          "decision": "Mover la firma del vino y colocar el cubierto detrás de la palabra manteniendo el tomate delante.",
+          "antes": "diseno/reel/demo-creativa-stock/mejora-astra/reel-v1.mp4",
+          "despues": "diseno/reel/demo-creativa-stock/mejora-astra/poster.jpg"
+        }
+      ],
+      "inspeccion": "diseno/reel/demo-creativa-stock/mejora-astra/revision-coordinador/critica.md",
+      "medicion": "diseno/reel/demo-creativa-stock/mejora-astra/verificacion/medidas.json",
+      "aceptacion": "El usuario indicó «me gusta muchísimo» y pidió incorporar el proceso a la biblioteca. La aceptación corresponde al reel terminado."
+    },
+    {
+      "pieza": "nueve-cubiertos",
+      "estado": "master_codificado_y_medido",
+      "versionDeLaPieza": 1,
+      "aceptacion": "Parcial. El usuario valoró la mejoría y pidió cubrir desde la apertura los bordes superior e inferior e incorporar más tipografía en movimiento de la referencia Snapgram.",
+      "referenciaDeEstudio": "https://www.instagram.com/p/DYtiljVlOxT/",
+      "decision": "Se seleccionó con el usuario una referencia gastronómica de nueve ventanas tras descartar la referencia del ojo de cerradura.",
+      "fps": 30,
+      "framesPlanificados": 453,
+      "instancias": [
+        {
+          "id": "mesa/mosaico-de-servicio",
+          "version": "1.0.0",
+          "estado": "receta_editorial",
+          "evidencia": "diseno/reel/demo-pinterest-restaurante/muestras/contacto-propuesta.jpg",
+          "tramos": [
+            {
+              "frames": [
+                0,
+                158
+              ],
+              "simbolo": "diseno/reel/demo-pinterest-restaurante/imagen.ts:cuadrilla",
+              "testigo": "diseno/reel/demo-pinterest-restaurante/muestras/fotograma-103.jpg"
+            },
+            {
+              "frames": [
+                132,
+                351
+              ],
+              "simbolo": "diseno/reel/demo-pinterest-restaurante/imagen.ts:texturas",
+              "testigo": "diseno/reel/demo-pinterest-restaurante/muestras/fotograma-179.jpg"
+            },
+            {
+              "frames": [
+                210,
+                351
+              ],
+              "simbolo": "diseno/reel/demo-pinterest-restaurante/imagen.ts:banda",
+              "testigo": "diseno/reel/demo-pinterest-restaurante/muestras/fotograma-248.jpg"
+            },
+            {
+              "frames": [
+                318,
+                351
+              ],
+              "simbolo": "diseno/reel/demo-pinterest-restaurante/imagen.ts:terraza",
+              "testigo": "diseno/reel/demo-pinterest-restaurante/muestras/fotograma-327.jpg"
+            },
+            {
+              "frames": [
+                351,
+                375
+              ],
+              "simbolo": "diseno/reel/demo-pinterest-restaurante/imagen.ts:rejilla",
+              "testigo": "diseno/reel/demo-pinterest-restaurante/muestras/fotograma-353.jpg"
+            }
+          ]
+        },
+        {
+          "id": "mesa/glifo-con-resorte",
+          "version": "1.0.0",
+          "estado": "primitiva_ts",
+          "codigo": "diseno/reel/demo-pinterest-restaurante/imagen.ts:rotulo",
+          "calculo": "src/dominio/reel/movimientoDeMesa.ts:estadoDeGlifo",
+          "frames": [
+            353,
+            395
+          ],
+          "parametros": {
+            "desfaseFrames": 0.85,
+            "entradaFrames": 15,
+            "desplazamientoPx": 13,
+            "blurPx": 0
+          },
+          "evidencia": "diseno/reel/demo-pinterest-restaurante/muestras/fotograma-388.jpg"
+        },
+        {
+          "id": "mesa/partitura-y-acentos",
+          "version": "1.0.0",
+          "estado": "adaptacion_editorial",
+          "codigo": "diseno/reel/demo-pinterest-restaurante/partitura.ts:aro",
+          "frames": [
+            0,
+            453
+          ],
+          "parametros": {
+            "tempoBpm": 126,
+            "sampleRateHz": 48000,
+            "acentosDestacadosFrames": [
+              132,
+              192,
+              318,
+              369
+            ]
+          },
+          "observacion": "Segunda partitura original y golpes temporizados para la retícula y la terraza. La ficha conserva el método editorial; la pieza implementa su sintetizador local y usa la tasa de fotogramas de este montaje."
+        },
+        {
+          "id": "cut",
+          "version": "1.0.0",
+          "estado": "corte_en_montaje_local",
+          "codigo": "diseno/reel/demo-pinterest-restaurante/realizar.ts",
+          "framesDeCorte": [
+            171,
+            192
+          ],
+          "evidencia": "diseno/reel/demo-pinterest-restaurante/revision/empalmes-1.jpg",
+          "observacion": "El renderer de la pieza concatena los tramos H.264 siguiendo esos dos cortes del catálogo."
+        }
+      ],
+      "procedencia": [
+        "diseno/reel/demo-pinterest-restaurante/fuentes/nuevas.json",
+        "diseno/reel/demo-pinterest-restaurante/fuentes/fotos.json",
+        "diseno/reel/demo-creativa-stock/fuentes.json"
+      ],
+      "observacion": "Referencia seleccionada con el usuario. Reutilización y revisión verificadas en imágenes y audio codificados. La aceptación expresa del primer caso corresponde a Todo al centro.",
+      "referenciaRegistrada": "diseno/reel/demo-pinterest-restaurante/referencia/candidatos/rapid-cuts.json",
+      "master": {
+        "ruta": "diseno/reel/demo-pinterest-restaurante/nueve-cubiertos.mp4",
+        "sha256": "4fe9c050eeb22eb9ddad0f4b95b8c55405516e928571e4e1f1951ae597e6bb40",
+        "fps": 30,
+        "frames": 453,
+        "duracionSegundos": 15.1,
+        "mediciones": "diseno/reel/demo-pinterest-restaurante/revision/mediciones.json",
+        "contacto": "diseno/reel/demo-pinterest-restaurante/contacto-final.jpg",
+        "verificacionIndependiente": "diseno/reel/demo-pinterest-restaurante/revision-coordinador/verificacion-master.json"
+      },
+      "revision": [
+        {
+          "problema": "La primera apertura tenía poco detalle del plato dentro de la única celda visible.",
+          "decision": "Revisar el encuadre del plato y la lectura del primer gesto antes de que entren las otras ocho ventanas.",
+          "evidencia": "diseno/reel/demo-pinterest-restaurante/muestras/gancho-corregido.jpg"
+        },
+        {
+          "comprobacion": "Comparar retícula/cierre y los cortes de la pieza codificada con los tramos de estudio.",
+          "evidencia": [
+            "diseno/reel/demo-pinterest-restaurante/revision/comparativa-1.jpg",
+            "diseno/reel/demo-pinterest-restaurante/revision/comparativa-4.jpg",
+            "diseno/reel/demo-pinterest-restaurante/revision/empalmes-3.jpg"
+          ]
+        }
+      ],
+      "reproduccion": "diseno/reel/demo-pinterest-restaurante/README.md",
+      "revisionIndependiente": "diseno/reel/demo-pinterest-restaurante/revision-coordinador/critica.md"
+    }
+  ],
+  "verificacionDeBiblioteca": {
+    "fecha": "2026-12-02",
+    "typecheck": "npm run typecheck aprobado",
+    "pruebasFocalizadas": {
+      "total": 67,
+      "aprobadas": 66,
+      "omitidas": 1,
+      "fallos": 0,
+      "rutas": [
+        "test/reel-biblioteca-mesa.test.ts",
+        "test/reel-catalogo-efectos.test.ts",
+        "test/reel-skills-internas.test.ts"
+      ]
+    },
+    "muestrasNativas": "recursos/reel/biblioteca-mesa/muestras/verificacion.json",
+    "alcance": "Visual y métrico del MP4 y de los tres ports FFmpeg. Las tarjetas y el mate aportan funciones de cálculo reutilizables. Los otros tratamientos conservan su ejecución específica en la demo.",
+    "primeraEjecucionNode24AntesDeCorregirEOF": {
+      "comando": "npm test",
+      "entorno": "Node 24.23.0, FFmpeg 7.0.2, FFprobe 4.0.2",
+      "total": 1078,
+      "aprobadas": 1066,
+      "fallos": 11,
+      "omitidas": 1,
+      "fallosFueraDeLineaBase": [],
+      "log": "diseno/reel/demo-pinterest-restaurante/revision-coordinador/tests-node24.log",
+      "lineaBase": "diseno/reel/demo-creativa-stock/mejora-astra/revision-coordinador/resumen-tests.json",
+      "observacion": "Compartir nombres con la línea base no identifica la misma causa. El montaje ya llegaba a componer y detectó una nueva frontera de EOF de FFmpeg: dos bandas de 30 fotogramas se reducían a 29 al volver a muestrearlas tras vstack. Se corrigió conservando sus cuadros reales desde los índices de fotograma."
+    },
+    "correccionCFR": {
+      "sintoma": "Las dos bandas llegaban a 30 cuadros, pero un remuestreo al final de vstack u overlay descartaba el cuadro de EOF. El simulador de transiciones perdía además la etiqueta CFR cuando setpts quedaba a continuación de fps.",
+      "cambio": [
+        "src/adaptadores/video/MontadorFFmpeg.ts:#final",
+        "src/adaptadores/simulado/CompositorMotionGraphicsSimulado.ts:renderizarTransicion"
+      ],
+      "comprobacion": "Verificación frame a frame del corte y máster (30/30), todos los tests de montarReel, las cuatro pruebas de biblioteca y los cinco casos del compositor simulado. El port FFmpeg de las tres máscaras sigue pasando su test de colores por posición y fotograma."
+    },
+    "pruebasGeneralesDefinitivas": {
+      "entorno": "Node 24.23.0, FFmpeg 7.0.2, FFprobe 4.0.2",
+      "total": 1078,
+      "aprobadas": 1073,
+      "fallos": 4,
+      "omitidas": 1,
+      "canceladas": 0,
+      "typecheck": "aprobado",
+      "resumen": "diseno/reel/demo-pinterest-restaurante/revision-coordinador/resumen-tests.json",
+      "log": "diseno/reel/demo-pinterest-restaurante/revision-coordinador/tests-definitivos.log",
+      "repeticionAislada": "diseno/reel/demo-pinterest-restaurante/revision-coordinador/focal-concurrencia.log",
+      "lectura": "Tres fallos ya constaban en la línea base. El cuarto fue ENOTEMPTY al limpiar la prueba de concurrencia; esa prueba pasó al repetirse sola. El resultado global conserva los cuatro fallos."
+    }
+  }
+}

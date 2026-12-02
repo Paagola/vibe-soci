@@ -1,0 +1,72 @@
+{
+  "base": {
+    "summary": {
+      "tests": 1074,
+      "suites": 213,
+      "pass": 1054,
+      "fail": 19,
+      "cancelled": 0,
+      "skipped": 1,
+      "duration_ms": 281942.909837
+    },
+    "failures": [
+      "analiza la pista diferida hasta su final y sondea una región parcial indicada",
+      "respeta la posición de una pista de vídeo que empieza después del audio",
+      "el corte limpio sale primero, con el formato del manifiesto y sin rótulos",
+      "el máster valida 1080 × 1920, 25 fps, duración exacta y audio AAC",
+      "el rótulo se revela columna a columna detrás del borde del sujeto que sale por la izquierda",
+      "las capas quedan fondo / texto / sujeto: la caja tapa el rótulo entero",
+      "el detalle lleva el rótulo directo y el título del catálogo entra con fundido",
+      "el expediente de la composición registra efectos aplicados y rótulos con su intervalo legible",
+      "con cámara en movimiento la máscara llega del Segmentador y el revelado se mantiene",
+      "el montaje entrega corte limpio, máster, preview y audio verificados, sin editable explícito",
+      "cada rótulo pasa OCR y medida de tinta en su peor fotograma",
+      "cambiar solo un rótulo da un máster nuevo y válido sin ninguna llamada de generación",
+      "un rótulo ilegible para el OCR deja el montaje como no conforme",
+      "no sobrescribe una versión existente y anota el montaje en el expediente",
+      "con el compositor disponible, la transición GL y el título GSAP pasan por él con su representación",
+      "sin compositor disponible se aplica la alternativa FFmpeg del catálogo y se anota el motivo",
+      "si el render del compositor falla, el montaje sigue con la alternativa",
+      "test/reel-plan-montaje.test.ts",
+      "empaqueta un .tsrct con capas nativas fondo / texto / sujeto, medios y fuentes"
+    ]
+  },
+  "final": {
+    "summary": {
+      "tests": 1074,
+      "suites": 213,
+      "pass": 1055,
+      "fail": 18,
+      "cancelled": 0,
+      "skipped": 1,
+      "duration_ms": 265473.04059
+    },
+    "failures": [
+      "analiza la pista diferida hasta su final y sondea una región parcial indicada",
+      "respeta la posición de una pista de vídeo que empieza después del audio",
+      "el corte limpio sale primero, con el formato del manifiesto y sin rótulos",
+      "el máster valida 1080 × 1920, 25 fps, duración exacta y audio AAC",
+      "el rótulo se revela columna a columna detrás del borde del sujeto que sale por la izquierda",
+      "las capas quedan fondo / texto / sujeto: la caja tapa el rótulo entero",
+      "el detalle lleva el rótulo directo y el título del catálogo entra con fundido",
+      "el expediente de la composición registra efectos aplicados y rótulos con su intervalo legible",
+      "con cámara en movimiento la máscara llega del Segmentador y el revelado se mantiene",
+      "el montaje entrega corte limpio, máster, preview y audio verificados, sin editable explícito",
+      "cada rótulo pasa OCR y medida de tinta en su peor fotograma",
+      "cambiar solo un rótulo da un máster nuevo y válido sin ninguna llamada de generación",
+      "un rótulo ilegible para el OCR deja el montaje como no conforme",
+      "no sobrescribe una versión existente y anota el montaje en el expediente",
+      "con el compositor disponible, la transición GL y el título GSAP pasan por él con su representación",
+      "sin compositor disponible se aplica la alternativa FFmpeg del catálogo y se anota el motivo",
+      "si el render del compositor falla, el montaje sigue con la alternativa",
+      "test/reel-plan-montaje.test.ts"
+    ]
+  },
+  "comparacion": {
+    "fallosNuevos": [],
+    "fallosResueltos": [
+      "empaqueta un .tsrct con capas nativas fondo / texto / sujeto, medios y fuentes"
+    ],
+    "nota": "Sin cambios en src ni test. Se añadió unzip externo tras baseline; fallos restantes son previos en este entorno. Los scripts de laboratorio se verifican aparte."
+  }
+}

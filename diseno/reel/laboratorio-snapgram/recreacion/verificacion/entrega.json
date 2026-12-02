@@ -1,0 +1,234 @@
+{
+  "v1": {
+    "composicion": "renders/v1/composicion.mp4",
+    "sha256": "338b2f087a957bed749b91b958db7e1706bad378dc3ebfc33d6ab4e98c8aa0e8",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 720,
+        "height": 1280,
+        "r_frame_rate": "30/1",
+        "duration": "6.166992",
+        "nb_read_frames": "185"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "r_frame_rate": "0/0",
+        "duration": "6.201000",
+        "nb_read_frames": "291"
+      }
+    ],
+    "individuales": [
+      {
+        "id": "V07",
+        "ruta": "renders/v1/individuales/V07.mp4",
+        "sha256": "7f840deedc9a25c7dc1a0f06241a3c131ec26e60c2bafd85ca27ca1f45530dd9",
+        "stream": {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 360,
+          "height": 640,
+          "r_frame_rate": "30/1",
+          "duration": "0.766992",
+          "nb_read_frames": "23"
+        },
+        "capas": 23
+      },
+      {
+        "id": "V11",
+        "ruta": "renders/v1/individuales/V11.mp4",
+        "sha256": "25b5e531c4c9d52ca1416de6fcbf4367a27e7f5f7a0aa2c5c1985e6796e68362",
+        "stream": {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 360,
+          "height": 640,
+          "r_frame_rate": "30/1",
+          "duration": "3.033984",
+          "nb_read_frames": "91"
+        },
+        "capas": 91
+      },
+      {
+        "id": "V15",
+        "ruta": "renders/v1/individuales/V15.mp4",
+        "sha256": "65453309ebdbad5bfd0a4397b291494ed944cd46fc6fcc62ac718e4c8b7a21db",
+        "stream": {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 360,
+          "height": 640,
+          "r_frame_rate": "30/1",
+          "duration": "1.333984",
+          "nb_read_frames": "40"
+        },
+        "capas": 40
+      },
+      {
+        "id": "V20",
+        "ruta": "renders/v1/individuales/V20.mp4",
+        "sha256": "2772da2722db1d2d2cefdbf2ea83eb6b25ebce7c9faaf15f98a0d6f3f97105f3",
+        "stream": {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 360,
+          "height": 640,
+          "r_frame_rate": "30/1",
+          "duration": "1.333984",
+          "nb_read_frames": "40"
+        },
+        "capas": 40
+      },
+      {
+        "id": "V26",
+        "ruta": "renders/v1/individuales/V26.mp4",
+        "sha256": "16e260841c294d34cb0243b271465d6277f5ab0ee690fe3123b96d545102bc8b",
+        "stream": {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 360,
+          "height": 640,
+          "r_frame_rate": "30/1",
+          "duration": "1.600000",
+          "nb_read_frames": "48"
+        },
+        "capas": 48
+      },
+      {
+        "id": "V27",
+        "ruta": "renders/v1/individuales/V27.mp4",
+        "sha256": "9e3c6140a0c7e97323e03e106f0d3126553ee713dd04728a036bd96e7a26e9e1",
+        "stream": {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 360,
+          "height": 640,
+          "r_frame_rate": "30/1",
+          "duration": "1.866992",
+          "nb_read_frames": "56"
+        },
+        "capas": 56
+      }
+    ],
+    "pixelesIntervenidos": 6816340,
+    "pixelesAlteradosFueraDeMascaraEnPNG": 0
+  },
+  "v2": {
+    "composicion": "renders/v2/composicion.mp4",
+    "sha256": "40de17bbdee2739a2d9e8e4cc74b7e873fe34411f0a92fb7cdd69dd785c4749c",
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 720,
+        "height": 1280,
+        "r_frame_rate": "30/1",
+        "duration": "6.166992",
+        "nb_read_frames": "185"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "r_frame_rate": "0/0",
+        "duration": "6.201000",
+        "nb_read_frames": "291"
+      }
+    ],
+    "individuales": [
+      {
+        "id": "V07",
+        "ruta": "renders/v2/individuales/V07.mp4",
+        "sha256": "d9526afc98a657296247afea646ee9afe1c0bac3bb50680546e6a6c0088a1d8a",
+        "stream": {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 360,
+          "height": 640,
+          "r_frame_rate": "30/1",
+          "duration": "0.766992",
+          "nb_read_frames": "23"
+        },
+        "capas": 23
+      },
+      {
+        "id": "V11",
+        "ruta": "renders/v2/individuales/V11.mp4",
+        "sha256": "fa47112ee1213b9b5d63adee9f65ac7aa2b4f087ccd830f6d0edf390f614e19c",
+        "stream": {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 360,
+          "height": 640,
+          "r_frame_rate": "30/1",
+          "duration": "3.033984",
+          "nb_read_frames": "91"
+        },
+        "capas": 91
+      },
+      {
+        "id": "V15",
+        "ruta": "renders/v2/individuales/V15.mp4",
+        "sha256": "36f84ca10970a68023516116c6f09847b31b0d92244546ee1b57399d8bd82545",
+        "stream": {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 360,
+          "height": 640,
+          "r_frame_rate": "30/1",
+          "duration": "1.333984",
+          "nb_read_frames": "40"
+        },
+        "capas": 40
+      },
+      {
+        "id": "V20",
+        "ruta": "renders/v2/individuales/V20.mp4",
+        "sha256": "0d9980ebdfbfc55c435f8a20502ba5cd7f056a50e153efedbfc8003e10b47066",
+        "stream": {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 360,
+          "height": 640,
+          "r_frame_rate": "30/1",
+          "duration": "1.333984",
+          "nb_read_frames": "40"
+        },
+        "capas": 40
+      },
+      {
+        "id": "V26",
+        "ruta": "renders/v2/individuales/V26.mp4",
+        "sha256": "32b79575fa5fbf5933679f1b554031da3465859fd47bf11e87173b692682c339",
+        "stream": {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 360,
+          "height": 640,
+          "r_frame_rate": "30/1",
+          "duration": "1.600000",
+          "nb_read_frames": "48"
+        },
+        "capas": 48
+      },
+      {
+        "id": "V27",
+        "ruta": "renders/v2/individuales/V27.mp4",
+        "sha256": "4a7a1e112dcb41f58d02b454aac0cc09879a58531c9415b402f3d840a4353c29",
+        "stream": {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 360,
+          "height": 640,
+          "r_frame_rate": "30/1",
+          "duration": "1.866992",
+          "nb_read_frames": "56"
+        },
+        "capas": 56
+      }
+    ],
+    "pixelesIntervenidos": 6674526,
+    "pixelesAlteradosFueraDeMascaraEnPNG": 0
+  }
+}

@@ -1,0 +1,1121 @@
+{
+  "efectos": [
+    {
+      "effectId": "cut",
+      "version": "1.0.0",
+      "tipo": "transicion",
+      "motor": "ffmpeg",
+      "origen": "ffmpeg",
+      "funcion": "Corte duro entre planos; respeta el ritmo del original.",
+      "licencia": {
+        "nombre": "FFmpeg (concat)",
+        "procedencia": "LGPL-2.1-or-later; binario local compilado con --enable-gpl (GPL), filtros xfade, fade y overlay.",
+        "usoComercial": "si"
+      },
+      "duracionFrames": {
+        "min": 0,
+        "max": 0
+      },
+      "alternativa": null,
+      "coste": {
+        "gasta": false,
+        "render": "filtro_ffmpeg"
+      },
+      "preview": "render_reducido"
+    },
+    {
+      "effectId": "xfade",
+      "version": "1.0.0",
+      "tipo": "transicion",
+      "motor": "ffmpeg",
+      "origen": "ffmpeg",
+      "funcion": "Cruce o barrido simple entre planos; alternativa de las transiciones GL.",
+      "licencia": {
+        "nombre": "FFmpeg (xfade)",
+        "procedencia": "LGPL-2.1-or-later; binario local compilado con --enable-gpl (GPL), filtros xfade, fade y overlay.",
+        "usoComercial": "si"
+      },
+      "duracionFrames": {
+        "min": 3,
+        "max": 25
+      },
+      "alternativa": null,
+      "coste": {
+        "gasta": false,
+        "render": "filtro_ffmpeg"
+      },
+      "preview": "render_reducido"
+    },
+    {
+      "effectId": "gl-transitions/DirectionalWipe",
+      "version": "e7afea9",
+      "tipo": "transicion",
+      "motor": "hyperframes",
+      "origen": "gl-transitions",
+      "funcion": "Barrido que revela el plato o la marca en una dirección",
+      "licencia": {
+        "nombre": "MIT (gre), cabecera del .glsl",
+        "procedencia": "gl-transitions@e7afea9 vía recursos/reel/efectos-candidatos.json",
+        "usoComercial": "si"
+      },
+      "duracionFrames": {
+        "min": 8,
+        "max": 25
+      },
+      "alternativa": {
+        "effectId": "xfade",
+        "version": "1.0.0"
+      },
+      "coste": {
+        "gasta": false,
+        "render": "navegador"
+      },
+      "preview": "render_reducido"
+    },
+    {
+      "effectId": "titulo-fundido",
+      "version": "1.0.0",
+      "tipo": "titulo",
+      "motor": "ffmpeg",
+      "origen": "interno",
+      "funcion": "Rótulo que entra con fundido de opacidad, pintado con MotorTexto y fuentes del catálogo.",
+      "licencia": {
+        "nombre": "Código interno SOCIETY / El Pase",
+        "procedencia": "MotorTexto + Sharp; fuente según TypographySpec",
+        "usoComercial": "si"
+      },
+      "duracionFrames": {
+        "min": 1,
+        "max": 9000
+      },
+      "alternativa": null,
+      "coste": {
+        "gasta": false,
+        "render": "capa_rgba"
+      },
+      "preview": "render_reducido"
+    },
+    {
+      "effectId": "titulo-gsap/subida",
+      "version": "1.0.0",
+      "tipo": "titulo",
+      "motor": "hyperframes",
+      "origen": "gsap",
+      "funcion": "Título que sube y aparece con ease-out (entrada de elemento, 8–15 fotogramas).",
+      "licencia": {
+        "nombre": "HyperFrames Apache-2.0 + GSAP Standard License",
+        "procedencia": "hyperframes@32ec0b9; GSAP 3.13+",
+        "usoComercial": "si",
+        "nota": "La licencia estándar de GSAP excluye herramientas que compitan con Webflow; este uso es render de vídeo."
+      },
+      "duracionFrames": {
+        "min": 8,
+        "max": 9000
+      },
+      "alternativa": {
+        "effectId": "titulo-fundido",
+        "version": "1.0.0"
+      },
+      "coste": {
+        "gasta": false,
+        "render": "navegador"
+      },
+      "preview": "render_reducido"
+    },
+    {
+      "effectId": "mesa/iris-anclado",
+      "version": "1.0.0",
+      "tipo": "transicion",
+      "motor": "ffmpeg",
+      "origen": "interno",
+      "funcion": "Abrir un nuevo plano desde el punto de contacto del ingrediente.",
+      "licencia": {
+        "nombre": "Código interno SOCIETY / El Pase",
+        "procedencia": "Máscaras de Todo al centro, portadas al filtro xfade de FFmpeg.",
+        "usoComercial": "si"
+      },
+      "duracionFrames": {
+        "min": 3,
+        "max": 90
+      },
+      "alternativa": null,
+      "coste": {
+        "gasta": false,
+        "render": "filtro_ffmpeg"
+      },
+      "preview": "render_reducido"
+    },
+    {
+      "effectId": "mesa/cresta",
+      "version": "1.0.0",
+      "tipo": "transicion",
+      "motor": "ffmpeg",
+      "origen": "interno",
+      "funcion": "Descubrir el plano con una cresta ascendente ligada al vertido.",
+      "licencia": {
+        "nombre": "Código interno SOCIETY / El Pase",
+        "procedencia": "Máscaras de Todo al centro, portadas al filtro xfade de FFmpeg.",
+        "usoComercial": "si"
+      },
+      "duracionFrames": {
+        "min": 3,
+        "max": 90
+      },
+      "alternativa": null,
+      "coste": {
+        "gasta": false,
+        "render": "filtro_ffmpeg"
+      },
+      "preview": "render_reducido"
+    },
+    {
+      "effectId": "mesa/flor",
+      "version": "1.0.0",
+      "tipo": "transicion",
+      "motor": "ffmpeg",
+      "origen": "interno",
+      "funcion": "Abrir una silueta lobulada desde la marca o el ingrediente.",
+      "licencia": {
+        "nombre": "Código interno SOCIETY / El Pase",
+        "procedencia": "Máscaras de Todo al centro, portadas al filtro xfade de FFmpeg.",
+        "usoComercial": "si"
+      },
+      "duracionFrames": {
+        "min": 3,
+        "max": 90
+      },
+      "alternativa": null,
+      "coste": {
+        "gasta": false,
+        "render": "filtro_ffmpeg"
+      },
+      "preview": "render_reducido"
+    }
+  ],
+  "recetas": [
+    {
+      "id": "mesa/glifo-con-resorte",
+      "version": "1.0.0",
+      "estado": "primitiva_ts",
+      "funcion": "Escalonar la lectura y permitir que cada letra aterrice.",
+      "escenas": [
+        "portada",
+        "macro",
+        "eleccion",
+        "vino",
+        "mesa",
+        "firma"
+      ],
+      "fotogramas": [
+        [
+          0,
+          600
+        ]
+      ],
+      "codigoOriginal": [
+        "diseno/reel/demo-creativa-stock/mejora-astra/soporte.ts:label"
+      ],
+      "implementacion": "src/dominio/reel/movimientoDeMesa.ts:estadoDeGlifo",
+      "controles": [
+        "Desfase por glifo en frames",
+        "Duración de entrada, desplazamiento y blur en píxeles",
+        "Elegir peso, tamaño y separación con MotorTexto"
+      ],
+      "activos": "Trazos del rótulo y banda libre.",
+      "revision": "Verificar en un teléfono el reposo completo y el desenfoque inicial; se separaron las dos líneas.",
+      "limite": "El ayudante devuelve estado, el compositor dibuja cada glifo y respeta el alfa de la capa.",
+      "alternativa": "Título estático o titulo-fundido.",
+      "evidencia": "diseno/reel/demo-creativa-stock/mejora-astra/muestras/f-123.jpg",
+      "esquemaParametros": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "desfaseFrames": {
+            "default": 1.25,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 12
+          },
+          "entradaFrames": {
+            "default": 13,
+            "type": "number",
+            "minimum": 1,
+            "maximum": 90
+          },
+          "desplazamientoPx": {
+            "default": 65,
+            "type": "number",
+            "minimum": -400,
+            "maximum": 400
+          },
+          "blurPx": {
+            "default": 3,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 32
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "mesa/planos-con-oclusion",
+      "version": "1.0.0",
+      "estado": "receta_editorial",
+      "funcion": "Leer un titular entre el utensilio y el ingrediente.",
+      "escenas": [
+        "portada"
+      ],
+      "fotogramas": [
+        [
+          0,
+          98
+        ]
+      ],
+      "codigoOriginal": [
+        "diseno/reel/demo-creativa-stock/mejora-astra/medios.ts:stills",
+        "diseno/reel/demo-creativa-stock/mejora-astra/estudio.ts:food",
+        "diseno/reel/demo-creativa-stock/mejora-astra/estudio.ts:portada"
+      ],
+      "controles": [
+        "Orden de pintura fondo, cubierto, palabra, ingrediente",
+        "Centro y escala independientes por recorte",
+        "Sombra, blur y desplazamiento acordes con la luz"
+      ],
+      "activos": "PNG con alfa y trazos de MotorTexto.",
+      "revision": "Se trasladó el tenedor detrás del titular y se conservó el tomate delante.",
+      "limite": "La superposición rígida requiere rotoscopia nueva si cambia la pose.",
+      "alternativa": "Mover el titular a una banda despejada.",
+      "evidencia": "diseno/reel/demo-creativa-stock/mejora-astra/poster.jpg"
+    },
+    {
+      "id": "mesa/recorte-de-ingrediente",
+      "version": "1.0.0",
+      "estado": "receta_editorial",
+      "funcion": "Aislar el sujeto en un plano editable.",
+      "escenas": [
+        "portada",
+        "firma"
+      ],
+      "fotogramas": [
+        [
+          0,
+          98
+        ],
+        [
+          505,
+          600
+        ]
+      ],
+      "codigoOriginal": [
+        "diseno/reel/demo-creativa-stock/mejora-astra/medios.ts:stills",
+        "diseno/reel/demo-creativa-stock/mejora-astra/medios.ts:preparar",
+        "diseno/reel/demo-creativa-stock/mejora-astra/estudio.ts:food"
+      ],
+      "controles": [
+        "Timestamp original",
+        "Caja de extracción y contorno Bézier en coordenadas del plano",
+        "Giro, escala y punto de apoyo"
+      ],
+      "activos": "Metraje autorizado y un sujeto con perímetro visible.",
+      "revision": "Se corrigió la punta de la albahaca ampliando el testigo y se sustituyó el tomate truncado por otra mitad entera.",
+      "limite": "Una máscara estática acompaña a un fotograma; el vídeo exige una máscara por pose.",
+      "alternativa": "Usar el plano completo conservando el sujeto.",
+      "evidencia": "diseno/reel/demo-creativa-stock/mejora-astra/revision-coordinador/mascaras-primer-pase.png"
+    },
+    {
+      "id": "mesa/orbita-de-luz",
+      "version": "1.0.0",
+      "estado": "receta_editorial",
+      "funcion": "Mantener un soporte visual que sostenga el ingrediente suspendido.",
+      "escenas": [
+        "portada",
+        "firma"
+      ],
+      "fotogramas": [
+        [
+          0,
+          98
+        ],
+        [
+          505,
+          600
+        ]
+      ],
+      "codigoOriginal": [
+        "diseno/reel/demo-creativa-stock/mejora-astra/estudio.ts:stage",
+        "diseno/reel/demo-creativa-stock/mejora-astra/estudio.ts:orbita",
+        "diseno/reel/demo-creativa-stock/mejora-astra/soporte.ts:rad",
+        "diseno/reel/demo-creativa-stock/mejora-astra/escenas/planos.ts:firma"
+      ],
+      "controles": [
+        "Ejes de la elipse",
+        "Inclinación, ángulo y arco visible",
+        "Intensidad del halo y de la sombra radial"
+      ],
+      "activos": "Un centro de producto y una paleta con contraste.",
+      "revision": "El soporte de luz reemplazó el plato vectorial que parecía un objeto de otro rodaje.",
+      "limite": "La órbita es un gráfico abstracto; su escala queda ligada al producto.",
+      "alternativa": "Conservar el gradiente de luz y retirar los anillos.",
+      "evidencia": "diseno/reel/demo-creativa-stock/mejora-astra/poster.jpg"
+    },
+    {
+      "id": "mesa/grano-y-particulas",
+      "version": "1.0.0",
+      "estado": "receta_editorial",
+      "funcion": "Dar textura y movimiento local al campo de luz.",
+      "escenas": [
+        "portada",
+        "toda-la-pieza"
+      ],
+      "fotogramas": [
+        [
+          0,
+          600
+        ]
+      ],
+      "codigoOriginal": [
+        "diseno/reel/demo-creativa-stock/mejora-astra/estudio.ts:grain",
+        "diseno/reel/demo-creativa-stock/mejora-astra/estudio.ts:portada",
+        "diseno/reel/demo-creativa-stock/mejora-astra/soporte.ts:rng"
+      ],
+      "controles": [
+        "Semilla fija y tesela de 128 px",
+        "Alfa de la tesela",
+        "Cantidad, radios y velocidad angular del polvo"
+      ],
+      "activos": "Superficie de fondo y espacio alrededor de la comida.",
+      "revision": "Inspeccionar reposos y compresión del MP4; evitar puntos que parezcan suciedad dentro del producto.",
+      "limite": "Partículas, halo y grano son capas gráficas del escenario.",
+      "alternativa": "Reducir el alfa o retirar el polvo.",
+      "evidencia": "diseno/reel/demo-creativa-stock/mejora-astra/muestras/f-043.jpg"
+    },
+    {
+      "id": "mesa/iris-anclado",
+      "version": "1.0.0",
+      "estado": "transicion_de_montaje",
+      "funcion": "Pasar al detalle desde un punto específico de la comida.",
+      "escenas": [
+        "portada-a-macro"
+      ],
+      "fotogramas": [
+        [
+          78,
+          98
+        ]
+      ],
+      "codigoOriginal": [
+        "diseno/reel/demo-creativa-stock/mejora-astra/realizar.ts:revelar"
+      ],
+      "implementacion": "src/adaptadores/video/filtroTransicionDeMesa.ts:filtroTransicionDeMesa",
+      "controles": [
+        "centroX y centroY normalizados",
+        "aspecto de elipse",
+        "Duración del solape en frames"
+      ],
+      "activos": "Dos clips que solapan y el centro del ingrediente anotado.",
+      "revision": "Comprobar el primer y último plano y la posición del detalle en mitad del cruce.",
+      "limite": "El port FFmpeg representa el borde de la máscara. El brillo exterior del original se compone por separado.",
+      "alternativa": "Corte en el gesto o xfade.",
+      "evidencia": "diseno/reel/demo-creativa-stock/mejora-astra/contacto-final.jpg",
+      "previewEjecutable": "recursos/reel/biblioteca-mesa/muestras/iris-anclado.mp4"
+    },
+    {
+      "id": "mesa/trazo-de-giro",
+      "version": "1.0.0",
+      "estado": "receta_editorial",
+      "funcion": "Dibujar una línea en el sentido del cubierto real.",
+      "escenas": [
+        "macro"
+      ],
+      "fotogramas": [
+        [
+          78,
+          164
+        ]
+      ],
+      "codigoOriginal": [
+        "diseno/reel/demo-creativa-stock/mejora-astra/escenas/planos.ts:giro",
+        "diseno/reel/demo-creativa-stock/mejora-astra/soporte.ts:strokeArc"
+      ],
+      "controles": [
+        "Centro y radios de la curva",
+        "Ángulo inicial, amplitud y rotación",
+        "Fase de dibujo y desvanecimiento"
+      ],
+      "activos": "Anotación del utensilio y su trayectoria visible.",
+      "revision": "Comprobar que la línea termina cuando se entiende el giro.",
+      "limite": "El ancla del ejemplo está animada a mano.",
+      "alternativa": "Dejar visible el giro filmado.",
+      "evidencia": "diseno/reel/demo-creativa-stock/mejora-astra/muestras/f-123.jpg"
+    },
+    {
+      "id": "mesa/macro-a-carta",
+      "version": "1.0.0",
+      "estado": "receta_editorial",
+      "funcion": "Convertir la acción filmada en una de las elecciones sin perder el punto de atención.",
+      "escenas": [
+        "macro-a-eleccion"
+      ],
+      "fotogramas": [
+        [
+          145,
+          196
+        ]
+      ],
+      "codigoOriginal": [
+        "diseno/reel/demo-creativa-stock/mejora-astra/escenas/planos.ts:giro",
+        "diseno/reel/demo-creativa-stock/mejora-astra/escenas/cartas.ts:eleccion",
+        "diseno/reel/demo-creativa-stock/mejora-astra/realizar.ts:cuadro"
+      ],
+      "controles": [
+        "Tiempo del último fotograma de macro",
+        "Escala y traslación inicial de la carta",
+        "Recorte y eliminación de rótulo y sombreado antes del empalme"
+      ],
+      "activos": "Misma toma y recorte medido en origen y destino.",
+      "revision": "Se corrigió 163→164 al igualar tamaño y centro del tomate y desmontar el gradiente previamente.",
+      "limite": "La continuidad entre rodajes diferentes requiere un corte editorial distinto.",
+      "alternativa": "Corte en acción con el nuevo plano ya encuadrado.",
+      "evidencia": "diseno/reel/demo-creativa-stock/mejora-astra/revision-coordinador/empalme-corregido.png"
+    },
+    {
+      "id": "mesa/carta-en-perspectiva",
+      "version": "1.0.0",
+      "estado": "primitiva_ts",
+      "funcion": "Comparar dos platos sin aplanar sus fotos.",
+      "escenas": [
+        "eleccion"
+      ],
+      "fotogramas": [
+        [
+          164,
+          329
+        ]
+      ],
+      "codigoOriginal": [
+        "diseno/reel/demo-creativa-stock/mejora-astra/escenas/cartas.ts:carta",
+        "diseno/reel/demo-creativa-stock/mejora-astra/escenas/cartas.ts:viajera",
+        "diseno/reel/demo-creativa-stock/mejora-astra/escenas/cartas.ts:eleccion"
+      ],
+      "implementacion": "src/dominio/reel/movimientoDeMesa.ts:proyectarCarta",
+      "controles": [
+        "Ancho, alto, distancia focal y profundidad en unidades del lienzo",
+        "Yaw, pitch y roll en radianes",
+        "Orden de pintado, sombra y brillo de superficie según distancia"
+      ],
+      "activos": "Dos tomas y sus etiquetas; una textura por cara.",
+      "revision": "Revisar el aterrizaje y que ambas etiquetas sobrevivan al solape. La implementación original rasteriza en 45 columnas.",
+      "limite": "La primitiva proyecta puntos; el llamador dibuja texturas, sombras, reflejos y solapes.",
+      "alternativa": "Dos encuadres con márgenes y nombres claros.",
+      "evidencia": "diseno/reel/demo-creativa-stock/mejora-astra/muestras/f-233.jpg",
+      "esquemaParametros": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "ancho": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "alto": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "roll": {
+            "type": "number"
+          },
+          "yaw": {
+            "type": "number"
+          },
+          "pitch": {
+            "type": "number"
+          },
+          "profundidad": {
+            "type": "number"
+          },
+          "distanciaFocal": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "ancho",
+          "alto",
+          "roll",
+          "yaw",
+          "pitch",
+          "profundidad",
+          "distanciaFocal"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "mesa/cresta",
+      "version": "1.0.0",
+      "estado": "transicion_de_montaje",
+      "funcion": "Descubrir el plano por una curva que acompaña el vertido o el nivel.",
+      "escenas": [
+        "eleccion-a-vino",
+        "vino-a-mesa"
+      ],
+      "fotogramas": [
+        [
+          309,
+          329
+        ],
+        [
+          412,
+          431
+        ]
+      ],
+      "codigoOriginal": [
+        "diseno/reel/demo-creativa-stock/mejora-astra/realizar.ts:revelar"
+      ],
+      "implementacion": "src/adaptadores/video/filtroTransicionDeMesa.ts:filtroTransicionDeMesa",
+      "controles": [
+        "inclinacion firmada",
+        "amplitud normalizada",
+        "Duración de solape"
+      ],
+      "activos": "Dos planos adyacentes y el sentido de la acción.",
+      "revision": "Se revisaron ambos empalmes con la firma de vino en zona libre.",
+      "limite": "El port usa un borde senoidal; el original de la demostración usa curvas Bézier.",
+      "alternativa": "Corte directo o barrido convencional.",
+      "evidencia": "diseno/reel/demo-creativa-stock/mejora-astra/revision-coordinador/ultimos-empalmes.jpg",
+      "previewEjecutable": "recursos/reel/biblioteca-mesa/muestras/cresta.mp4"
+    },
+    {
+      "id": "mesa/mate-de-liquido",
+      "version": "1.0.0",
+      "estado": "primitiva_ts",
+      "funcion": "Hacer pasar líquido y reflejos delante del texto.",
+      "escenas": [
+        "vino"
+      ],
+      "fotogramas": [
+        [
+          309,
+          431
+        ]
+      ],
+      "codigoOriginal": [
+        "diseno/reel/demo-creativa-stock/mejora-astra/escenas/planos.ts:matte",
+        "diseno/reel/demo-creativa-stock/mejora-astra/escenas/planos.ts:vino"
+      ],
+      "implementacion": "src/dominio/reel/movimientoDeMesa.ts:alfaPorDensidad",
+      "controles": [
+        "Límite inicial y pleno de luminancia",
+        "Límite inicial y pleno de croma",
+        "RGB de 8 bits, alfa en [0,1]"
+      ],
+      "activos": "Plano de vino sobre fondo claro con líquido oscuro o saturado.",
+      "revision": "Se movió la firma a la derecha para dejarla libre; el titular conserva oclusión parcial.",
+      "limite": "El mate es una aproximación por píxel. Un fondo saturado también puede quedar opaco.",
+      "alternativa": "Desplazar el texto lejos del vaso o usar mate de sujeto anotado.",
+      "evidencia": "diseno/reel/demo-creativa-stock/mejora-astra/muestras/f-369.jpg",
+      "esquemaParametros": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "luzInicio": {
+            "default": 0.9,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "luzPlena": {
+            "default": 0.43,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "cromaInicio": {
+            "default": 0.1,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "cromaPlena": {
+            "default": 0.42,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "mesa/flor",
+      "version": "1.0.0",
+      "estado": "transicion_de_montaje",
+      "funcion": "Cerrar la historia con una abertura emparentada con la marca.",
+      "escenas": [
+        "mesa-a-firma"
+      ],
+      "fotogramas": [
+        [
+          505,
+          525
+        ]
+      ],
+      "codigoOriginal": [
+        "diseno/reel/demo-creativa-stock/mejora-astra/realizar.ts:revelar",
+        "diseno/reel/demo-creativa-stock/mejora-astra/soporte.ts:rose"
+      ],
+      "implementacion": "src/adaptadores/video/filtroTransicionDeMesa.ts:filtroTransicionDeMesa",
+      "controles": [
+        "Centro normalizado",
+        "Número de pétalos",
+        "Amplitud radial y duración"
+      ],
+      "activos": "Un plano saliente y el cierre de marca.",
+      "revision": "La abertura revela la firma antes del reposo final.",
+      "limite": "La expansión es una máscara con pétalos; adaptar el motivo a la marca del nuevo encargo.",
+      "alternativa": "Iris simple o corte a firma.",
+      "evidencia": "diseno/reel/demo-creativa-stock/mejora-astra/revision-coordinador/ultimos-empalmes.jpg",
+      "previewEjecutable": "recursos/reel/biblioteca-mesa/muestras/flor.mp4"
+    },
+    {
+      "id": "mesa/firma-con-ingrediente",
+      "version": "1.0.0",
+      "estado": "receta_editorial",
+      "funcion": "Fijar marca y acción después del servicio.",
+      "escenas": [
+        "firma"
+      ],
+      "fotogramas": [
+        [
+          505,
+          600
+        ]
+      ],
+      "codigoOriginal": [
+        "diseno/reel/demo-creativa-stock/mejora-astra/escenas/planos.ts:firma",
+        "diseno/reel/demo-creativa-stock/mejora-astra/soporte.ts:signature"
+      ],
+      "controles": [
+        "Tamaño de marca y CTA",
+        "Retardo de aparición del CTA",
+        "Reposo mínimo según lectura móvil"
+      ],
+      "activos": "Marca autorizada, CTA comprobable, sujeto aislado.",
+      "revision": "Se mantuvo el tamaño del cierre y se reservaron los últimos segundos a «Pásale el plan».",
+      "limite": "Un restaurante real necesita validar su CTA y su marca.",
+      "alternativa": "Cierre tipográfico estático.",
+      "evidencia": "diseno/reel/demo-creativa-stock/mejora-astra/muestras/f-565.jpg"
+    },
+    {
+      "id": "mesa/partitura-y-acentos",
+      "version": "1.0.0",
+      "estado": "receta_editorial",
+      "funcion": "Oír las acciones sin perder el pulso del montaje.",
+      "escenas": [
+        "toda-la-pieza"
+      ],
+      "fotogramas": [
+        [
+          0,
+          600
+        ]
+      ],
+      "codigoOriginal": [
+        "diseno/reel/demo-creativa-stock/mejora-astra/sonido.ts:hit",
+        "diseno/reel/demo-creativa-stock/mejora-astra/sonido.ts:vidrio",
+        "diseno/reel/demo-creativa-stock/mejora-astra/sonido.ts:sweep",
+        "diseno/reel/demo-creativa-stock/mejora-astra/sonido.ts:kick",
+        "diseno/reel/demo-creativa-stock/mejora-astra/sonido.ts:key"
+      ],
+      "controles": [
+        "Tempo y compases",
+        "Fotogramas de acento convertidos a segundos con el fps del nuevo reel",
+        "Ganancias, panorama, envolventes, reverberación y caída final"
+      ],
+      "activos": "Partitura sintetizada o sonidos con procedencia comprobada.",
+      "revision": "Medir el AAC final, además del WAV previo. El máster dio −15,01 LUFS y −1,78 dBTP en loudnorm.",
+      "limite": "El sintetizador de la demo compone su partitura concreta. Los acentos deben reescribirse para el nuevo gesto.",
+      "alternativa": "Música licenciada con puntos de corte y mezcla medidos.",
+      "evidencia": "diseno/reel/demo-creativa-stock/mejora-astra/verificacion/medidas.json"
+    },
+    {
+      "id": "mesa/mosaico-de-servicio",
+      "version": "1.0.0",
+      "estado": "receta_editorial",
+      "funcion": "Pasar de nueve gestos de servicio independientes a una sola vista de la terraza, usando la misma retícula como hilo visual.",
+      "escenas": [
+        "mosaico-de-servicio",
+        "texturas",
+        "banda-de-corte",
+        "reconstruccion-de-terraza",
+        "firma"
+      ],
+      "fotogramas": [
+        [
+          0,
+          158
+        ],
+        [
+          132,
+          351
+        ],
+        [
+          210,
+          351
+        ],
+        [
+          318,
+          375
+        ],
+        [
+          353,
+          395
+        ]
+      ],
+      "codigoOriginal": [
+        "diseno/reel/demo-pinterest-restaurante/imagen.ts:cuadrilla",
+        "diseno/reel/demo-pinterest-restaurante/imagen.ts:texturas",
+        "diseno/reel/demo-pinterest-restaurante/imagen.ts:banda",
+        "diseno/reel/demo-pinterest-restaurante/imagen.ts:terraza",
+        "diseno/reel/demo-pinterest-restaurante/imagen.ts:rejilla",
+        "diseno/reel/demo-pinterest-restaurante/imagen.ts:identidad"
+      ],
+      "controles": [
+        "Asignación de los nueve clips, orden y tiempo de entrada de cada celda",
+        "Recorte de interés por celda y tiempo de apertura lateral",
+        "Franjas de textura independientes y corte que se descubre por columnas",
+        "Las tres columnas finales recortan un único plano con el mismo encuadre y tiempo de origen",
+        "La retícula se atenúa antes de la firma con mesa/glifo-con-resorte"
+      ],
+      "activos": "Nueve clips de servicio y detalles, texturas autorizadas, plano continuo de terraza, identidad y fuentes. Véase el expediente de Nueve cubiertos.",
+      "revision": "Fotograma 103 permite comprobar la lectura de las nueve acciones. Fotograma 327 muestra la sustitución progresiva. En 388 la terraza y la firma comparten el encuadre.",
+      "limite": "El orden de entradas, los recortes y la trayectoria de columnas pertenecen a la composición de Nueve cubiertos. La biblioteca registra el patrón editorial; el montador automático carece de un mosaico genérico.",
+      "alternativa": "Usar un plano de servicio completo y un corte al exterior si faltan tomas comparables.",
+      "evidencia": "diseno/reel/demo-pinterest-restaurante/muestras/contacto-propuesta.jpg"
+    }
+  ],
+  "licencias": [
+    {
+      "nombre": "FFmpeg (concat)",
+      "procedencia": "LGPL-2.1-or-later; binario local compilado con --enable-gpl (GPL), filtros xfade, fade y overlay.",
+      "usoComercial": "si",
+      "effectId": "cut",
+      "version": "1.0.0"
+    },
+    {
+      "nombre": "FFmpeg (xfade)",
+      "procedencia": "LGPL-2.1-or-later; binario local compilado con --enable-gpl (GPL), filtros xfade, fade y overlay.",
+      "usoComercial": "si",
+      "effectId": "xfade",
+      "version": "1.0.0"
+    },
+    {
+      "nombre": "MIT (gre), cabecera del .glsl",
+      "procedencia": "gl-transitions@e7afea9 vía recursos/reel/efectos-candidatos.json",
+      "usoComercial": "si",
+      "effectId": "gl-transitions/DirectionalWipe",
+      "version": "e7afea9"
+    },
+    {
+      "nombre": "Código interno SOCIETY / El Pase",
+      "procedencia": "MotorTexto + Sharp; fuente según TypographySpec",
+      "usoComercial": "si",
+      "effectId": "titulo-fundido",
+      "version": "1.0.0"
+    },
+    {
+      "nombre": "HyperFrames Apache-2.0 + GSAP Standard License",
+      "procedencia": "hyperframes@32ec0b9; GSAP 3.13+",
+      "usoComercial": "si",
+      "nota": "La licencia estándar de GSAP excluye herramientas que compitan con Webflow; este uso es render de vídeo.",
+      "effectId": "titulo-gsap/subida",
+      "version": "1.0.0"
+    },
+    {
+      "nombre": "Código interno SOCIETY / El Pase",
+      "procedencia": "Máscaras de Todo al centro, portadas al filtro xfade de FFmpeg.",
+      "usoComercial": "si",
+      "effectId": "mesa/iris-anclado",
+      "version": "1.0.0"
+    },
+    {
+      "nombre": "Código interno SOCIETY / El Pase",
+      "procedencia": "Máscaras de Todo al centro, portadas al filtro xfade de FFmpeg.",
+      "usoComercial": "si",
+      "effectId": "mesa/cresta",
+      "version": "1.0.0"
+    },
+    {
+      "nombre": "Código interno SOCIETY / El Pase",
+      "procedencia": "Máscaras de Todo al centro, portadas al filtro xfade de FFmpeg.",
+      "usoComercial": "si",
+      "effectId": "mesa/flor",
+      "version": "1.0.0"
+    }
+  ],
+  "esquemas": {
+    "cut@1.0.0": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "xfade@1.0.0": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "transicion": {
+          "default": "fade",
+          "type": "string",
+          "enum": [
+            "fade",
+            "dissolve",
+            "wipeleft",
+            "wiperight",
+            "wipeup",
+            "wipedown",
+            "slideleft",
+            "slideright"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "gl-transitions/DirectionalWipe@e7afea9": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "direction": {
+          "default": [
+            1,
+            -1
+          ],
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number",
+              "minimum": -1,
+              "maximum": 1
+            },
+            {
+              "type": "number",
+              "minimum": -1,
+              "maximum": 1
+            }
+          ],
+          "items": false,
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "smoothness": {
+          "default": 0.5,
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "titulo-fundido@1.0.0": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "texto": {
+          "type": "string",
+          "minLength": 1
+        },
+        "typographyRef": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:/-]*$"
+        },
+        "bandaId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:/-]*$"
+        },
+        "degradado": {
+          "type": "object",
+          "properties": {
+            "desdeY": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "hastaY": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "opacidad": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "desdeY",
+            "hastaY",
+            "opacidad"
+          ],
+          "additionalProperties": false
+        },
+        "fundidoEntradaFrames": {
+          "default": 15,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 25
+        }
+      },
+      "required": [
+        "texto",
+        "typographyRef",
+        "bandaId"
+      ],
+      "additionalProperties": false
+    },
+    "titulo-gsap/subida@1.0.0": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "texto": {
+          "type": "string",
+          "minLength": 1
+        },
+        "typographyRef": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:/-]*$"
+        },
+        "bandaId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:/-]*$"
+        },
+        "degradado": {
+          "type": "object",
+          "properties": {
+            "desdeY": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "hastaY": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "opacidad": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "desdeY",
+            "hastaY",
+            "opacidad"
+          ],
+          "additionalProperties": false
+        },
+        "desplazamientoPx": {
+          "default": 16,
+          "type": "number",
+          "minimum": 8,
+          "maximum": 40
+        },
+        "entradaFrames": {
+          "default": 12,
+          "type": "integer",
+          "minimum": 8,
+          "maximum": 15
+        }
+      },
+      "required": [
+        "texto",
+        "typographyRef",
+        "bandaId"
+      ],
+      "additionalProperties": false
+    },
+    "mesa/iris-anclado@1.0.0": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "centroX": {
+          "default": 0.5,
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "centroY": {
+          "default": 0.5,
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "aspecto": {
+          "default": 0.87,
+          "type": "number",
+          "minimum": 0.4,
+          "maximum": 2
+        }
+      },
+      "additionalProperties": false
+    },
+    "mesa/cresta@1.0.0": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "inclinacion": {
+          "default": 0.22,
+          "type": "number",
+          "minimum": -0.6,
+          "maximum": 0.6
+        },
+        "amplitud": {
+          "default": 0.1,
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.35
+        }
+      },
+      "additionalProperties": false
+    },
+    "mesa/flor@1.0.0": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "centroX": {
+          "default": 0.5,
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "centroY": {
+          "default": 0.5,
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "petalos": {
+          "default": 6,
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 12
+        },
+        "amplitud": {
+          "default": 0.16,
+          "type": "number",
+          "minimum": 0.04,
+          "maximum": 0.38
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

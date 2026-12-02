@@ -1,0 +1,62 @@
+{
+  "id": "V03",
+  "categoria": "tipografia",
+  "panel": "A",
+  "desdeFrame": 9,
+  "hastaFrame": 42,
+  "nombre": "Sell rojo detrás del sujeto",
+  "accion": "Frase pequeña seguida de sell, muy grande, con crecimiento vertical y oclusión por la cabeza.",
+  "trayectoria": "Texto centrado en tercio superior; entrada ascendente y escala con sobrepaso leve.",
+  "velocidad": "Frase en 5–8 frames; palabra principal en 4–6 frames; estimado.",
+  "acabado": "Letras rojo oscuro a rojo vivo, relleno liso, blur vertical en entrada; bordes antialias.",
+  "tipografia": "Sans pesada neogrotesca, minúsculas, tracking muy apretado; fuente exacta desconocida.",
+  "prioridadRecreacion": true,
+  "desdeSegundos": 0.3,
+  "hastaSegundos": 1.4,
+  "duracionFrames": 33,
+  "coordenadas": "px del panel 360×640; x derecha, y abajo",
+  "certeza": {
+    "existencia": "observación visual directa",
+    "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+    "velocidades": "estimaciones visuales, no tracking óptico",
+    "fuenteTipografica": "familia aparente, no identificada exactamente"
+  },
+  "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+  "sonido": {
+    "archivo": "categorias/tipografia/V03/audio-mezcla.wav",
+    "aislado": false,
+    "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+  },
+  "evidencia": {
+    "fotogramas": [
+      {
+        "frame": 9,
+        "tiempoSegundos": 0.3,
+        "rutaImagen": "categorias/tipografia/V03/frame-0009.png"
+      },
+      {
+        "frame": 15,
+        "tiempoSegundos": 0.5,
+        "rutaImagen": "categorias/tipografia/V03/frame-0015.png"
+      },
+      {
+        "frame": 23,
+        "tiempoSegundos": 0.7666666666666667,
+        "rutaImagen": "categorias/tipografia/V03/frame-0023.png"
+      },
+      {
+        "frame": 32,
+        "tiempoSegundos": 1.0666666666666667,
+        "rutaImagen": "categorias/tipografia/V03/frame-0032.png"
+      },
+      {
+        "frame": 41,
+        "tiempoSegundos": 1.3666666666666667,
+        "rutaImagen": "categorias/tipografia/V03/frame-0041.png"
+      }
+    ],
+    "hoja": "categorias/tipografia/V03/hoja.png",
+    "clip": "categorias/tipografia/V03/referencia.mp4"
+  },
+  "estado": "candidato_prioritario"
+}

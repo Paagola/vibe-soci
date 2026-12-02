@@ -1,0 +1,61 @@
+{
+  "id": "V30",
+  "categoria": "tipografia",
+  "panel": "D",
+  "desdeFrame": 132,
+  "hastaFrame": 185,
+  "nombre": "Gyms condensado y California manuscrito",
+  "accion": "GYMS se alarga verticalmente al entrar y queda blanco detrás de la cabeza; California se escribe en cursiva sobre el torso.",
+  "trayectoria": "GYMS desciende/se estira arriba; California trazo horizontal.",
+  "velocidad": "Entrada principal 8–14 frames, lettering en 8–12; estimado.",
+  "acabado": "Glow amarillo inicial que se disipa, borde blanco nítido posterior.",
+  "tipografia": "Display ultracondensada muy alta + script blanco; fuente exacta desconocida.",
+  "desdeSegundos": 4.4,
+  "hastaSegundos": 6.166666666666667,
+  "duracionFrames": 53,
+  "coordenadas": "px del panel 360×640; x derecha, y abajo",
+  "certeza": {
+    "existencia": "observación visual directa",
+    "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+    "velocidades": "estimaciones visuales, no tracking óptico",
+    "fuenteTipografica": "familia aparente, no identificada exactamente"
+  },
+  "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+  "sonido": {
+    "archivo": "categorias/tipografia/V30/audio-mezcla.wav",
+    "aislado": false,
+    "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+  },
+  "evidencia": {
+    "fotogramas": [
+      {
+        "frame": 132,
+        "tiempoSegundos": 4.4,
+        "rutaImagen": "categorias/tipografia/V30/frame-0132.png"
+      },
+      {
+        "frame": 142,
+        "tiempoSegundos": 4.733333333333333,
+        "rutaImagen": "categorias/tipografia/V30/frame-0142.png"
+      },
+      {
+        "frame": 155,
+        "tiempoSegundos": 5.166666666666667,
+        "rutaImagen": "categorias/tipografia/V30/frame-0155.png"
+      },
+      {
+        "frame": 169,
+        "tiempoSegundos": 5.633333333333334,
+        "rutaImagen": "categorias/tipografia/V30/frame-0169.png"
+      },
+      {
+        "frame": 184,
+        "tiempoSegundos": 6.133333333333334,
+        "rutaImagen": "categorias/tipografia/V30/frame-0184.png"
+      }
+    ],
+    "hoja": "categorias/tipografia/V30/hoja.png",
+    "clip": "categorias/tipografia/V30/referencia.mp4"
+  },
+  "estado": "catalogado_pendiente"
+}

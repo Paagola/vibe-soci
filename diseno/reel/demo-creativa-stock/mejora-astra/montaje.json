@@ -1,0 +1,141 @@
+{
+  "titulo": "Todo al centro",
+  "marca": "Mesa del Olmo (ficticia)",
+  "duracion_segundos": 20,
+  "cuadros_por_segundo": 30,
+  "fuentes": [
+    {
+      "id": 3085,
+      "uso": "Cara móvil de la carta Verduras.",
+      "origen": "https://mixkit.co/free-stock-video/vegan-looking-food-on-a-plate-3085/",
+      "archivo": "../fuentes/mixkit-3085.mp4",
+      "sha256": "d42362d8a84a7b213708ae134b78671dac8b8b87e2beb9fe8c16f456ebf49732",
+      "licencia": "Mixkit Stock Video Free License",
+      "evidencia": "../licencias/mixkit-3085.html"
+    },
+    {
+      "id": 2448,
+      "uso": "Dos copas y chorro para el plano, con alfa por densidad y saturación.",
+      "origen": "https://mixkit.co/free-stock-video/pouring-red-wine-2448/",
+      "archivo": "../fuentes/mixkit-2448.mp4",
+      "sha256": "8432a6002a279202218d65f6631fe09aa2080c7a41c20c78fbeaaf7789d1726f",
+      "licencia": "Mixkit Stock Video Free License",
+      "evidencia": "../licencias/mixkit-2448.html"
+    },
+    {
+      "id": 12161,
+      "uso": "Manos, cubiertos y copas en la mesa antes del cierre.",
+      "origen": "https://mixkit.co/free-stock-video/couple-preparing-for-dinner-12161/",
+      "archivo": "../fuentes/mixkit-12161.mp4",
+      "sha256": "58d85f8cff1ff4e2467c9d9dfe9dac80ea1dcf5c5f90d451cef3d567787393b9",
+      "licencia": "Mixkit Stock Video Free License",
+      "evidencia": "../licencias/mixkit-12161.html"
+    },
+    {
+      "id": 2433,
+      "uso": "Macro, cara móvil de la carta Pasta y cuatro recortes fotográficos.",
+      "origen": "https://mixkit.co/free-stock-video/fork-in-fettuccine-2433/",
+      "archivo": "../fuentes/mixkit-2433.mp4",
+      "sha256": "9bedd18890ee4485fe290b2d9f8adfe809455ac39d4e37407443842ba19a8db4",
+      "licencia": "Mixkit Stock Video Free License",
+      "evidencia": "../licencias/mixkit-2433.html"
+    }
+  ],
+  "licencia_video": "../licencias/video-free.html",
+  "tipografia": {
+    "familias": [
+      "Archivo",
+      "Instrument Serif Italic",
+      "Work Sans"
+    ],
+    "catalogo": "../../../../recursos/tipografias/catalogo.json",
+    "motor": "../../../../src/adaptadores/compositor/MotorTexto.ts"
+  },
+  "sonido": {
+    "fuente": "sonido.ts",
+    "derivado": "capas/musica.wav",
+    "tipo": "Partitura y efectos originales sintetizados en estéreo",
+    "tempo_bpm": 120,
+    "sample_rate_hz": 48000
+  },
+  "capas": [
+    {
+      "desde": 0,
+      "hasta_exclusivo": 98,
+      "funcion": "Presentar un ingrediente para compartir.",
+      "capas": [
+        "fondo y luz roja",
+        "tenedor en segundo plano",
+        "tipografía por glifo con resorte y desenfoque",
+        "órbitas y polvo de especias",
+        "tomates y albahaca en primer plano"
+      ],
+      "archivo": "estudio.ts"
+    },
+    {
+      "desde": 78,
+      "hasta_exclusivo": 164,
+      "funcion": "Mostrar una vuelta real del tenedor.",
+      "capas": [
+        "iris sobre el tomate",
+        "macro del tenedor",
+        "trazo elíptico que se dibuja",
+        "titular y gradiente que desaparecen antes del retroceso"
+      ],
+      "archivo": "escenas/planos.ts"
+    },
+    {
+      "desde": 164,
+      "hasta_exclusivo": 329,
+      "funcion": "Elegir entre dos platos visibles.",
+      "capas": [
+        "retroceso de cámara desde el mismo encuadre de pasta",
+        "dos cartas con vídeo",
+        "proyección central de cuatro esquinas en tiras",
+        "cambio de profundidad, sombra, brillo y estela en la entrada"
+      ],
+      "archivo": "escenas/cartas.ts"
+    },
+    {
+      "desde": 309,
+      "hasta_exclusivo": 431,
+      "funcion": "Servir una copa.",
+      "capas": [
+        "cresta de barrido curva",
+        "vídeo de vino teñido",
+        "titular",
+        "chorro y copa recompuestos con matte por píxel",
+        "firma en una zona libre"
+      ],
+      "archivo": "escenas/planos.ts"
+    },
+    {
+      "desde": 412,
+      "hasta_exclusivo": 525,
+      "funcion": "Preguntar con quién compartir el plan.",
+      "capas": [
+        "máscara que sigue una ola ascendente",
+        "plano de servir la mesa",
+        "titular cinético"
+      ],
+      "archivo": "escenas/planos.ts"
+    },
+    {
+      "desde": 505,
+      "hasta_exclusivo": 600,
+      "funcion": "Firmar y pedir compartir el plan.",
+      "capas": [
+        "máscara de flor de seis pétalos",
+        "tomate y albahaca",
+        "trazos concéntricos",
+        "marca y CTA"
+      ],
+      "archivo": "escenas/planos.ts"
+    }
+  ],
+  "limitaciones": [
+    "Los cuatro planos proceden de rodajes de archivo independientes.",
+    "Los ingredientes aislados son recortes de foto animados con transformaciones rígidas.",
+    "La profundidad de las cartas procede de una proyección en perspectiva y un orden de pintura."
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "probe": {
+    "programs": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 1080,
+        "height": 1920,
+        "r_frame_rate": "30/1",
+        "duration": "15.100000",
+        "nb_read_frames": "453"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "48000",
+        "channels": 2,
+        "r_frame_rate": "0/0",
+        "duration": "15.100000",
+        "nb_read_frames": "708"
+      }
+    ],
+    "format": {
+      "duration": "15.100000"
+    }
+  },
+  "loudness": {
+    "input_i": "-15.03",
+    "input_tp": "-2.56",
+    "input_lra": "0.60",
+    "input_thresh": "-25.03",
+    "output_i": "-15.08",
+    "output_tp": "-2.82",
+    "output_lra": "0.40",
+    "output_thresh": "-25.08",
+    "normalization_type": "dynamic",
+    "target_offset": "0.08"
+  },
+  "intervalosNegros": [],
+  "sha256": "4fe9c050eeb22eb9ddad0f4b95b8c55405516e928571e4e1f1951ae597e6bb40"
+}

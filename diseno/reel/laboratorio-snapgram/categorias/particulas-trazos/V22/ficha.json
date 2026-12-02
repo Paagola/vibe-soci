@@ -1,0 +1,61 @@
+{
+  "id": "V22",
+  "categoria": "particulas-trazos",
+  "panel": "C",
+  "desdeFrame": 103,
+  "hastaFrame": 185,
+  "nombre": "Esfera orgánica y anillos lima",
+  "accion": "Esfera rugosa verde/musgo gira lentamente con dos anillos de pulso y fondo degradado.",
+  "trayectoria": "Esfera en zona media x180 y310 aprox.; anillos radiales concéntricos.",
+  "velocidad": "Pulsos lentos sobre 2,7 s; rotación aparente baja, sin medición 3D.",
+  "acabado": "Textura vegetal/mineral irregular de alta frecuencia; iluminación amarilla lateral; anillos translúcidos lisos.",
+  "tipografia": "Mensaje More customers mean more tasks encima.",
+  "desdeSegundos": 3.433333333333333,
+  "hastaSegundos": 6.166666666666667,
+  "duracionFrames": 82,
+  "coordenadas": "px del panel 360×640; x derecha, y abajo",
+  "certeza": {
+    "existencia": "observación visual directa",
+    "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+    "velocidades": "estimaciones visuales, no tracking óptico",
+    "fuenteTipografica": "familia aparente, no identificada exactamente"
+  },
+  "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+  "sonido": {
+    "archivo": "categorias/particulas-trazos/V22/audio-mezcla.wav",
+    "aislado": false,
+    "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+  },
+  "evidencia": {
+    "fotogramas": [
+      {
+        "frame": 103,
+        "tiempoSegundos": 3.433333333333333,
+        "rutaImagen": "categorias/particulas-trazos/V22/frame-0103.png"
+      },
+      {
+        "frame": 119,
+        "tiempoSegundos": 3.966666666666667,
+        "rutaImagen": "categorias/particulas-trazos/V22/frame-0119.png"
+      },
+      {
+        "frame": 139,
+        "tiempoSegundos": 4.633333333333334,
+        "rutaImagen": "categorias/particulas-trazos/V22/frame-0139.png"
+      },
+      {
+        "frame": 160,
+        "tiempoSegundos": 5.333333333333333,
+        "rutaImagen": "categorias/particulas-trazos/V22/frame-0160.png"
+      },
+      {
+        "frame": 184,
+        "tiempoSegundos": 6.133333333333334,
+        "rutaImagen": "categorias/particulas-trazos/V22/frame-0184.png"
+      }
+    ],
+    "hoja": "categorias/particulas-trazos/V22/hoja.png",
+    "clip": "categorias/particulas-trazos/V22/referencia.mp4"
+  },
+  "estado": "catalogado_pendiente"
+}

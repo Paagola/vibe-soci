@@ -1,0 +1,84 @@
+{
+  "tipo": "apoyo perceptivo de modelo, no medición ni separación",
+  "resultado": {
+    "resumen": "Pista de audio de 6 segundos compuesta exclusivamente por diseño sonoro para motion graphics (sfx de transición, whooshes, risers, clics digitales e impactos sordos). No contiene locución ni música continua reconocible, a pesar de que el vídeo muestra personas gesticulando con subtítulos.",
+    "transcripcion": null,
+    "eventos": [
+      {
+        "desdeSegundos": 0,
+        "hastaSegundos": 0.6,
+        "categoria": "efecto_sonoro",
+        "descripcion": "Whoosh grave y sweep descendente que culmina en un impacto o golpe sordo con un clic digital sutil.",
+        "timbre": "Grave, cuerpo resonante con agudos breves por el clic.",
+        "envolvente": "Ataque gradual (crescendo rápido) y caída rápida tras el impacto.",
+        "movimientoEstereo": "Centro con ensanchamiento estéreo en las frecuencias medias/altas.",
+        "confianza": 0.9,
+        "esSfxAislado": false
+      },
+      {
+        "desdeSegundos": 1,
+        "hastaSegundos": 1.6,
+        "categoria": "efecto_sonoro",
+        "descripcion": "Efecto de transición rápido tipo whoosh aéreo con textura de ruido blanco y chasquido digital.",
+        "timbre": "Medio-agudo, aireado y sibilante.",
+        "envolvente": "Ataque rápido, decaimiento corto.",
+        "movimientoEstereo": "Ligero paneo de izquierda a derecha.",
+        "confianza": 0.85,
+        "esSfxAislado": true
+      },
+      {
+        "desdeSegundos": 2,
+        "hastaSegundos": 2.8,
+        "categoria": "efecto_sonoro",
+        "descripcion": "Whoosh de barrido medio-grave combinado con un micro-riser tonal y un pop percusivo breve.",
+        "timbre": "Sintético, cálido en graves con textura digital rugosa.",
+        "envolvente": "Crescendo progresivo seguido de caída rápida.",
+        "movimientoEstereo": "Centrado, ambiente estéreo amplio.",
+        "confianza": 0.88,
+        "esSfxAislado": false
+      },
+      {
+        "desdeSegundos": 3,
+        "hastaSegundos": 3.7,
+        "categoria": "efecto_sonoro",
+        "descripcion": "Transición rápida con whoosh sibilante y clic de tipo obturador o glitch de interfaz gráfica.",
+        "timbre": "Brillante, agudo, metálico y seco en el clic.",
+        "envolvente": "Ataque muy rápido e incisivo, liberación corta.",
+        "movimientoEstereo": "Estéreo centrado con reverberación corta lateral.",
+        "confianza": 0.87,
+        "esSfxAislado": true
+      },
+      {
+        "desdeSegundos": 4.1,
+        "hastaSegundos": 4.8,
+        "categoria": "efecto_sonoro",
+        "descripcion": "Whoosh ascendente con barrido de filtro pasa-altos y remate en un toque percusivo atenuado.",
+        "timbre": "Aireado, rugosidad moderada por filtrado estático.",
+        "envolvente": "Ataque en rampa ascendente y decaimiento abrupto.",
+        "movimientoEstereo": "Dispersión estéreo amplia.",
+        "confianza": 0.85,
+        "esSfxAislado": false
+      },
+      {
+        "desdeSegundos": 5,
+        "hastaSegundos": 5.8,
+        "categoria": "efecto_sonoro",
+        "descripcion": "Efecto de desvanecimiento / sweep de cola con disipación en agudos.",
+        "timbre": "Difuso, ruido filtrado suave sin transitorio pronunciado.",
+        "envolvente": "Ataque suave y decaimiento prolongado hasta el corte del archivo.",
+        "movimientoEstereo": "Centrado difuso.",
+        "confianza": 0.8,
+        "esSfxAislado": true
+      }
+    ],
+    "mezclaYLimitaciones": "La pista carece por completo de pista de voz inteligible, diálogo o música melódica/armónica estructurada. Todos los eventos sonoros corresponden a micro-efectos sonoros (SFX) diseñados para acompañar las animaciones de motion design y cambios de pantalla. Dado que los sonidos están procesados y encadenados en un único flujo estéreo pre-mezclado, no es posible separar acústicamente capas superpuestas sin margen de incertidumbre."
+  },
+  "uso": [
+    {
+      "modelo": "gemini-3.8-flash",
+      "tokensEntrada": 947,
+      "tokensSalida": 1124,
+      "tokensRazonamiento": 922
+    }
+  ]
+}

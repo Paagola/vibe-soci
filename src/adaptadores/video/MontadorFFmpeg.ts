@@ -18,6 +18,7 @@ import type { Segmentador } from '../../puertos/Foto.js';
 import type {
   CapaExportada, Composicion, CorteLimpio, EfectoAplicado, MontadorDeVideo, OpcionesDeComposicion, OpcionesDeCorte, RotuloCompuesto,
 } from '../../puertos/MontadorDeVideo.js';
+import { filtroTransicionDeMesa } from './filtroTransicionDeMesa.js';
 import { ffmpeg, fotogramasCrudos, type Entrada } from './ffmpegMontaje.js';
 import { sondearVideo } from './procesosVideo.js';
 import type { CapaDeRotulo, RenderizadorDeRotulos } from './rotulosRGBA.js';
@@ -381,8 +382,11 @@ export class MontadorFFmpeg implements MontadorDeVideo {
             `[${t}:v]settb=AVTB,setpts=PTS-STARTPTS[g${i}]`, `[s${i}]trim=start_frame=${frames},setpts=PTS-STARTPTS[b${i}]`,
             `[a${i}][g${i}][b${i}]concat=n=3:v=1:a=0,settb=AVTB[${salida}]`);
         } else {
-          const transicion = String(elegido.params.transicion ?? 'fade');
-          grafo.push(`[${previo}][s${i}]xfade=transition=${transicion}:duration=${segundos(frames, fps)}:offset=${segundos(acumulado - frames, fps)}[${salida}]`);
+          const opciones = filtroTransicionDeMesa(elegido.entrada.effectId, elegido.params)
+            ?? `transition=${String(elegido.params.transicion ?? 'fade')}`;
+          // concat puede dejar frame_rate=1/0. xfade exige dos ramas CFR con la misma base temporal.
+          grafo.push(`[${previo}]fps=${fps},settb=AVTB[xa${i}]`, `[s${i}]fps=${fps},settb=AVTB[xb${i}]`,
+            `[xa${i}][xb${i}]xfade=${opciones}:duration=${segundos(frames, fps)}:offset=${segundos(acumulado - frames, fps)}[${salida}]`);
         }
       }
       acumulado += segmento.duracion - frames;
@@ -448,7 +452,9 @@ export class MontadorFFmpeg implements MontadorDeVideo {
       grafo.push(`[${indice}:v]${filtro}[g${i}]`, `[${previo}][g${i}]overlay=0:0:eof_action=pass[o${i}]`);
       previo = `o${i}`;
     });
-    grafo.push(`[${previo}]fps=${fps}${escala},format=yuv420p[v]`);
+    // Las bandas ya son CFR. Después de vstack/overlay el timestamp de EOF puede coincidir con
+    // el último cuadro; muestrear otra vez con fps lo descarta. Numerar conserva los cuadros reales.
+    grafo.push(`[${previo}]settb=1/${fps},setpts=N${escala},format=yuv420p[v]`);
     if (audio) entradas.push({ ruta: audio });
     await ffmpeg(entradas, [
       '-loglevel', 'error', '-filter_complex', grafo.join(';'), '-map', '[v]', ...(audio ? ['-map', `${entradas.length - 1}:a`, ...AUDIO] : []),

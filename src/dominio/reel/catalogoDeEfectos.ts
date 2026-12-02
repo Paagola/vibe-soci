@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { UsoComercial } from './catalogoDeHerramientas.js';
 import { EnteroNoNegativo, Id, Proporcion, Texto } from './contratos/comun.js';
+import { FichaPublicaDeMesa, fichasDeMesa } from './fichasDeMesa.js';
+import { transicionesDeMesa } from './transicionesDeMesa.js';
 import { EffectRecipe } from './contratos/montaje.js';
 
 /**
@@ -181,6 +183,7 @@ export const CATALOGO_DE_EFECTOS = new CatalogoDeEfectos([
       texto, typographyRef, bandaId, fundidoEntradaFrames: entradaFrames, ...(degradado ? { degradado } : {}),
     }),
   },
+  ...transicionesDeMesa,
 ]);
 
 export interface EfectoResuelto {
@@ -224,8 +227,9 @@ export function resolverEfecto(datos: EffectRecipe, catalogo = CATALOGO_DE_EFECT
 }
 
 /** Duración válida de una transición de entrada del manifiesto. */
-export function validarTransicion(transicion: { id: string; durationFrames: number }, catalogo = CATALOGO_DE_EFECTOS): EntradaDeEfecto {
-  const entrada = catalogo.listar().find(({ effectId, tipo }) => effectId === transicion.id && tipo === 'transicion');
+export function validarTransicion(transicion: { id: string; version?: string; durationFrames: number }, catalogo = CATALOGO_DE_EFECTOS): EntradaDeEfecto {
+  const entrada = catalogo.listar().find(({ effectId, tipo, version }) => effectId === transicion.id && tipo === 'transicion'
+    && (transicion.version === undefined || version === transicion.version));
   if (!entrada) throw new Error(`Transición fuera de la lista blanca: ${transicion.id}.`);
   const { min, max } = entrada.duracionFrames;
   if (transicion.durationFrames < min || transicion.durationFrames > max) {
@@ -238,6 +242,7 @@ export const EntradaLeerCatalogo = z.strictObject({ effectId: Id.optional(), ver
 const SalidaMetadatos = MetadatosDeEfecto;
 export const SalidaLeerCatalogo = z.strictObject({
   efectos: z.array(SalidaMetadatos),
+  recetas: z.array(FichaPublicaDeMesa),
   licencias: z.array(LicenciaDeEfecto.extend({ effectId: Id, version: Id })),
   esquemas: z.record(z.string(), z.record(z.string(), z.json())),
 });
@@ -248,6 +253,7 @@ export async function leerCatalogo(datos: z.input<typeof EntradaLeerCatalogo>, c
   const elegidas = catalogo.listar()
     .filter(entrada => (!effectId || entrada.effectId === effectId) && (!version || entrada.version === version));
   return SalidaLeerCatalogo.parse({
+    recetas: fichasDeMesa(effectId, version).filter(f => f.estado !== 'transicion_de_montaje' || catalogo.buscar(f.id, f.version)),
     efectos: elegidas.map(({ parametros, aAlternativa, ...metadatos }) => metadatos),
     licencias: elegidas.map(({ effectId: id, version: v, licencia }) => ({ effectId: id, version: v, ...licencia })),
     esquemas: Object.fromEntries(elegidas.map(entrada => [

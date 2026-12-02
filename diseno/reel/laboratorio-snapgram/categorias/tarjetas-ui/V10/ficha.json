@@ -1,0 +1,61 @@
+{
+  "id": "V10",
+  "categoria": "tarjetas-ui",
+  "panel": "B",
+  "desdeFrame": 2,
+  "hastaFrame": 94,
+  "nombre": "Placa de vidrio detrás del sujeto",
+  "accion": "Rectángulo alto oscuro translúcido, esquinas amplias y reflejo superior.",
+  "trayectoria": "Centrado, leve asentamiento de escala tras el zoom inicial.",
+  "velocidad": "Permanece estable casi 3 s; desplazamiento suave mínimo.",
+  "acabado": "Borde gris tenue, brillo blanco en cápsula superior; gradiente/bloom, sin rugosidad de papel.",
+  "tipografia": "Contenedor del mensaje price.",
+  "desdeSegundos": 0.06666666666666667,
+  "hastaSegundos": 3.1333333333333333,
+  "duracionFrames": 92,
+  "coordenadas": "px del panel 360×640; x derecha, y abajo",
+  "certeza": {
+    "existencia": "observación visual directa",
+    "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+    "velocidades": "estimaciones visuales, no tracking óptico",
+    "fuenteTipografica": "familia aparente, no identificada exactamente"
+  },
+  "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+  "sonido": {
+    "archivo": "categorias/tarjetas-ui/V10/audio-mezcla.wav",
+    "aislado": false,
+    "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+  },
+  "evidencia": {
+    "fotogramas": [
+      {
+        "frame": 2,
+        "tiempoSegundos": 0.06666666666666667,
+        "rutaImagen": "categorias/tarjetas-ui/V10/frame-0002.png"
+      },
+      {
+        "frame": 20,
+        "tiempoSegundos": 0.6666666666666666,
+        "rutaImagen": "categorias/tarjetas-ui/V10/frame-0020.png"
+      },
+      {
+        "frame": 43,
+        "tiempoSegundos": 1.4333333333333333,
+        "rutaImagen": "categorias/tarjetas-ui/V10/frame-0043.png"
+      },
+      {
+        "frame": 66,
+        "tiempoSegundos": 2.2,
+        "rutaImagen": "categorias/tarjetas-ui/V10/frame-0066.png"
+      },
+      {
+        "frame": 93,
+        "tiempoSegundos": 3.1,
+        "rutaImagen": "categorias/tarjetas-ui/V10/frame-0093.png"
+      }
+    ],
+    "hoja": "categorias/tarjetas-ui/V10/hoja.png",
+    "clip": "categorias/tarjetas-ui/V10/referencia.mp4"
+  },
+  "estado": "catalogado_pendiente"
+}

@@ -1,0 +1,6 @@
+file '/home/pango/vibe-soci/diseno/reel/laboratorio-snapgram/revision/neutro-seleccion/V07.mp4'
+file '/home/pango/vibe-soci/diseno/reel/laboratorio-snapgram/revision/neutro-seleccion/V11.mp4'
+file '/home/pango/vibe-soci/diseno/reel/laboratorio-snapgram/revision/neutro-seleccion/V15.mp4'
+file '/home/pango/vibe-soci/diseno/reel/laboratorio-snapgram/revision/neutro-seleccion/V20.mp4'
+file '/home/pango/vibe-soci/diseno/reel/laboratorio-snapgram/revision/neutro-seleccion/V26.mp4'
+file '/home/pango/vibe-soci/diseno/reel/laboratorio-snapgram/revision/neutro-seleccion/V27.mp4'

@@ -96,6 +96,10 @@ export function planificarMontaje(datos: PaqueteDeMontaje): PlanDeMontaje {
         throw new Error(`La banda ${bandaId} tiene un hueco o solape en el fotograma ${cursor} (segmento ${segmentId}).`);
       }
       const duracion = segmento.timelineOutFrame - segmento.timelineInFrame;
+      const anterior = propios[indice - 1];
+      if (solape > duracion || (anterior && solape > anterior.timelineOutFrame - anterior.timelineInFrame)) {
+        throw new Error(`El solape de ${segmentId} debe caber en los dos segmentos adyacentes.`);
+      }
       const fuente = segmento.sourceOutFrame - segmento.sourceInFrame;
       if (Math.round(fuente / segmento.speed) !== duracion) {
         throw new Error(`La velocidad de ${segmentId} no cuadra: ${fuente} fotogramas a ×${segmento.speed} no dan ${duracion}.`);
@@ -129,7 +133,7 @@ export function planificarMontaje(datos: PaqueteDeMontaje): PlanDeMontaje {
           x: posicion.x, lineaDeBase: posicion.lineaDeBase, desde, hasta, aparicion: entradaRotulo, salida,
         };
       });
-      const transicion = { entrada, frames: segmento.transitionIn.durationFrames, params: entrada.parametros.parse({}) };
+      const transicion = { entrada, frames: segmento.transitionIn.durationFrames, params: entrada.parametros.parse(segmento.transitionIn.params ?? {}) };
       return {
         segmentId, bandaId,
         origen: { assetId: segmento.sourceAssetId, ruta: activos[segmento.sourceAssetId]!.ruta, desde: segmento.sourceInFrame, hasta: segmento.sourceOutFrame },

@@ -1,0 +1,11 @@
+✔ el motor rechaza identificadores, fotogramas y parámetros peligrosos para el rasterizador (5.24641ms)
+✔ la flecha tiene una ventana semiabierta, se mueve y se puede reproducir tras otro render (1.923541ms)
+✔ el trazo reducido conserva su tinta y devuelve una región que cubre la geometría escalada (85.858208ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 485.507523

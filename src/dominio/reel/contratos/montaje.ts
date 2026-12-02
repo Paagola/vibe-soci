@@ -23,7 +23,7 @@ const Segmento = z.strictObject({
   bandaId: Id.optional(),
   speed: z.number().positive(),
   reverse: z.boolean().optional(),
-  transitionIn: z.strictObject({ id: Id, durationFrames: EnteroNoNegativo }),
+  transitionIn: z.strictObject({ id: Id, durationFrames: EnteroNoNegativo, version: Id.optional(), params: z.record(Id, z.json()).optional() }),
   layers: Capas,
   textoAnclado: z.array(TextoAnclado),
   approvalRef: Id,

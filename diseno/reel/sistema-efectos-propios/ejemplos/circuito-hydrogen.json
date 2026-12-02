@@ -1,0 +1,130 @@
+{
+  "tipo": "fixture_de_diseno_no_ejecutable",
+  "version": "0.1.0",
+  "politicaDeModelo": {
+    "id": "reconstruccion_hydrogen",
+    "requestedModel": "gemini-4-hydrogen",
+    "modelosAlternativos": [],
+    "identidadServidaRequerida": true,
+    "siIdentidadDesconocida": "modelo_no_verificado",
+    "rolesDeModelo": ["reference_analyst", "motion_designer", "sound", "visual_fidelity", "director"],
+    "ejecutorDeterminista": "productor"
+  },
+  "fuente": {
+    "assetId": "referencia-demo",
+    "hash": "resuelto_por_ingesta_no_por_el_modelo",
+    "modo": "estudio",
+    "reloj": "PTS_original",
+    "publicable": false
+  },
+  "evento": {
+    "id": "demo-titulo-01",
+    "categoria": "tipografia",
+    "intervaloPtsSegundos": [0.2, 0.8],
+    "panelId": "panel-principal",
+    "estado": "planificado",
+    "funcion": "establecer una jerarquía tras una entrada breve",
+    "desplazamiento": {
+      "valor": [0, -0.035],
+      "unidad": "fraccion_de_ancho_y_alto_del_panel",
+      "tipo": "inferido",
+      "precision": "pendiente_de_tracking",
+      "evidencia": [{"artifactId": "muestras-demo", "ptsSegundos": [0.2, 0.4, 0.766667]}]
+    },
+    "dependencias": [],
+    "activosDeEstudio": [],
+    "reconstruccionDeclarada": ["texto", "entrada_por_glifo"],
+    "pendientes": ["medir_geometria", "renderizar", "comparar"]
+  },
+  "decisionDePaso": {
+    "accion": "solicitar_herramienta",
+    "stepId": "demo-medicion-01",
+    "dependencias": [
+      {"artifactId": "referencia-demo", "version": 1, "sha256": "placeholder_64_hex_resuelto_por_ingesta"},
+      {"artifactId": "panel-principal", "version": 1, "sha256": "placeholder_64_hex_resuelto_por_ingesta"},
+      {"artifactId": "demo-titulo-01", "version": 1, "sha256": "placeholder_64_hex_resuelto_por_ingesta"}
+    ],
+    "rol": "reference_analyst",
+    "herramientaId": "referencia.medirEvento",
+    "argumentos": {
+      "sourceAssetId": "referencia-demo",
+      "eventId": "demo-titulo-01",
+      "intervaloPtsSegundos": [0.2, 0.8],
+      "medidas": ["caja_tinta", "trayectoria", "blur_aparente"],
+      "regionAssetId": "panel-principal"
+    },
+    "advertencia": "ID de herramienta propuesto, todavía no registrado en producción"
+  },
+  "observacionDeHerramienta": {
+    "stepId": "demo-medicion-01",
+    "estado": "no_ejecutado_fixture",
+    "artifactRefs": [],
+    "noInferirResultados": true
+  },
+  "recetaPropuesta": {
+    "id": "demo-receta-01",
+    "schemaVersion": "propuesta-0.1",
+    "familyId": "texto_por_glifo",
+    "familyVersion": "pendiente_de_registro",
+    "seed": 311,
+    "reloj": "segundos_relativos_al_evento",
+    "coordenadas": {
+      "origen": "esquina_superior_izquierda_del_panel",
+      "xPositiva": "derecha",
+      "yPositiva": "abajo",
+      "unidadesPosicion": "fraccion_de_ancho_y_alto_del_panel",
+      "anclaje": "centro_de_caja_de_cada_capa",
+      "unidadesAlpha": "fraccion_0_a_1"
+    },
+    "capas": [
+      {
+        "id": "titulo",
+        "tipo": "texto",
+        "textoAssetId": "texto_de_estudio_sin_publicar",
+        "fontAssetId": "fuente_del_catalogo_pendiente_de_seleccion",
+        "anclaje": [0.5, 0.3],
+        "propiedadesAnimadas": {
+          "y": [{"t": 0, "value": 0.335}, {"t": 0.18, "value": 0.3}],
+          "alpha": [{"t": 0, "value": 0}, {"t": 0.18, "value": 1}]
+        },
+        "easingId": "ease_out_cubic",
+        "animacionPorGlifo": {
+          "orden": "orden_logico_del_texto",
+          "staggerSegundos": 0.025,
+          "aplicacion": "cada_curva_se_evalua_en_t_local_menos_indice_por_stagger",
+          "antesDelInicio": "primera_clave_con_alpha_cero",
+          "despuesDelFinal": "ultima_clave",
+          "nota": "texto y numero de glifos se resuelven antes de validar que todas las curvas caben en la duracion del evento"
+        }
+      }
+    ],
+    "mascaras": "generadas_por_el_renderer",
+    "renderEjecutado": false
+  },
+  "cobertura": {
+    "objetivo": "todas_las_instancias_detectadas",
+    "nDetectados": 1,
+    "nAceptados": 0,
+    "nAproximados": 0,
+    "nNoSoportados": 0,
+    "nNoReconstruibles": 0,
+    "nPendientes": 1,
+    "inventarioRevisado": false,
+    "estadoTrabajo": "parcial"
+  },
+  "contratoDePasoACreatividad": {
+    "incluye": ["funcion", "relacion_causal_general", "resumen_de_evidencia_abstracta", "incertidumbre"],
+    "excluye": ["pixeles", "recortes", "texto_literal", "marcas", "geometria_medida", "keyframes_de_reproduccion", "audio_original"],
+    "salida": {
+      "functionId": "establecer_jerarquia",
+      "causalidad": "convergencia breve precede a estado legible",
+      "confidence": "hipotesis_a_validar",
+      "abstractSummaryId": "resumen-funcional-demo",
+      "evidenceSummary": "La convergencia temporal se observó antes del estado legible; sin medidas ni texto de reproducción",
+      "publicationAssets": []
+    },
+    "permisosGenerador": {"leerEstudioOriginal": false, "resolverSourceStudyId": false, "leerActivosPropiosAprobados": true},
+    "trazabilidadRestringidaARevision": {"abstractSummaryId": "resumen-funcional-demo", "sourceStudyId": "referencia-demo"},
+    "nota": "El sobre de trazabilidad y los datos de estudio del fixture no se envian al generador creativo"
+  }
+}

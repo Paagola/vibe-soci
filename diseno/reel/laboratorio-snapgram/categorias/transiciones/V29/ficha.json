@@ -1,0 +1,61 @@
+{
+  "id": "V29",
+  "categoria": "transiciones",
+  "panel": "D",
+  "desdeFrame": 126,
+  "hastaFrame": 136,
+  "nombre": "Cambio de sujeto con lavado y blur",
+  "accion": "El hombre vestido de negro se cambia por otro sobre taburete, con fondo oliva.",
+  "trayectoria": "Zoom frontal y lavado de contraste a pantalla casi uniforme.",
+  "velocidad": "Cambio 6–10 frames; estimado.",
+  "acabado": "Blur de alta intensidad, velo claro, contornos blandos.",
+  "tipografia": "Se reinicia el mensaje a You can’t miss these.",
+  "desdeSegundos": 4.2,
+  "hastaSegundos": 4.533333333333333,
+  "duracionFrames": 10,
+  "coordenadas": "px del panel 360×640; x derecha, y abajo",
+  "certeza": {
+    "existencia": "observación visual directa",
+    "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+    "velocidades": "estimaciones visuales, no tracking óptico",
+    "fuenteTipografica": "familia aparente, no identificada exactamente"
+  },
+  "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+  "sonido": {
+    "archivo": "categorias/transiciones/V29/audio-mezcla.wav",
+    "aislado": false,
+    "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+  },
+  "evidencia": {
+    "fotogramas": [
+      {
+        "frame": 126,
+        "tiempoSegundos": 4.2,
+        "rutaImagen": "categorias/transiciones/V29/frame-0126.png"
+      },
+      {
+        "frame": 128,
+        "tiempoSegundos": 4.266666666666667,
+        "rutaImagen": "categorias/transiciones/V29/frame-0128.png"
+      },
+      {
+        "frame": 130,
+        "tiempoSegundos": 4.333333333333333,
+        "rutaImagen": "categorias/transiciones/V29/frame-0130.png"
+      },
+      {
+        "frame": 133,
+        "tiempoSegundos": 4.433333333333334,
+        "rutaImagen": "categorias/transiciones/V29/frame-0133.png"
+      },
+      {
+        "frame": 135,
+        "tiempoSegundos": 4.5,
+        "rutaImagen": "categorias/transiciones/V29/frame-0135.png"
+      }
+    ],
+    "hoja": "categorias/transiciones/V29/hoja.png",
+    "clip": "categorias/transiciones/V29/referencia.mp4"
+  },
+  "estado": "catalogado_pendiente"
+}

@@ -1,0 +1,61 @@
+{
+  "id": "V28",
+  "categoria": "tarjetas-ui",
+  "panel": "D",
+  "desdeFrame": 98,
+  "hastaFrame": 129,
+  "nombre": "Abanico de retratos y estela luminosa",
+  "accion": "Cuatro retratos de esquinas redondeadas bajan desde arriba en arco a la derecha del sujeto.",
+  "trayectoria": "De x180 y80 aprox. a x290 y260 en coordenadas del panel; giro alterno.",
+  "velocidad": "Cascada de unos 0,4 s y flotación posterior; estimado.",
+  "acabado": "Bordes blancos, glow blanco fuerte inicial y pequeños trazos curvos/chispas.",
+  "tipografia": "Don’t caligráfico grande; expect the result sans, result pesado.",
+  "desdeSegundos": 3.2666666666666666,
+  "hastaSegundos": 4.3,
+  "duracionFrames": 31,
+  "coordenadas": "px del panel 360×640; x derecha, y abajo",
+  "certeza": {
+    "existencia": "observación visual directa",
+    "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+    "velocidades": "estimaciones visuales, no tracking óptico",
+    "fuenteTipografica": "familia aparente, no identificada exactamente"
+  },
+  "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+  "sonido": {
+    "archivo": "categorias/tarjetas-ui/V28/audio-mezcla.wav",
+    "aislado": false,
+    "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+  },
+  "evidencia": {
+    "fotogramas": [
+      {
+        "frame": 98,
+        "tiempoSegundos": 3.2666666666666666,
+        "rutaImagen": "categorias/tarjetas-ui/V28/frame-0098.png"
+      },
+      {
+        "frame": 104,
+        "tiempoSegundos": 3.466666666666667,
+        "rutaImagen": "categorias/tarjetas-ui/V28/frame-0104.png"
+      },
+      {
+        "frame": 111,
+        "tiempoSegundos": 3.7,
+        "rutaImagen": "categorias/tarjetas-ui/V28/frame-0111.png"
+      },
+      {
+        "frame": 119,
+        "tiempoSegundos": 3.966666666666667,
+        "rutaImagen": "categorias/tarjetas-ui/V28/frame-0119.png"
+      },
+      {
+        "frame": 128,
+        "tiempoSegundos": 4.266666666666667,
+        "rutaImagen": "categorias/tarjetas-ui/V28/frame-0128.png"
+      }
+    ],
+    "hoja": "categorias/tarjetas-ui/V28/hoja.png",
+    "clip": "categorias/tarjetas-ui/V28/referencia.mp4"
+  },
+  "estado": "catalogado_pendiente"
+}

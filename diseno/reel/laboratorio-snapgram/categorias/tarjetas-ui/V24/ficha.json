@@ -1,0 +1,61 @@
+{
+  "id": "V24",
+  "categoria": "tarjetas-ui",
+  "panel": "C",
+  "desdeFrame": 138,
+  "hastaFrame": 185,
+  "nombre": "Red de tarjetas de tareas alrededor de esfera",
+  "accion": "Aparecen cajas redondeadas con prioridades y tareas conectadas mediante líneas finas.",
+  "trayectoria": "Expansión radial desde esfera a izquierda/derecha; crece número de nodos.",
+  "velocidad": "Entradas escalonadas de 3–6 frames por tarjeta, estimado.",
+  "acabado": "Vidrio lima translúcido, borde blanco fino, pequeños badges naranja/verde.",
+  "tipografia": "Texto UI muy pequeño, sans; legibilidad limitada por la compresión y el tamaño.",
+  "desdeSegundos": 4.6,
+  "hastaSegundos": 6.166666666666667,
+  "duracionFrames": 47,
+  "coordenadas": "px del panel 360×640; x derecha, y abajo",
+  "certeza": {
+    "existencia": "observación visual directa",
+    "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+    "velocidades": "estimaciones visuales, no tracking óptico",
+    "fuenteTipografica": "familia aparente, no identificada exactamente"
+  },
+  "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+  "sonido": {
+    "archivo": "categorias/tarjetas-ui/V24/audio-mezcla.wav",
+    "aislado": false,
+    "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+  },
+  "evidencia": {
+    "fotogramas": [
+      {
+        "frame": 138,
+        "tiempoSegundos": 4.6,
+        "rutaImagen": "categorias/tarjetas-ui/V24/frame-0138.png"
+      },
+      {
+        "frame": 147,
+        "tiempoSegundos": 4.9,
+        "rutaImagen": "categorias/tarjetas-ui/V24/frame-0147.png"
+      },
+      {
+        "frame": 159,
+        "tiempoSegundos": 5.3,
+        "rutaImagen": "categorias/tarjetas-ui/V24/frame-0159.png"
+      },
+      {
+        "frame": 170,
+        "tiempoSegundos": 5.666666666666667,
+        "rutaImagen": "categorias/tarjetas-ui/V24/frame-0170.png"
+      },
+      {
+        "frame": 184,
+        "tiempoSegundos": 6.133333333333334,
+        "rutaImagen": "categorias/tarjetas-ui/V24/frame-0184.png"
+      }
+    ],
+    "hoja": "categorias/tarjetas-ui/V24/hoja.png",
+    "clip": "categorias/tarjetas-ui/V24/referencia.mp4"
+  },
+  "estado": "catalogado_pendiente"
+}

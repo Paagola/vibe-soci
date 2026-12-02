@@ -1,0 +1,6 @@
+{
+  "mp4": 6.201145833333333,
+  "mp3": 6.086458333333334,
+  "contenedorMp4": 6.29,
+  "nota": "Duración de muestras PCM, distinta de duración declarada del contenedor AAC/MP3. No se ha rellenado la cola con silencio."
+}

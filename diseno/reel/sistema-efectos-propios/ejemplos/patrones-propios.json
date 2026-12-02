@@ -1,0 +1,197 @@
+{
+  "alcance": "DISEÑO",
+  "autorDiseno": "gpt-6.2-astra",
+  "versionContratoPropuesto": "1.0.0",
+  "naturaleza": "Fixture de mesa. Marca, brief, aprobaciones editoriales del ejemplo, recursos y marcas temporales son ficticios. El desempate SHA-256 puede recalcularse. No hay previews, licencias concedidas ni ejecución de producción.",
+  "entradaCreativa": {
+    "patronesAbstractos": [
+      { "id": "abs-piedra", "funcion": "concentrar_atencion", "relacion": "disperso_converge_en_lectura", "evidencia": "observacion_visual", "limite": "intencion_inferida" },
+      { "id": "abs-lino", "funcion": "guiar_mirada", "relacion": "senal_secundaria_orienta_al_foco", "evidencia": "observacion_visual", "limite": "intencion_inferida" },
+      { "id": "abs-oliva", "funcion": "establecer_jerarquia", "relacion": "contexto_vuelve_focal_una_opcion", "evidencia": "observacion_visual", "limite": "intencion_inferida" },
+      { "id": "abs-nube", "funcion": "orientar_a_una_accion", "relacion": "direccion_conecta_atencion_con_destino", "evidencia": "observacion_visual", "limite": "intencion_inferida" },
+      { "id": "abs-mimbre", "funcion": "dosificar_informacion", "relacion": "informacion_parcial_se_vuelve_lectura_completa", "evidencia": "observacion_visual", "limite": "intencion_inferida" },
+      { "id": "abs-tiza", "funcion": "cambiar_de_contexto", "relacion": "estado_previo_prepara_el_siguiente", "evidencia": "observacion_visual", "limite": "intencion_inferida" }
+    ],
+    "brief": {
+      "id": "encargo-entrecot@1.0.0",
+      "modalidad": "simulacion_de_diseno",
+      "objetivo": "demostrar_oficio",
+      "publico": "Comensales que quieren ver cómo llega la carne a la mesa.",
+      "mensaje": "Mostrar el interior real del entrecot al cortarlo.",
+      "copyAprobadoEnFixture": "Entrecot al corte",
+      "accionDeseada": "Reconocer el plato al consultar la carta.",
+      "ctaEnPantalla": null,
+      "destino": { "uso": "reel_vertical_organico", "ancho": 1080, "alto": 1920, "fps": 30, "frames": 96, "previewPx": [360, 640] },
+      "zonasReservadasPxXYWH": { "interfazInferior": [0, 1570, 1080, 350], "interfazDerecha": [925, 0, 155, 1920], "sujetoDurantePrueba": [175, 420, 645, 650] },
+      "bandaRotuloPxXYWH": [96, 1230, 770, 210],
+      "inventarioRef": "inv-entrecot@1.0.0",
+      "tokensRef": "mesa-del-olmo@1.0.0",
+      "historialReciente": { "id": "publicaciones-mesa-del-olmo@1.0.0", "piezas": [] },
+      "semilla": "mesa-olmo-57"
+    },
+    "brandMotionTokens": {
+      "id": "mesa-del-olmo@1.0.0",
+      "voz": "Nombrar el plato con la brevedad de la carta.",
+      "colores": { "papel": "#F5EDD9", "tinta": "#31281E", "acento": "#7D421E" },
+      "material": "papel_de_comanda",
+      "borde": "corte_recto",
+      "tipografiaRol": "ROTULO",
+      "tipografiaRecurso": "fuente-carta",
+      "textoHorizontal": true,
+      "curvas": ["lineal", "salida_suave"],
+      "movimientoMaxFraccionAncho": 0.06,
+      "acentosSimultaneosMax": 1,
+      "lecturaMinFramesEnEsteBrief": 45,
+      "sonidosPermitidos": ["contacto", "silencio"]
+    },
+    "inventario": {
+      "id": "inv-entrecot@1.0.0",
+      "estado": "hipotetico_solo_boceto",
+      "recursos": [
+        { "id": "corte-general", "rol": "video_propio", "aptitudSimulada": ["gesto_visible", "detalle_legible_en_continuo"], "contactoFrame": 20 },
+        { "id": "corte-detalle", "rol": "video_propio", "aptitudSimulada": ["interior_visible", "mismo_servicio", "raccord_de_corte"] },
+        { "id": "tabla-contacto", "rol": "foley_propio", "aptitudSimulada": ["contacto_limpio"] },
+        { "id": "fuente-carta", "rol": "fuente_marca", "aptitudSimulada": ["rol_rotulo"] },
+        { "id": "texto-carta", "rol": "copy_cliente", "aptitudSimulada": ["nombre_del_plato"] },
+        { "id": "tira-comanda", "rol": "forma_procedimental", "aptitudSimulada": ["margen_izquierdo_disponible"] }
+      ]
+    }
+  },
+  "salidaCreativa": {
+    "familias": [
+      {
+        "id": "oficio.testigo@1.0.0",
+        "funcion": "demostrar_oficio",
+        "invariante": "El gesto deja una huella visible en la comida antes de nombrarla.",
+        "beats": [{ "id": "gesto", "requiere": [] }, { "id": "prueba", "requiere": ["gesto"] }, { "id": "nombre", "requiere": ["prueba"] }],
+        "geometria": "Dos muescas de papel parten de un eje inferido del utensilio y se abren en el margen, fuera de la prueba.",
+        "primitivasPropuestas": ["anclar_eje", "dividir_tira", "sostener_rotulo"],
+        "rolesActivos": ["toma_de_gesto", "prueba_visible", "nombre_de_carta", "fuente_marca", "forma_propia"],
+        "presets": [
+          { "id": "corte", "disparador": "contacto_de_hoja", "prueba": "interior_visible", "eje": "cuchillo", "modoPlano": ["corte-a-detalle", "detalle-continuo"], "modoSonido": ["contacto", "silencio"] },
+          { "id": "surco", "disparador": "paso_de_cuchara", "prueba": "surco_del_pure", "eje": "cuchara", "modoPlano": ["detalle-continuo"], "modoSonido": ["contacto", "silencio"] }
+        ],
+        "descartarSi": ["prueba_oculta", "banda_invade_sujeto", "rotulo_anterior_a_prueba"],
+        "alternativa": "Gesto y detalle limpios con el nombre estable en una banda disponible."
+      },
+      {
+        "id": "eleccion.doblez@1.0.0",
+        "funcion": "ayudar_a_elegir",
+        "invariante": "Dos opciones reales se pueden examinar simultáneamente al final.",
+        "beats": [{ "id": "pregunta", "requiere": [] }, { "id": "pareja", "requiere": ["pregunta"] }, { "id": "comparacion", "requiere": ["pareja"] }],
+        "geometria": "Una página se despliega en dos campos. Cada rótulo comparte eje y escala aparente con su propio plato.",
+        "primitivasPropuestas": ["anclar_doblez", "abrir_dos_campos", "sostener_pareja"],
+        "rolesActivos": ["opcion_a", "opcion_b", "datos_de_carta", "fuente_marca", "forma_propia"],
+        "presets": [
+          { "id": "media-entera", "disparador": "fin_de_servicio", "prueba": "cantidades_a_igual_escala", "eje": "doblez_vertical", "modoPlano": ["dos-campos"], "modoSonido": ["papel", "silencio"] },
+          { "id": "dos-acabados", "disparador": "llegada_segunda_tosta", "prueba": "dos_acabados_visibles", "eje": "doblez_horizontal", "modoPlano": ["dos-campos"], "modoSonido": ["silencio"] }
+        ],
+        "descartarSi": ["segunda_opcion_sin_verificar", "escala_engana_sobre_cantidad", "sin_reposo_conjunto"],
+        "alternativa": "Encuadre propio con ambos platos y sus nombres a la vez."
+      },
+      {
+        "id": "reserva.hueco@1.0.0",
+        "funcion": "facilitar_reserva",
+        "invariante": "Un gesto de puesta de mesa libera un lugar concreto para la acción de reserva.",
+        "beats": [{ "id": "ocasion", "requiere": [] }, { "id": "hueco", "requiere": ["ocasion"] }, { "id": "accion", "requiere": ["hueco"] }],
+        "geometria": "El borde de un paño cede espacio. Se conserva visible el objeto que sitúa al espectador en la mesa.",
+        "primitivasPropuestas": ["anclar_borde", "recoger_pano", "sostener_cta"],
+        "rolesActivos": ["toma_de_mesa", "dato_de_servicio", "canal_de_reserva", "fuente_marca", "forma_propia"],
+        "presets": [
+          { "id": "terraza", "disparador": "vaso_en_mesa", "prueba": "servicio_terraza_confirmado", "eje": "borde_lateral", "modoPlano": ["mesa-oblicua"], "modoSonido": ["cristal", "silencio"] },
+          { "id": "grupo", "disparador": "ultimo_cubierto", "prueba": "consulta_grupos_admitida", "eje": "franja_central", "modoPlano": ["mesa-cenital"], "modoSonido": ["tela", "silencio"] }
+        ],
+        "descartarSi": ["canal_no_confirmado", "hueco_ocupa_cubierto", "cta_promete_disponibilidad_sin_datos"],
+        "alternativa": "Dejar un área de lectura en la propia toma con el CTA aprobado y su canal."
+      }
+    ],
+    "instancia": {
+      "id": "entrecot-corte@1.0.0",
+      "estado": "borrador",
+      "familia": "oficio.testigo@1.0.0",
+      "preset": "corte",
+      "brief": "encargo-entrecot@1.0.0",
+      "tokens": "mesa-del-olmo@1.0.0",
+      "inventario": "inv-entrecot@1.0.0",
+      "versionSelector": "selector-1",
+      "semilla": "mesa-olmo-57",
+      "modoPlano": "corte-a-detalle",
+      "modoSonido": "contacto",
+      "motivo": "El interior responde a la pregunta del comensal. El corte cercano mantiene visible la prueba bajo el nombre del plato. En el encargo ficticio también serviría una toma continua.",
+      "rankingEditorial": {
+        "id": "orden-entrecot@1.0.0",
+        "rubrica": "evidencia-marca-diversidad@1.0.0",
+        "inventarioRef": "inv-entrecot@1.0.0",
+        "tokensRef": "mesa-del-olmo@1.0.0",
+        "historialRef": "publicaciones-mesa-del-olmo@1.0.0",
+        "gruposPorPrioridad": [
+          {
+            "familia": "oficio.testigo@1.0.0", "preset": "corte",
+            "miembrosModoPlanoSonido": [["corte-a-detalle", "contacto"], ["corte-a-detalle", "silencio"], ["detalle-continuo", "contacto"], ["detalle-continuo", "silencio"]],
+            "evaluacionComun": {
+              "evidencia": "Corte-general admite el continuo y corte-detalle conserva el mismo servicio en el inventario ficticio.",
+              "marca": "La marca admite un contacto y también silencio. Ambas tomas conservan una sola intervención de margen.",
+              "diversidad": "El snapshot de historial está vacío, sin preferencias editoriales por repetición."
+            }
+          }
+        ],
+        "descartes": [
+          { "candidato": "eleccion.doblez@1.0.0", "motivo": "El encargo presenta un solo plato y carece de una pareja verificable." },
+          { "candidato": "reserva.hueco@1.0.0", "motivo": "El encargo quiere enseñar el interior del entrecot y carece de CTA de reserva." },
+          { "candidato": "oficio.testigo@1.0.0/surco", "motivo": "El inventario ficticio contiene un cuchillo y carne, sin toma de puré." }
+        ]
+      },
+      "desempateSimulado": {
+        "rankingRef": "orden-entrecot@1.0.0",
+        "regla": "SHA-256 UTF-8 del array JSON compacto [versionSelector,semilla,familia,preset,modoPlano,modoSonido], mínimo lexicográfico.",
+        "empatesPrevios": "Mismo objetivo, encaje de marca y diversidad. Inventario supuesto suficiente para las cuatro realizaciones.",
+        "orden": [
+          ["corte-a-detalle", "contacto", "58e05695a7fde268fd89664960dc2ffd8d3d78f2aed8925e82ae1c92b3e26029"],
+          ["corte-a-detalle", "silencio", "7b8a572bbec4d88edfde3d3aa8406e7ab81c026d0567dfdab5eeb8addc5c3b7f"],
+          ["detalle-continuo", "silencio", "7f455505c7ba8f51b37b597e243ba471d2e0cae1f6cfad6ded425b5cd2e287e3"],
+          ["detalle-continuo", "contacto", "88bd33bf51ad5bbceec6e9e2d8a41a6781ec5e8f22f61dc759213f9887ad1770"]
+        ]
+      },
+      "bindings": { "gesto": "corte-general", "prueba": "corte-detalle", "foley": "tabla-contacto", "rotulo": "texto-carta", "fuente": "fuente-carta", "forma": "tira-comanda" },
+      "parametros": { "curva": "salida_suave", "aperturaFraccionAncho": 0.035, "framesApertura": 8, "acentosSimultaneos": 1 },
+      "cues": [
+        { "beat": "gesto", "intervaloFrames": [0, 20], "accion": "mano_aproxima_cuchillo", "activo": "corte-general" },
+        { "beat": "prueba", "intervaloFrames": [20, 96], "accion": "interior_en_detalle", "activo": "corte-detalle" },
+        { "beat": "prueba", "intervaloFrames": [20, 28], "accion": "dos_muescas_en_margen", "activo": "tira-comanda", "regionPxXYWH": [36, 600, 110, 228] },
+        { "beat": "prueba", "intervaloFrames": [20, 25], "accion": "foley_al_contacto", "activo": "tabla-contacto" },
+        { "beat": "nombre", "intervaloFrames": [48, 96], "accion": "rotulo_entero", "activo": "texto-carta", "banda": "bandaRotuloPxXYWH" }
+      ],
+      "alternativa": { "condicion": "geometria_no_disponible", "realizacion": "detalle_con_nombre_estable", "transicionCatalogada": "cut@1.0.0", "tituloCatalogado": "titulo-fundido@1.0.0", "fundidoEntradaFrames": 0, "sinFoleySiFaltaPermiso": true },
+      "revisionParecido": { "estado": "pendiente", "pregunta": "¿El corte real explica la aparición y el reposo del nombre al retirar color, letra y sonido?" },
+      "revisionProduccion": { "estado": "pedir_material", "bloqueos": ["recursos_sin_evidencias", "geometria_sin_ejecutor_registrado", "previews_pendientes", "revision_editorial_pendiente"] }
+    }
+  },
+  "trazabilidadPrivada": {
+    "destino": "Custodio y revisor de parecido. Excluir esta sección por construcción antes de entregar el paquete al generador creativo.",
+    "estudio": "laboratorio-snapgram",
+    "estadoMediosEstudio": "solo_estudio_sin_licencia_comercial_aportada",
+    "correspondencias": [
+      { "evento": "V07", "abstracto": "abs-piedra", "familia": "oficio.testigo@1.0.0", "presetIlustrativo": "corte" },
+      { "evento": "V11", "abstracto": "abs-lino", "familia": "oficio.testigo@1.0.0", "presetIlustrativo": "surco" },
+      { "evento": "V15", "abstracto": "abs-oliva", "familia": "eleccion.doblez@1.0.0", "presetIlustrativo": "media-entera" },
+      { "evento": "V26", "abstracto": "abs-mimbre", "familia": "eleccion.doblez@1.0.0", "presetIlustrativo": "dos-acabados" },
+      { "evento": "V20", "abstracto": "abs-nube", "familia": "reserva.hueco@1.0.0", "presetIlustrativo": "terraza" },
+      { "evento": "V27", "abstracto": "abs-tiza", "familia": "reserva.hueco@1.0.0", "presetIlustrativo": "grupo" }
+    ],
+    "familias": [
+      { "id": "oficio.testigo@1.0.0", "autorRecetaDiseno": "gpt-6.2-astra", "codigo": "pendiente_implementacion_y_revision", "evidenciaDiseno": "../02-sistema-creativo-astra.md", "usoBiblioteca": "pendiente" },
+      { "id": "eleccion.doblez@1.0.0", "autorRecetaDiseno": "gpt-6.2-astra", "codigo": "pendiente_implementacion_y_revision", "evidenciaDiseno": "../02-sistema-creativo-astra.md", "usoBiblioteca": "pendiente" },
+      { "id": "reserva.hueco@1.0.0", "autorRecetaDiseno": "gpt-6.2-astra", "codigo": "pendiente_implementacion_y_revision", "evidenciaDiseno": "../02-sistema-creativo-astra.md", "usoBiblioteca": "pendiente" }
+    ],
+    "recursos": [
+      { "id": "corte-general", "origenPrevisto": "rodaje_del_cliente", "requiere": "original_y_autorizacion_de_la_toma" },
+      { "id": "corte-detalle", "origenPrevisto": "rodaje_del_cliente", "requiere": "original_y_autorizacion_de_la_toma" },
+      { "id": "tabla-contacto", "origenPrevisto": "grabacion_del_local", "requiere": "original_y_autorizacion_del_audio" },
+      { "id": "fuente-carta", "origenPrevisto": "catalogo_tipografico_de_marca", "requiere": "fuente_local_identificada_y_licencia_para_el_uso" },
+      { "id": "texto-carta", "origenPrevisto": "carta_del_restaurante", "requiere": "version_y_aprobacion_del_nombre" },
+      { "id": "tira-comanda", "origenPrevisto": "forma_procedimental_de_la_casa", "requiere": "version_autoria_y_revision_del_codigo" }
+    ],
+    "estadoComunRecursosFicticios": { "titular": null, "evidenciaRef": null, "sha256": null, "alcancePermitido": [], "vigencia": "pendiente", "autorizacion": "pendiente" },
+    "revision": { "instancia": "entrecot-corte@1.0.0", "revisor": null, "previews": [], "observaciones": [], "decisionDePublicacion": "bloqueada_hasta_evidencias_y_revision", "pruebasPendientes": ["silueta_y_sucesion", "capa_neutra", "dos_fondos_propios", "movil_sin_sonido", "alternativa"] }
+  }
+}

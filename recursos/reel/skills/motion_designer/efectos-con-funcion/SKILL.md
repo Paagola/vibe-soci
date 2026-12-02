@@ -1,7 +1,7 @@
 ---
 id: efectos-con-funcion
 rol: motion_designer
-version: 1.0.0
+version: 1.1.0
 fuentes: [hyperframes@3e77cf2, hyperframes-cli@3e77cf2, hyperframes-registry@3e77cf2, gl-transitions@e7afea9, motion-design-craft@981466b, product-launch-motion@edbfb10, openkatana@b9282bf]
 ---
 # Efectos con función narrativa
@@ -49,3 +49,9 @@ Encargo de motion_designer para un plano con efecto gráfico: transición, deste
 - Efecto sin función narrativa o sin referencia que lo justifique.
 - Id fuera de la lista, o parámetro fuera de rango.
 - Textura que se mueve con la imagen.
+
+## Adaptar una composición aprobada
+
+Consulta `efectos.leerCatalogo` por ID y versión. Las fichas de `recetas` incluyen función, activos, controles, código y testigo. Los IDs de `efectos` funcionan en el montaje automático. Una `primitiva_ts` requiere compositor y una `receta_editorial` se adapta al material.
+
+Registra ID, versión, propósito, ancla, intervalo y orden de capas. Compara los frames contiguos del empalme y el primer reposo legible. Anota corrección y render en el seguimiento de `recursos/reel/biblioteca-mesa/`.

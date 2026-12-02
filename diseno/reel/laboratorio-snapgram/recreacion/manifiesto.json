@@ -1,0 +1,678 @@
+{
+  "fecha": "2026-12-02",
+  "fase": "Laboratorio Snapgram",
+  "fps": 30,
+  "frames": 185,
+  "tamano": [
+    720,
+    1280
+  ],
+  "panel": [
+    360,
+    640
+  ],
+  "intervalos": "[inicio,fin), reloj MP4",
+  "coordenadas": "Panel local en píxeles. Orígenes A(0,0), B(360,0), C(0,640), D(360,640).",
+  "encargo": "encargo-astra.md",
+  "flujo": "Composición TypeScript, Sharp y FFmpeg. Imagen/sujeto/zonas no intervenidas y mezcla de audio originales, gráficas SVG/PNG programáticas. Sin API generativa.",
+  "materialOriginal": [
+    {
+      "ruta": "../referencia/original.mp4",
+      "sha256": "724009531b268c2dd74472e67ebbf9a91fdb722cc99f658e37e5061c3cda4a02"
+    },
+    {
+      "ruta": "../referencia/original.mp3",
+      "sha256": "966c951e3c2af63c23d62e527d634ea1e50c3d277e78683e8cd9390b212c531f"
+    },
+    {
+      "ruta": "../referencia/audio/mp4.wav",
+      "sha256": "6b12e4973dbc319c669ff112457258cfdd96b768fdf9eef17c546737aaa37231"
+    }
+  ],
+  "licencia": "Material narrativo y mezcla local aportados, licencia de redistribución sin verificar; fuentes OFL del repositorio.",
+  "herramientas": {
+    "node": "24.23.0",
+    "ffmpeg": "7.0.2-static",
+    "ffprobe": "4.0.2-static",
+    "sharp": "0.35.5",
+    "vips": "8.18.7",
+    "fontkit": "2.0.4",
+    "zod": "4.6.7"
+  },
+  "donantes": "Mismo frame original fuera del área eliminada; interpolación RGB en la región, limpia de los motivos principales pero aproximada. V07 v2 usa bandas vecinas y rechaza colores de tinta. Bases de panel contienen gráficos conservados fuera del área. Cada máscara PNG delimita los píxeles reemplazados.",
+  "plantillas": {
+    "framesOriginales": "../referencia/frames/f-####.png",
+    "mascaras": "renders/{v1,v2}/mascaras/f-####.png",
+    "geometria": "renders/{v1,v2}/regiones.json",
+    "comparacion": "metricas-roi.json",
+    "verificacion": "verificacion/entrega.json",
+    "reproduccion": "verificacion/reproduccion.json"
+  },
+  "resultados": {
+    "v1": {
+      "composicion": "renders/v1/composicion.mp4",
+      "sha256": "338b2f087a957bed749b91b958db7e1706bad378dc3ebfc33d6ab4e98c8aa0e8",
+      "streams": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 1280,
+          "r_frame_rate": "30/1",
+          "duration": "6.166992",
+          "nb_read_frames": "185"
+        },
+        {
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "r_frame_rate": "0/0",
+          "duration": "6.201000",
+          "nb_read_frames": "291"
+        }
+      ],
+      "individuales": [
+        {
+          "id": "V07",
+          "ruta": "renders/v1/individuales/V07.mp4",
+          "sha256": "7f840deedc9a25c7dc1a0f06241a3c131ec26e60c2bafd85ca27ca1f45530dd9",
+          "stream": {
+            "codec_name": "h264",
+            "codec_type": "video",
+            "width": 360,
+            "height": 640,
+            "r_frame_rate": "30/1",
+            "duration": "0.766992",
+            "nb_read_frames": "23"
+          },
+          "capas": 23
+        },
+        {
+          "id": "V11",
+          "ruta": "renders/v1/individuales/V11.mp4",
+          "sha256": "25b5e531c4c9d52ca1416de6fcbf4367a27e7f5f7a0aa2c5c1985e6796e68362",
+          "stream": {
+            "codec_name": "h264",
+            "codec_type": "video",
+            "width": 360,
+            "height": 640,
+            "r_frame_rate": "30/1",
+            "duration": "3.033984",
+            "nb_read_frames": "91"
+          },
+          "capas": 91
+        },
+        {
+          "id": "V15",
+          "ruta": "renders/v1/individuales/V15.mp4",
+          "sha256": "65453309ebdbad5bfd0a4397b291494ed944cd46fc6fcc62ac718e4c8b7a21db",
+          "stream": {
+            "codec_name": "h264",
+            "codec_type": "video",
+            "width": 360,
+            "height": 640,
+            "r_frame_rate": "30/1",
+            "duration": "1.333984",
+            "nb_read_frames": "40"
+          },
+          "capas": 40
+        },
+        {
+          "id": "V20",
+          "ruta": "renders/v1/individuales/V20.mp4",
+          "sha256": "2772da2722db1d2d2cefdbf2ea83eb6b25ebce7c9faaf15f98a0d6f3f97105f3",
+          "stream": {
+            "codec_name": "h264",
+            "codec_type": "video",
+            "width": 360,
+            "height": 640,
+            "r_frame_rate": "30/1",
+            "duration": "1.333984",
+            "nb_read_frames": "40"
+          },
+          "capas": 40
+        },
+        {
+          "id": "V26",
+          "ruta": "renders/v1/individuales/V26.mp4",
+          "sha256": "16e260841c294d34cb0243b271465d6277f5ab0ee690fe3123b96d545102bc8b",
+          "stream": {
+            "codec_name": "h264",
+            "codec_type": "video",
+            "width": 360,
+            "height": 640,
+            "r_frame_rate": "30/1",
+            "duration": "1.600000",
+            "nb_read_frames": "48"
+          },
+          "capas": 48
+        },
+        {
+          "id": "V27",
+          "ruta": "renders/v1/individuales/V27.mp4",
+          "sha256": "9e3c6140a0c7e97323e03e106f0d3126553ee713dd04728a036bd96e7a26e9e1",
+          "stream": {
+            "codec_name": "h264",
+            "codec_type": "video",
+            "width": 360,
+            "height": 640,
+            "r_frame_rate": "30/1",
+            "duration": "1.866992",
+            "nb_read_frames": "56"
+          },
+          "capas": 56
+        }
+      ],
+      "pixelesIntervenidos": 6816340,
+      "pixelesAlteradosFueraDeMascaraEnPNG": 0
+    },
+    "v2": {
+      "composicion": "renders/v2/composicion.mp4",
+      "sha256": "40de17bbdee2739a2d9e8e4cc74b7e873fe34411f0a92fb7cdd69dd785c4749c",
+      "streams": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 1280,
+          "r_frame_rate": "30/1",
+          "duration": "6.166992",
+          "nb_read_frames": "185"
+        },
+        {
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "r_frame_rate": "0/0",
+          "duration": "6.201000",
+          "nb_read_frames": "291"
+        }
+      ],
+      "individuales": [
+        {
+          "id": "V07",
+          "ruta": "renders/v2/individuales/V07.mp4",
+          "sha256": "d9526afc98a657296247afea646ee9afe1c0bac3bb50680546e6a6c0088a1d8a",
+          "stream": {
+            "codec_name": "h264",
+            "codec_type": "video",
+            "width": 360,
+            "height": 640,
+            "r_frame_rate": "30/1",
+            "duration": "0.766992",
+            "nb_read_frames": "23"
+          },
+          "capas": 23
+        },
+        {
+          "id": "V11",
+          "ruta": "renders/v2/individuales/V11.mp4",
+          "sha256": "fa47112ee1213b9b5d63adee9f65ac7aa2b4f087ccd830f6d0edf390f614e19c",
+          "stream": {
+            "codec_name": "h264",
+            "codec_type": "video",
+            "width": 360,
+            "height": 640,
+            "r_frame_rate": "30/1",
+            "duration": "3.033984",
+            "nb_read_frames": "91"
+          },
+          "capas": 91
+        },
+        {
+          "id": "V15",
+          "ruta": "renders/v2/individuales/V15.mp4",
+          "sha256": "36f84ca10970a68023516116c6f09847b31b0d92244546ee1b57399d8bd82545",
+          "stream": {
+            "codec_name": "h264",
+            "codec_type": "video",
+            "width": 360,
+            "height": 640,
+            "r_frame_rate": "30/1",
+            "duration": "1.333984",
+            "nb_read_frames": "40"
+          },
+          "capas": 40
+        },
+        {
+          "id": "V20",
+          "ruta": "renders/v2/individuales/V20.mp4",
+          "sha256": "0d9980ebdfbfc55c435f8a20502ba5cd7f056a50e153efedbfc8003e10b47066",
+          "stream": {
+            "codec_name": "h264",
+            "codec_type": "video",
+            "width": 360,
+            "height": 640,
+            "r_frame_rate": "30/1",
+            "duration": "1.333984",
+            "nb_read_frames": "40"
+          },
+          "capas": 40
+        },
+        {
+          "id": "V26",
+          "ruta": "renders/v2/individuales/V26.mp4",
+          "sha256": "32b79575fa5fbf5933679f1b554031da3465859fd47bf11e87173b692682c339",
+          "stream": {
+            "codec_name": "h264",
+            "codec_type": "video",
+            "width": 360,
+            "height": 640,
+            "r_frame_rate": "30/1",
+            "duration": "1.600000",
+            "nb_read_frames": "48"
+          },
+          "capas": 48
+        },
+        {
+          "id": "V27",
+          "ruta": "renders/v2/individuales/V27.mp4",
+          "sha256": "4a7a1e112dcb41f58d02b454aac0cc09879a58531c9415b402f3d840a4353c29",
+          "stream": {
+            "codec_name": "h264",
+            "codec_type": "video",
+            "width": 360,
+            "height": 640,
+            "r_frame_rate": "30/1",
+            "duration": "1.866992",
+            "nb_read_frames": "56"
+          },
+          "capas": 56
+        }
+      ],
+      "pixelesIntervenidos": 6674526,
+      "pixelesAlteradosFueraDeMascaraEnPNG": 0
+    }
+  },
+  "efectos": [
+    {
+      "id": "V07",
+      "panel": "A",
+      "intervaloRender": [
+        99,
+        122
+      ],
+      "intervaloCatalogo": [
+        99,
+        122
+      ],
+      "implementacion": "titulos.ts:scripts",
+      "reconstruido": "Aguja, Make/better, Scripts, bloques, dos cuadrados y resplandor.",
+      "conservado": "Persona, silla y fotografías de la fase siguiente. Después de f121 el titular estable permanece en la referencia.",
+      "evidencia": "../categorias/tipografia/V07/hoja.png",
+      "parametros": "Escala uniforme 0.25–3 centrada en (180,320), opacidad 0–1 y frame absoluto 0–184; parámetros temporales y por glifo en el módulo indicado.",
+      "versiones": [
+        {
+          "version": "v1",
+          "video": "renders/v1/individuales/V07.mp4",
+          "capaRGBA": "renders/v1/capas/V07/f-####.png",
+          "basePanel": "renders/v1/bases/V07/f-####.png",
+          "hoja": "renders/v1/hojas/V07.png",
+          "ejemploBase": "activos/v1/V07-base.png"
+        },
+        {
+          "version": "v2",
+          "video": "renders/v2/individuales/V07.mp4",
+          "capaRGBA": "renders/v2/capas/V07/f-####.png",
+          "basePanel": "renders/v2/bases/V07/f-####.png",
+          "hoja": "renders/v2/hojas/V07.png",
+          "ejemploBase": "activos/v2/V07-base.png"
+        }
+      ]
+    },
+    {
+      "id": "V11",
+      "panel": "B",
+      "intervaloRender": [
+        3,
+        94
+      ],
+      "intervaloCatalogo": [
+        3,
+        94
+      ],
+      "implementacion": "figuras.ts:cruces + ajustes-v2.ts:trazoAjustado",
+      "reconstruido": "Tres cruces lima. Posición, longitud, ángulo, grosor, blur por trazo y frame.",
+      "conservado": "Placa, texto, sujeto y trazo orbital blanco, salvo intersecciones afectadas por sustitución.",
+      "evidencia": "../categorias/particulas-trazos/V11/hoja.png",
+      "parametros": "Escala uniforme 0.25–3 centrada en (180,320), opacidad 0–1 y frame absoluto 0–184; parámetros temporales y por glifo en el módulo indicado.",
+      "versiones": [
+        {
+          "version": "v1",
+          "video": "renders/v1/individuales/V11.mp4",
+          "capaRGBA": "renders/v1/capas/V11/f-####.png",
+          "basePanel": "renders/v1/bases/V11/f-####.png",
+          "hoja": "renders/v1/hojas/V11.png",
+          "ejemploBase": "activos/v1/V11-base.png"
+        },
+        {
+          "version": "v2",
+          "video": "renders/v2/individuales/V11.mp4",
+          "capaRGBA": "renders/v2/capas/V11/f-####.png",
+          "basePanel": "renders/v2/bases/V11/f-####.png",
+          "hoja": "renders/v2/hojas/V11.png",
+          "ejemploBase": "activos/v2/V11-base.png"
+        }
+      ]
+    },
+    {
+      "id": "V15",
+      "panel": "B",
+      "intervaloRender": [
+        139,
+        179
+      ],
+      "intervaloCatalogo": [
+        139,
+        181
+      ],
+      "implementacion": "titulos.ts:show + ajustes-v2.ts:pintarShow",
+      "reconstruido": "Frase, show, it?, arcos y luz. Tinta derivada de 4 bandas × 18 columnas por frame.",
+      "conservado": "Escenario, grano exterior y esquina de marca. El decorado interior se interpola.",
+      "evidencia": "../categorias/tipografia/V15/hoja.png",
+      "parametros": "Escala uniforme 0.25–3 centrada en (180,320), opacidad 0–1 y frame absoluto 0–184; parámetros temporales y por glifo en el módulo indicado.",
+      "versiones": [
+        {
+          "version": "v1",
+          "video": "renders/v1/individuales/V15.mp4",
+          "capaRGBA": "renders/v1/capas/V15/f-####.png",
+          "basePanel": "renders/v1/bases/V15/f-####.png",
+          "hoja": "renders/v1/hojas/V15.png",
+          "ejemploBase": "activos/v1/V15-base.png"
+        },
+        {
+          "version": "v2",
+          "video": "renders/v2/individuales/V15.mp4",
+          "capaRGBA": "renders/v2/capas/V15/f-####.png",
+          "basePanel": "renders/v2/bases/V15/f-####.png",
+          "hoja": "renders/v2/hojas/V15.png",
+          "ejemploBase": "activos/v2/V15-base.png"
+        }
+      ]
+    },
+    {
+      "id": "V20",
+      "panel": "C",
+      "intervaloRender": [
+        63,
+        103
+      ],
+      "intervaloCatalogo": [
+        63,
+        103
+      ],
+      "implementacion": "figuras.ts:flecha + ajustes-v2.ts:trazoAjustado",
+      "reconstruido": "Flecha del interior de la tarjeta. Tres segmentos ajustados por frame, color y estela de entrada.",
+      "conservado": "Tarjeta, pie, halo rojo y portal. Los píxeles de energía bajo la flecha o su estela no se recuperan con exactitud.",
+      "evidencia": "../categorias/tarjetas-ui/V20/hoja.png",
+      "parametros": "Escala uniforme 0.25–3 centrada en (180,320), opacidad 0–1 y frame absoluto 0–184; parámetros temporales y por glifo en el módulo indicado.",
+      "versiones": [
+        {
+          "version": "v1",
+          "video": "renders/v1/individuales/V20.mp4",
+          "capaRGBA": "renders/v1/capas/V20/f-####.png",
+          "basePanel": "renders/v1/bases/V20/f-####.png",
+          "hoja": "renders/v1/hojas/V20.png",
+          "ejemploBase": "activos/v1/V20-base.png"
+        },
+        {
+          "version": "v2",
+          "video": "renders/v2/individuales/V20.mp4",
+          "capaRGBA": "renders/v2/capas/V20/f-####.png",
+          "basePanel": "renders/v2/bases/V20/f-####.png",
+          "hoja": "renders/v2/hojas/V20.png",
+          "ejemploBase": "activos/v2/V20-base.png"
+        }
+      ]
+    },
+    {
+      "id": "V26",
+      "panel": "D",
+      "intervaloRender": [
+        4,
+        52
+      ],
+      "intervaloCatalogo": [
+        4,
+        50
+      ],
+      "implementacion": "telefono.ts:content",
+      "reconstruido": "If you are creating y content. Revelado por glifo, contracción y desenfoque.",
+      "conservado": "Plató verde, sujeto, barra inicial fuera del área intervenida y silla.",
+      "evidencia": "../categorias/tipografia/V26/hoja.png",
+      "parametros": "Escala uniforme 0.25–3 centrada en (180,320), opacidad 0–1 y frame absoluto 0–184; parámetros temporales y por glifo en el módulo indicado.",
+      "versiones": [
+        {
+          "version": "v1",
+          "video": "renders/v1/individuales/V26.mp4",
+          "capaRGBA": "renders/v1/capas/V26/f-####.png",
+          "basePanel": "renders/v1/bases/V26/f-####.png",
+          "hoja": "renders/v1/hojas/V26.png",
+          "ejemploBase": "activos/v1/V26-base.png"
+        },
+        {
+          "version": "v2",
+          "video": "renders/v2/individuales/V26.mp4",
+          "capaRGBA": "renders/v2/capas/V26/f-####.png",
+          "basePanel": "renders/v2/bases/V26/f-####.png",
+          "hoja": "renders/v2/hojas/V26.png",
+          "ejemploBase": "activos/v2/V26-base.png"
+        }
+      ]
+    },
+    {
+      "id": "V27",
+      "panel": "D",
+      "intervaloRender": [
+        41,
+        97
+      ],
+      "intervaloCatalogo": [
+        47,
+        99
+      ],
+      "implementacion": "telefono.ts:phone",
+      "reconstruido": "with your / phone, arcos y subrayado animados; salida de la tipografía en f96.",
+      "conservado": "Sujeto y retratos siguientes, incluida la aparición a partir de f96 fuera del último arco.",
+      "evidencia": "../categorias/tipografia/V27/hoja.png",
+      "parametros": "Escala uniforme 0.25–3 centrada en (180,320), opacidad 0–1 y frame absoluto 0–184; parámetros temporales y por glifo en el módulo indicado.",
+      "versiones": [
+        {
+          "version": "v1",
+          "video": "renders/v1/individuales/V27.mp4",
+          "capaRGBA": "renders/v1/capas/V27/f-####.png",
+          "basePanel": "renders/v1/bases/V27/f-####.png",
+          "hoja": "renders/v1/hojas/V27.png",
+          "ejemploBase": "activos/v1/V27-base.png"
+        },
+        {
+          "version": "v2",
+          "video": "renders/v2/individuales/V27.mp4",
+          "capaRGBA": "renders/v2/capas/V27/f-####.png",
+          "basePanel": "renders/v2/bases/V27/f-####.png",
+          "hoja": "renders/v2/hojas/V27.png",
+          "ejemploBase": "activos/v2/V27-base.png"
+        }
+      ]
+    }
+  ],
+  "tablas": [
+    {
+      "archivo": "activos/mediciones.json",
+      "script": "mediciones.ts",
+      "origen": "Componentes conectados en originales nativos. Cajas, color, ángulos y momentos."
+    },
+    {
+      "archivo": "activos/bloques.json",
+      "script": "calibrar-bloques.ts",
+      "origen": "Medianas cromáticas por celda de una cuadrícula paramétrica."
+    },
+    {
+      "archivo": "activos/trazos-v2.json",
+      "script": "ajustar-trazos.ts",
+      "origen": "Ajuste numérico de segmentos y desenfoque."
+    },
+    {
+      "archivo": "activos/luz-v2.json",
+      "script": "ajustar-luz.ts",
+      "origen": "Muestras robustas RGB por franja. Sin contornos de letras."
+    },
+    {
+      "archivo": "activos/tipos-v2.json",
+      "script": "ajustar-tipos.ts",
+      "origen": "Comparación de siluetas de cinco fuentes. La decisión final también considera la revisión visual."
+    }
+  ],
+  "fuentes": [
+    {
+      "ruta": "../../../../recursos/tipografias/archivo/Archivo[wdth,wght].ttf",
+      "sha256": "0e094a7d3c7c4c25cf1310c4b30014f1dae9332220b1c2c88f4fa996f0b05053"
+    },
+    {
+      "ruta": "../../../../recursos/tipografias/anybody/Anybody[wdth,wght].ttf",
+      "sha256": "b184bd7e6ca8348bbaecec98951565729d7e89b7872d4898a1f9981342b5b64c"
+    },
+    {
+      "ruta": "../../../../recursos/tipografias/work-sans/WorkSans[wght].ttf",
+      "sha256": "f50f61f2ba738e239442d40bf1069adb195c224b6a5a73a581fc2f3ed62a9f63"
+    },
+    {
+      "ruta": "../../../../recursos/tipografias/montserrat/Montserrat[wght].ttf",
+      "sha256": "0f7b311b2f3279e4eef9b2f968bcdbab6e28f4daeb1f049f4f278a902bcd82f7"
+    },
+    {
+      "ruta": "../../../../recursos/tipografias/jost/Jost[wght].ttf",
+      "sha256": "6343b70971000b04c5d401c96ae08ce371086135e999d5e1e1413039c0213076"
+    }
+  ],
+  "dependenciasTipograficas": [
+    {
+      "ruta": "../../../../src/adaptadores/compositor/MotorTexto.ts",
+      "sha256": "fb9f6761b90760cd4db012f5bfb2edfdede0961d8f1aee9fa9f0d6cd6c992155"
+    },
+    {
+      "ruta": "../../../../src/adaptadores/compositor/tipografias.ts",
+      "sha256": "6afd4cfaa76a314fdf0483d1d034a98f952bfde0b8cf6d6d636c2d128efc60f9"
+    },
+    {
+      "ruta": "../../../../recursos/tipografias/catalogo.json",
+      "sha256": "415cdb974e16a991c05d69ffbbb4aa15d963e5b1fad33903d4dca834547a356e"
+    }
+  ],
+  "instantaneaFinal": {
+    "ruta": "fuente-final.tar.gz",
+    "sha256": "fff3cd0e5411e200cd2179f8f5e0e7288cdfd5121205ce352fb92768140653f4"
+  },
+  "ficheros": [
+    {
+      "ruta": "activos.ts",
+      "sha256": "df124549dc295000da1b2a62133e850575a74798df2aff52361f485fadf29f9f"
+    },
+    {
+      "ruta": "ajustar-luz.ts",
+      "sha256": "20dcc04cdbfb6898a49fa5184ee850ac37c182a536690935b5420af31d3d9283"
+    },
+    {
+      "ruta": "ajustar-tipos.ts",
+      "sha256": "4f2b5527ac28406112b4eab7328b568185a55a9c7f6a6a86491b035974292642"
+    },
+    {
+      "ruta": "ajustar-trazos.ts",
+      "sha256": "2833af911670087dca4a172f296bdf8c1f0762318ae1f6bcfe3d1c74b78722c8"
+    },
+    {
+      "ruta": "ajustes-v2.ts",
+      "sha256": "d9af877881a9d9bad44a393cbaffb23cf1d75078cf091de602b079c1ef773e25"
+    },
+    {
+      "ruta": "calibrar-bloques.ts",
+      "sha256": "d17eaa19a227fd9e9bfc1120401b0407b3c1cfa73a73fbf66d1bf3503aa0296b"
+    },
+    {
+      "ruta": "componer.ts",
+      "sha256": "0dbf91e040cec1d0f1f35b0cf083bc300949ea8f3159a08fd53ec3b0684059ef"
+    },
+    {
+      "ruta": "efectos.test.ts",
+      "sha256": "1646bc81c124473f499d89ec45e22244c9cdf8ebc418a4aeca3f7aeb9f752f07"
+    },
+    {
+      "ruta": "efectos.ts",
+      "sha256": "56ed68a1a2ee4f6ed59980d03867a227eccca9b63ad4b09567fc1127c3aaa053"
+    },
+    {
+      "ruta": "figuras.ts",
+      "sha256": "d0857b3a1a478f43e429cf3598707223a156b9dce1e1284aa73d55b842fcc70e"
+    },
+    {
+      "ruta": "graficos.ts",
+      "sha256": "20e4e4dd74dc859faed8b19d233efb32134100ca31f0c2a4d277233ba7c7c0ae"
+    },
+    {
+      "ruta": "guardar-manifiesto.ts",
+      "sha256": "a2da6f0307df4b604e1bdba28e29891718a0a0faceeb59081dbe3dc23c2654cb"
+    },
+    {
+      "ruta": "mediciones.ts",
+      "sha256": "633ffd1fadc15036ca8f8d39439f4d42d97b423d9b20a00cb3c2abe80fd225b0"
+    },
+    {
+      "ruta": "medir-regiones.ts",
+      "sha256": "5ff1f4c750c0596537e0dad45fd55bf3f54c7b6b68354eae4c777d9520d40b2e"
+    },
+    {
+      "ruta": "muestras.ts",
+      "sha256": "46ebec5959f81391a8c0f0dd27cd6809685df8fe3019f4b1886feb0da54ad2c8"
+    },
+    {
+      "ruta": "placas.ts",
+      "sha256": "5dd592aa84e7b9294bad2dc14d23a32c0310b4e09e1ee5e0111b5c0df137d645"
+    },
+    {
+      "ruta": "renderizar.ts",
+      "sha256": "43f12ede95a8c92c7e83bd164f3aa24f51384174ae91d956282903888ccaad99"
+    },
+    {
+      "ruta": "reproducir-frames.ts",
+      "sha256": "5b67ab8f694e3e7a2b559b7dc5e7afc73faa05bb44d0c2f5d720b94ba820c387"
+    },
+    {
+      "ruta": "telefono.ts",
+      "sha256": "9c13eb1d88b33b0ba222ccbcf27b685e7850b6789d6a38e86650ebb648d42aee"
+    },
+    {
+      "ruta": "titulos.ts",
+      "sha256": "270516923db57780b74ed2c12b7e764f3bb53a2d3c0f3e10be0e86baff3ed39a"
+    },
+    {
+      "ruta": "verificar-entrega.ts",
+      "sha256": "e1473b7c0ee0336c07866c3e9a3cd14ddf51510172b515c8787cd9b09458c179"
+    },
+    {
+      "ruta": "activos/bloques.json",
+      "sha256": "803d7ee04ac1efea1f66f129317d4ba28b98c00ede412cc492a8a18cb8eebabf"
+    },
+    {
+      "ruta": "activos/luz-v2.json",
+      "sha256": "0b57bb63e256f071f36ab0164768cb52bcaa15565e704b29823a47c1bf9db75b"
+    },
+    {
+      "ruta": "activos/mediciones.json",
+      "sha256": "f51cf4c63328555a67dc1bfa98d44aee6250af92dc97410fb1bbae82c5713ab2"
+    },
+    {
+      "ruta": "activos/tipos-v2.json",
+      "sha256": "4f56c0bf3055fe98e46d16097e556d92d7560dcd3971fc6bb36d784fa32bd596"
+    },
+    {
+      "ruta": "activos/trazos-v2.json",
+      "sha256": "aa7b9743d4a4cde6b81492030d6a323867ddb006385dd33f5f061ae21c41fb09"
+    }
+  ],
+  "preferencia": {
+    "V07": "v1 en el agregado; v2 es un ensayo conservado",
+    "V11": "v2",
+    "V15": "v2",
+    "V20": "v2 con regresión en el último tercio",
+    "V26": "v2 con regresión en el último tercio",
+    "V27": "v2"
+  }
+}

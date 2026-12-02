@@ -1,0 +1,7 @@
+{
+  "retardoMuestras": -918,
+  "correlacion": 0.9945075526902729,
+  "frecuenciaHz": 8000,
+  "retardoSegundos": -0.11475,
+  "convención": "mp3(t + retardoSegundos) se corresponde con mp4(t); correlación PCM mono, búsqueda ±400 ms; no separa fuentes."
+}

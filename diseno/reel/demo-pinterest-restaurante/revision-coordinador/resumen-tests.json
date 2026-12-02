@@ -1,0 +1,52 @@
+{
+  "fecha": "2026-12-02",
+  "typecheck": {
+    "comando": "npm run typecheck",
+    "exitCode": 0,
+    "log": "typecheck-definitivo.log"
+  },
+  "suite": {
+    "comando": "npm test",
+    "exitCode": 1,
+    "log": "tests-definitivos.log",
+    "resumen": {
+      "tests": 1078,
+      "suites": 213,
+      "pass": 1073,
+      "fail": 4,
+      "cancelled": 0,
+      "skipped": 1
+    },
+    "duracionMs": 296939.618931,
+    "fallos": [
+      "el cierre del navegador no permite aprobar mientras se guarda una corrección de la comanda",
+      "analiza la pista diferida hasta su final y sondea una región parcial indicada",
+      "respeta la posición de una pista de vídeo que empieza después del audio",
+      "test/reel-plan-montaje.test.ts"
+    ]
+  },
+  "comparacionLineaBase": {
+    "fallosConNombrePrevio": [
+      "analiza la pista diferida hasta su final y sondea una región parcial indicada",
+      "respeta la posición de una pista de vídeo que empieza después del audio",
+      "test/reel-plan-montaje.test.ts"
+    ],
+    "nombresNoPresentesEnLineaBase": [
+      "el cierre del navegador no permite aprobar mientras se guarda una corrección de la comanda"
+    ]
+  },
+  "repeticionFocalizada": {
+    "comando": "node node_modules/tsx/dist/cli.mjs --test test/concurrencia-pase.test.ts",
+    "exitCode": 0,
+    "aprobadas": 1,
+    "fallos": 0,
+    "log": "focal-concurrencia.log",
+    "nota": "El fallo de limpieza concurrente ENOTEMPTY de la suite completa no se reprodujo al ejecutar esta prueba aisladamente. No se modificaron módulos de posts ni de web."
+  },
+  "entorno": {
+    "node": "24.23.0",
+    "ffmpeg": "7.0.2-static",
+    "ffprobe": "4.0.2-static"
+  },
+  "nota": "La suite general no está completamente verde. Las cuatro pruebas nuevas de biblioteca pasan, así como los casos existentes de duración, montaje y motion que motivaron las correcciones CFR/EOF. Quedan tres fallos con nombre previo y el fallo concurrente no reproducido aisladamente. Los intentos anteriores cancelados o sin Node24 no sustituyen esta ejecución."
+}

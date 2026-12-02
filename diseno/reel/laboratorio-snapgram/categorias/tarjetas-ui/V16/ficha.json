@@ -1,0 +1,61 @@
+{
+  "id": "V16",
+  "categoria": "tarjetas-ui",
+  "panel": "C",
+  "desdeFrame": 0,
+  "hastaFrame": 62,
+  "nombre": "Teléfono azul con badges flotantes",
+  "accion": "Marco de smartphone azul grande detrás del sujeto; badge derecho y flecha/cápsula izquierda.",
+  "trayectoria": "Marco centrado, sujeto retrocede al inicio, badges basculan poco.",
+  "velocidad": "Asentamiento inicial <0,4 s; después flotación leve.",
+  "acabado": "Gradientes azules, brillo de vidrio y contorno azul claro; luz suave, superficie lisa.",
+  "tipografia": "Growing blanco y sans pesada; You are más pequeño.",
+  "desdeSegundos": 0,
+  "hastaSegundos": 2.066666666666667,
+  "duracionFrames": 62,
+  "coordenadas": "px del panel 360×640; x derecha, y abajo",
+  "certeza": {
+    "existencia": "observación visual directa",
+    "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+    "velocidades": "estimaciones visuales, no tracking óptico",
+    "fuenteTipografica": "familia aparente, no identificada exactamente"
+  },
+  "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+  "sonido": {
+    "archivo": "categorias/tarjetas-ui/V16/audio-mezcla.wav",
+    "aislado": false,
+    "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+  },
+  "evidencia": {
+    "fotogramas": [
+      {
+        "frame": 0,
+        "tiempoSegundos": 0,
+        "rutaImagen": "categorias/tarjetas-ui/V16/frame-0000.png"
+      },
+      {
+        "frame": 12,
+        "tiempoSegundos": 0.4,
+        "rutaImagen": "categorias/tarjetas-ui/V16/frame-0012.png"
+      },
+      {
+        "frame": 27,
+        "tiempoSegundos": 0.9,
+        "rutaImagen": "categorias/tarjetas-ui/V16/frame-0027.png"
+      },
+      {
+        "frame": 43,
+        "tiempoSegundos": 1.4333333333333333,
+        "rutaImagen": "categorias/tarjetas-ui/V16/frame-0043.png"
+      },
+      {
+        "frame": 61,
+        "tiempoSegundos": 2.033333333333333,
+        "rutaImagen": "categorias/tarjetas-ui/V16/frame-0061.png"
+      }
+    ],
+    "hoja": "categorias/tarjetas-ui/V16/hoja.png",
+    "clip": "categorias/tarjetas-ui/V16/referencia.mp4"
+  },
+  "estado": "catalogado_pendiente"
+}

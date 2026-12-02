@@ -1,0 +1,227 @@
+{
+  "version": "v2",
+  "archivo": "/home/pango/vibe-soci/diseno/reel/laboratorio-snapgram/revision/estado-neutral-v2.mp4",
+  "contenido": "Solo capas RGBA reconstruidas; fondos neutros. Cada efecto se reproduce dos veces a velocidad original; un segundo de pausa final. Sin audio.",
+  "totalFrames": 776,
+  "duracionSegundos": 25.866666666666667,
+  "segmentos": [
+    {
+      "id": "V07",
+      "nombre": "Scripts · glitch de bloques",
+      "fondo": "#eeeeee",
+      "desdeSegundos": 0,
+      "hastaSegundos": 2.533333333333333,
+      "framesOrigen": [
+        99,
+        122
+      ],
+      "framesMontaje": 76,
+      "encuadreInspeccion": {
+        "recorte": {
+          "x": 9,
+          "y": 40,
+          "ancho": 351,
+          "alto": 221
+        },
+        "escala": 1.8803418803418803,
+        "anchoSalida": 660,
+        "altoSalida": 416
+      },
+      "archivo": "/home/pango/vibe-soci/diseno/reel/laboratorio-snapgram/revision/neutro-v2/V07.mp4"
+    },
+    {
+      "id": "V11",
+      "nombre": "Cruces lima · movimiento orbital",
+      "fondo": "#131513",
+      "desdeSegundos": 2.533333333333333,
+      "hastaSegundos": 9.6,
+      "framesOrigen": [
+        3,
+        94
+      ],
+      "framesMontaje": 212,
+      "encuadreInspeccion": {
+        "recorte": {
+          "x": 0,
+          "y": 40,
+          "ancho": 360,
+          "alto": 316
+        },
+        "escala": 1.8333333333333333,
+        "anchoSalida": 660,
+        "altoSalida": 580
+      },
+      "archivo": "/home/pango/vibe-soci/diseno/reel/laboratorio-snapgram/revision/neutro-v2/V11.mp4"
+    },
+    {
+      "id": "V15",
+      "nombre": "Show · tipografía y arcos",
+      "fondo": "#111311",
+      "desdeSegundos": 9.6,
+      "hastaSegundos": 13.266666666666667,
+      "framesOrigen": [
+        139,
+        179
+      ],
+      "framesMontaje": 110,
+      "encuadreInspeccion": {
+        "recorte": {
+          "x": 0,
+          "y": 180,
+          "ancho": 330,
+          "alto": 230
+        },
+        "escala": 2,
+        "anchoSalida": 660,
+        "altoSalida": 460
+      },
+      "archivo": "/home/pango/vibe-soci/diseno/reel/laboratorio-snapgram/revision/neutro-v2/V15.mp4"
+    },
+    {
+      "id": "V20",
+      "nombre": "Flecha · giro y cambio de color",
+      "fondo": "#161718",
+      "desdeSegundos": 13.266666666666667,
+      "hastaSegundos": 16.933333333333334,
+      "framesOrigen": [
+        63,
+        103
+      ],
+      "framesMontaje": 110,
+      "encuadreInspeccion": {
+        "recorte": {
+          "x": 117,
+          "y": 242,
+          "ancho": 153,
+          "alto": 129
+        },
+        "escala": 4.313725490196078,
+        "anchoSalida": 660,
+        "altoSalida": 556
+      },
+      "archivo": "/home/pango/vibe-soci/diseno/reel/laboratorio-snapgram/revision/neutro-v2/V20.mp4"
+    },
+    {
+      "id": "V26",
+      "nombre": "Content · entrada por carácter",
+      "fondo": "#646464",
+      "desdeSegundos": 16.933333333333334,
+      "hastaSegundos": 21.133333333333333,
+      "framesOrigen": [
+        4,
+        52
+      ],
+      "framesMontaje": 126,
+      "encuadreInspeccion": {
+        "recorte": {
+          "x": 46,
+          "y": 80,
+          "ancho": 261,
+          "alto": 96
+        },
+        "escala": 2.528735632183908,
+        "anchoSalida": 660,
+        "altoSalida": 242
+      },
+      "archivo": "/home/pango/vibe-soci/diseno/reel/laboratorio-snapgram/revision/neutro-v2/V26.mp4"
+    },
+    {
+      "id": "V27",
+      "nombre": "Phone · sustitución y trazos",
+      "fondo": "#646464",
+      "desdeSegundos": 21.133333333333333,
+      "hastaSegundos": 25.866666666666667,
+      "framesOrigen": [
+        41,
+        97
+      ],
+      "framesMontaje": 142,
+      "encuadreInspeccion": {
+        "recorte": {
+          "x": 83,
+          "y": 80,
+          "ancho": 209,
+          "alto": 115
+        },
+        "escala": 3.1578947368421053,
+        "anchoSalida": 660,
+        "altoSalida": 364
+      },
+      "archivo": "/home/pango/vibe-soci/diseno/reel/laboratorio-snapgram/revision/neutro-v2/V27.mp4"
+    }
+  ],
+  "ffprobe": {
+    "streams": [
+      {
+        "index": 0,
+        "codec_name": "h264",
+        "codec_long_name": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
+        "profile": "High",
+        "codec_type": "video",
+        "codec_time_base": "1/60",
+        "codec_tag_string": "avc1",
+        "codec_tag": "0x31637661",
+        "width": 720,
+        "height": 1280,
+        "coded_width": 720,
+        "coded_height": 1280,
+        "has_b_frames": 2,
+        "sample_aspect_ratio": "1:1",
+        "display_aspect_ratio": "9:16",
+        "pix_fmt": "yuv420p",
+        "level": 31,
+        "chroma_location": "left",
+        "refs": 1,
+        "is_avc": "true",
+        "nal_length_size": "4",
+        "r_frame_rate": "30/1",
+        "avg_frame_rate": "30/1",
+        "time_base": "1/15360",
+        "start_pts": 0,
+        "start_time": "0.000000",
+        "duration_ts": 397317,
+        "duration": "25.866992",
+        "bit_rate": "280925",
+        "bits_per_raw_sample": "8",
+        "nb_frames": "776",
+        "disposition": {
+          "default": 1,
+          "dub": 0,
+          "original": 0,
+          "comment": 0,
+          "lyrics": 0,
+          "karaoke": 0,
+          "forced": 0,
+          "hearing_impaired": 0,
+          "visual_impaired": 0,
+          "clean_effects": 0,
+          "attached_pic": 0,
+          "timed_thumbnails": 0
+        },
+        "tags": {
+          "language": "und",
+          "handler_name": "VideoHandler",
+          "encoder": "Lavc61.3.100 libx264"
+        }
+      }
+    ],
+    "format": {
+      "filename": "/home/pango/vibe-soci/diseno/reel/laboratorio-snapgram/revision/estado-neutral-v2.mp4",
+      "nb_streams": 1,
+      "nb_programs": 0,
+      "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+      "format_long_name": "QuickTime / MOV",
+      "start_time": "0.000000",
+      "duration": "25.867000",
+      "size": "918037",
+      "bit_rate": "283925",
+      "probe_score": 100,
+      "tags": {
+        "major_brand": "isom",
+        "minor_version": "512",
+        "compatible_brands": "isomiso2avc1mp41",
+        "encoder": "Lavf61.1.100"
+      }
+    }
+  }
+}

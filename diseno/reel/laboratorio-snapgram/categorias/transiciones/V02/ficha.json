@@ -1,0 +1,61 @@
+{
+  "id": "V02",
+  "categoria": "transiciones",
+  "panel": "B",
+  "desdeFrame": 0,
+  "hastaFrame": 12,
+  "nombre": "Zoom de asentamiento sobre escenario negro",
+  "accion": "El sujeto grande y borroso retrocede hasta revelar silla, foco y placa de fondo.",
+  "trayectoria": "Hacia el centro óptico; escala aproximada 1,4→1,0.",
+  "velocidad": "Rápido al principio y frenada ease-out, unos 0,4 s; escala estimada.",
+  "acabado": "Desenfoque de movimiento y halo de foco cenital; negro con compresión visible.",
+  "tipografia": "El texto aparece tras asentarse el encuadre.",
+  "desdeSegundos": 0,
+  "hastaSegundos": 0.4,
+  "duracionFrames": 12,
+  "coordenadas": "px del panel 360×640; x derecha, y abajo",
+  "certeza": {
+    "existencia": "observación visual directa",
+    "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+    "velocidades": "estimaciones visuales, no tracking óptico",
+    "fuenteTipografica": "familia aparente, no identificada exactamente"
+  },
+  "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+  "sonido": {
+    "archivo": "categorias/transiciones/V02/audio-mezcla.wav",
+    "aislado": false,
+    "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+  },
+  "evidencia": {
+    "fotogramas": [
+      {
+        "frame": 0,
+        "tiempoSegundos": 0,
+        "rutaImagen": "categorias/transiciones/V02/frame-0000.png"
+      },
+      {
+        "frame": 2,
+        "tiempoSegundos": 0.06666666666666667,
+        "rutaImagen": "categorias/transiciones/V02/frame-0002.png"
+      },
+      {
+        "frame": 5,
+        "tiempoSegundos": 0.16666666666666666,
+        "rutaImagen": "categorias/transiciones/V02/frame-0005.png"
+      },
+      {
+        "frame": 8,
+        "tiempoSegundos": 0.26666666666666666,
+        "rutaImagen": "categorias/transiciones/V02/frame-0008.png"
+      },
+      {
+        "frame": 11,
+        "tiempoSegundos": 0.36666666666666664,
+        "rutaImagen": "categorias/transiciones/V02/frame-0011.png"
+      }
+    ],
+    "hoja": "categorias/transiciones/V02/hoja.png",
+    "clip": "categorias/transiciones/V02/referencia.mp4"
+  },
+  "estado": "catalogado_pendiente"
+}

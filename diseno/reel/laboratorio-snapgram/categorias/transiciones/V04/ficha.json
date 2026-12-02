@@ -1,0 +1,61 @@
+{
+  "id": "V04",
+  "categoria": "transiciones",
+  "panel": "A",
+  "desdeFrame": 39,
+  "hastaFrame": 53,
+  "nombre": "Compresión vertical y reencuadre de sell",
+  "accion": "La composición sell/persona se reduce hacia abajo mientras irrumpe una tarjeta roja desde arriba.",
+  "trayectoria": "Grupo centrado baja y encoge; tarjeta entra del borde superior.",
+  "velocidad": "Reducción en 6–10 frames; movimiento alto al inicio, estimado.",
+  "acabado": "Estela vertical roja, bloom y desenfoque intenso en el cambio.",
+  "tipografia": "El grupo mantiene sell en tamaño reducido.",
+  "desdeSegundos": 1.3,
+  "hastaSegundos": 1.7666666666666666,
+  "duracionFrames": 14,
+  "coordenadas": "px del panel 360×640; x derecha, y abajo",
+  "certeza": {
+    "existencia": "observación visual directa",
+    "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+    "velocidades": "estimaciones visuales, no tracking óptico",
+    "fuenteTipografica": "familia aparente, no identificada exactamente"
+  },
+  "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+  "sonido": {
+    "archivo": "categorias/transiciones/V04/audio-mezcla.wav",
+    "aislado": false,
+    "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+  },
+  "evidencia": {
+    "fotogramas": [
+      {
+        "frame": 39,
+        "tiempoSegundos": 1.3,
+        "rutaImagen": "categorias/transiciones/V04/frame-0039.png"
+      },
+      {
+        "frame": 41,
+        "tiempoSegundos": 1.3666666666666667,
+        "rutaImagen": "categorias/transiciones/V04/frame-0041.png"
+      },
+      {
+        "frame": 45,
+        "tiempoSegundos": 1.5,
+        "rutaImagen": "categorias/transiciones/V04/frame-0045.png"
+      },
+      {
+        "frame": 48,
+        "tiempoSegundos": 1.6,
+        "rutaImagen": "categorias/transiciones/V04/frame-0048.png"
+      },
+      {
+        "frame": 52,
+        "tiempoSegundos": 1.7333333333333334,
+        "rutaImagen": "categorias/transiciones/V04/frame-0052.png"
+      }
+    ],
+    "hoja": "categorias/transiciones/V04/hoja.png",
+    "clip": "categorias/transiciones/V04/referencia.mp4"
+  },
+  "estado": "catalogado_pendiente"
+}

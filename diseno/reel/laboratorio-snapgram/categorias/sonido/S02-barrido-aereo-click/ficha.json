@@ -1,0 +1,53 @@
+{
+  "id": "S02",
+  "nombre": "barrido-aereo-click",
+  "desdeSegundos": 0.95,
+  "hastaSegundos": 1.7,
+  "referencia": "categorias/sonido/S02-barrido-aereo-click/referencia-mezcla.wav",
+  "mp3": "categorias/sonido/S02-barrido-aereo-click/referencia-mp3.wav",
+  "alineacionMp3": {
+    "desdeSegundos": 0.8352499999999999,
+    "hastaSegundos": 1.58525,
+    "contenidoComienzaEnRelojMp4": 0.95,
+    "huecoInicialSegundos": 0,
+    "duracionExtraida": 0.7500000000000001,
+    "huecoFinalSegundos": 0,
+    "nota": "El extracto MP3 está recortado al contenido disponible; no lleva silencio de relleno. No comparar sus tiempos locales sin este offset."
+  },
+  "contexto": "categorias/sonido/S02-barrido-aereo-click/contexto-frame.png",
+  "espectro": "categorias/sonido/S02-barrido-aereo-click/espectro.png",
+  "aislado": false,
+  "medidas": {
+    "rmsMonoDbfs": -8.766123687306356,
+    "picoMonoDbfs": 1.8767992583166593,
+    "factorCrestaDb": 10.642922945623017,
+    "tiempoPico": 1.551625,
+    "frecuenciaMuestreoMedida": 8000
+  },
+  "hipotesisPerceptiva": {
+    "desdeSegundos": 1,
+    "hastaSegundos": 1.6,
+    "categoria": "efecto_sonoro",
+    "descripcion": "Efecto de transición rápido tipo whoosh aéreo con textura de ruido blanco y chasquido digital.",
+    "timbre": "Medio-agudo, aireado y sibilante.",
+    "envolvente": "Ataque rápido, decaimiento corto.",
+    "movimientoEstereo": "Ligero paneo de izquierda a derecha.",
+    "confianza": 0.85,
+    "esSfxAislado": false,
+    "origen": "Gemini, interpretación no validada auditivamente por el coordinador"
+  },
+  "advertencia": "Recorte de mezcla, no stem. Etiquetas son hipótesis perceptivas; espectro/envolvente no identifican por sí solos un sonido. Los true de aislamiento emitidos por el modelo se rechazan porque no hubo separación.",
+  "eventosVisuales": [
+    "V03",
+    "V04",
+    "V05",
+    "V10",
+    "V11",
+    "V12",
+    "V16",
+    "V17",
+    "V18",
+    "V26",
+    "V27"
+  ]
+}

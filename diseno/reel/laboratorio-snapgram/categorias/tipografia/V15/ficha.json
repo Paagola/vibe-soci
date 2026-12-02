@@ -1,0 +1,62 @@
+{
+  "id": "V15",
+  "categoria": "tipografia",
+  "panel": "B",
+  "desdeFrame": 139,
+  "hastaFrame": 181,
+  "nombre": "Show bicolor y arcos blancos",
+  "accion": "Does your content / show / it? con curvas blancas que rodean diagonalmente la palabra.",
+  "trayectoria": "Texto centrado; arcos arriba derecha y abajo izquierda, giro/crecimiento corto.",
+  "velocidad": "Asentamiento en 4–6 frames y permanencia, estimado.",
+  "acabado": "show blanco a lima, arcos blancos de extremos redondos, puntos tenues en fondo.",
+  "tipografia": "Sans pesada compacta para show; pregunta fina y pequeña.",
+  "prioridadRecreacion": true,
+  "desdeSegundos": 4.633333333333334,
+  "hastaSegundos": 6.033333333333333,
+  "duracionFrames": 42,
+  "coordenadas": "px del panel 360×640; x derecha, y abajo",
+  "certeza": {
+    "existencia": "observación visual directa",
+    "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+    "velocidades": "estimaciones visuales, no tracking óptico",
+    "fuenteTipografica": "familia aparente, no identificada exactamente"
+  },
+  "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+  "sonido": {
+    "archivo": "categorias/tipografia/V15/audio-mezcla.wav",
+    "aislado": false,
+    "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+  },
+  "evidencia": {
+    "fotogramas": [
+      {
+        "frame": 139,
+        "tiempoSegundos": 4.633333333333334,
+        "rutaImagen": "categorias/tipografia/V15/frame-0139.png"
+      },
+      {
+        "frame": 147,
+        "tiempoSegundos": 4.9,
+        "rutaImagen": "categorias/tipografia/V15/frame-0147.png"
+      },
+      {
+        "frame": 157,
+        "tiempoSegundos": 5.233333333333333,
+        "rutaImagen": "categorias/tipografia/V15/frame-0157.png"
+      },
+      {
+        "frame": 168,
+        "tiempoSegundos": 5.6,
+        "rutaImagen": "categorias/tipografia/V15/frame-0168.png"
+      },
+      {
+        "frame": 180,
+        "tiempoSegundos": 6,
+        "rutaImagen": "categorias/tipografia/V15/frame-0180.png"
+      }
+    ],
+    "hoja": "categorias/tipografia/V15/hoja.png",
+    "clip": "categorias/tipografia/V15/referencia.mp4"
+  },
+  "estado": "candidato_prioritario"
+}

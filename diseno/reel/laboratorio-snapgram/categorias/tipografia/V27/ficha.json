@@ -1,0 +1,62 @@
+{
+  "id": "V27",
+  "categoria": "tipografia",
+  "panel": "D",
+  "desdeFrame": 47,
+  "hastaFrame": 99,
+  "nombre": "Phone con trazos que enmarcan la palabra",
+  "accion": "Content se descompone y se sustituye por with your phone; arcos cortos blancos acompañan los extremos.",
+  "trayectoria": "Letras giran/se deslizan al centro superior; trazos alrededor del contorno del texto.",
+  "velocidad": "Sustitución en 6–10 frames y trazos cada pocos frames; estimado.",
+  "acabado": "Blanco limpio, blur/glitch de palabra durante la sustitución.",
+  "tipografia": "phone sans gruesa, with your pequeña encima.",
+  "prioridadRecreacion": true,
+  "desdeSegundos": 1.5666666666666667,
+  "hastaSegundos": 3.3,
+  "duracionFrames": 52,
+  "coordenadas": "px del panel 360×640; x derecha, y abajo",
+  "certeza": {
+    "existencia": "observación visual directa",
+    "limites": "anotación manual ±2 frames; revisar entrada/salida en originales",
+    "velocidades": "estimaciones visuales, no tracking óptico",
+    "fuenteTipografica": "familia aparente, no identificada exactamente"
+  },
+  "calidadOriginal": "720×1280 global; cada panel 360×640; recompresión H.264, caras pixeladas y banding visibles. No inventar detalle perdido.",
+  "sonido": {
+    "archivo": "categorias/tipografia/V27/audio-mezcla.wav",
+    "aislado": false,
+    "atribucion": "Mezcla global compartida entre cuatro paneles; coincidencia temporal no demuestra causalidad con este efecto."
+  },
+  "evidencia": {
+    "fotogramas": [
+      {
+        "frame": 47,
+        "tiempoSegundos": 1.5666666666666667,
+        "rutaImagen": "categorias/tipografia/V27/frame-0047.png"
+      },
+      {
+        "frame": 57,
+        "tiempoSegundos": 1.9,
+        "rutaImagen": "categorias/tipografia/V27/frame-0057.png"
+      },
+      {
+        "frame": 70,
+        "tiempoSegundos": 2.3333333333333335,
+        "rutaImagen": "categorias/tipografia/V27/frame-0070.png"
+      },
+      {
+        "frame": 83,
+        "tiempoSegundos": 2.7666666666666666,
+        "rutaImagen": "categorias/tipografia/V27/frame-0083.png"
+      },
+      {
+        "frame": 98,
+        "tiempoSegundos": 3.2666666666666666,
+        "rutaImagen": "categorias/tipografia/V27/frame-0098.png"
+      }
+    ],
+    "hoja": "categorias/tipografia/V27/hoja.png",
+    "clip": "categorias/tipografia/V27/referencia.mp4"
+  },
+  "estado": "candidato_prioritario"
+}
