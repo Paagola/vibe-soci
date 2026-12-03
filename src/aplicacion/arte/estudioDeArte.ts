@@ -452,8 +452,9 @@ export async function estudioDeArte(deps: DepsEstudioDeArte, entrada: EntradaEst
       // crítico es ruidosa); sin comparador, si sube la nota.
       if (!d.mejor) d.mejor = vuelta;
       else {
-        let gana = (vuelta.nota ?? 0) > (d.mejor.nota ?? 0);
-        if (deps.comparador && d.mejor.movil && pintura.errores.length === 0) {
+        const diferencia = vuelta.problemas.length - d.mejor.problemas.length;
+        let gana = diferencia < 0 || (diferencia === 0 && (vuelta.nota ?? 0) > (d.mejor.nota ?? 0));
+        if (deps.comparador && d.mejor.movil && !vuelta.problemas.length && !d.mejor.problemas.length) {
           const nuevaPrimero = (v + i) % 2 === 0;
           const par = nuevaPrimero ? [{ letra: 'A', movil: pintura.movil }, { letra: 'B', movil: d.mejor.movil }] : [{ letra: 'A', movil: d.mejor.movil }, { letra: 'B', movil: pintura.movil }];
           const r = await deps.comparador.comparar(par, encargo.referencia?.ruta);

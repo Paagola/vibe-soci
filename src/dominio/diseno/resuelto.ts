@@ -249,6 +249,8 @@ export interface Problema {
   tipo:
     | 'ZONA_SEGURA'
     | 'SOLAPE'
+    | 'SOLAPE_TEXTO'
+    | 'TEXTO_OCULTO'
     | 'COBERTURA'
     | 'RESOLUCION'
     | 'CONTRASTE'

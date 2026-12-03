@@ -73,7 +73,7 @@ export interface DepsChat {
   analizarReferencia?(ruta: string): Promise<{ ficha: unknown; apta: boolean; problemas: string[] }>;
   /** Maqueta un visual con su receta (y repara si hace falta, según el esfuerzo). */
   componer(entrada: EntradaEstudioDeArte, receta: Receta, esfuerzo: Esfuerzo): Promise<VisualCompuesto>;
-  leerTextoMovil?(png: string): Promise<string[]>;
+  leerTextoMovil?(png: string): Promise<string[] | undefined>;
   componerFotografiaConTexto?(entrada: EntradaEstudioDeArte, receta: Receta, cabecera: boolean, conservarDatos?: boolean): Promise<VisualCompuesto>;
   editarDiseno?: EditorDeDiseno;
   comprobarFotosEdicion?(local: string, laminas: Pieza['diapositivas'], referencias: string[]): Promise<void>;
@@ -1427,6 +1427,8 @@ El encargo orienta la pieza. Solo el cliente y su foto confirman los hechos. Con
         }
         const cierre = pieza.formato === 'carrusel' && n === plan.diapositivas.length;
         const textoObligatorio = pieza.formato === 'post' || n === 1 || cierre || conservaDatos;
+        const falloTipografico = (visual: VisualCompuesto) =>
+          visual.problemas.some(p => /^(SOLAPE_TEXTO|TEXTO_OCULTO|CONTRASTE):/.test(p));
         const textoIlegible = async (visual: VisualCompuesto, zonaPropia = false) => {
           const receta = d.visual.receta;
           const titulo = receta.textos.find(t => t.clave === receta.titular.texto)?.texto;
@@ -1435,16 +1437,22 @@ El encargo orienta la pieza. Solo el cliente y su foto confirman los hechos. Con
           if (!visual.movil || !this.d.leerTextoMovil) return false;
           await mesa({ id: revisor, rol: 'revisor', n, accion: `Lee el texto de la ${n} a tamaño de móvil`, zona: { x: 0.05, y: 0.04, w: 0.9, h: 0.36 } });
           const lineas = await this.d.leerTextoMovil(visual.movil).finally(() => mesa({ id: revisor, rol: 'revisor' }));
+          // Sin OCR, la maqueta de datos usa los literales aprobados en cajas propias y pasa las mediciones del compositor.
+          if (!lineas) return conservaDatos && !zonaPropia;
           if (!lineas.length) return conservaDatos;
           const faltaDato = conservaDatos && receta.textos.some(t => t.fuente !== 'CREATIVO' && !seLee(t.texto, lineas, { cifrasExactas: true }));
           return faltaDato || Boolean(titulo && (zonaPropia || visual.receta.esqueleto !== 'COLUMNA') && !seLee(titulo, lineas)) ||
             (cierre && !seLee(firma, lineas));
         };
-        if (textoObligatorio && (!hecho.png || hecho.problemas.some(p => /^(PRODUCTO_PEQUEÑO|LEGIBILIDAD)/.test(p)) || await textoIlegible(hecho))) {
+        const bloqueoTipografico = falloTipografico(hecho);
+        if (bloqueoTipografico || (textoObligatorio && (!hecho.png || hecho.problemas.some(p => /^(PRODUCTO_PEQUEÑO|LEGIBILIDAD)/.test(p)) || await textoIlegible(hecho)))) {
+          const problemasIniciales = hecho.problemas;
           if (this.d.componerFotografiaConTexto) {
             await mesa({ id: maquetador, rol: 'maquetador', n, accion: `Busca una zona propia para el texto de la ${n}`, zona: { x: 0.06, y: 0.62, w: 0.88, h: 0.32 } });
-            hecho = await this.d.componerFotografiaConTexto({ ...entradaBase, foto, salida: this.rutaArchivo(conversacion, `${carpeta}/d${n}-texto`) }, d.visual.receta, n === 1, conservaDatos);
-            if (hecho.png && await textoIlegible(hecho, true)) {
+            hecho = await this.d.componerFotografiaConTexto({ ...entradaBase, foto, salida: this.rutaArchivo(conversacion, `${carpeta}/d${n}-texto`) }, d.visual.receta, n === 1, conservaDatos || bloqueoTipografico);
+            if (falloTipografico(hecho)) {
+              hecho = { ...hecho, png: undefined };
+            } else if (hecho.png && await textoIlegible(hecho, true)) {
               hecho = { ...hecho, png: undefined, problemas: [...hecho.problemas, 'El texto aprobado no se lee a tamaño móvil.'] };
             }
             if (hecho.png) decidir(n, 'La fotografía conserva el texto aprobado en una zona propia de la maqueta.');
@@ -1453,7 +1461,8 @@ El encargo orienta la pieza. Solo el cliente y su foto confirman los hechos. Con
           }
           if (!hecho.png) {
             await this.paso(conversacion, piezaId, texto, 'error');
-            return { n, foto: foto.activo.id, problemas: ['No se pudo componer el texto obligatorio.', ...hecho.problemas], decisiones: decisiones.get(n) ?? [], capas: [] };
+            const problemas = bloqueoTipografico ? [...new Set([...problemasIniciales, ...hecho.problemas])] : ['No se pudo componer el texto obligatorio.', ...hecho.problemas];
+            return { n, foto: foto.activo.id, problemas, decisiones: decisiones.get(n) ?? [], capas: [] };
           }
         }
         if (!hecho.png && d.visual.foto === 'generada') {

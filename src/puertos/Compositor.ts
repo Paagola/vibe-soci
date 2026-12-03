@@ -1,6 +1,6 @@
 import type { Activo } from '../dominio/activos.js';
 import type { Intencion } from '../dominio/diseno/intencion.js';
-import type { Resuelto } from '../dominio/diseno/resuelto.js';
+import type { Problema, Resuelto } from '../dominio/diseno/resuelto.js';
 
 /** Un activo listo para usar: sus datos y dónde están sus archivos. */
 export interface ActivoDisponible {
@@ -31,6 +31,7 @@ export interface Renderizado {
   svgExacto: string;
   /** Contraste medido de cada texto con lo que tiene detrás (ratio WCAG, peor 10 % de sus píxeles). */
   contraste: Record<string, number>;
+  problemasTipograficos?: Problema[];
 }
 
 /**

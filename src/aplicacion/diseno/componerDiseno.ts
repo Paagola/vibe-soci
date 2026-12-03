@@ -43,6 +43,7 @@ export async function componerDiseno(
   const resuelto = await deps.compositor.resolver(intencion, activos);
   const renderizado = await deps.compositor.renderizar(resuelto, activos);
   const final = conContraste(intencion, resuelto, renderizado.contraste);
+  final.problemas.push(...(renderizado.problemasTipograficos ?? []));
   avisarActivosDePrueba(final);
 
   const guardado = await deps.disenos.guardar(destino, intencion, final, renderizado);

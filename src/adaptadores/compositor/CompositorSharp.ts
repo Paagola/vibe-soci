@@ -13,7 +13,7 @@ import sharp, { type Blend, type Sharp } from 'sharp';
 import { mulberry32 } from '../../dominio/diseno/azar.js';
 import { hexARgb, luminancia } from '../../dominio/diseno/color.js';
 import type { Fusion, Intencion, Retoque } from '../../dominio/diseno/intencion.js';
-import { nombreDeCapa, type CapaResuelta, type Resuelto } from '../../dominio/diseno/resuelto.js';
+import { nombreDeCapa, type CapaResuelta, type Problema, type Resuelto } from '../../dominio/diseno/resuelto.js';
 import type { Lienzo, Rect } from '../../dominio/diseno/reticula.js';
 import { RAIZ } from '../../config.js';
 import type { BibliotecaDeTratamientos } from '../../puertos/BibliotecaDeTratamientos.js';
@@ -21,7 +21,7 @@ import type { ActivoDisponible, CapaRenderizada, Compositor, Renderizado } from 
 import { BibliotecaTratamientosFicheros } from '../ficheros/BibliotecaTratamientosFicheros.js';
 import { dibujoRama, trazadoDeSello, trazadoElipse, trazadoMancha, trazadoPoligono } from './formas.js';
 import type { MotorTexto } from './MotorTexto.js';
-import { aplicarMascaraDeSujeto, alfaDelSujeto, conOpacidad, documentoSvg, enLienzo, escaparXml, estiloDeTexto, mascaraAlTamano, redondear, trazoDeTexto, type CapaTextoResuelta } from './raster.js';
+import { aplicarMascaraDeSujeto, alfaDelSujeto, cobertura, conOpacidad, documentoSvg, enLienzo, escaparXml, estiloDeTexto, mascaraAlTamano, redondear, trazoDeTexto, type CapaTextoResuelta } from './raster.js';
 import { ResolutorDiseno } from './resolutor.js';
 import { aplicarTinta, papel } from './tinta.js';
 import { interpretarReceta } from './interpreteRecetas.js';
@@ -95,6 +95,7 @@ export class CompositorSharp implements Compositor {
       svgEditable: this.svg(resuelto, capas, 'editable', ventanas),
       svgExacto: this.svg(resuelto, capas, 'exacto'),
       contraste: await this.medirContraste(resuelto, capas),
+      problemasTipograficos: await medirChoquesTipograficos(resuelto, capas),
     };
   }
 
@@ -441,14 +442,17 @@ export class CompositorSharp implements Compositor {
       if (capa.tipo !== 'texto' || capa.contorno) continue;
       const debajo = await sharp(await componer(resuelto, capas, 0, i)).resize(w, h).removeAlpha().raw().toBuffer();
       const texto = await sharp(capas[i]!.png).resize(w, h).extractChannel(3).raw().toBuffer();
-      const encima = i + 1 < capas.length ? await sharp(await componer(resuelto, capas, i + 1, capas.length)).resize(w, h).extractChannel(3).raw().toBuffer() : undefined;
+      // El papel y otras capas de mezcla cambian el acabado sin ocultar la tinta, incluso si su alfa es opaca.
+      const encima = i + 1 < capas.length
+        ? await sharp(await componer(resuelto, capas, i + 1, capas.length, c => c.fusion === 'normal' && c.tipo !== 'textura')).resize(w, h).extractChannel(3).raw().toBuffer()
+        : undefined;
       const lt = luminancia(...hexARgb(capa.estilo.color));
       // Cada píxel se cuenta en su línea: una línea sobre un fondo bueno no debe tapar a otra sobre uno malo
       // (pulpo-2, 18/11: «A LA BRASA» negro sobre el degradado oscuro, con el bloque entero en 3,8).
       const linea = lineaDePixel(capa, this.motor, resuelto.lienzo.ancho / w);
       const porLinea = capa.lineas.map(() => [] as number[]);
       for (let p = 0; p < w * h; p++) {
-        if (texto[p]! < 200 || (encima && encima[p]! > 60)) continue;
+        if (texto[p]! < 128 || (encima && encima[p]! > 60)) continue;
         const lb = luminancia(debajo[p * 3]!, debajo[p * 3 + 1]!, debajo[p * 3 + 2]!);
         porLinea[linea(p % w, Math.floor(p / w))]!.push((Math.max(lt, lb) + 0.05) / (Math.min(lt, lb) + 0.05));
       }
@@ -552,13 +556,58 @@ function claveDe(capa: CapaResuelta, lienzo: Lienzo, activos: Record<string, Act
     sujeto: sujeto?.activo.sha256, mascara: mascara?.mascaraSha256 ?? mascara?.rutaMascara })).digest('hex');
 }
 
-async function componer(resuelto: Resuelto, capas: CapaRenderizada[], desde: number, hasta: number): Promise<Buffer> {
+async function componer(resuelto: Resuelto, capas: CapaRenderizada[], desde: number, hasta: number, incluir?: (capa: CapaResuelta) => boolean): Promise<Buffer> {
   const { ancho, alto } = resuelto.lienzo;
-  const entradas = capas.slice(desde, hasta).map((capa, i) => ({ input: capa.png, blend: FUSION_SHARP[resuelto.capas[desde + i]!.fusion] }));
+  const entradas = capas.slice(desde, hasta).flatMap((capa, i) => {
+    const plano = resuelto.capas[desde + i]!;
+    return incluir && !incluir(plano) ? [] : [{ input: capa.png, blend: FUSION_SHARP[plano.fusion] }];
+  });
   return sharp({ create: { width: ancho, height: alto, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
     .composite(entradas)
     .png()
     .toBuffer();
+}
+
+function seCruzan(a: Rect, b: Rect): boolean {
+  return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+}
+
+/** Mide la tinta pintada, incluidos giros y máscaras. Los roces de un remate pueden ser intencionales. */
+async function medirChoquesTipograficos(resuelto: Resuelto, capas: CapaRenderizada[]): Promise<Problema[]> {
+  const problemas: Problema[] = [];
+  const w = Math.round(resuelto.lienzo.ancho / 2);
+  const h = Math.round(resuelto.lienzo.alto / 2);
+  const alfas = new Map<number, Promise<Buffer>>();
+  const alfa = (i: number) => {
+    const guardada = alfas.get(i);
+    if (guardada) return guardada;
+    const nueva = sharp(capas[i]!.png).resize(w, h).extractChannel(3).raw().toBuffer();
+    alfas.set(i, nueva);
+    return nueva;
+  };
+  for (const [i, texto] of resuelto.capas.entries()) {
+    if (texto.tipo !== 'texto' || texto.decorativo || texto.opacidad <= 0) continue;
+    for (let j = i + 1; j < capas.length; j++) {
+      const otra = resuelto.capas[j]!;
+      if (otra.opacidad <= 0) continue;
+      if (otra.tipo === 'texto' && !otra.decorativo && otra.texto !== texto.texto && seCruzan(texto.caja, otra.caja)) {
+        const [a, b] = await Promise.all([alfa(i), alfa(j)]);
+        const solape = Math.max(cobertura(a, b, w, h), cobertura(b, a, w, h));
+        if (solape >= .04) problemas.push({
+          gravedad: 'ERROR', capa: otra.id, tipo: 'SOLAPE_TEXTO',
+          mensaje: `«${texto.id}» y «${otra.id}» pisan el ${Math.round(solape * 100)} % de la tinta del texto menor. Separa las palabras; limita cualquier inserción a un remate legible.`,
+        });
+      } else if (otra.tipo === 'imagen' && otra.fusion === 'normal' && seCruzan(texto.caja, otra.destino)) {
+        const [tinta, foto] = await Promise.all([alfa(i), alfa(j)]);
+        const tapado = cobertura(tinta, foto, w, h);
+        if (tapado >= .15) problemas.push({
+          gravedad: 'ERROR', capa: texto.id, tipo: 'TEXTO_OCULTO',
+          mensaje: `La foto «${otra.id}» tapa el ${Math.round(tapado * 100)} % de «${texto.id}». Dale un espacio propio fuera del marco de la foto.`,
+        });
+      }
+    }
+  }
+  return problemas;
 }
 
 function vectorial(lienzo: Lienzo, cuerpo: string, definiciones = ''): Promise<Buffer> {

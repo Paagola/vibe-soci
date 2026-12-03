@@ -281,6 +281,26 @@ describe('F1 · renderizador', () => {
     // Negro #0B0B0B sobre rojo #FF3B1F: unos 5,5:1.
     assert.ok(Math.abs(r.contraste.firma! - 5.5) < 0.3, `contraste ${r.contraste.firma}`);
   });
+
+  it('detecta letras que chocan y texto tapado por una foto con textura encima', async () => {
+    const compositor = new CompositorSharp(motor, catalogo);
+    const caja = { x: .12, y: .22, w: .65, h: .15 };
+    const intencion = Intencion.parse({
+      ...intencionBase({ relaciones: [] }),
+      capas: [
+        { id: 'fondo', tipo: 'relleno', color: '@rojo' },
+        { id: 'apoyo', tipo: 'texto', texto: 'VUELTA', estilo: 'titular', caja },
+        { id: 'pie', tipo: 'texto', texto: 'VUELTAS', estilo: 'titular', caja },
+        { id: 'foto', tipo: 'imagen', activo: 'plato', caja: { x: .10, y: .15, w: .80, h: .40 } },
+        { id: 'firma', tipo: 'texto', texto: '@firma', estilo: 'pequeno', caja: { x: .1, y: .76, w: .8, h: .08 } },
+        { id: 'papel', tipo: 'textura', recurso: 'papel', intensidad: .1, fusion: 'soft-light' },
+      ],
+    });
+    const r = await compositor.renderizar(await compositor.resolver(intencion, { plato }), { plato });
+    assert.ok(r.problemasTipograficos?.some(p => p.tipo === 'SOLAPE_TEXTO' && p.capa === 'pie'));
+    assert.ok(r.problemasTipograficos?.some(p => p.tipo === 'TEXTO_OCULTO' && p.capa === 'apoyo'), JSON.stringify(r.problemasTipograficos));
+    assert.ok(Math.abs(r.contraste.firma! - 5.5) < 0.3, `la textura no oculta la firma: ${r.contraste.firma}`);
+  });
 });
 
 describe('F1 · componer y guardar una versión', () => {

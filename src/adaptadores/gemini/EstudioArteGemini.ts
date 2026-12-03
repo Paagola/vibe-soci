@@ -218,6 +218,7 @@ ${o.conChips ? 'Crea únicamente los chips secundarios que ha encargado y sitúa
           ...problemas.map((p) => `- ${p}`),
           `LA RECETA: ${JSON.stringify(receta)}`,
           'Corrígela sin cambiar su idea ni su nombre: cambia solo lo necesario (escala, lado, operaciones, textos que no constan o no caben). Devuelve {"direcciones": [la receta corregida]}.',
+          'En un choque tipográfico mueve o ajusta los bloques que se pisan. Mantén el manuscrito legible dentro de la reserva clara junto al titular y limita el cruce al remate de una letra. Si una foto rectangular tapa una palabra, reserva una línea completa fuera de su marco. Conserva los datos y la firma aprobados.',
           // Lote-1 (22/11): con el plato llenando la foto, Hydrogen devolvía la misma firma y el mismo apoyo largos
           // («la marca se reconoce por su firma») y la receta volvía a no caber.
           'Si un texto pequeño «no cabe» o «no hay sitio», el código ya buscó en toda la foto: quítalo de verdad o acórtalo mucho. El apoyo es lo primero que sobra; la firma puede ir corta (el nombre corto del local) o no ir si la foto se sostiene sola. Si ni así cabe, cambia de esqueleto (p. ej. PRODUCTO_SOBRE_COLOR o EDITORIAL con el plato recortado) o de lado.',

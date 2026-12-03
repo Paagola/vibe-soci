@@ -148,7 +148,10 @@ export async function crearServicioChat(config: Config, estudio?: Estudio, avisa
       const r = await neutralizarDominante(ruta);
       return r ? `Neutralicé la dominante amarilla de la foto (blancos R−B ${r.antes} → ${r.despues}): los blancos tiraban a crema.` : undefined;
     },
-    leerTextoMovil: async png => (await leerCartel(png, [])).lineas,
+    leerTextoMovil: async png => {
+      const lectura = await leerCartel(png, []);
+      return lectura.coincide === null ? undefined : lectura.lineas;
+    },
     componerFotografiaConTexto: (entrada, receta, cabecera, conservarDatos) => componerFotografiaConTexto(
       crearPintor({ compositor, activos, procesador, tokensMarca: entrada.tokensMarca, lienzo: entrada.lienzo }), entrada, receta, cabecera, conservarDatos),
     componer: (entrada, receta, esfuerzo) =>

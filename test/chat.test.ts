@@ -446,9 +446,10 @@ describe('chat del estudio · producción con criterio (sesión, revisión, foto
       },
       extra: {
         componer: async (_e, receta) => ({ receta, reparada: false, problemas: ['sin aire para texto'] }),
+        leerTextoMovil: async () => undefined,
         componerFotografiaConTexto: async (e, receta) => {
           recuperadas.push(e.foto.activo.id);
-          return { png: e.foto.ruta, receta, reparada: true, problemas: [] };
+          return { png: e.foto.ruta, movil: e.foto.ruta, receta, reparada: true, problemas: [] };
         },
       },
     });
@@ -472,6 +473,28 @@ describe('chat del estudio · producción con criterio (sesión, revisión, foto
     const c = await producir(m);
     assert.equal(c.piezas[0]?.estado, 'LISTA');
     assert.deepEqual(reparadas.sort(), [false, true]);
+    assert.equal(m.llamadas.fotos, 4);
+  });
+
+  it('repara los choques en una lámina intermedia y bloquea la exportación si el arreglo sigue tapado', async () => {
+    const m = await montar({ extra: {
+      componer: async (e, receta) => ({
+        png: e.foto.ruta, receta, reparada: false,
+        problemas: /-[23]$/.test(e.foto.activo.id) ? ['SOLAPE_TEXTO: los dos rótulos del pie se pisan.'] : [],
+      }),
+      componerFotografiaConTexto: async (e, receta, _cabecera, conservarDatos) => {
+        assert.equal(conservarDatos, true);
+        return {
+          png: e.foto.ruta, receta, reparada: true,
+          problemas: e.foto.activo.id.endsWith('-3') ? ['TEXTO_OCULTO: la foto tapa el pie.'] : [],
+        };
+      },
+    } });
+    const c = await producir(m);
+    assert.equal(c.piezas[0]?.estado, 'ERROR');
+    assert.ok(c.piezas[0]?.diapositivas[1]?.png);
+    assert.ok(!c.piezas[0]?.diapositivas[2]?.png);
+    assert.ok(c.piezas[0]?.diapositivas[2]?.problemas.some(p => p.startsWith('TEXTO_OCULTO:')));
     assert.equal(m.llamadas.fotos, 4);
   });
 
