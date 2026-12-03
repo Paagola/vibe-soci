@@ -1,11 +1,10 @@
 import { useId, useRef } from 'react';
-import { Activity, CalendarDays, Camera, ChevronDown, ClipboardList, Ellipsis, Film, House, LayoutGrid, MessagesSquare, Plus, Sparkles, type LucideIcon } from 'lucide-react';
+import { Activity, CalendarDays, Camera, ClipboardList, Ellipsis, Film, House, LayoutGrid, MessagesSquare, Plus, Sparkles, type LucideIcon } from 'lucide-react';
 
 interface AccesoProps {
   icono: LucideIcon;
   etiqueta: string;
   breve?: string;
-  nombre?: string;
   onClick?: () => void;
   deshabilitado?: boolean;
   actual?: boolean;
@@ -16,22 +15,17 @@ interface AccesoProps {
   estilo?: 'crear' | 'mas';
 }
 
-function Acceso({ icono: Icono, etiqueta, breve, nombre, onClick, deshabilitado, actual, dialogo, controla, abierto, destinoMenu, estilo }: AccesoProps) {
+function Acceso({ icono: Icono, etiqueta, breve, onClick, deshabilitado, actual, dialogo, controla, abierto, destinoMenu, estilo }: AccesoProps) {
   return (
     <button type="button" className="estudio-navegacion__boton" data-estilo={estilo}
-      onClick={onClick} disabled={deshabilitado} aria-label={nombre}
+      onClick={onClick} disabled={deshabilitado} aria-label={breve ? `${breve} (${etiqueta.toLowerCase()})` : etiqueta}
+      data-etiqueta={etiqueta}
       aria-current={actual ? 'page' : undefined} aria-haspopup={dialogo ? 'dialog' : undefined}
       aria-controls={controla} aria-expanded={abierto} popoverTarget={destinoMenu}>
       <span className="estudio-navegacion__simbolo" aria-hidden="true">
         <Icono size={17} strokeWidth={1.8} />
       </span>
-      {breve ? (
-        <>
-          <span className="estudio-navegacion__larga">{etiqueta}</span>
-          <span className="estudio-navegacion__breve">{breve}</span>
-        </>
-      ) : <span>{etiqueta}</span>}
-      {estilo === 'crear' && <ChevronDown className="estudio-navegacion__flecha" aria-hidden="true" size={14} />}
+      <span className="estudio-navegacion__etiqueta">{breve ?? etiqueta}</span>
     </button>
   );
 }
@@ -74,10 +68,6 @@ export function NavegacionEstudio(p: {
           dialogo controla="historial" onClick={p.conversaciones} />
         <Acceso icono={CalendarDays} etiqueta="Campañas" actual={p.planeandoCampana} dialogo abierto={p.campanasAbiertas} onClick={p.campanas} />
       </div>
-      <div className="estudio-navegacion__grupo" role="group" aria-label="Gestión">
-        <Acceso icono={Activity} etiqueta="Actividad" actual={p.viendoPanel} onClick={p.panel} />
-        <Acceso icono={LayoutGrid} etiqueta="Herramientas" dialogo abierto={p.catalogoAbierto} onClick={p.catalogo} />
-      </div>
       <Acceso icono={Plus} etiqueta="Crear" estilo="crear" destinoMenu={idCrear} />
       <div ref={crear} id={idCrear} popover="auto" className="estudio-navegacion__menu" data-menu="crear"
         role="group" aria-labelledby={idCrear + '-titulo'}>
@@ -89,6 +79,10 @@ export function NavegacionEstudio(p: {
         <Acceso icono={ClipboardList} etiqueta="Nuevo encargo" deshabilitado={!p.puedeAbrirEncargo} onClick={() => elegir(crear.current, p.encargo)} />
         <Acceso icono={CalendarDays} etiqueta="Nueva campaña" actual={p.planeandoCampana} onClick={() => elegir(crear.current, p.nuevaCampana)} />
         <Acceso icono={MessagesSquare} etiqueta="Nueva conversación" onClick={() => elegir(crear.current, p.nueva)} />
+      </div>
+      <div className="estudio-navegacion__grupo" role="group" aria-label="Gestión">
+        <Acceso icono={Activity} etiqueta="Actividad" actual={p.viendoPanel} onClick={p.panel} />
+        <Acceso icono={LayoutGrid} etiqueta="Herramientas" dialogo abierto={p.catalogoAbierto} onClick={p.catalogo} />
       </div>
       <Acceso icono={Ellipsis} etiqueta="Más" estilo="mas" destinoMenu={idMas} />
       <div ref={mas} id={idMas} popover="auto" className="estudio-navegacion__menu" data-menu="mas"

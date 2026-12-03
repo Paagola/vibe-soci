@@ -78,10 +78,12 @@ function hueco(plegado: boolean): { izq: number; der: number; arr: number; aba: 
   const ancho = window.innerWidth;
   const estrecho = ancho < 768;
   const barra = document.querySelector('.estudio-navegacion')?.getBoundingClientRect();
+  const mandos = document.querySelector('.lr-mandos')?.getBoundingClientRect();
+  const limiteDerecho = ancho >= 640 && barra ? barra.left : ancho;
   return {
-    izq: 12,
-    der: !plegado && chat && !estrecho ? chat.left - 16 : ancho - 16,
-    arr: (document.querySelector('.lr-mandos')?.getBoundingClientRect().bottom ?? 56) + 16,
+    izq: mandos?.left ?? 12,
+    der: (!plegado && chat && !estrecho ? chat.left : limiteDerecho) - 16,
+    arr: (mandos?.bottom ?? 56) + 16,
     aba: !plegado && chat && estrecho ? chat.top - 8 : (ancho < 640 && barra ? barra.top : window.innerHeight) - 16,
   };
 }

@@ -58,9 +58,9 @@ export default function App() {
   const [localChatCampana, setLocalChatCampana] = useState<string>();
   const [panel, setPanel] = useState(false);
   const [actividad, verActividad] = useState(location.pathname === '/panel');
-  const [localAgencia, setLocalAgencia] = useState<string>();
+  const [destinoAgencia, setDestinoAgencia] = useState<{ local?: string; campana?: string }>({});
   const [revision, refrescarPanel] = useState(0);
-  const gestionar = (local?: string) => { setLocalAgencia(local); setAgenciaAbierta(true); };
+  const gestionar = (local?: string, campana?: string) => { setDestinoAgencia({ local, campana }); setAgenciaAbierta(true); };
   const nuevaCampana = (local?: string) => {
     plegarChat(false);
     setAgenciaAbierta(false);
@@ -239,6 +239,7 @@ export default function App() {
   const puedeAbrirEncargo = herramientas.some(h => h.id === 'encargo');
   const verConversaciones = () => { void refrescarLista(); historialMovil.current?.showModal(); };
   const accesoReels = !reelId && !!reels?.length ? <AccesoAReels lista={reels} /> : null;
+  const cabeceraConversacion = !actividad && !chatCampana && !portada && conversacion;
 
   return (
     <div className="estudio-shell flex h-dvh flex-col overflow-clip">
@@ -271,11 +272,14 @@ export default function App() {
         catalogo={() => setPanel(true)}
       />
       <div className="estudio-mesa flex min-h-0 min-w-0 flex-1 flex-col">
-        {!mostrarInicio && accesoReels && <div className="estudio-utilidad">{accesoReels}</div>}
-        {!actividad && !chatCampana && !portada && conversacion && (
-          <header className="estudio-cabecera flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-border px-4 py-3 sm:px-6">
-            <h1 className="max-w-full truncate text-sm font-semibold">{conversacion.titulo}</h1>
-            <div className="min-w-0 max-w-full sm:ml-auto"><Recorrido c={conversacion} /></div>
+        {!mostrarInicio && !cabeceraConversacion && accesoReels && <div className="estudio-utilidad">{accesoReels}</div>}
+        {cabeceraConversacion && (
+          <header className="grid shrink-0 grid-cols-[minmax(0,1fr)] gap-2 border-b border-border px-4 py-3 sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <h1 className="max-w-full truncate font-display text-xl font-semibold">{cabeceraConversacion.titulo}</h1>
+              {accesoReels}
+            </div>
+            <Recorrido c={cabeceraConversacion} />
           </header>
         )}
 
@@ -287,6 +291,7 @@ export default function App() {
           </main>
         ) : portada ? (
           <InicioEstudio conversaciones={conversaciones} reels={reels} accesoReels={accesoReels} error={error} preguntar={preguntarDesdeElOrbe}
+            revision={revision} gestionar={gestionar}
             errorConversaciones={errorConversaciones} errorReels={errorReels} repetirLectura={() => void refrescarLista()}
             alResponder={() => setTimeout(() => setPortada(false), 2200)} continuar={() => setPortada(false)}
             historial={verConversaciones} abrir={id => void abrir(id)} foto={() => foto.current?.click()}
@@ -333,7 +338,8 @@ export default function App() {
       </div>
 
       {panel && <PanelDeHerramientas herramientas={herramientas} abrir={abrirHerramienta} cerrar={() => setPanel(false)} />}
-      {agenciaAbierta && <PanelAgencia localInicial={localAgencia} nueva={nuevaCampana} cerrar={() => { setAgenciaAbierta(false); refrescarPanel(n => n + 1); }} />}
+      {agenciaAbierta && <PanelAgencia localInicial={destinoAgencia.local} campanaInicial={destinoAgencia.campana}
+        nueva={nuevaCampana} cerrar={() => { setAgenciaAbierta(false); refrescarPanel(n => n + 1); }} />}
     </div>
   );
 }

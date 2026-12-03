@@ -4,12 +4,15 @@ import MorphOrb from '@/components/ui/ai-thiking-orb-and-input';
 import { api, type ResumenConversacion } from '@/lib/api';
 import { BibliotecaReciente, ReelsRecientes, type PiezaReciente } from './biblioteca';
 import { MascotaSociety } from './mascota';
+import { Planificacion } from './planificacion';
 import type { ResumenDeReel } from '@/lib/reels';
 
 type Props = {
   conversaciones?: ResumenConversacion[];
   reels?: ResumenDeReel[];
   accesoReels?: React.ReactNode;
+  revision: number;
+  gestionar: (local?: string, campana?: string) => void;
   error?: string;
   errorConversaciones: boolean;
   errorReels: boolean;
@@ -67,32 +70,35 @@ export function InicioEstudio(p: Props) {
         {p.accesoReels}
       </header>
       <div className="estudio-inicio__mesa">
-        <section className="estudio-inicio__director" aria-labelledby="estudio-director">
-          <div className="estudio-inicio__director-cabecera">
-            <h2 id="estudio-director" className="estudio-inicio__director-titulo">Habla con el director</h2>
-            <p>Cuéntame qué quieres publicar o qué fotos tienes a mano.</p>
-          </div>
-          <div className="estudio-inicio__director-mascota" aria-hidden="true">
-            <MascotaSociety pose="saludo" className="estudio-inicio__mascota-saludo" />
-            <MascotaSociety pose="espera" className="estudio-inicio__mascota-espera" />
-          </div>
-          <div className="estudio-inicio__orbe">
-            <MorphOrb onSubmit={p.preguntar} minThinkMs={1800} onAnswered={p.alResponder} onContinue={p.continuar} />
-          </div>
-          {p.error && <p role="alert" className="estudio-inicio__error">{p.error}</p>}
-        </section>
-        <section className="estudio-inicio__acciones" aria-labelledby="estudio-crear">
-          <h2 id="estudio-crear">Empezar un proyecto</h2>
-          <div className="estudio-inicio__formatos">
-            <Accion icono={GalleryHorizontalEnd} titulo="Post o carrusel" onClick={p.pieza} disabled={!p.puedeCrearPieza} principal />
-            <Accion icono={Clapperboard} titulo="Nuevo reel" onClick={p.reel} />
-          </div>
-          <div className="estudio-inicio__atajos">
-            <Accion icono={Camera} titulo="Subir foto" onClick={p.foto} />
-            <Accion icono={ClipboardList} titulo="Encargo" onClick={p.encargo} disabled={!p.puedeAbrirEncargo} />
-            <Accion icono={CalendarDays} titulo="Nueva campaña" onClick={p.campana} />
-          </div>
-        </section>
+        <Planificacion revision={p.revision} abrir={p.abrir} gestionar={p.gestionar} />
+        <div className="estudio-inicio__herramientas">
+          <section className="estudio-inicio__director" aria-labelledby="estudio-director">
+            <div className="estudio-inicio__director-cabecera">
+              <h2 id="estudio-director" className="estudio-inicio__director-titulo">Habla con el director</h2>
+              <p>Cuéntame qué quieres publicar.</p>
+            </div>
+            <div className="estudio-inicio__director-mascota" aria-hidden="true">
+              <MascotaSociety pose="saludo" className="estudio-inicio__mascota-saludo" />
+              <MascotaSociety pose="espera" className="estudio-inicio__mascota-espera" />
+            </div>
+            <div className="estudio-inicio__orbe">
+              <MorphOrb onSubmit={p.preguntar} minThinkMs={1800} onAnswered={p.alResponder} onContinue={p.continuar} />
+            </div>
+            {p.error && <p role="alert" className="estudio-inicio__error">{p.error}</p>}
+          </section>
+          <section className="estudio-inicio__acciones" aria-labelledby="estudio-crear">
+            <h2 id="estudio-crear">Empezar un proyecto</h2>
+            <div className="estudio-inicio__formatos">
+              <Accion icono={GalleryHorizontalEnd} titulo="Post o carrusel" onClick={p.pieza} disabled={!p.puedeCrearPieza} principal />
+              <Accion icono={Clapperboard} titulo="Nuevo reel" onClick={p.reel} />
+            </div>
+            <div className="estudio-inicio__atajos">
+              <Accion icono={Camera} titulo="Subir foto" onClick={p.foto} />
+              <Accion icono={ClipboardList} titulo="Encargo" onClick={p.encargo} disabled={!p.puedeAbrirEncargo} />
+              <Accion icono={CalendarDays} titulo="Nueva campaña" onClick={p.campana} />
+            </div>
+          </section>
+        </div>
       </div>
       <div className="estudio-inicio__proyectos">
         <BibliotecaReciente piezas={piezas} abrir={p.abrir} historial={p.historial} error={p.errorConversaciones} reintentar={p.repetirLectura} />

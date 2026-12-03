@@ -860,8 +860,8 @@
 .lienzo-reel ~ * > * { pointer-events: auto; }
 .lienzo-reel ~ * .estudio-mesa {
   position: fixed;
-  top: calc(var(--estudio-nav-superior) + 12px);
-  right: .75rem;
+  top: 12px;
+  right: var(--estudio-riel-reserva);
   bottom: .75rem;
   width: var(--estudio-chat-reel-ancho);
   border-radius: 1.5rem;
@@ -874,7 +874,7 @@
 }
 .lienzo-reel[data-chat-plegado] ~ * .estudio-mesa { transform: translateX(calc(100% + 1.5rem)); }
 @media (width < 768px) {
-  .lienzo-reel ~ * .estudio-mesa { top: auto; left: .5rem; right: .5rem; bottom: .5rem; width: auto; height: 58dvh; }
+  .lienzo-reel ~ * .estudio-mesa { top: auto; left: .5rem; bottom: .5rem; width: auto; height: 58dvh; }
   .lienzo-reel[data-chat-plegado] ~ * .estudio-mesa { transform: translateY(calc(100% + 1rem)); }
 }
 

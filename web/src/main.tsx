@@ -7,6 +7,7 @@ import './index.css';
 import './estudio.css';
 import './navegacion.css';
 import './movimiento.css';
+import './inicio.css';
 
 // El lienzo del reel va antes que el estudio: con un reel activo queda de fondo y el estudio flota encima.
 createRoot(document.getElementById('root')!).render(

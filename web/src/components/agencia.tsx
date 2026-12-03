@@ -34,7 +34,11 @@ export function hoy() {
   return [fecha.getFullYear(), String(fecha.getMonth() + 1).padStart(2, '0'), String(fecha.getDate()).padStart(2, '0')].join('-');
 }
 
-export function PanelAgencia({ cerrar, localInicial, nueva }: { cerrar: () => void; localInicial?: string; nueva: (local: string) => void }) {
+export { formato as formatoPieza, estadoPieza };
+
+export function PanelAgencia({ cerrar, localInicial, campanaInicial, nueva }: {
+  cerrar: () => void; localInicial?: string; campanaInicial?: string; nueva: (local: string) => void;
+}) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const [directorio, setDirectorio] = useState<Awaited<ReturnType<typeof agencia.locales>>>();
   const [local, setLocal] = useState('');
@@ -92,14 +96,17 @@ export function PanelAgencia({ cerrar, localInicial, nueva }: { cerrar: () => vo
               <Plus size={16} aria-hidden="true" /> Nueva campaña
             </button>
           </div>
-          {local && <CalendarioLocal key={local} local={local} simulado={directorio.simulado} />}
+          {local && <CalendarioLocal key={local} local={local} simulado={directorio.simulado}
+            idInicial={local === localInicial ? campanaInicial : undefined} />}
         </> : <p>Para preparar la primera campaña, da de alta tu local en «Más herramientas».</p>)}
       </div>
     </dialog>
   );
 }
 
-export function CalendarioLocal({ local, simulado, campanaInicial }: { local: string; simulado: boolean; campanaInicial?: Campana }) {
+export function CalendarioLocal({ local, simulado, campanaInicial, idInicial }: {
+  local: string; simulado: boolean; campanaInicial?: Campana; idInicial?: string;
+}) {
   const [agenda, setAgenda] = useState<AgendaLocal | undefined>(() => campanaInicial ? { campanas: [campanaInicial], renovacion: null } : undefined);
   const [intento, setIntento] = useState(0);
   const [leyendo, setLeyendo] = useState(true);
@@ -107,7 +114,7 @@ export function CalendarioLocal({ local, simulado, campanaInicial }: { local: st
   const [estado, setEstado] = useState('');
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
-  const [seleccion, setSeleccion] = useState(campanaInicial?.id ?? '');
+  const [seleccion, setSeleccion] = useState(campanaInicial?.id ?? idInicial ?? '');
   const vigente = useRef(true);
   const bloqueado = useRef(false);
   useEffect(() => {

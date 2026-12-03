@@ -1,4 +1,4 @@
-/* El grafiti queda detrás de las superficies de trabajo y llega hasta el canto de la barra. */
+/* El grafiti queda detrás del marco compartido por la navegación y la mesa. */
 .estudio-shell {
   position: relative;
   isolation: isolate;
@@ -7,7 +7,7 @@
 .estudio-shell::before {
   content: "";
   position: absolute;
-  z-index: -1;
+  z-index: -2;
   inset: 0;
   pointer-events: none;
   background:
@@ -16,7 +16,24 @@
     url('/society/grafiti-cristal.webp') center / 100% 100% no-repeat;
   opacity: .46;
 }
-.estudio-shell:has(.estudio-inicio)::before { opacity: .84; }
+@media (width >= 640px) {
+  .estudio-shell {
+    flex-direction: row-reverse;
+    gap: var(--estudio-riel-separacion);
+    padding: calc(var(--estudio-marco-margen) + var(--estudio-riel-separacion));
+  }
+  .estudio-shell::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: var(--estudio-marco-margen);
+    border: 1px solid rgb(236 232 220 / .14);
+    border-radius: 28px;
+    background: rgb(35 35 41 / .52);
+    pointer-events: none;
+  }
+  .estudio-shell > .estudio-mesa { border-radius: 20px; }
+}
 @media (orientation: portrait) {
   .estudio-shell::before {
     background:
@@ -28,11 +45,6 @@
 }
 ::selection { background: var(--ring); color: var(--tinta); }
 
-.estudio-mesa .estudio-cabecera {
-  background: var(--estudio-campo);
-  box-shadow: none;
-  backdrop-filter: none;
-}
 .dark .hoja:not(.lr-tarjeta) {
   background: var(--card);
   background-image: linear-gradient(150deg, rgb(255 255 255 / .035), transparent 38%);
@@ -83,7 +95,7 @@
 .estudio-inicio__interior {
   max-width: 1240px;
   margin-inline: auto;
-  padding: 38px 46px 48px;
+  padding: 24px 36px 48px;
 }
 .estudio-inicio__cabecera {
   display: flex;
@@ -91,7 +103,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px 24px;
-  margin-bottom: 22px;
+  margin-bottom: 24px;
 }
 .estudio-inicio__cabecera h1 {
   font-family: var(--font-display);
@@ -119,7 +131,7 @@
   z-index: 3;
 }
 
-.estudio-inicio__mesa, .estudio-inicio__proyectos {
+.estudio-inicio__proyectos {
   display: grid;
   grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr);
   gap: 24px;
@@ -418,7 +430,7 @@
 
 @container (width < 900px) {
   .estudio-inicio__interior { padding-inline: 28px; }
-  .estudio-inicio__mesa, .estudio-inicio__proyectos { gap: 18px; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+  .estudio-inicio__proyectos { gap: 18px; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
   .estudio-inicio__formatos button svg:last-child { display: none; }
   .estudio-acceso-reels__estado { display: none; }
 }
@@ -426,7 +438,7 @@
   .estudio-inicio__interior { padding: 22px 18px 30px; }
   .estudio-inicio__cabecera { margin-bottom: 18px; }
   .estudio-inicio__cabecera h1 { font-size: 2.125rem; }
-  .estudio-inicio__mesa, .estudio-inicio__proyectos { grid-template-columns: minmax(0, 1fr); }
+  .estudio-inicio__proyectos { grid-template-columns: minmax(0, 1fr); }
   .estudio-inicio__director { grid-template-areas: "texto mascota" "campo campo" "aviso aviso"; }
   .estudio-inicio__director-cabecera { padding: 15px 7px 10px 15px; }
   .estudio-inicio__director-cabecera p { font-size: .875rem; }
@@ -543,7 +555,8 @@
 .lr-nodo[data-estado="esperando"] .lr-tarjeta { box-shadow: 0 0 0 2px var(--mostaza); animation: none; }
 .lr-nodo[data-estado="bloqueado"] .lr-tarjeta { box-shadow: 0 0 0 2px var(--destructive); }
 .lienzo-reel ~ .estudio-shell { background: transparent; }
-.lienzo-reel ~ .estudio-shell::before { content: none; }
+.lienzo-reel ~ .estudio-shell::before,
+.lienzo-reel ~ .estudio-shell::after { content: none; }
 .lienzo-reel ~ .estudio-shell .estudio-mesa {
   background: rgb(26 26 31 / .94);
   -webkit-backdrop-filter: blur(12px);

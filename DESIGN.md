@@ -85,13 +85,13 @@ components:
 
 ## Overview
 
-El estudio acompaña el trabajo de publicar el menú de un restaurante o las piezas de una campaña. La portada pone el encargo al director y las acciones de creación junto a las piezas que se pueden retomar. En edición, la fotografía, la lámina y el fotograma ocupan la zona de trabajo.
+El estudio acompaña el trabajo de publicar el menú de un restaurante o las piezas de una campaña. La portada abre por el calendario editorial. El director y las acciones de creación quedan a su lado, con las piezas recientes debajo. En edición, la fotografía, la lámina y el fotograma ocupan la zona de trabajo.
 
-Se evaluaron las tres direcciones del brief. Organic Pearl Glass aportó el filo y la variación cálida y fría de la barra. Editorial Creative Studio aportó las láminas superpuestas, el ritmo de la biblioteca y un título editorial breve. Tactile Digital Workspace aportó la separación entre canvas, controles y estado. La geometría más expresiva queda en la navegación y el compositor. [Referencias visuales](DESIGN-REFERENCES.md)
+Se evaluaron las tres direcciones del brief. Organic Pearl Glass aportó el filo y la variación cálida y fría de la barra. Editorial Creative Studio aportó las láminas superpuestas, el ritmo de la biblioteca y un título editorial breve. Tactile Digital Workspace aportó la separación entre canvas, controles y estado. La portada se apoya en una mesa clara y reserva el cobalto para el día seleccionado y el retrato del director. La navegación amarilla enmarca el área de trabajo. [Referencias visuales](DESIGN-REFERENCES.md)
 
 ## Colors
 
-Las variables de `web/src/index.css` alimentan los tokens de Tailwind mediante `@theme inline`. Papel `#ece8dc`, mostaza `#f5c518` y cobalto `#2440e0` vienen de Society. La navegación usa marfil sólido `#f7f5ee`, texto grafito y cobalto en Crear. La vista actual se distingue con fondo azul claro, borde y texto cobalto. La interfaz utiliza derivados desaturados del azul para el foco y la selección. Los errores y el éxito llevan texto junto a su tratamiento cromático.
+Las variables de `web/src/index.css` alimentan los tokens de Tailwind mediante `@theme inline`. Papel `#ece8dc`, mostaza `#f5c518` y cobalto `#2440e0` vienen de Society. La portada usa papel frío `#f5f4f8` y tinta grafito. La barra usa amarillo `#ffe66c` e iconos oscuros. Crear conserva el cobalto y el destino activo se destaca con grafito y texto claro. La interfaz utiliza derivados desaturados del azul para el foco y la selección. Los errores y el éxito llevan texto junto a su tratamiento cromático.
 
 | Nivel | Token y valor | Uso |
 | --- | --- | --- |
@@ -106,19 +106,19 @@ DynaPuff en los títulos y Nunito en controles, metadatos y texto de trabajo. Am
 
 ## Layout
 
-La portada tiene un ancho máximo de 1240 px. En escritorio, compositor y biblioteca comparten un eje. Las acciones y los reels forman una segunda columna. Los contenedores responden al ancho disponible bajo 900, 660 y 440 px, incluido el chat lateral del editor. El visor de láminas pasa a una columna cuando su espacio baja de 560 px. La agenda conserva fecha, vista previa, título y estado en el resumen.
+La portada tiene un ancho máximo de 1440 px. En escritorio, el calendario ocupa la columna principal. El director y los atajos comparten la columna auxiliar. En pantallas estrechas, la planificación precede a la creación y a la biblioteca. Los contenedores responden al ancho disponible bajo 900, 660 y 440 px, incluido el chat lateral del editor. El visor de láminas pasa a una columna cuando su espacio baja de 560 px. El calendario permite navegar por semanas, elegir un día y abrir una pieza en su conversación o campaña. Cada fila conserva formato, título, local, campaña y estado.
 
-La navegación discurre por la parte superior del panel y comparte sus márgenes. Inicio, Conversaciones y Campañas se alinean a la izquierda. Actividad y Herramientas se agrupan a la derecha junto a Crear. Por debajo de 640 px, Inicio, Chat, Campañas, Crear y Más ocupan cinco espacios en el pie. Más reúne Actividad y Herramientas. La franja respeta el área segura.
+La cabecera y la mesa comparten un marco con una barra lateral a la derecha. Inicio, Conversaciones, Campañas y Crear ocupan la parte superior de la barra. Actividad y Herramientas quedan al pie. Los iconos muestran su etiqueta al apuntar o recibir foco. Por debajo de 640 px, Inicio, Chat, Campañas, Crear y Más ocupan cinco espacios en el pie. Más reúne Actividad y Herramientas. La franja respeta el área segura.
 
 Crear abre un menú con accesos a post o carrusel, reel, subida de fotos, encargo, campaña y conversación. El historial y el catálogo mantienen sus diálogos. Las altas y los formularios existentes se abren en el chat o en la vista dedicada. El lienzo del reel mantiene sus controles de zoom, seguimiento, aprobación y cierre.
 
 ## Elevation & Depth
 
-Filetes grafito y papel al 14–20 %. Las listas densas comparten divisores. La mesa del estudio usa el grafiti de Society en vidrio cobalto, blanco y amarillo sobre negro, con formatos horizontal y vertical. El centro y la zona de lectura conservan un velo oscuro. La franja de navegación usa marfil opaco y un filete gris cálido. Los menús usan el mismo marfil con una sombra corta y se abren junto a la franja. Los controles flotantes usan 12 px de desenfoque, filo especular superior y una sombra corta. Las fichas y miniaturas usan relleno sólido, sombra solo al apilar láminas. El lienzo marca la fase activa por contorno y texto.
+Filetes grafito y papel al 14–20 %. Las listas densas comparten divisores. El grafiti de Society identifica el retrato del director y acompaña las vistas de trabajo oscuras. El calendario usa papel sólido y la barra lateral, amarillo opaco. Los menús usan el fondo elevado del estudio con una sombra corta. Los controles flotantes usan 12 px de desenfoque, filo especular superior y una sombra corta. Las fichas y miniaturas usan relleno sólido, sombra solo al apilar láminas. El lienzo marca la fase activa por contorno y texto.
 
 ## Shapes
 
-Detalles de medios de 5–6 px, controles de 12 px y tarjetas de 16 px. El compositor interpreta la transición orgánica con una esquina más corta, mientras que la barra superior usa un contorno de 12 px y controles de 7 px. Los botones circulares del acceso y las barras flotantes conservan su forma funcional.
+Detalles de medios de 5–6 px, controles de 12 px y tarjetas de 16 px. El compositor interpreta la transición orgánica con una esquina más corta, mientras que la barra lateral usa un contorno de 20 px y controles de 11 px. Los botones circulares del acceso y las barras flotantes conservan su forma funcional.
 
 ## Components
 
@@ -141,7 +141,7 @@ Las poses son recortes de Society en WebP. Van integradas en el flujo, tienen te
 
 ## Motion
 
-El director se asoma por el borde del recorte de papel. Un reflejo breve cruza el azul al entrar y se apaga al terminar. El menú Crear baja desde la franja superior en escritorio y sube desde el pie en móvil.
+El director se asoma por el borde del recorte de papel. Un reflejo breve cruza el azul al entrar y se apaga al terminar. El menú Crear se abre al lado de la barra en escritorio y sube desde el pie en móvil.
 
 - **110 ms** para pulsación y foco. Los iconos dan la respuesta y los controles conservan el área pulsable.
 - **180 ms** para cambios de estado y salidas breves. Los mensajes de progreso mantienen su texto.

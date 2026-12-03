@@ -75,17 +75,15 @@ details[open] > summary .movimiento-desplegable { rotate: 180deg; }
   .estudio-inicio .mo-root:not([data-phase="think"]) .mo-status :is(.mo-lab-t, .mo-dots i) { animation: none; }
   .estudio-acceso-reels .animate-ping { animation-iteration-count: 2; }
 
-  /* El menú claro se abre desde el borde de la franja. */
+  /* El menú se abre desde el lado de la navegación. */
   .estudio-navegacion__boton { transition-duration: var(--mov-estado); }
   .estudio-navegacion__simbolo { transition: scale var(--mov-pulso) var(--mov-llegada); }
   .estudio-navegacion__boton:not(:disabled):active > .estudio-navegacion__simbolo { scale: .92; }
-  .estudio-navegacion__flecha {
-    transition: transform var(--mov-estado) var(--mov-llegada);
-  }
   .estudio-navegacion__menu {
-    --mov-y: -8px;
-    --mov-recorte: inset(-26px -26px 100% -26px);
-    transform-origin: center top;
+    --mov-x: 8px;
+    --mov-y: 0px;
+    --mov-recorte: inset(-26px -26px -26px 100%);
+    transform-origin: right center;
   }
   .movimiento-dialogo {
     --mov-x: 0px;
