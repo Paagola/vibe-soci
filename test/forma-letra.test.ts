@@ -76,6 +76,14 @@ describe('forma: sin ella, nada cambia', () => {
   // (commit 5514032) con estas mismas intenciones. Si la forma tocara el camino de siempre, cambiarían. El del editable
   // se volvió a tomar cuando el SVG editable pasó a llevar rellenos y formas como vectores, y todos los ejes y rasgos.
   // Los PNG se verificaron con ese mismo commit y la versión de sharp del lockfile en Linux x64.
+  // En macOS ARM64, esos mismos casos y commit producen cuatro PNG distintos con sharp 0.35.5.
+  const pngMacArm64: Record<string, string> = {
+    'eje-ancho': '20a5752cf0fe061c',
+    caja: 'f8af9fa24cb25686',
+    fijo: '2450f2f0c4de9e09',
+    papel: 'bbba71128d2c589e',
+  };
+  const esMacArm64 = process.platform === 'darwin' && process.arch === 'arm64';
   const ESCENARIOS: Record<string, { capas: unknown[]; hashes: [string, string, string] }> = {
     ancho: { capas: [fondo, t()], hashes: ['32381c247502acab', '8abc3bc3688dfd45', 'e56a566788ad6498'] },
     'ancho-por-linea': { capas: [fondo, t({ texto: 'Pulpo a la\nbrasa', estilo: 'fr', ajuste: 'ancho-por-linea', caja: { x: 0.1, y: 0.2, w: 0.8, h: 0.4 } })], hashes: ['9e3ccdda5043a5c4', '94e776dbc8b671d2', '8cc120edb820a751'] },
@@ -94,7 +102,10 @@ describe('forma: sin ella, nada cambia', () => {
   for (const [nombre, { capas, hashes }] of Object.entries(ESCENARIOS)) {
     it(`${nombre}: los mismos píxeles y los mismos SVG que antes de la Fase B`, async () => {
       const { render } = await pintar(intencion(`esc-${nombre}`, capas));
-      assert.deepEqual([h16(render.png), h16(render.svgExacto), h16(render.svgEditable)], hashes);
+      const [png, svgExacto, svgEditable] = hashes;
+      assert.equal(h16(render.png), (esMacArm64 ? pngMacArm64[nombre] : undefined) ?? png, 'PNG');
+      assert.equal(h16(render.svgExacto), svgExacto, 'SVG exacto');
+      assert.equal(h16(render.svgEditable), svgEditable, 'SVG editable');
     });
   }
 

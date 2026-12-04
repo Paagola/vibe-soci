@@ -1,6 +1,10 @@
 ---
 name: direccion-reel
 description: Usar cuando el Director decida los conceptos, la escaleta o los planos de un reel en la Fase 5.
+id: direccion-reel
+rol: director
+version: 1.0.0
+fuentes: [prompt-construccion-sistema-reels@b1dbef8]
 ---
 
 # Dirección del reel

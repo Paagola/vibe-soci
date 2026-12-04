@@ -56,13 +56,12 @@ describe('skills internas en recursos/reel/skills', () => {
       assert.deepEqual(incidenciasDeSkill(texto), []);
     });
 
-    it(`${ruta}: ruta válida; si lleva cabecera de reescritura, cabecera y tamaño válidos`, (t) => {
+    it(`${ruta}: ruta, procedencia y tamaño válidos`, () => {
       assert.ok(RolDeHerramienta.safeParse(rol).success, `rol desconocido: ${rol}`);
       const cabecera = cabeceraDeSkill(texto);
-      if (!cabecera?.fuentes) return t.skip('skill sin procedencia de la auditoría 3b');
+      assert.ok(cabecera?.fuentes, 'falta la procedencia (fuentes)');
       assert.equal(cabecera.id, id);
       assert.equal(cabecera.rol, rol);
-      assert.ok(cabecera.fuentes, 'falta la procedencia (fuentes)');
       assert.ok(Buffer.byteLength(texto) <= BYTES_MAXIMOS_SKILL, `${Buffer.byteLength(texto)} bytes > ${BYTES_MAXIMOS_SKILL}`);
     });
 
