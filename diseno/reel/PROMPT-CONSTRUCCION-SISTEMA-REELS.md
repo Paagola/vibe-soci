@@ -34,11 +34,11 @@ Un estudio de reels 9:16 (1080 × 1920, 12–15 s, 25 fps) para locales de hoste
    - La referencia se descarga completa y se guarda en el repositorio.
    - El análisis se hace por tramo y banda, con fotogramas de inicio, mitad y final y tres campos obligatorios: qué se ve, qué hace el sujeto y qué hace el texto.
    - La tipografía se mide antes de elegir fuente: anchos de tinta, altura de versal, posición, color y efecto de aparición.
-   - Toda desviación del original se anota como decisión, con su motivo.
+   - Todo cambio deliberado respecto a la referencia declara qué aporta a la idea, la fotografía o la edición. El parecido literal fuera de los rasgos elegidos es un límite.
    - La crítica compara con la referencia lado a lado, no solo con la adaptación.
    - Se prueba primero el tramo más difícil.
    - Un texto que aparece al paso de un objeto requiere capas y una máscara desde el plan.
-   - No se mueve lo ya medido.
+   - Las medidas de la referencia se preservan en los rasgos elegidos para conservar.
 
 ### 2.1 Integrar lo que ya hace el estudio de posts; no construir en paralelo
 
@@ -415,20 +415,20 @@ Esta fase corrige directamente el fallo del piloto: se dedujo el contenido de lo
 >
 > El árbitro convierte las incidencias en `AgentTask` de reparación acotados al segmento o la capa, nunca en «regenerar el reel». Salida del pase: ≥ 8,5 por crítico en ambos ejes, como máximo tres rondas; si no se alcanza, parada humana con el corte y la incidencia.
 
-**Criterio de salida:** el v2 de cócteles debe suspender con incidencias equivalentes a las que puso el usuario:
+**Regresión histórica de la Fase 8.** El v2 de cócteles debe reproducir las incidencias observadas por el usuario con la rúbrica original:
 - Solo hay vídeo en la toma 1.
 - Movimientos 7/10, 3/10 y 0/10.
 - Tipografía distinta de la medida.
 - Nombres por delante de las copas.
 - Tramos 2 y 3 distintos del original.
 
-Si los críticos aprueban el v2, la fase no está terminada.
+**Criterio para reels originales.** [R2](reels-originales/README.md#fase-r2--críticos-que-valoran-no-que-calcan) valida la fidelidad a los rasgos elegidos, el aporte de los cambios deliberados y el límite de parecido literal fuera de esos rasgos. Un contraste lado a lado debe mostrar qué mejora el reel y dónde. Los controles técnicos y de calidad se aplican en todas las entregas.
 
 ### Fase 9 · Extremo a extremo y paradas humanas
 
 **Prompt de la fase**
 
-> Añade `npm run reel -- <comanda.json>` y las rutas web de la comanda del reel, reutilizando el patrón del Productor de El Pase: huellas, `via: web | terminal` y caducidad de aprobaciones.
+> Completa `npm run reel -- <comanda.json>` en R6. La comanda ya dispone de rutas `/api/reels` y eventos SSE en la web. Ambas vías usan el Productor de El Pase con huellas, `via: web | terminal` y caducidad de aprobaciones.
 >
 > Las paradas son:
 > 1. Concepto, inventario y gasto.

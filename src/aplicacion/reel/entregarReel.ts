@@ -12,6 +12,7 @@ import { copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs
 import { basename, extname, join, resolve } from 'node:path';
 import { z } from 'zod';
 import { aprobacionVigente, huellasDeParadas } from '../../dominio/reel/comanda.js';
+import { EnteroPositivo, Sha256, Texto } from '../../dominio/reel/contratos/comun.js';
 import { PaqueteDeMontaje } from '../../dominio/reel/contratos/paqueteMontaje.js';
 import { VisualReviewReport } from '../../dominio/reel/contratos/revision.js';
 import { DesviacionAceptada } from '../../dominio/reel/criticaComparada.js';
@@ -25,7 +26,7 @@ import type { RegistroDeMontaje } from '../../dominio/reel/registroMontaje.js';
 import { puertaDelTimeline, type ActivoDeReel } from '../../dominio/reel/tableroDeActivos.js';
 import { Fallo } from '../../dominio/reel/validadorTecnico.js';
 import type { EtapaDeEntrega } from '../../puertos/EtapasDelReel.js';
-import type { SondaDeVideo } from './montarReel.js';
+import { huellaDelPaquete, type SondaDeVideo } from './montarReel.js';
 import { identidadDeArchivo } from './prepararGeneracion.js';
 
 export interface EntradaDeEntrega {
@@ -47,6 +48,8 @@ export type ResultadoDeEntrega =
   | { estado: 'bloqueado'; motivos: string[]; reintentable: boolean };
 
 const InformeDeCriticos = z.object({
+  version: EnteroPositivo.optional(),
+  master: z.object({ ruta: Texto, sha256: Sha256 }).optional(),
   estado: z.string(),
   rondas: z.number().optional(),
   informes: z.object({ fidelidad: VisualReviewReport.nullable(), editorial: VisualReviewReport.nullable() }),
@@ -103,17 +106,26 @@ export async function entregarReel(entrada: EntradaDeEntrega, etapa: EtapaDeEntr
 
   // 2. Máster vigente y su registro de montaje.
   const master = comanda.master && !comanda.master.obsoleto ? comanda.master : undefined;
-  const registro: RegistroDeMontaje | undefined = master ? exp.montajes?.find(m => m.master.ruta === master.ruta && m.master.sha256 === master.sha256) : undefined;
+  const versionMaster = comanda.versionMaster;
+  const registro: RegistroDeMontaje | undefined = master && exp.montajes?.find(m =>
+    m.version === versionMaster && m.master.ruta === master.ruta && m.master.sha256 === master.sha256);
   if (!master) bloquear('no hay máster vigente');
-  else if (!registro) bloquear(`el máster ${master.ruta} no tiene registro de montaje en el expediente`);
+  else if (master.sha256 !== prod.insumos.shaMaster) bloquear(`el máster ${master.ruta} no coincide con la huella de la aprobación de la parada 4`);
+  else if (!registro) bloquear(`el máster ${master.ruta} no tiene registro de montaje v${versionMaster} en el expediente`);
 
   // 3. Paquete de montaje íntegro y puerta del timeline.
   let paquete: PaqueteDeMontaje | undefined;
   if (!prod.montaje) bloquear('no hay paquete de montaje vigente');
-  else if (await shaSiExiste(ruta(prod.montaje.paquete.ruta)) !== prod.montaje.paquete.sha256) {
+  else if (prod.montaje.version !== versionMaster) {
+    bloquear(`el montaje v${prod.montaje.version} no corresponde al máster v${versionMaster}`);
+  } else if (await shaSiExiste(ruta(prod.montaje.paquete.ruta)) !== prod.montaje.paquete.sha256) {
     bloquear(`el paquete de montaje ${prod.montaje.paquete.ruta} no coincide con su SHA-256 registrado`);
   } else {
     paquete = PaqueteDeMontaje.parse(JSON.parse(await readFile(ruta(prod.montaje.paquete.ruta), 'utf8')));
+    // El SHA del fichero verifica la copia JSON. La huella canónica identifica lo que compuso el montador.
+    if (registro && registro.paqueteSha256 !== huellaDelPaquete(paquete)) {
+      bloquear(`el paquete de montaje ${prod.montaje.paquete.ruta} no coincide con el registro del máster v${registro.version}`);
+    }
     const puerta = puertaDelTimeline(comanda.tablero, paquete.manifest);
     motivos.push(...puerta.incidencias.map(i => `${i.segmentId} (${i.activoId}): ${i.motivo}`));
   }
@@ -124,9 +136,14 @@ export async function entregarReel(entrada: EntradaDeEntrega, etapa: EtapaDeEntr
   let informe: z.infer<typeof InformeDeCriticos> | undefined;
   const ref = comanda.informeCriticos && !comanda.informeCriticos.obsoleto ? comanda.informeCriticos : undefined;
   if (!ref) bloquear('no hay informe de críticos vigente');
+  else if (ref.sha256 !== prod.insumos.huellaInforme) bloquear(`el informe de críticos ${ref.ruta} no coincide con la huella de la aprobación de la parada 4`);
   else if (await shaSiExiste(ruta(ref.ruta)) !== ref.sha256) bloquear(`el informe de críticos ${ref.ruta} no coincide con su SHA-256 registrado`);
   else {
     informe = InformeDeCriticos.parse(JSON.parse(await readFile(ruta(ref.ruta), 'utf8')));
+    if ((informe.version !== undefined && informe.version !== versionMaster) ||
+      (informe.master && master && (informe.master.sha256 !== master.sha256 || ruta(informe.master.ruta) !== ruta(master.ruta)))) {
+      bloquear(`el informe de críticos ${ref.ruta} no corresponde al máster v${versionMaster}`);
+    }
     if (!informe.informes.fidelidad) bloquear('falta el VisualReviewReport del crítico de fidelidad');
     if (!informe.informes.editorial) bloquear('falta el VisualReviewReport del crítico editorial');
   }
@@ -184,13 +201,35 @@ export async function entregarReel(entrada: EntradaDeEntrega, etapa: EtapaDeEntr
 
   // 7. Cobertura: cada activo que usa el timeline (fondo, sujeto) se copia al paquete.
   if (paquete) {
-    const copiados = new Set(copias.flatMap(c => (c.activo ? [c.activo.activoId] : [])));
-    for (const sg of paquete.manifest.segments) {
-      for (const id of new Set([sg.sourceAssetId, sg.layers.fondo, ...(sg.layers.sujeto ? [sg.layers.sujeto.assetRef] : [])])) {
-        if (copiados.has(id)) continue;
-        const excluido = excluidos.find(x => x.activoId === id);
-        bloquear(`timeline: el segmento ${sg.segmentId} usa ${id}, que no se copia al paquete${excluido ? ` (excluido: ${excluido.motivo})` : ''}`);
+    const referencias = paquete.manifest.segments.flatMap(sg =>
+      [...new Set([sg.sourceAssetId, sg.layers.fondo, ...(sg.layers.sujeto ? [sg.layers.sujeto.assetRef] : [])])]
+        .map(activoId => ({ activoId, segmentId: sg.segmentId })));
+    const usados = new Set(referencias.map(r => r.activoId));
+    // El inserto documental es un fotograma compuesto a partir de fuentes locales, sin prompt de Nano.
+    for (const a of vigentes('fuente_local')) {
+      if (a.procedencia.fuente !== 'composicion-documental' || a.estado !== 'aprobado' || !usados.has(a.activoId)) continue;
+      const esInserto = (f: RegistroFotograma) =>
+        f.fuentesDocumentales !== undefined && f.planoId === a.procedencia.planoId && f.normalizado.sha256 === a.sha256;
+      if (!gen?.fotogramas.some(esInserto)) {
+        if (gen?.descartados?.fotogramas.some(esInserto)) excluidos.push({ activoId: a.activoId, motivo: 'inserto documental descartado' });
+        continue;
       }
+      const medio = paquete.activos[a.activoId];
+      if (medio?.origen !== 'local' || medio.sha256 !== a.sha256 || ruta(medio.ruta) !== ruta(a.ruta)) {
+        bloquear(`${a.activoId}: el inserto documental del montaje no coincide con el tablero`);
+        continue;
+      }
+      if (await shaSiExiste(ruta(a.ruta)) !== a.sha256) {
+        bloquear(`${a.activoId}: el original no coincide con su SHA-256 del tablero`);
+        continue;
+      }
+      copias.push({ origen: ruta(a.ruta), sha256: a.sha256, destino: `fotogramas/${nombreDeActivo(a)}`, tipo: 'fotograma', activo: a });
+    }
+    const copiados = new Set(copias.flatMap(c => (c.activo ? [c.activo.activoId] : [])));
+    for (const { activoId, segmentId } of referencias) {
+      if (copiados.has(activoId)) continue;
+      const excluido = excluidos.find(x => x.activoId === activoId);
+      bloquear(`timeline: el segmento ${segmentId} usa ${activoId}, que no se copia al paquete${excluido ? ` (excluido: ${excluido.motivo})` : ''}`);
     }
   }
 

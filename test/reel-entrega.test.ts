@@ -19,8 +19,9 @@ import { entregarReel, leerPaqueteDeEntrega, verificarPaqueteDeEntrega, type Res
 import { identidadDeArchivo } from '../src/aplicacion/reel/prepararGeneracion.js';
 import { huellaDelInventario } from '../src/dominio/inventario.js';
 import type { ComandaDeEntrada } from '../src/dominio/reel/comanda.js';
+import { PaqueteDeMontaje } from '../src/dominio/reel/contratos/paqueteMontaje.js';
 import { PaqueteDeEntrega, RegistroDeGastoReel, registroDeGastoReel } from '../src/dominio/reel/entrega.js';
-import type { ExpedienteDeReel } from '../src/dominio/reel/expediente.js';
+import { ExpedienteDeReel } from '../src/dominio/reel/expediente.js';
 import type { GeneracionDeReel } from '../src/dominio/reel/generacion.js';
 import type { EtapaDeEntrega } from '../src/puertos/EtapasDelReel.js';
 
@@ -34,11 +35,11 @@ const COSTE_FOTO = 0.13;
 const CRITERIOS = ['dimensiones', 'fps', 'codec_video', 'pix_fmt', 'codec_audio', 'frecuencia_audio', 'faststart', 'duracion', 'duracion_plan', 'lufs', 'dbtp', 'tamano'];
 const MAGI_USD = 0.32 + 3 * 6 * 0.08;
 
-async function taller(t: TestContext) {
+async function taller(t: TestContext, opciones: Partial<Parameters<typeof crearEtapasSimuladas>[0]> = {}) {
   const carpeta = await mkdtemp(join(tmpdir(), 'fase9-entrega-'));
   t.after(() => rm(carpeta, { recursive: true, force: true }));
   const almacen = new AlmacenExpedientesReelFicheros(carpeta);
-  const etapas = crearEtapasSimuladas({ almacen, carpetaDatos: carpeta, costeFotoUsd: COSTE_FOTO });
+  const etapas = crearEtapasSimuladas({ almacen, carpetaDatos: carpeta, costeFotoUsd: COSTE_FOTO, ...opciones });
   const productor = crearProductorDeReel({ almacen, etapas, carpetaDatos: carpeta, ahora: () => new Date('2026-11-30T10:00:00.000Z') });
   await mkdir(join(carpeta, 'fotos'), { recursive: true });
   const platos = [];
@@ -368,4 +369,106 @@ test('cobertura: un timeline que usa un bruto descartado por la generación no s
   };
   bloqueado(await tl.entregar(undefined, sinTanda), new RegExp(`timeline.*bruto:tanda:${tanda.planoId}`));
   assert.deepEqual(await carpetasDeEntrega(tl.carpetaReel), []);
+});
+
+test('la entrega exige máster, informe y paquete del montaje aprobado aunque las copias anteriores conserven sus hashes', async t => {
+  const tl = await taller(t);
+  await hastaAprobarMaster(tl.productor);
+  const v1 = await tl.almacen.leer(REEL);
+  await tl.productor.decidir(REEL, {
+    tipo: 'cambiar_mezcla', cambio: { tipo: 'rotulo', rotulo: { rotuloId: 'r1', texto: 'Clover Club' } },
+    persona: 'Ana', via: 'terminal',
+  });
+  assert.equal((await tl.productor.avanzarComanda(REEL)).paso, 'parada_master');
+  await aprobarPendiente(tl.productor);
+  const v2 = await tl.almacen.leer(REEL);
+  const comanda = v2.comanda!;
+  const produccion = v2.produccion!;
+  assert.equal(comanda.versionMaster, 2);
+
+  const casos = [
+    { nombre: 'informe v1', cambio: { comanda: { ...comanda, informeCriticos: v1.comanda!.informeCriticos } }, motivo: /informe de críticos.*aprobación/ },
+    { nombre: 'máster v1', cambio: { comanda: { ...comanda, master: v1.comanda!.master } }, motivo: /máster.*aprobación/ },
+    { nombre: 'montaje v1', cambio: { produccion: { ...produccion, montaje: v1.produccion!.montaje } }, motivo: /montaje v1.*v2/ },
+    {
+      nombre: 'paquete v1 con versión de montaje v2',
+      cambio: { produccion: { ...produccion, montaje: { ...produccion.montaje!, paquete: v1.produccion!.montaje!.paquete } } },
+      motivo: /paquete de montaje.*registro.*v2/,
+    },
+  ];
+  for (const { nombre, cambio, motivo } of casos) {
+    await t.test(nombre, async () => {
+      const expediente = ExpedienteDeReel.parse({ ...v2, ...cambio });
+      const resultado = await tl.entregar(undefined, expediente);
+      bloqueado(resultado, motivo);
+      assert.equal(resultado.estado === 'bloqueado' && resultado.reintentable, false);
+      assert.ok(!existsSync(join(tl.carpetaReel, 'entrega')));
+    });
+  }
+  const resultado = await tl.entregar();
+  assert.equal(resultado.estado, 'entregado');
+  assert.equal(resultado.paquete.expediente.versionMaster, 2);
+  const { incidencias } = await verificarPaqueteDeEntrega(resultado.referencia.ruta);
+  assert.deepEqual(incidencias, []);
+});
+
+test('la entrega copia el inserto documental aprobado con sus bytes y procedencia', async t => {
+  const tl = await taller(t, { enFoto: ['clover-club'] });
+  const planificar = tl.etapas.direccion.planificar.bind(tl.etapas.direccion);
+  tl.etapas.direccion.planificar = async (...args) => ({ ...await planificar(...args), montajeCompacto: true });
+  const revisor = tl.etapas.dobles.revisor;
+  const revisar = revisor.comprobarElementos.bind(revisor);
+  revisor.comprobarElementos = async (fotos, lista) => {
+    const respuesta = await revisar(fotos, lista);
+    return fotos.generada.includes('/fotogramas/clover-club/')
+      ? { ...respuesta, anadidos: ['Objeto añadido solo en este doble'] } : respuesta;
+  };
+  await hastaAprobarMaster(tl.productor);
+  const exp = await tl.almacen.leer(REEL);
+  const activos = exp.comanda!.tablero.activos;
+  const documental = activos.find(a => a.procedencia.fuente === 'composicion-documental');
+  assert.ok(documental);
+  assert.equal(documental.procedencia.tipo, 'fuente_local');
+  assert.equal(documental.estado, 'aprobado');
+  const montaje = PaqueteDeMontaje.parse(JSON.parse(await readFile(exp.produccion!.montaje!.paquete.ruta, 'utf8')));
+  assert.ok(montaje.manifest.segments.some(s => s.sourceAssetId === documental.activoId));
+  const gen = exp.generacion!;
+  const inserto = gen.fotogramas.find(f => f.normalizado.sha256 === documental.sha256)!;
+  const descartados = gen.descartados!;
+  assert.ok(descartados.fotogramas.some(f => f.planoId === inserto.planoId));
+
+  await t.test('si el inserto está descartado, impide la entrega', async () => {
+    const sinInserto = {
+      ...exp,
+      generacion: {
+        ...gen, fotogramas: gen.fotogramas.filter(f => f !== inserto),
+        descartados: { ...descartados, fotogramas: [...descartados.fotogramas, inserto] },
+      },
+    };
+    bloqueado(await tl.entregar(undefined, sinInserto), new RegExp(`timeline.*${documental.activoId}.*descartado`));
+    assert.ok(!existsSync(join(tl.carpetaReel, 'entrega')));
+  });
+
+  const vista = await tl.productor.avanzarComanda(REEL);
+  assert.equal(vista.paso, 'entregado', vista.bloqueo?.motivo);
+  const entrega = (await tl.almacen.leer(REEL)).comanda!.entrega!;
+  const { paquete, incidencias } = await verificarPaqueteDeEntrega(entrega.ruta);
+  assert.deepEqual(incidencias, []);
+  const archivo = paquete.archivos.find(a => a.sha256 === documental.sha256);
+  assert.ok(archivo);
+  const bytes = await readFile(documental.ruta);
+  assert.equal(archivo.tipo, 'fotograma');
+  assert.equal(archivo.bytes, bytes.length);
+  assert.deepEqual(await readFile(join(tl.carpetaReel, 'entrega', 'v1', archivo.ruta)), bytes);
+  assert.deepEqual(archivo.procedencia, {
+    modo: 'copia', origen: documental.ruta, sha256Origen: documental.sha256, activoId: documental.activoId,
+    platoId: documental.procedencia.platoId, planoId: documental.procedencia.planoId,
+  });
+  const noCopiados = [
+    ...activos.filter(a => a.procedencia.tipo === 'fuente_local' && a !== documental).map(a => a.sha256),
+    ...descartados.fotogramas.map(a => a.normalizado.sha256),
+  ];
+  assert.ok(!paquete.archivos.some(a => noCopiados.includes(a.sha256)));
+  const prompts = JSON.parse(await readFile(join(tl.carpetaReel, 'entrega', 'v1', 'prompts.json'), 'utf8'));
+  assert.ok(!prompts.nano.some((a: { activoId: string }) => a.activoId === documental.activoId));
 });

@@ -43,7 +43,7 @@ Los dos modos de encargo:
 
 ## 3. Estado actual del sistema (Fases 0–9)
 
-Rama de trabajo: `feat/reel-fase9` (sin fusionar en `main`). Las Fases 0–8 están en `main`.
+Las fases 0–8 y el Productor, la API y la entrega de la fase 9 están en `main`. El corte del laboratorio de `feat/reel-fase9` se revisa por separado en [SOCI-16](https://pagola.atlassian.net/browse/SOCI-16).
 
 | Fase | Estado | Piezas clave |
 |---|---|---|
@@ -53,7 +53,7 @@ Rama de trabajo: `feat/reel-fase9` (sin fusionar en `main`). Las Fases 0–8 est
 | 6 | Hecha | Generación: Nano Banana Pro (API Gemini) y Magi 2 (API Higgsfield) en `productorGeneracion.ts` y `envioMagi.ts`. |
 | 7 | Hecha | Montaje por capas: `montarReel.ts`, `MontadorFFmpeg`, rótulos RGBA y sonido. |
 | 8 | Hecha | Crítica comparada y reparación: `criticosComparados.ts`, `arbitroDeReparacion.ts`, `src/dominio/reel/{criticaComparada,evidenciaComparada,validadorTecnico}.ts`. |
-| 9 | **Pausada** | Hechas y revisadas: tareas 1–6; la 7 tiene su ronda de arreglos commiteada (`db4dfea`), con la re-revisión pendiente. Sin hacer: CLI `npm run reel` (tarea 8), rutas web `/api/reels` + SSE (tarea 9), E2E § 12 (tarea 10). |
+| 9 | **Parcial** | Tareas 1–7 revisadas en [R0](https://pagola.atlassian.net/browse/SOCI-2). Rutas `/api/reels` y eventos SSE disponibles (tarea 9). La CLI `npm run reel` (tarea 8) y la aceptación completa del § 12 (tarea 10) se siguen en R6. |
 
 Lo que la Fase 9 deja hecho **sirve tal cual** en la nueva dirección:
 - **Comanda del reel en el Productor de El Pase** (`src/aplicacion/productor/comandaReel.ts`, `etapasDeComandaReel.ts`, `estadoDeComandaReel.ts`, `piezasDeComandaReel.ts`):
@@ -176,17 +176,17 @@ El tipo determina:
   - Magi 2 para vídeo de producto y escena;
   - HeyGen solo para avatar que habla;
   - ElevenLabs solo para voz.
-  **Pide confirmación al usuario antes de editar `AGENTS.md`.**
+  La decisión de ampliar proveedores se tramita en [SOCI-26](https://pagola.atlassian.net/browse/SOCI-26) y requiere confirmación del usuario antes de editar `AGENTS.md`.
 - § 2 punto 6 del documento maestro: «Toda desviación del original se anota» pasa a ser «Todo cambio deliberado declara qué aporta; el parecido literal fuera de lo elegido es un límite». Lo de «no se mueve lo ya medido» se aplica a los rasgos elegidos para conservar, no a toda la referencia.
 - Criterio de salida de la Fase 8: ya no basta con que el v2 de cócteles suspenda por parecerse poco. Ver la Fase R2.
 
 ## 7. Fases de trabajo
 
-Una fase por sesión. Cada una termina con `npm run typecheck` y `npm test` en verde, salvo los 4 fallos conocidos de `test/forma-letra.test.ts`, que no se tocan. Al cerrar cada fase, añade su sección a `construccion/00-estado.md`.
+Una fase por sesión. Cada una termina con `npm run typecheck` y `npm test` en verde. Al cerrar cada fase, añade su sección a `construccion/00-estado.md`.
 
 ### Fase R0 · Cerrar la Fase 9 pausada y enmendar reglas
 
-> Termina la re-revisión de la tarea 7 de la Fase 9 (ronda de arreglos `db4dfea`) y corrige lo que salga. No implementes aún las tareas 8–10. Redacta las enmiendas del § 6 en el documento maestro y propone al usuario el cambio de `AGENTS.md`. Fusiona `feat/reel-fase9` solo si el usuario lo aprueba.
+> Termina la re-revisión de la tarea 7 de la Fase 9 (ronda de arreglos `db4dfea`) y corrige lo que salga. Verifica las rutas web ya implementadas en simulado. La CLI y la aceptación completa corresponden a R6. Redacta las enmiendas del § 6 en el documento maestro y registra la decisión sobre `AGENTS.md`. Fusiona `feat/reel-fase9` solo si el usuario lo aprueba.
 
 **Criterio:** tareas 1–7 revisadas y commiteadas; enmiendas escritas; decisión del usuario sobre `AGENTS.md` anotada.
 

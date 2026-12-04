@@ -204,9 +204,13 @@ Fecha: 30 de noviembre de 2026. Rama `feat/reel-fase9`, fusionada en `main`. **L
 | Rutas web | `src/web/rutas/reels.ts`, `src/web/contenedorReel.ts`, `src/web/mediosDeReel.ts` | `/api/reels` (crear, ver, avanzar, decisiones con `via: 'web'`, SSE `eventos`, medios, fuente, entrega). Referencia local aceptada en modo real. |
 | Lienzo inmersivo | `web/src/components/reel/`, `web/src/lib/reels.ts`, `web/src/lib/lienzoReel.ts` | Lienzo de fondo con nueve nodos, efecto visual por paso, cursores de agentes, decisiones con huella, conciliación, medios de demostración en simulado. |
 
+## R0 · Revisión de la entrega
+
+[SOCI-2](https://pagola.atlassian.net/browse/SOCI-2) cubre la re-revisión de la tarea 7 sobre la base estabilizada por [SOCI-9](https://pagola.atlassian.net/browse/SOCI-9). Al regenerar un plano caducan sus aprobaciones dependientes y se conserva el gasto previo. La entrega exige el máster, el informe y el paquete de montaje de la versión aprobada. Copia las capas vigentes y el inserto documental aprobado con su procedencia. Un fallo de medición admite reintento con una sola entrega. El [registro de R0](https://app.notion.com/p/42b73c5e12f4816282b9fbbaae07d040) conserva el dictamen, el diff y las comprobaciones en simulado.
+
 ## Pendiente (en orden)
 
-1. **Re-revisión de la tarea 7** (ronda de arreglos `db4dfea`): se cortó por límite de uso.
+1. **R1 · Lectura de la referencia** ([SOCI-4](https://pagola.atlassian.net/browse/SOCI-4)). Seleccionar los rasgos que conservará el reel original.
 2. **Tarea 3 de la interfaz, parcial y sin revisión**: hecho el formulario «Nuevo reel» (portada del chat) con subida del vídeo a disco (`POST /api/reels/subidas`, MP4 ≤ 256 MiB) que crea la comanda y activa el lienzo. Falta: mensajes del Productor y respuestas en el chat, edición de rótulos y cambio de plato desde el chat o el nodo, reels en el historial (hoy se reabre con `?reel=<id>`), limpieza de `subidas-reel/` y vídeos `.mov`.
 3. CLI `npm run reel` y pruebas E2E §12.1/§12.2 (tareas 8 y 10 del plan) → fase R6 del prompt de reels originales.
 4. Vía real sin probar con APIs de pago: aplicación real de las tareas de reparación del árbitro (hoy para en la parada 4), `prepararCriticosFFmpeg` nunca ejecutado.
