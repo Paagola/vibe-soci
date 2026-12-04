@@ -28,6 +28,7 @@ import { type ActivoDeReel } from '../../dominio/reel/tableroDeActivos.js';
 import type { AlmacenExpedientesReel, SesionDeExpedienteReel } from '../../puertos/AlmacenExpedientesReel.js';
 import type { ContextoDeEtapa, EtapasDelReel } from '../../puertos/EtapasDelReel.js';
 import type { Via } from '../post/ganchos.js';
+import { esBloqueoHistoricoDeInserto } from '../reel/entregarReel.js';
 import { type Conciliacion } from '../reel/productorGeneracion.js';
 import { crearEtapasDeComanda } from './etapasDeComandaReel.js';
 import { estimarGastoDeComanda } from './piezasDeComandaReel.js';
@@ -156,10 +157,20 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
     return enExclusiva(() => almacen.conExpediente(reelId, async sesion => fn(leerEstado(await sesion.leer()), sesion)));
   }
 
+  async function puedeReintentarEntregaHistorica(e: Estado, paso: PasoDeComanda): Promise<boolean> {
+    // El paso entrega exige que todas las aprobaciones sigan vigentes.
+    return paso === 'entrega' && !e.prod.cambiosPendientes.length
+      && esBloqueoHistoricoDeInserto({ ...e.exp, comanda: e.comanda, produccion: e.prod }, carpetaDe(e.exp.reelId));
+  }
+
   async function vista(reelId: string): Promise<VistaDeComanda> {
     const e = leerEstado(await almacen.leer(reelId));
     const { comanda, prod, exp } = e;
     const h = huellasDe(e);
+    const paso = siguientePasoDeComanda(comanda, h);
+    const bloqueo = prod.bloqueo && (await puedeReintentarEntregaHistorica(e, paso)
+      ? { ...prod.bloqueo, reintentable: true as const }
+      : prod.bloqueo);
     const paradas = Object.fromEntries(PARADAS_DE_COMANDA.map(p => {
       const s = comanda.paradas[p];
       const vigente = aprobacionVigente(comanda, p, h);
@@ -177,11 +188,11 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
     const versionDelMaster = comanda.master
       ? exp.montajes?.find(m => m.master.ruta === comanda.master!.ruta)?.version ?? comanda.versionMaster : undefined;
     return {
-      reelId, paso: siguientePasoDeComanda(comanda, h),
+      reelId, paso,
       ...(pendiente ? { paradaPendiente: { parada: pendiente, huella: h[pendiente], contenido: comanda.paradas[pendiente].contenido } } : {}),
       paradas,
       peticiones: comanda.peticiones.map(p => ({ ...p, huella: huellaDePeticion(p) })),
-      ...(prod.bloqueo ? { bloqueo: prod.bloqueo } : {}),
+      ...(bloqueo ? { bloqueo } : {}),
       cambiosPendientes: prod.cambiosPendientes,
       tablero: comanda.tablero.activos,
       gasto: {
@@ -244,7 +255,7 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
         }
         const p = e.prod.bloqueo.peticionId && e.comanda.peticiones.find(x => x.id === e.prod.bloqueo!.peticionId);
         if (!p || p.estado === 'pendiente') {
-          return paso === 'entrega' && !e.prod.cambiosPendientes.length ? s.comprobarEntrega(e, sesion) : 'para';
+          return await puedeReintentarEntregaHistorica(e, paso) ? s.comprobarEntrega(e, sesion) : 'para';
         }
         desbloquearSiResuelta(e, p.id);
         await guardar(e, sesion);

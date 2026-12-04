@@ -6,10 +6,12 @@
  */
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
+import { setTimeout as esperar } from 'node:timers/promises';
 import sharp from 'sharp';
 import type { z } from 'zod';
 import { AlmacenExpedientesReelFicheros } from '../src/adaptadores/ficheros/AlmacenExpedientesReelFicheros.js';
@@ -17,6 +19,7 @@ import { crearEtapasSimuladas } from '../src/adaptadores/simulado/reel/etapasSim
 import { crearProductorDeReel, type ProductorDeReel, type VistaDeComanda } from '../src/aplicacion/productor/comandaReel.js';
 import { entregarReel, leerPaqueteDeEntrega, verificarPaqueteDeEntrega, type ResultadoDeEntrega } from '../src/aplicacion/reel/entregarReel.js';
 import { identidadDeArchivo } from '../src/aplicacion/reel/prepararGeneracion.js';
+import { leerConfig, RAIZ } from '../src/config.js';
 import { huellaDelInventario } from '../src/dominio/inventario.js';
 import type { ComandaDeEntrada } from '../src/dominio/reel/comanda.js';
 import { PaqueteDeMontaje } from '../src/dominio/reel/contratos/paqueteMontaje.js';
@@ -24,6 +27,9 @@ import { PaqueteDeEntrega, RegistroDeGastoReel, registroDeGastoReel } from '../s
 import { ExpedienteDeReel } from '../src/dominio/reel/expediente.js';
 import type { GeneracionDeReel } from '../src/dominio/reel/generacion.js';
 import type { EtapaDeEntrega } from '../src/puertos/EtapasDelReel.js';
+import { crearEstudio } from '../src/web/estudio.js';
+import { crearApp } from '../src/web/servidor.js';
+import { accionDeAvance, type VistaDeReelWeb } from '../web/src/lib/lienzoReel.js';
 
 const REEL = 'reel-entrega';
 const PLATOS = [
@@ -442,11 +448,65 @@ test('la entrega reanuda el bloqueo histórico del inserto documental aprobado y
     parada: 'master' as const, fecha: '2026-11-30T10:00:00.000Z',
     motivo: `No se puede entregar: timeline: el segmento ${segmento.segmentId} usa ${documental.activoId}, que no se copia al paquete`,
   };
+  const productor = crearProductorDeReel({ almacen: tl.almacen, etapas: tl.etapas, carpetaDatos: tl.carpeta });
+  const estudio = crearEstudio(leerConfig({
+    ESTUDIO_DATOS: join(tl.carpeta, 'real'), ESTUDIO_DATOS_SIMULADO: tl.carpeta, ESTUDIO_BIBLIOTECA: join(tl.carpeta, 'biblioteca'),
+  }), { simuladoAlArrancar: true, carpetaPlantillas: join(RAIZ, 'plantillas') });
+  estudio.reels = () => ({ productor, almacen: tl.almacen, carpetaDatos: tl.carpeta, simulado: true });
+  const servidor = crearApp(estudio).listen(0, '127.0.0.1');
+  t.after(() => {
+    servidor.closeAllConnections();
+    return new Promise<void>(res => servidor.close(() => res()));
+  });
+  await new Promise<void>(res => servidor.once('listening', res));
+  const url = `http://127.0.0.1:${(servidor.address() as AddressInfo).port}/api/reels/${REEL}`;
+
+  async function vistaWeb(): Promise<VistaDeReelWeb> {
+    const r = await fetch(url);
+    assert.equal(r.status, 200);
+    return (await r.json() as { vista: VistaDeReelWeb }).vista;
+  }
+
+  async function instantanea(): Promise<VistaDeReelWeb> {
+    const control = new AbortController();
+    try {
+      const r = await fetch(`${url}/eventos`, { signal: AbortSignal.any([control.signal, AbortSignal.timeout(5_000)]) });
+      assert.equal(r.status, 200);
+      assert.match(r.headers.get('content-type') ?? '', /text\/event-stream/);
+      const lector = r.body!.pipeThrough(new TextDecoderStream()).getReader();
+      let texto = '';
+      while (!texto.includes('\n\n')) {
+        const { value, done } = await lector.read();
+        assert.ok(!done, 'la conexión se cerró antes de la instantánea');
+        texto += value;
+      }
+      const bloque = texto.slice(0, texto.indexOf('\n\n'));
+      assert.ok(bloque.startsWith('data: '));
+      return JSON.parse(bloque.slice('data: '.length)) as VistaDeReelWeb;
+    } finally {
+      control.abort();
+    }
+  }
+
+  async function avanzarWeb(): Promise<VistaDeReelWeb> {
+    const r = await fetch(`${url}/avanzar`, { method: 'POST' });
+    assert.equal(r.status, 202);
+    await r.json();
+    for (let i = 0; i < 250; i++) {
+      const v = await vistaWeb();
+      if (!v.trabajo.avanzando) {
+        assert.equal(v.trabajo.error, undefined);
+        return v;
+      }
+      await esperar(20);
+    }
+    return assert.fail('el avance web no terminó');
+  }
+
   async function reabrir(expediente: ExpedienteDeReel, bloqueo = historico) {
     await tl.almacen.conExpediente(REEL, s => s.guardar({
       ...expediente, produccion: { ...expediente.produccion!, bloqueo },
     }));
-    return crearProductorDeReel({ almacen: tl.almacen, etapas: tl.etapas, carpetaDatos: tl.carpeta });
   }
 
   await t.test('si el inserto está descartado, impide la entrega', async () => {
@@ -458,7 +518,8 @@ test('la entrega reanuda el bloqueo histórico del inserto documental aprobado y
       },
     };
     bloqueado(await tl.entregar(undefined, sinInserto), new RegExp(`timeline.*${documental.activoId}.*descartado`));
-    const productor = await reabrir(sinInserto);
+    await reabrir(sinInserto);
+    assert.equal(accionDeAvance(await vistaWeb()), undefined);
     const vista = await productor.avanzarComanda(REEL);
     assert.ok(vista.bloqueo);
     assert.deepEqual(await carpetasDeEntrega(tl.carpetaReel), []);
@@ -468,9 +529,10 @@ test('la entrega reanuda el bloqueo histórico del inserto documental aprobado y
     const original = await readFile(documental.ruta);
     await writeFile(documental.ruta, 'original alterado');
     try {
-      const productor = await reabrir(exp);
+      await reabrir(exp);
       const vista = await productor.avanzarComanda(REEL);
       assert.match(vista.bloqueo?.motivo ?? '', /el original no coincide con su SHA-256 del tablero/);
+      assert.equal(accionDeAvance(await vistaWeb()), undefined);
       assert.deepEqual(await carpetasDeEntrega(tl.carpetaReel), []);
       const mediciones = tl.etapas.entrega.llamadas;
       assert.deepEqual((await productor.avanzarComanda(REEL)).bloqueo, vista.bloqueo);
@@ -488,7 +550,8 @@ test('la entrega reanuda el bloqueo histórico del inserto documental aprobado y
     const mediciones = tl.etapas.entrega.llamadas;
     for (const motivo of otros) {
       const bloqueo = { ...historico, motivo };
-      const productor = await reabrir(exp, bloqueo);
+      await reabrir(exp, bloqueo);
+      assert.equal(accionDeAvance(await vistaWeb()), undefined);
       assert.deepEqual((await productor.avanzarComanda(REEL)).bloqueo, bloqueo);
       assert.deepEqual(await carpetasDeEntrega(tl.carpetaReel), []);
       assert.equal(tl.etapas.entrega.llamadas, mediciones);
@@ -497,8 +560,9 @@ test('la entrega reanuda el bloqueo histórico del inserto documental aprobado y
 
   await t.test('una aprobación de máster caducada mantiene el bloqueo y el gasto sin medir', async () => {
     const produccion = exp.produccion!;
-    const productor = await reabrir({ ...exp, produccion: { ...produccion, insumos: { ...produccion.insumos, shaMaster: 'f'.repeat(64) } } });
+    await reabrir({ ...exp, produccion: { ...produccion, insumos: { ...produccion.insumos, shaMaster: 'f'.repeat(64) } } });
     const previa = await productor.vista(REEL);
+    assert.equal(accionDeAvance(await vistaWeb()), undefined);
     const mediciones = tl.etapas.entrega.llamadas;
     const vista = await productor.avanzarComanda(REEL);
     assert.equal(vista.paradas.master.estado, 'caducada');
@@ -508,12 +572,38 @@ test('la entrega reanuda el bloqueo histórico del inserto documental aprobado y
     assert.equal(tl.etapas.entrega.llamadas, mediciones);
   });
 
-  const productor = await reabrir(exp);
-  const antes = await productor.vista(REEL);
-  assert.deepEqual(antes.bloqueo, historico);
+  await t.test('si queda un cambio pendiente, el GET no ofrece reintentar', async () => {
+    const cambiosPendientes = [{
+      platoId: 'old-fashioned', cambios: { nombre: 'Otro nombre' }, persona: 'Ana', via: 'web' as const, fecha: historico.fecha,
+    }];
+    await reabrir({ ...exp, produccion: { ...exp.produccion!, cambiosPendientes } });
+    const v = await vistaWeb();
+    assert.equal(v.paso, 'entrega');
+    assert.deepEqual(v.bloqueo, historico);
+    assert.equal(accionDeAvance(v), undefined);
+  });
+
+  await reabrir(exp);
+  const rutaExpediente = join(tl.carpetaReel, 'expediente.json');
+  const estadoAntes = await readFile(rutaExpediente, 'utf8');
+  const identidadAntes = await stat(rutaExpediente);
   const rutaBitacora = join(tl.carpetaReel, 'bitacora.jsonl');
   const bitacoraAntes = await readFile(rutaBitacora, 'utf8');
-  const vista = await productor.avanzarComanda(REEL);
+  const antes = await vistaWeb();
+  const inicial = await instantanea();
+  const reconexion = await instantanea();
+  for (const v of [antes, inicial, reconexion]) {
+    assert.equal(v.paso, 'entrega');
+    assert.equal(v.paradaPendiente, undefined);
+    assert.equal(accionDeAvance(v), 'Reintentar');
+    assert.deepEqual(v.bloqueo, { ...historico, reintentable: true });
+  }
+  assert.equal(await readFile(rutaExpediente, 'utf8'), estadoAntes);
+  const identidadDespues = await stat(rutaExpediente);
+  assert.equal(identidadDespues.mtimeMs, identidadAntes.mtimeMs);
+  assert.equal(identidadDespues.ino, identidadAntes.ino);
+  assert.equal(await readFile(rutaBitacora, 'utf8'), bitacoraAntes);
+  const vista = await avanzarWeb();
   assert.equal(vista.paso, 'entregado', vista.bloqueo?.motivo);
   assert.equal(vista.bloqueo, undefined);
   assert.deepEqual(vista.paradas, antes.paradas);
@@ -522,7 +612,7 @@ test('la entrega reanuda el bloqueo histórico del inserto documental aprobado y
   assert.equal(persistido.produccion!.bloqueo, undefined);
   assert.deepEqual(persistido.generacion, gen);
   const entrega = persistido.comanda!.entrega!;
-  assert.equal((await productor.avanzarComanda(REEL)).paso, 'entregado');
+  assert.equal((await avanzarWeb()).paso, 'entregado');
   assert.deepEqual(await carpetasDeEntrega(tl.carpetaReel), ['v1']);
   const eventosNuevos = (await readFile(rutaBitacora, 'utf8')).slice(bitacoraAntes.length).trim().split('\n').map(l => JSON.parse(l));
   assert.deepEqual(eventosNuevos.map(e => e.tipo), ['entrega']);
