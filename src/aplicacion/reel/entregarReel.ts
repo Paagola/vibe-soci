@@ -91,6 +91,37 @@ async function qcDelMaster(ruta: string, duracionPlanS: number, etapa: EtapaDeEn
 const motivoDeCriterio = (c: ResultadoDeCriterio) =>
   `QC de entrega · ${c.criterio}: ${c.estado} (medido ${c.medido === null ? '—' : String(c.medido)}; esperado ${c.esperado})${c.detalle ? ` — ${c.detalle}` : ''}`;
 
+const referenciasDelTimeline = ({ manifest }: PaqueteDeMontaje) => manifest.segments.flatMap(sg =>
+  [...new Set([sg.sourceAssetId, sg.layers.fondo, ...(sg.layers.sujeto ? [sg.layers.sujeto.assetRef] : [])])]
+    .map(activoId => ({ activoId, segmentId: sg.segmentId })));
+
+const motivoDeCobertura = ({ segmentId, activoId }: { segmentId: string; activoId: string }) =>
+  `timeline: el segmento ${segmentId} usa ${activoId}, que no se copia al paquete`;
+
+const esInsertoDocumental = (a: ActivoDeReel) => a.procedencia.tipo === 'fuente_local'
+  && a.procedencia.fuente === 'composicion-documental' && a.estado === 'aprobado' && !a.obsoleto;
+
+const correspondeAlInserto = (f: RegistroFotograma, a: ActivoDeReel) =>
+  f.fuentesDocumentales !== undefined && f.planoId === a.procedencia.planoId && f.normalizado.sha256 === a.sha256;
+
+/** Reconoce el motivo completo que guardaba la entrega cuando todavía omitía los insertos documentales. */
+export async function esBloqueoHistoricoDeInserto({ comanda, produccion, generacion }: ExpedienteDeReel, carpetaReel: string): Promise<boolean> {
+  const bloqueo = produccion?.bloqueo;
+  const montaje = produccion?.montaje;
+  if (!comanda || !montaje || montaje.version !== comanda.versionMaster || !bloqueo || bloqueo.parada !== 'master'
+    || bloqueo.peticionId || bloqueo.reanudarEn || bloqueo.reintentable || !bloqueo.motivo.startsWith('No se puede entregar: timeline: el segmento ')) return false;
+  const insertos = new Set(comanda.tablero.activos.filter(a => esInsertoDocumental(a)
+    && generacion?.fotogramas.some(f => correspondeAlInserto(f, a))).map(a => a.activoId));
+  if (!insertos.size) return false;
+
+  const ruta = resolve(carpetaReel, montaje.paquete.ruta);
+  if (await shaSiExiste(ruta) !== montaje.paquete.sha256) return false;
+  const paquete = await readFile(ruta, 'utf8').then(texto => PaqueteDeMontaje.parse(JSON.parse(texto))).catch(() => undefined);
+  if (!paquete) return false;
+  const motivos = referenciasDelTimeline(paquete).filter(r => insertos.has(r.activoId)).map(motivoDeCobertura);
+  return motivos.length > 0 && bloqueo.motivo === `No se puede entregar: ${motivos.join(' · ')}`;
+}
+
 export async function entregarReel(entrada: EntradaDeEntrega, etapa: EtapaDeEntrega, opciones: { ahora?: () => Date } = {}): Promise<ResultadoDeEntrega> {
   const { expediente: exp, carpetaReel } = entrada;
   const motivos: string[] = [];
@@ -201,15 +232,12 @@ export async function entregarReel(entrada: EntradaDeEntrega, etapa: EtapaDeEntr
 
   // 7. Cobertura: cada activo que usa el timeline (fondo, sujeto) se copia al paquete.
   if (paquete) {
-    const referencias = paquete.manifest.segments.flatMap(sg =>
-      [...new Set([sg.sourceAssetId, sg.layers.fondo, ...(sg.layers.sujeto ? [sg.layers.sujeto.assetRef] : [])])]
-        .map(activoId => ({ activoId, segmentId: sg.segmentId })));
+    const referencias = referenciasDelTimeline(paquete);
     const usados = new Set(referencias.map(r => r.activoId));
     // El inserto documental es un fotograma compuesto a partir de fuentes locales, sin prompt de Nano.
-    for (const a of vigentes('fuente_local')) {
-      if (a.procedencia.fuente !== 'composicion-documental' || a.estado !== 'aprobado' || !usados.has(a.activoId)) continue;
-      const esInserto = (f: RegistroFotograma) =>
-        f.fuentesDocumentales !== undefined && f.planoId === a.procedencia.planoId && f.normalizado.sha256 === a.sha256;
+    for (const a of comanda.tablero.activos.filter(esInsertoDocumental)) {
+      if (!usados.has(a.activoId)) continue;
+      const esInserto = (f: RegistroFotograma) => correspondeAlInserto(f, a);
       if (!gen?.fotogramas.some(esInserto)) {
         if (gen?.descartados?.fotogramas.some(esInserto)) excluidos.push({ activoId: a.activoId, motivo: 'inserto documental descartado' });
         continue;
@@ -226,10 +254,10 @@ export async function entregarReel(entrada: EntradaDeEntrega, etapa: EtapaDeEntr
       copias.push({ origen: ruta(a.ruta), sha256: a.sha256, destino: `fotogramas/${nombreDeActivo(a)}`, tipo: 'fotograma', activo: a });
     }
     const copiados = new Set(copias.flatMap(c => (c.activo ? [c.activo.activoId] : [])));
-    for (const { activoId, segmentId } of referencias) {
-      if (copiados.has(activoId)) continue;
-      const excluido = excluidos.find(x => x.activoId === activoId);
-      bloquear(`timeline: el segmento ${segmentId} usa ${activoId}, que no se copia al paquete${excluido ? ` (excluido: ${excluido.motivo})` : ''}`);
+    for (const ref of referencias) {
+      if (copiados.has(ref.activoId)) continue;
+      const excluido = excluidos.find(x => x.activoId === ref.activoId);
+      bloquear(`${motivoDeCobertura(ref)}${excluido ? ` (excluido: ${excluido.motivo})` : ''}`);
     }
   }
 

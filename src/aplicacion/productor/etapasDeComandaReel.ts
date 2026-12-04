@@ -26,7 +26,7 @@ import { ExpedienteOcupado, type AlmacenExpedientesReel, type SesionDeExpediente
 import type { ContextoDeEtapa, EntradaDeDireccion, EtapasDelReel } from '../../puertos/EtapasDelReel.js';
 import type { Via } from '../post/ganchos.js';
 import type { ResultadoBucle } from '../reel/arbitroDeReparacion.js';
-import { entregarReel } from '../reel/entregarReel.js';
+import { entregarReel, esBloqueoHistoricoDeInserto } from '../reel/entregarReel.js';
 import { prepararGeneracion } from '../reel/prepararGeneracion.js';
 import { huellaDeEntradaFoto, type Conciliacion } from '../reel/productorGeneracion.js';
 import {
@@ -679,8 +679,11 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
    */
   async function comprobarEntrega(e: Estado, sesion: SesionDeExpedienteReel): Promise<Resultado> {
     const reelId = e.exp.reelId;
+    const expediente = { ...e.exp, comanda: e.comanda, produccion: e.prod };
+    const carpetaReel = carpetaDe(reelId);
+    if (e.prod.bloqueo && !(await esBloqueoHistoricoDeInserto(expediente, carpetaReel))) return 'para';
     const resultado = await conAgente(reelId, 'editor', 'Prepara el paquete de entrega', 'entrega', async () => entregarReel({
-      expediente: { ...e.exp, comanda: e.comanda, produccion: e.prod }, llamadasDeModelo: await sesion.llamadasDeModelo(), carpetaReel: carpetaDe(reelId),
+      expediente, llamadasDeModelo: await sesion.llamadasDeModelo(), carpetaReel,
     }, etapas.entrega, { ahora: () => new Date(ahora()) }));
     if (resultado.estado === 'bloqueado') {
       // Un FAIL (u otra puerta) queda hasta que cambie la mezcla; una medición pendiente (UNVERIFIED) se reintenta al avanzar.
@@ -691,6 +694,7 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
       return 'para';
     }
     const { version, paquete, referencia } = resultado;
+    e.prod = { ...e.prod, bloqueo: undefined };
     e.comanda = { ...e.comanda, entrega: referencia, paso: 'entregado' };
     e.eventos.push({
       tipo: 'entrega', quien: 'productor', registro: 'INFORME', version, ruta: referencia.ruta, sha256: referencia.sha256,

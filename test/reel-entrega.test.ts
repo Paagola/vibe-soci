@@ -412,7 +412,7 @@ test('la entrega exige máster, informe y paquete del montaje aprobado aunque la
   assert.deepEqual(incidencias, []);
 });
 
-test('la entrega copia el inserto documental aprobado con sus bytes y procedencia', async t => {
+test('la entrega reanuda el bloqueo histórico del inserto documental aprobado y conserva sus bytes y procedencia', async t => {
   const tl = await taller(t, { enFoto: ['clover-club'] });
   const planificar = tl.etapas.direccion.planificar.bind(tl.etapas.direccion);
   tl.etapas.direccion.planificar = async (...args) => ({ ...await planificar(...args), montajeCompacto: true });
@@ -431,11 +431,23 @@ test('la entrega copia el inserto documental aprobado con sus bytes y procedenci
   assert.equal(documental.procedencia.tipo, 'fuente_local');
   assert.equal(documental.estado, 'aprobado');
   const montaje = PaqueteDeMontaje.parse(JSON.parse(await readFile(exp.produccion!.montaje!.paquete.ruta, 'utf8')));
-  assert.ok(montaje.manifest.segments.some(s => s.sourceAssetId === documental.activoId));
+  const segmento = montaje.manifest.segments.find(s => s.sourceAssetId === documental.activoId);
+  assert.ok(segmento);
   const gen = exp.generacion!;
   const inserto = gen.fotogramas.find(f => f.normalizado.sha256 === documental.sha256)!;
   const descartados = gen.descartados!;
   assert.ok(descartados.fotogramas.some(f => f.planoId === inserto.planoId));
+
+  const historico = {
+    parada: 'master' as const, fecha: '2026-11-30T10:00:00.000Z',
+    motivo: `No se puede entregar: timeline: el segmento ${segmento.segmentId} usa ${documental.activoId}, que no se copia al paquete`,
+  };
+  async function reabrir(expediente: ExpedienteDeReel, bloqueo = historico) {
+    await tl.almacen.conExpediente(REEL, s => s.guardar({
+      ...expediente, produccion: { ...expediente.produccion!, bloqueo },
+    }));
+    return crearProductorDeReel({ almacen: tl.almacen, etapas: tl.etapas, carpetaDatos: tl.carpeta });
+  }
 
   await t.test('si el inserto está descartado, impide la entrega', async () => {
     const sinInserto = {
@@ -446,12 +458,75 @@ test('la entrega copia el inserto documental aprobado con sus bytes y procedenci
       },
     };
     bloqueado(await tl.entregar(undefined, sinInserto), new RegExp(`timeline.*${documental.activoId}.*descartado`));
-    assert.ok(!existsSync(join(tl.carpetaReel, 'entrega')));
+    const productor = await reabrir(sinInserto);
+    const vista = await productor.avanzarComanda(REEL);
+    assert.ok(vista.bloqueo);
+    assert.deepEqual(await carpetasDeEntrega(tl.carpetaReel), []);
   });
 
-  const vista = await tl.productor.avanzarComanda(REEL);
+  await t.test('si el inserto perdió su integridad, la entrega guarda el bloqueo actual y no vuelve a medir', async () => {
+    const original = await readFile(documental.ruta);
+    await writeFile(documental.ruta, 'original alterado');
+    try {
+      const productor = await reabrir(exp);
+      const vista = await productor.avanzarComanda(REEL);
+      assert.match(vista.bloqueo?.motivo ?? '', /el original no coincide con su SHA-256 del tablero/);
+      assert.deepEqual(await carpetasDeEntrega(tl.carpetaReel), []);
+      const mediciones = tl.etapas.entrega.llamadas;
+      assert.deepEqual((await productor.avanzarComanda(REEL)).bloqueo, vista.bloqueo);
+      assert.equal(tl.etapas.entrega.llamadas, mediciones);
+    } finally {
+      await writeFile(documental.ruta, original);
+    }
+  });
+
+  await t.test('un motivo adicional o un segmento distinto conservan el bloqueo sin medir', async () => {
+    const otros = [
+      `${historico.motivo} · QC de entrega · lufs: FAIL`,
+      historico.motivo.replace(`segmento ${segmento.segmentId} usa`, 'segmento otro-segmento usa'),
+    ];
+    const mediciones = tl.etapas.entrega.llamadas;
+    for (const motivo of otros) {
+      const bloqueo = { ...historico, motivo };
+      const productor = await reabrir(exp, bloqueo);
+      assert.deepEqual((await productor.avanzarComanda(REEL)).bloqueo, bloqueo);
+      assert.deepEqual(await carpetasDeEntrega(tl.carpetaReel), []);
+      assert.equal(tl.etapas.entrega.llamadas, mediciones);
+    }
+  });
+
+  await t.test('una aprobación de máster caducada mantiene el bloqueo y el gasto sin medir', async () => {
+    const produccion = exp.produccion!;
+    const productor = await reabrir({ ...exp, produccion: { ...produccion, insumos: { ...produccion.insumos, shaMaster: 'f'.repeat(64) } } });
+    const previa = await productor.vista(REEL);
+    const mediciones = tl.etapas.entrega.llamadas;
+    const vista = await productor.avanzarComanda(REEL);
+    assert.equal(vista.paradas.master.estado, 'caducada');
+    assert.deepEqual(vista.bloqueo, historico);
+    assert.deepEqual(vista.gasto, previa.gasto);
+    assert.deepEqual(await carpetasDeEntrega(tl.carpetaReel), []);
+    assert.equal(tl.etapas.entrega.llamadas, mediciones);
+  });
+
+  const productor = await reabrir(exp);
+  const antes = await productor.vista(REEL);
+  assert.deepEqual(antes.bloqueo, historico);
+  const rutaBitacora = join(tl.carpetaReel, 'bitacora.jsonl');
+  const bitacoraAntes = await readFile(rutaBitacora, 'utf8');
+  const vista = await productor.avanzarComanda(REEL);
   assert.equal(vista.paso, 'entregado', vista.bloqueo?.motivo);
-  const entrega = (await tl.almacen.leer(REEL)).comanda!.entrega!;
+  assert.equal(vista.bloqueo, undefined);
+  assert.deepEqual(vista.paradas, antes.paradas);
+  assert.deepEqual(vista.gasto, antes.gasto);
+  const persistido = await tl.almacen.leer(REEL);
+  assert.equal(persistido.produccion!.bloqueo, undefined);
+  assert.deepEqual(persistido.generacion, gen);
+  const entrega = persistido.comanda!.entrega!;
+  assert.equal((await productor.avanzarComanda(REEL)).paso, 'entregado');
+  assert.deepEqual(await carpetasDeEntrega(tl.carpetaReel), ['v1']);
+  const eventosNuevos = (await readFile(rutaBitacora, 'utf8')).slice(bitacoraAntes.length).trim().split('\n').map(l => JSON.parse(l));
+  assert.deepEqual(eventosNuevos.map(e => e.tipo), ['entrega']);
+  assert.equal(eventosNuevos[0].sha256, entrega.sha256);
   const { paquete, incidencias } = await verificarPaqueteDeEntrega(entrega.ruta);
   assert.deepEqual(incidencias, []);
   const archivo = paquete.archivos.find(a => a.sha256 === documental.sha256);

@@ -233,6 +233,7 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
         await guardar(e, sesion);
         return 'sigue';
       }
+      const paso = siguientePasoDeComanda(e.comanda, huellasDe(e));
       if (e.prod.bloqueo) {
         const gen = e.exp.generacion;
         // Las versiones anteriores volvían a bloquear sin asociar la aclaración ya contestada.
@@ -242,12 +243,13 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
           return 'generacion';
         }
         const p = e.prod.bloqueo.peticionId && e.comanda.peticiones.find(x => x.id === e.prod.bloqueo!.peticionId);
-        if (!p || p.estado === 'pendiente') return 'para';
+        if (!p || p.estado === 'pendiente') {
+          return paso === 'entrega' && !e.prod.cambiosPendientes.length ? s.comprobarEntrega(e, sesion) : 'para';
+        }
         desbloquearSiResuelta(e, p.id);
         await guardar(e, sesion);
         return 'sigue';
       }
-      const paso = siguientePasoDeComanda(e.comanda, huellasDe(e));
       if (e.prod.cambiosPendientes.length && paso !== 'generacion') return 'para';
       switch (paso) {
         case 'parada_concepto':
