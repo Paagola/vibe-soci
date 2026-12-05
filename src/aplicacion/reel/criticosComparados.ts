@@ -32,6 +32,7 @@ import {
   aIssueDeRevision, CriticaComparada, Desviacion, Incidencia, marcarDesviacionesNoAnotadas, PlanAnotado, type Puntuacion, UMBRAL,
 } from '../../dominio/reel/criticaComparada.js';
 import { aplicarTechos, claveDeTecho, distanciaDePaletas, EvidenciaComparada, techosDeEvidencia } from '../../dominio/reel/evidenciaComparada.js';
+import { ObservacionesCreativas, type ContextoRevisionCreativa } from '../../dominio/reel/revisionCreativa.js';
 import { FichaReferencia } from '../../dominio/referencia.js';
 import { FalloDeModelo, type MedioDeModelo, type PrivacidadDeModelo } from '../../puertos/ProveedorDeModelos.js';
 import { type ModelRouter, PresupuestoDeModeloInsuficiente, type PresupuestoDeModelos } from './modelRouter.js';
@@ -42,10 +43,12 @@ import { PERFILES_DE_GENERACION } from './perfilesDeGeneracion.js';
 
 const Id = z.string().min(1);
 
-export const EjesTemporales = z.strictObject({
-  ritmo: NivelDeRubrica.describe('Cortes y cambios visuales al compás de la referencia (cada 2–4 s, gancho ≤ 3 s).'),
+const EjesDeOficio = z.strictObject({
+  ritmo: NivelDeRubrica.describe('Claridad y cadencia de cortes y cambios visuales en este reel (cada 2–4 s, gancho ≤ 3 s).'),
   aparicionDeCapas: NivelDeRubrica.describe('Cuándo y cómo entran y salen fondo, texto y sujeto, y su orden de capas.'),
   continuidadDeLuz: NivelDeRubrica.describe('La luz y la paleta se sostienen dentro del tramo y casan con el tramo vecino.'),
+});
+export const EjesTemporales = EjesDeOficio.extend({
   parecidoPorTramo: NivelDeRubrica.describe('Este tramo/banda se reconoce como el mismo momento de la referencia.'),
 });
 export type EjesTemporales = z.infer<typeof EjesTemporales>;
@@ -68,11 +71,21 @@ export const LecturasEditoriales = z.strictObject({
 });
 export type LecturasEditoriales = z.infer<typeof LecturasEditoriales>;
 
-export const RespuestaCriticoReel = z.strictObject({
+const BaseDeRespuesta = z.strictObject({
   porTramo: z.array(CeldaDeCritica).min(1),
   incidencias: z.array(Incidencia),
   lecturas: LecturasEditoriales.optional().describe('Obligatorio en el crítico editorial.'),
-}).superRefine(({ porTramo, incidencias, lecturas }, ctx) => {
+});
+const RespuestaDeOficio = BaseDeRespuesta.extend({
+  porTramo: z.array(CeldaDeCritica.extend({ temporales: EjesDeOficio })).min(1),
+  observaciones: ObservacionesCreativas,
+});
+type RespuestaDeOficio = z.infer<typeof RespuestaDeOficio>;
+
+function comprobarRespuesta(
+  { porTramo, incidencias, lecturas }: Pick<RespuestaDeOficio, 'porTramo' | 'incidencias' | 'lecturas'>,
+  ctx: z.RefinementCtx, comparativa: boolean,
+) {
   if (lecturas && lecturas.porIncidencia.length !== incidencias.length) {
     ctx.addIssue({ code: 'custom', path: ['lecturas', 'porIncidencia'], message: 'Una lectura por incidencia, en el mismo orden.' });
   }
@@ -81,7 +94,7 @@ export const RespuestaCriticoReel = z.strictObject({
     const k = claveDeTecho(c.tramo, c.banda);
     if (vistas.has(k)) ctx.addIssue({ code: 'custom', path: ['porTramo', i], message: 'Solo una crítica por tramo y banda.' });
     vistas.add(k);
-    if (!c.critica.puntuaciones.referencia) {
+    if (comparativa && !c.critica.puntuaciones.referencia) {
       ctx.addIssue({ code: 'custom', path: ['porTramo', i, 'critica', 'puntuaciones', 'referencia'], message: 'Falta la dimensión referencia.' });
     }
   }
@@ -92,11 +105,17 @@ export const RespuestaCriticoReel = z.strictObject({
       ctx.addIssue({ code: 'custom', path: ['incidencias', i], message: (error as Error).message });
     }
   }
-});
+}
+
+export const RespuestaCriticoReel = BaseDeRespuesta.superRefine((r, ctx) => comprobarRespuesta(r, ctx, true));
 export type RespuestaCriticoReel = z.infer<typeof RespuestaCriticoReel>;
 
 /** La del editorial exige sus dos lecturas. */
 export const RespuestaCriticoEditorial = RespuestaCriticoReel.superRefine(({ lecturas }, ctx) => {
+  if (!lecturas) ctx.addIssue({ code: 'custom', path: ['lecturas'], message: 'El crítico editorial debe dar las lecturas en silencio y con sonido.' });
+});
+const RespuestaCreativa = RespuestaDeOficio.superRefine((r, ctx) => comprobarRespuesta(r, ctx, false));
+const RespuestaCreativaEditorial = RespuestaCreativa.superRefine(({ lecturas }, ctx) => {
   if (!lecturas) ctx.addIssue({ code: 'custom', path: ['lecturas'], message: 'El crítico editorial debe dar las lecturas en silencio y con sonido.' });
 });
 
@@ -178,6 +197,15 @@ export function desglosarPuntuaciones(
   });
 }
 
+function criticaDeOficio(respuesta: RespuestaDeOficio, critico: CriticaComparada['critico']): CriticaComparada {
+  const puntuaciones = respuesta.porTramo.map(({ tramo, banda, critica, temporales }) => {
+    const { referencia: _referencia, ...oficio } = critica.puntuaciones;
+    const temporal = sobreDiez((temporales.ritmo.nivel + temporales.aparicionDeCapas.nivel + temporales.continuidadDeLuz.nivel) / 3);
+    return { tramo, banda, calidad: redondear(0.7 * nota(oficio) / 10 + 0.3 * temporal), parecido: 0 };
+  });
+  return CriticaComparada.parse({ critico, puntuaciones, incidencias: respuesta.incidencias });
+}
+
 /** Respuesta del modelo → `CriticaComparada` (sin techos). Las incidencias del modelo quedan con origen `critico`. */
 export function aCriticaComparada(
   respuesta: RespuestaCriticoReel, critico: CriticaComparada['critico'], analisisReferencia?: FichasDeReferencia,
@@ -236,6 +264,7 @@ interface EntradaComun {
   hojaComparada: { png: Bytes; indice: z.infer<typeof SalidaHojaComparada>['celdas'] };
   evidencia: EvidenciaComparada;
   analisisReferencia?: FichasDeReferencia;
+  contextoCreativo?: ContextoRevisionCreativa;
   maxOutputTokens?: number;
 }
 
@@ -254,6 +283,7 @@ export interface ResultadoCritico {
   critica: CriticaComparada;
   informe: VisualReviewReport;
   desglose: DesgloseDePuntuacion[];
+  observaciones?: ObservacionesCreativas;
   /** Solo en el editorial: lectura en silencio, con sonido y a cuál pertenece cada incidencia del modelo. */
   lecturas?: LecturasEditoriales;
 }
@@ -295,17 +325,38 @@ async function pasada(
   const plan = PlanAnotado.parse(entrada.plan);
   const desviaciones = z.array(Desviacion).parse(entrada.desviaciones);
   const rol = critico === 'fidelidad' ? 'visual_fidelity' : 'editorial_social';
+  const creativo = entrada.contextoCreativo;
+  const objetivo = creativo ? 'Evalúa el oficio del propio máster en cada celda indicada. Califica el ritmo, capas, luz y legibilidad '
+    + 'según lo que necesita la pieza. Usa la hoja lado a lado para los rasgos elegidos y para localizar cambios efectivos. '
+    + 'En observaciones.rasgos usa solo IDs elegidos e indica la evidencia; gancho y emoción requieren una observación concreta. '
+    + 'En observaciones.cambios describe referencia, propuesta visible, aporte a la idea/fotografía/edición y ubicación. '
+    + 'Indica indiceDeclarado para los cambios presentes en el concepto. Señala una incidencia solo si empeora la pieza. '
+    + (critico === 'editorial' ? 'Juzga el preview a 360 px, gancho ≤ 3 s, cierre de 3 s, zonas seguras (150 px arriba, 380 abajo, 120 a la derecha) y explica las lecturas en silencio y con sonido.' : '')
+    : OBJETIVOS[critico];
   const taskId = `critica-${critico}`;
   const tarea = AgentTask.parse({
-    taskId, reelId: entrada.reelId, revisionHash: entrada.revisionHash, agentRole: rol, objective: OBJETIVOS[critico],
-    inputs: [comoId(entrada.assetId)], allowedTools: [], allowedEffects: [], outputSchema: 'RespuestaCriticoReel',
+    taskId, reelId: entrada.reelId, revisionHash: entrada.revisionHash, agentRole: rol, objective: objetivo,
+    inputs: [comoId(entrada.assetId)], allowedTools: [], allowedEffects: [], outputSchema: creativo ? 'RespuestaCreativa' : 'RespuestaCriticoReel',
     modelPolicy: { preferred: 'hydrogen', maxEscalation: 'hydrogen' },
     budget: { maxToolCalls: 0, maxRenderSeconds: 0 },
     generacion: { ...PERFILES_DE_GENERACION.planos, ...(entrada.maxOutputTokens ? { maxOutputTokens: entrada.maxOutputTokens } : {}) },
   });
-  const esperados = new Set(evidencia.esperados.map(e => claveDeTecho(e.tramo, e.banda)));
-  const resultado = await deps.router.ejecutar(tarea, { privacidad: entrada.privacidad, datos: { rubrica: structuredClone(RUBRICA), ...datos }, medios },
-    critico === 'editorial' ? RespuestaCriticoEditorial : RespuestaCriticoReel, deps.presupuesto, {
+  const rejilla = creativo ? [...evidencia.tramos.map(e => ({ tramo: e.tramo, banda: e.banda })), ...(evidencia.sobrantes ?? [])] : evidencia.esperados;
+  const esperados = new Set(rejilla.map(e => claveDeTecho(e.tramo, e.banda)));
+  const elegidos = new Set(creativo?.lectura?.conservarIds);
+  const rasgos = [...(creativo?.lectura?.mecanismos ?? []), ...(creativo?.lectura?.recursos ?? [])].filter(r => elegidos.has(r.id));
+  const rubrica = creativo ? {
+    escala: RUBRICA.escala,
+    dimensiones: Object.fromEntries(Object.entries(DIMENSIONES).map(([d, v]) => [d, v.describe])),
+    temporales: Object.fromEntries(Object.entries(EjesDeOficio.shape).map(([d, v]) => [d, v.description])),
+  } : RUBRICA;
+  const esquema = creativo ? (critico === 'editorial' ? RespuestaCreativaEditorial : RespuestaCreativa)
+    : (critico === 'editorial' ? RespuestaCriticoEditorial : RespuestaCriticoReel);
+  const resultado = await deps.router.ejecutar<RespuestaCriticoReel | RespuestaDeOficio>(
+    tarea, { privacidad: entrada.privacidad, datos: {
+      rubrica: structuredClone(rubrica), ...datos, esperados: rejilla,
+      ...(creativo ? { rasgosElegidos: rasgos, cambiosDeclarados: creativo.concepto } : {}),
+    }, medios }, esquema, deps.presupuesto, {
       validarSalida: (salida) => {
         const claves = salida.porTramo.map(c => claveDeTecho(c.tramo, c.banda));
         const faltan = [...esperados].filter(k => !claves.includes(k));
@@ -318,9 +369,31 @@ async function pasada(
         if (ajenas.length) {
           throw new Error(`Incidencias fuera de evidencia.esperados: [${ajenas.map(i => `${i.tramo}/${i.banda}`).join(', ')}].`);
         }
+        if ('observaciones' in salida) {
+          for (const rasgo of salida.observaciones.rasgos) {
+            if (!elegidos.has(rasgo.id)) throw new Error(`Rasgo sin elegir: ${rasgo.id}.`);
+          }
+          for (const cambio of salida.observaciones.cambios) {
+            if (cambio.indiceDeclarado !== undefined && cambio.indiceDeclarado >= (creativo?.concepto?.cambia?.length ?? 0)) {
+              throw new Error(`Índice de cambio ajeno al concepto: ${cambio.indiceDeclarado}.`);
+            }
+            if (cambio.tramo && !rejilla.some(c => c.tramo === cambio.tramo && (!cambio.banda || c.banda === cambio.banda))) {
+              throw new Error(`Cambio fuera del corte: ${cambio.tramo}/${cambio.banda ?? ''}.`);
+            }
+          }
+        }
       },
     });
   if (resultado.status !== 'completed') throw new CriticoNoCompletado(critico, resultado.issues[0]?.description ?? resultado.status);
+  if (creativo) {
+    const respuesta = RespuestaCreativa.parse(resultado.salida);
+    const critica = criticaDeOficio(respuesta, critico);
+    return {
+      critica, desglose: [], observaciones: respuesta.observaciones,
+      informe: informeDe(critica, [], undefined, entrada, resultado.usage.model, rol),
+      ...(critico === 'editorial' && respuesta.lecturas ? { lecturas: respuesta.lecturas } : {}),
+    };
+  }
   const respuesta = RespuestaCriticoReel.parse(resultado.salida);
 
   const bandaReferencia = emparejamientoDeEvidencia(evidencia);
@@ -336,15 +409,15 @@ async function pasada(
 }
 
 function informeDe(
-  critica: CriticaComparada, desglose: DesgloseDePuntuacion[], techos: ReturnType<typeof techosDeEvidencia>, entrada: EntradaComun,
+  critica: CriticaComparada, desglose: DesgloseDePuntuacion[], techos: ReturnType<typeof techosDeEvidencia> | undefined, entrada: EntradaComun,
   modelo: string, rol: 'visual_fidelity' | 'editorial_social',
 ): VisualReviewReport {
-  const techoDe = (t: string, b: string) => techos.techos.find(x => claveDeTecho(x.tramo, x.banda) === claveDeTecho(t, b));
-  const sinVerificar = critica.puntuaciones.some(p => {
+  const techoDe = (t: string, b: string) => techos?.techos.find(x => claveDeTecho(x.tramo, x.banda) === claveDeTecho(t, b));
+  const sinVerificar = techos && critica.puntuaciones.some(p => {
     const t = techoDe(p.tramo, p.banda);
     return !t || t.motivos.some(m => m.startsWith('UNVERIFIED'));
   });
-  const aprobado = critica.puntuaciones.every(p => p.calidad >= UMBRAL && p.parecido >= UMBRAL)
+  const aprobado = critica.puntuaciones.every(p => p.calidad >= UMBRAL && (!techos || p.parecido >= UMBRAL))
     && !critica.incidencias.some(i => i.gravedad === 'mayor');
   const fotogramas = (t: string, b: string) => entrada.evidencia.tramos.find(e => e.tramo === t && e.banda === b)?.fotogramas ?? [];
   return VisualReviewReport.parse({
@@ -354,9 +427,10 @@ function informeDe(
     model: comoId(modelo),
     verdict: sinVerificar ? 'blocked' : aprobado ? 'passes' : 'needs_correction',
     // Nota del informe: la peor celda en su peor eje (una sola celda floja impide el pase).
-    score: Math.min(...critica.puntuaciones.map(p => Math.min(p.calidad, p.parecido))),
+    score: Math.min(...critica.puntuaciones.map(p => techos ? Math.min(p.calidad, p.parecido) : p.calidad)),
     issues: critica.incidencias.map((i, n) => aIssueDeRevision(i, `${critica.critico}-${n + 1}`)),
-    parecidoConReferencia: critica.puntuaciones.map(p => {
+    ...(!techos ? { criterio: 'oficio' } : {}),
+    parecidoConReferencia: techos ? critica.puntuaciones.map(p => {
       const d = desglose.find(x => x.tramo === p.tramo && x.banda === p.banda);
       const techo = techoDe(p.tramo, p.banda);
       const motivo = [
@@ -369,7 +443,7 @@ function informeDe(
         tramoId: comoId(p.tramo), bandaId: comoId(p.banda), score: p.parecido, motivo,
         evidenceRefs: [comoId(`hoja-comparada:${p.tramo}/${p.banda}`), ...fotogramas(p.tramo, p.banda).map(f => `master:f${f}`)],
       };
-    }),
+    }) : [],
   });
 }
 
@@ -377,12 +451,15 @@ function informeDe(
 export async function criticarFidelidad(deps: DependenciasCriticos, entrada: EntradaCriticoFidelidad): Promise<ResultadoCritico> {
   const inventario = Inventario.parse(entrada.inventario);
   if (inventario.estado !== 'CONFIRMADO') throw new Error('El crítico de fidelidad requiere un inventario confirmado por el usuario.');
+  const evidencia = EvidenciaComparada.parse(entrada.evidencia);
+  const mediciones = entrada.contextoCreativo
+    ? evidencia.tramos.map(e => ({ tramo: e.tramo, banda: e.banda, tiempo: e.tiempo.master, fotogramas: e.fotogramas, master: e.master }))
+    : resumirEvidencia(evidencia);
   const datos = {
     inventario: structuredClone(inventario),
-    plan: structuredClone(entrada.plan),
-    desviaciones: structuredClone(entrada.desviaciones),
+    ...(!entrada.contextoCreativo ? { plan: structuredClone(entrada.plan), desviaciones: structuredClone(entrada.desviaciones) } : {}),
     indiceHoja: structuredClone(entrada.hojaComparada.indice),
-    evidencia: structuredClone(resumirEvidencia(EvidenciaComparada.parse(entrada.evidencia))),
+    evidencia: structuredClone(mediciones),
   };
   const medios = [png(entrada.hojaComparada.png), ...entrada.fotogramasMaster.map(f => png(f.png))];
   return pasada(deps, 'fidelidad', entrada, datos, medios);
@@ -392,8 +469,7 @@ export async function criticarFidelidad(deps: DependenciasCriticos, entrada: Ent
 export async function criticarEditorial(deps: DependenciasCriticos, entrada: EntradaCriticoEditorial): Promise<ResultadoCritico> {
   const { lufs, dbtp, silencios } = entrada.audio;
   const datos = {
-    plan: structuredClone(entrada.plan),
-    desviaciones: structuredClone(entrada.desviaciones),
+    ...(!entrada.contextoCreativo ? { plan: structuredClone(entrada.plan), desviaciones: structuredClone(entrada.desviaciones) } : {}),
     indiceHoja: structuredClone(entrada.hojaComparada.indice),
     esperados: structuredClone(entrada.evidencia.esperados),
     audio: { lufs, dbtp, ...(silencios ? { silencios: structuredClone(silencios) } : {}) },

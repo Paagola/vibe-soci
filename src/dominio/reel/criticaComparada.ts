@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { VisualReviewReport } from './contratos/revision.js';
+import type { RevisionCreativa } from './revisionCreativa.js';
 import { RolDeAgente } from './roles.js';
 
 export const Incidencia = z.strictObject({
@@ -167,7 +168,9 @@ export type ResultadoPase = z.infer<typeof ResultadoPase>;
 const coma = (n: number): string => String(n).replace('.', ',');
 const Validacion = z.looseObject({ valido: z.boolean() });
 
-export function criterioDePase(criticas: CriticaComparada[], validacion: { valido: boolean; fallos?: readonly unknown[] }): ResultadoPase {
+export function criterioDePase(
+  criticas: CriticaComparada[], validacion: { valido: boolean; fallos?: readonly unknown[] }, revision?: RevisionCreativa,
+): ResultadoPase {
   const valida = Validacion.safeParse(validacion).data?.valido === true;
   const motivos: string[] = [];
   for (const critico of ['fidelidad', 'editorial'] as const) {
@@ -179,12 +182,24 @@ export function criterioDePase(criticas: CriticaComparada[], validacion: { valid
     }
     for (const p of puntuaciones) {
       if (!(p.calidad >= UMBRAL)) motivos.push(`${critico}: calidad ${coma(p.calidad)} < ${coma(UMBRAL)} en ${p.tramo}/${p.banda}.`);
-      if (!(p.parecido >= UMBRAL)) motivos.push(`${critico}: parecido ${coma(p.parecido)} < ${coma(UMBRAL)} en ${p.tramo}/${p.banda}.`);
+      if (!revision && !(p.parecido >= UMBRAL)) motivos.push(`${critico}: parecido ${coma(p.parecido)} < ${coma(UMBRAL)} en ${p.tramo}/${p.banda}.`);
     }
   }
   const mayores = criticas.flatMap((c) => c.incidencias).filter((i) => i.gravedad === 'mayor');
   if (mayores.length > 0) motivos.push(`${mayores.length} incidencia(s) de gravedad mayor.`);
   if (!valida) motivos.push('El validador técnico del máster no es válido.');
+  if (revision) {
+    for (const rasgo of revision.fidelidad.rasgos) {
+      if (rasgo.estado !== 'conservado') motivos.push(`Rasgo elegido «${rasgo.nombre}»: ${rasgo.evidencia}`);
+    }
+    for (const cambio of revision.cambios) {
+      if (cambio.evaluacion === 'empeora') motivos.push(`El cambio «${cambio.propuesta}» empeora la pieza: ${cambio.valor}`);
+    }
+    if (revision.similitud.estado !== 'dentro_del_limite') {
+      const prefijo = revision.similitud.estado === 'supera_el_limite' ? 'Incidencia mayor: supera el límite de similitud.' : 'Límite de similitud sin verificar.';
+      motivos.push(`${prefijo} ${revision.similitud.evidencia.join(' ')}`);
+    }
+  }
   return { aprobado: motivos.length === 0, motivos };
 }
 

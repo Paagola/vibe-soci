@@ -27,8 +27,9 @@ import { generarHojaComparada, generarPreviewMovil } from '../src/adaptadores/vi
 import { extraerFotogramas } from '../src/adaptadores/video/herramientasReel.js';
 import { medirMaster, RotuloAMedir, rotulosDesdePaquete } from '../src/adaptadores/video/medicionesMaster.js';
 import {
-  type BandaAMedir, medirEvidenciaComparada, type RotuloDelMaster, type TramoAMedir,
+  type BandaAMedir, medirEvidenciaComparada, medirSimilitudDeCorte, reducirVideo, type RotuloDelMaster, type TramoAMedir,
 } from '../src/adaptadores/video/metricasComparadas.js';
+import { ejecutarFFmpeg } from '../src/adaptadores/video/procesosVideo.js';
 import { ejecutarBucleDeCritica, type DependenciasBucle } from '../src/aplicacion/reel/arbitroDeReparacion.js';
 import {
   aCriticaComparada, criticarPorSeparado, emparejamientoDeEvidencia, type EntradaCriticoEditorial, type EntradaCriticoFidelidad,
@@ -44,6 +45,8 @@ import {
   claveIncidencia, criterioDePase, decidirBucle, deduplicarIncidencias, type Incidencia, PlanAnotado, UMBRAL,
 } from '../src/dominio/reel/criticaComparada.js';
 import { type EvidenciaComparada, techosDeEvidencia } from '../src/dominio/reel/evidenciaComparada.js';
+import { elegirRasgos, leerReferencia } from '../src/dominio/reel/lecturaDeReferencia.js';
+import { evaluarRevisionCreativa } from '../src/dominio/reel/revisionCreativa.js';
 import { validarAlcance } from '../src/dominio/reel/reparacionLocalizada.js';
 import { type Contrato, type Medidas, validarMaster } from '../src/dominio/reel/validadorTecnico.js';
 
@@ -160,10 +163,38 @@ function respuestaGenerosa(evidencia: EvidenciaComparada, analisis: AnalisisDeRe
   };
 }
 
-function simulacion(corte: Corte, analisis: AnalisisDeReferencia, rondas: number) {
+function respuestaR2(corte: Corte, analisis: AnalisisDeReferencia, editorial: boolean) {
+  const { porTramo, ...resto } = respuestaGenerosa(corte.evidencia, analisis, editorial);
+  return {
+    ...resto,
+    porTramo: porTramo.map(({ temporales: { parecidoPorTramo: _parecido, ...temporales }, critica, ...celda }) => ({
+      ...celda, temporales, critica: {
+        ...critica,
+        ...(corte.nombre === 'v2' && celda.banda === 'espresso-martini' ? {
+          primeraLectura: 'El nombre de la copa inferior queda fuera de la zona de lectura.',
+          defectoPrincipal: 'Subir el nombre de la copa inferior para que se lea en móvil.',
+          puntuaciones: {
+            ...critica.puntuaciones,
+            tipografia: p(1, 'El rótulo inferior cae bajo la interfaz del móvil.'),
+            acabado: p(1, 'La pieza no presenta limpio el nombre de la tercera bebida en su zona segura.'),
+          },
+        } : {}),
+      },
+    })),
+    observaciones: { rasgos: [], cambios: editorial && corte.nombre === 'v3' ? [{
+      eje: 'edicion', indiceDeclarado: 0, tramo: 'servicio', banda: 'espresso-martini',
+      referencia: 'Rótulo al borde inferior del tercer encuadre.',
+      propuesta: 'Rótulo inferior desplazado hacia arriba.',
+      valor: 'El nombre se mantiene en zona segura y gana legibilidad en móvil.', evaluacion: 'mejora',
+    }] : [] },
+  };
+}
+
+function simulacion(corte: Corte, analisis: AnalisisDeReferencia, rondas: number, creativo = false) {
+  const respuesta = (editorial: boolean) => creativo ? respuestaR2(corte, analisis, editorial) : respuestaGenerosa(corte.evidencia, analisis, editorial);
   const hydrogen = new ProveedorModeloSimulado('gemini-4-hydrogen', [
-    { rol: 'visual_fidelity', salida: respuestaGenerosa(corte.evidencia, analisis, false), veces: rondas },
-    { rol: 'editorial_social', salida: respuestaGenerosa(corte.evidencia, analisis, true), veces: rondas },
+    { rol: 'visual_fidelity', salida: respuesta(false), veces: rondas },
+    { rol: 'editorial_social', salida: respuesta(true), veces: rondas },
   ]);
   const neon = new ProveedorModeloSimulado('gemini-4-neon', [{ rol: 'arbiter', salida: { reparaciones: [] }, veces: rondas }]);
   const argon = new ProveedorModeloSimulado('gemini-4-argon', []);
@@ -266,6 +297,65 @@ describe('regresión real del piloto de cócteles (Hydrogen/Neon simulados, medi
   });
 
   after(async () => { if (dir) await rm(dir, { recursive: true, force: true }); });
+
+  test('R2: el v2 suspende por calidad y legibilidad, aunque conserva el montaje elegido', async t => {
+    const sim = simulacion(v2, analisis, 1, true);
+    const lectura = elegirRasgos(leerReferencia(analisis), { conservarIds: ['montaje-en-bandas'] });
+    const r = await ejecutarBucleDeCritica({
+      ...sim, medir: async () => v2.medidas,
+      prepararCriticos: async () => entradas(v2, planes.v2, v2.medidas, analisis),
+      reparar: async () => null,
+    }, {
+      reelId: 'reel-cocteles', revisionHash: v2.revisionHash, privacidad: 'sintetico',
+      rutaMaster: v2.ruta, manifiesto: manifiestoV2, contrato: CONTRATO, contextoCreativo: { lectura },
+    });
+    assert.equal(r.estado, 'parada_humana');
+    const motivos = r.rondas[0]?.criterio.motivos.join(' ') ?? '';
+    assert.match(motivos, /calidad .* < 8,5/);
+    assert.match(motivos, /validador técnico/);
+    assert.doesNotMatch(motivos, /parecido|desviación no anotada/i);
+    assert.equal(r.revisionCreativa?.fidelidad.rasgos[0]?.estado, 'conservado');
+    assert.equal(r.revisionCreativa?.similitud.estado, 'dentro_del_limite');
+    assert.equal(r.validacion?.fallos.filter(f => f.regla === 'rotulo-fuera-de-zona').length, 3);
+    assert.equal(r.criticas?.editorial.informe.verdict, 'needs_correction');
+    t.diagnostic(`v2: calidad ${r.criticas?.editorial.informe.score}/10, 3 rótulos fuera de la zona segura, ${r.revisionCreativa.similitud.evidencia[0]}`);
+  });
+
+  test('R2: detecta un calco plano a plano tras recodificar la referencia', async t => {
+    const copia = join(dir, 'calco-recodificado.mp4');
+    await ejecutarFFmpeg(RUTAS.referencia, ['-an', '-c:v', 'libx264', '-crf', '22', '-preset', 'ultrafast', copia]);
+    const [referencia, master] = await Promise.all([reducirVideo(RUTAS.referencia), reducirVideo(copia)]);
+    const similitudVisual = medirSimilitudDeCorte(referencia, master, analisis.tramos);
+    const revision = evaluarRevisionCreativa({ ...v2.evidencia, similitudVisual }, {});
+    assert.equal(revision.similitud.estado, 'supera_el_limite');
+    const firma = async (ruta: string) => createHash('sha256').update(await readFile(ruta)).digest('hex');
+    assert.notEqual(await firma(RUTAS.referencia), await firma(copia));
+    t.diagnostic(revision.similitud.evidencia.join(' '));
+  });
+
+  test('R2: cortes propios, bandas elegidas y mejora de legibilidad declarada pasan en la primera ronda', async t => {
+    const sim = simulacion(v3, analisis, 1, true);
+    const medidas = conRotuloInferiorEnZona(v3.medidas);
+    const lectura = elegirRasgos(leerReferencia(analisis), { conservarIds: ['montaje-en-bandas'] });
+    const concepto = { cambia: ['Mover el rótulo inferior a la zona segura.'], porQueCambia: 'Leer el nombre en móvil.' };
+    const r = await ejecutarBucleDeCritica({
+      ...sim, medir: async () => medidas,
+      prepararCriticos: async () => entradas(v3, planes.v3SinAnotar, medidas, analisis),
+      reparar: async () => assert.fail('el corte no necesita una reparación'),
+    }, {
+      reelId: 'reel-cocteles', revisionHash: v3.revisionHash, privacidad: 'sintetico',
+      rutaMaster: v3.ruta, manifiesto: v3.manifiesto, contrato: CONTRATO, contextoCreativo: { lectura, concepto },
+    });
+    assert.equal(r.estado, 'aprobado');
+    assert.equal(r.ronda, 1);
+    assert.equal(r.revisionCreativa?.fidelidad.rasgos[0]?.estado, 'conservado');
+    assert.equal(r.revisionCreativa?.cambios[0]?.evaluacion, 'mejora');
+    assert.equal(r.revisionCreativa?.similitud.estado, 'dentro_del_limite');
+    assert.deepEqual(r.criticas?.editorial.informe.parecidoConReferencia, []);
+    assert.equal(r.criticas?.editorial.informe.verdict, 'passes');
+    assert.equal(sim.neon.llamadas.length, 0);
+    t.diagnostic(`Bandas conservadas; ${r.revisionCreativa.cambios[0]!.valor} ${r.revisionCreativa.similitud.evidencia[0]}`);
+  });
 
   test('los críticos simulados son generosos: sin techos de evidencia aprobarían el v2 (≈ 9,2, como el 8,8 de los revisores internos)', () => {
     for (const editorial of [false, true]) {

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   NODOS, PERMANENCIA_MS, accionDeAvance, accionDeLectura, agentesVisibles, conceptosDe, decisionDeConciliacion, decisionDeLectura, gastoEstimadoDe, informesDe,
-  inventariosDe, resolucionesDeConciliacion, revisionDelMaster, type PeticionWeb, aplicarEventoDeAgente, curva, disposicion, estadoDeConexion, estadosDeNodos,
+  inventariosDe, resolucionesDeConciliacion, revisionCreativaDe, revisionDelMaster, type PeticionWeb, aplicarEventoDeAgente, curva, disposicion, estadoDeConexion, estadosDeNodos,
   nodoActivo, nodoDelAgente, tramosDelAnalisis, type ParadaDeReel, type PasoDeReel, type VistaDeReelWeb,
 } from '../web/src/lib/lienzoReel.js';
 
@@ -227,6 +227,20 @@ describe('lienzo del reel · lo decidido y la conciliación', () => {
     assert.equal(gastoEstimadoDe(v)?.totalUsd, 2);
     const antiguo = vista('montaje');
     assert.deepEqual([conceptosDe(antiguo), inventariosDe(antiguo), informesDe(antiguo)], [[], [], {}]);
+  });
+
+  it('muestra la crítica vigente en la parada 4 y conserva la del corte aprobado al entregar', () => {
+    const valida = { fidelidad: { rasgos: [] }, cambios: [], similitud: { estado: 'dentro_del_limite', evidencia: ['Cambian los encuadres.'] } } as const;
+    const calco = { fidelidad: { rasgos: [] }, cambios: [], similitud: { estado: 'supera_el_limite', evidencia: ['Repite el plano a plano.'] } } as const;
+    const decidido = { inventarios, master: { informes: {}, desviacionesAceptadas: [], revisionCreativa: valida } };
+    const pendiente = vista('parada_master', { master: 'pendiente' }, {
+      decidido, paradaPendiente: { parada: 'master', huella: 'nueva', contenido: { revisionCreativa: calco } },
+    });
+    assert.deepEqual(revisionCreativaDe(pendiente), calco);
+    assert.deepEqual(revisionCreativaDe(vista('entregado', { master: 'aprobada' }, { decidido })), valida);
+    assert.equal(revisionCreativaDe(vista('montaje', { master: 'caducada' }, { decidido })), undefined);
+    assert.equal(revisionCreativaDe({ ...pendiente, paradaPendiente: { parada: 'master', huella: 'nueva', contenido: {} } }), undefined);
+    assert.equal(revisionCreativaDe(vista('parada_master')), undefined);
   });
 
   const peticion = (objeto?: 'video' | 'foto'): PeticionWeb => ({

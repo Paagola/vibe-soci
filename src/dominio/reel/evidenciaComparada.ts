@@ -168,6 +168,9 @@ export const EvidenciaComparada = z.strictObject({
   sobrantes: z.array(CeldaDeRejilla).optional(),
   tramos: z.array(EvidenciaDeTramo),
   rotulos: z.array(EvidenciaDeRotulo),
+  similitudVisual: z.strictObject({
+    muestras: z.int().nonnegative(), coincidentes: z.int().nonnegative(), duracionComparable: z.boolean(),
+  }).refine(m => m.coincidentes <= m.muestras).optional(),
 });
 export type EvidenciaComparada = z.infer<typeof EvidenciaComparada>;
 

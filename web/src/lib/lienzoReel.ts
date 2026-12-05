@@ -61,12 +61,25 @@ export interface PeticionWeb {
   conciliacion?: { objeto: 'video' | 'foto' };
 }
 export interface InformesDeCriticos { fidelidad?: InformeDeCritica; editorial?: InformeDeCritica }
+export interface RevisionCreativaWeb {
+  fidelidad: {
+    rasgos: readonly { id: string; nombre: string; estado: 'conservado' | 'no_conservado' | 'sin_evidencia'; evidencia: string }[];
+  };
+  cambios: readonly {
+    eje: 'idea' | 'fotografia' | 'edicion'; referencia: string; propuesta: string; valor: string;
+    evaluacion: 'mejora' | 'neutro' | 'empeora'; tramo?: string; banda?: string;
+  }[];
+  similitud: { estado: 'dentro_del_limite' | 'supera_el_limite' | 'sin_evidencia'; evidencia: readonly string[] };
+}
 /** Lo ya decidido que proyecta el servidor (`src/web/decididoDeReel.ts`). */
 export interface DecididoWeb {
   concepto?: { conceptoId?: string; conceptos: ConceptoDeReel[]; persona: string; fecha: string };
   inventarios: InventarioDePlato[];
   gastoAprobado?: EstimacionDeGastoWeb;
-  master?: { version?: number; informes: InformesDeCriticos; desviacionesAceptadas: unknown[]; validador?: { valido: boolean; fallos: unknown[] } };
+  master?: {
+    version?: number; informes: InformesDeCriticos; desviacionesAceptadas: unknown[];
+    validador?: { valido: boolean; fallos: unknown[] }; revisionCreativa?: RevisionCreativaWeb;
+  };
 }
 export interface AgenteDelReel { rol: string; accion: string; desde: string; zona?: string }
 
@@ -318,6 +331,14 @@ export function informesDe(v: VistaDeReelWeb): InformesDeCriticos {
 /** Lo que muestra el nodo Máster: el contenido de la parada 4 pendiente o el del máster aprobado. */
 export function revisionDelMaster(v: VistaDeReelWeb): { desviacionesAceptadas?: unknown[]; validador?: { valido: boolean; fallos: unknown[] }; motivo?: string } | undefined {
   return (contenidoDe(v, 'master') as ReturnType<typeof revisionDelMaster>) ?? v.decidido?.master;
+}
+
+/** Solo se compara el corte ofrecido ahora o el máster cuya aprobación sigue vigente. */
+export function revisionCreativaDe(v: VistaDeReelWeb): RevisionCreativaWeb | undefined {
+  if (v.paradaPendiente?.parada === 'master') {
+    return contenidoDe(v, 'master')?.revisionCreativa as RevisionCreativaWeb | undefined;
+  }
+  return v.paradas.master.estado === 'aprobada' ? v.decidido?.master?.revisionCreativa : undefined;
 }
 
 /** Los fotogramas de análisis agrupados por tramo (filas) en el orden en que llegan (bandas). */

@@ -18,9 +18,10 @@ import { AgentTask, PeticionAlProductor, RolDeAgente } from '../../dominio/reel/
 import { Id } from '../../dominio/reel/contratos/comun.js';
 import { TimelineManifest } from '../../dominio/reel/contratos/montaje.js';
 import {
-  criterioDePase, decidirBucle, deduplicarIncidencias, type DesviacionAceptada, desviacionesAceptadasDe, Incidencia, type RondaBucle,
+  aIssueDeRevision, criterioDePase, decidirBucle, deduplicarIncidencias, type DesviacionAceptada, desviacionesAceptadasDe, Incidencia, type RondaBucle,
 } from '../../dominio/reel/criticaComparada.js';
 import type { EvidenciaComparada } from '../../dominio/reel/evidenciaComparada.js';
+import { evaluarRevisionCreativa, type ContextoRevisionCreativa, type RevisionCreativa } from '../../dominio/reel/revisionCreativa.js';
 import { peticionDeGasto } from '../../dominio/reel/expediente.js';
 import {
   type BaseDeTarea, incidenciaATarea, incidenciasDelValidador, ReparacionNoLocalizada, type TramoDeReferencia, validarAlcance,
@@ -298,6 +299,7 @@ export interface EntradaBucle {
   rutaMaster: string;
   manifiesto: TimelineManifest;
   contrato: Contrato;
+  contextoCreativo?: ContextoRevisionCreativa;
   /** Por defecto, el emparejamiento de la evidencia comparada de cada ronda. */
   segmentoDe?: BaseDeTarea['segmentoDe'];
 }
@@ -312,6 +314,7 @@ interface ResultadoBucleComun {
   /** Informes de los dos críticos y validación técnica de la última ronda medida (la parada 4 los enseña). */
   criticas?: { fidelidad: ResultadoCritico; editorial: ResultadoCritico };
   validacion?: { valido: boolean; fallos: Fallo[] };
+  revisionCreativa?: RevisionCreativa;
 }
 export type ResultadoBucle =
   | (ResultadoBucleComun & { estado: 'aprobado' })
@@ -331,6 +334,25 @@ function referenciaDeCorte(corte: string): string {
     if (Id.safeParse(candidato).success) return candidato;
   }
   return `file:${corte.replace(/[^a-zA-Z0-9_.:/-]/g, '-')}`;
+}
+
+function incidenciasCreativas(revision: RevisionCreativa, evidencia: EvidenciaComparada): Incidencia[] {
+  const inicial = evidencia.tramos[0];
+  if (!inicial) return [];
+  const incidencia = (c: typeof inicial, reparacion: string, responsable: Incidencia['responsable']): Incidencia => ({
+    tramo: c.tramo, banda: c.banda, fotogramas: c.fotogramas,
+    tiempo: `${c.tiempo.master.tIn.toFixed(2)}-${c.tiempo.master.tOut.toFixed(2)}`,
+    ...(c.segmentId ? { segmentId: c.segmentId } : {}),
+    responsable, reparacion, gravedad: 'mayor', origen: 'critico',
+  });
+  const cambios = revision.cambios.filter(c => c.evaluacion === 'empeora').map(cambio => {
+    const celda = evidencia.tramos.find(c => c.tramo === cambio.tramo && (!cambio.banda || c.banda === cambio.banda)) ?? inicial;
+    return incidencia(celda, `Revisar el cambio «${cambio.propuesta}»: ${cambio.valor}`, cambio.eje === 'idea' ? 'director' : 'editor');
+  });
+  if (revision.similitud.estado === 'supera_el_limite') {
+    cambios.push(incidencia(inicial, `Límite de similitud superado. ${revision.similitud.evidencia.join(' ')} Rediseñar los planos del corte.`, 'director'));
+  }
+  return cambios;
 }
 
 export async function ejecutarBucleDeCritica(deps: DependenciasBucle, entrada: EntradaBucle): Promise<ResultadoBucle> {
@@ -356,31 +378,55 @@ export async function ejecutarBucleDeCritica(deps: DependenciasBucle, entrada: E
   };
 
   let corte = entrada.rutaMaster;
-  let ultima: Pick<ResultadoBucleComun, 'criticas' | 'validacion'> = {};
+  let ultima: Pick<ResultadoBucleComun, 'criticas' | 'validacion' | 'revisionCreativa'> = {};
   for (let ronda = 1; ; ronda++) {
     const medidas = await deps.medir(corte, ronda);
     const validacion = validarMaster(medidas, entrada.contrato);
     ultima = { validacion };
     const entradas = await deps.prepararCriticos(corte, ronda, medidas);
-    const desviacionesAceptadas = desviacionesAceptadasDe(entradas.fidelidad.plan, entradas.editorial.plan);
+    const contextoCreativo = entrada.contextoCreativo;
+    const evidencia = entradas.fidelidad.evidencia;
+    const copiaExacta = contextoCreativo?.shaReferencia === entradas.fidelidad.revisionHash;
+    const desviacionesAceptadas = contextoCreativo ? [] : desviacionesAceptadasDe(entradas.fidelidad.plan, entradas.editorial.plan);
+    if (contextoCreativo) ultima.revisionCreativa = evaluarRevisionCreativa(evidencia, contextoCreativo, undefined, copiaExacta);
     let criticas: Awaited<ReturnType<typeof criticarPorSeparado>>;
     try {
-      criticas = await criticarPorSeparado(deps, entradas);
+      criticas = await criticarPorSeparado(deps, contextoCreativo ? {
+        fidelidad: { ...entradas.fidelidad, contextoCreativo }, editorial: { ...entradas.editorial, contextoCreativo },
+      } : entradas);
     } catch (error) {
       // Un crítico que no completa (resultado no completado, fallo del modelo o presupuesto agotado) no es un pase ni un
       // suspenso: el bucle se detiene y lo decide el humano.
       if (!(error instanceof CriticoNoCompletado)) throw error;
       const motivo = /[.!?]$/.test(error.message) ? error.message : `${error.message}.`;
-      return parada(ronda, corte, rondas.flatMap(r => r.incidencias), motivo, desviacionesAceptadas);
+      return parada(ronda, corte, [
+        ...rondas.flatMap(r => r.incidencias),
+        ...(ultima.revisionCreativa ? incidenciasCreativas(ultima.revisionCreativa, evidencia) : []),
+      ], motivo, desviacionesAceptadas);
     }
-    ultima = { criticas, validacion };
-    const criterio = criterioDePase([criticas.fidelidad.critica, criticas.editorial.critica], validacion);
-    const tramoDeReferencia = emparejamientoInverso(entradas.fidelidad.evidencia);
+    const revision = contextoCreativo ? evaluarRevisionCreativa(evidencia, contextoCreativo, {
+      rasgos: [...(criticas.fidelidad.observaciones?.rasgos ?? []), ...(criticas.editorial.observaciones?.rasgos ?? [])],
+      cambios: criticas.editorial.observaciones?.cambios ?? [],
+    }, copiaExacta) : undefined;
+    if (revision) {
+      const adicionales = incidenciasCreativas(revision, evidencia);
+      const fidelidad = criticas.fidelidad;
+      fidelidad.critica.incidencias.push(...adicionales);
+      fidelidad.informe.issues.push(...adicionales.map((i, n) => aIssueDeRevision(i, `creativa-${n + 1}`)));
+      if (adicionales.length) fidelidad.informe.verdict = 'needs_correction';
+      if (revision.fidelidad.rasgos.some(r => r.estado !== 'conservado')) fidelidad.informe.verdict = 'needs_correction';
+    }
+    ultima = { criticas, validacion, ...(revision ? { revisionCreativa: revision } : {}) };
+    const criterio = criterioDePase([criticas.fidelidad.critica, criticas.editorial.critica], validacion, revision);
+    const tramoDeReferencia = emparejamientoInverso(evidencia);
     const incidencias = [
       ...criticas.fidelidad.critica.incidencias, ...criticas.editorial.critica.incidencias,
       ...incidenciasDelValidador(validacion.fallos, manifiesto, tramoDeReferencia).incidencias.map(i => i.incidencia),
     ];
     rondas.push({ ronda, criterio, incidencias, corte, desviacionesAceptadas });
+    if (revision?.similitud.estado === 'supera_el_limite') {
+      return parada(ronda, corte, rondas.flatMap(r => r.incidencias), 'El corte supera el límite de similitud.', desviacionesAceptadas);
+    }
     const decision = decidirBucle(rondas);
     if (decision.accion === 'aprobado') return { estado: 'aprobado', ronda, corte, rondas, arbitrajes, desviacionesAceptadas, ...ultima };
     if (decision.accion === 'parada_humana') {

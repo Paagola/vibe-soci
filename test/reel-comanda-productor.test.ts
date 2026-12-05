@@ -410,6 +410,31 @@ test('reanudar tras una muerte en mitad de la tanda continúa sin repetir cargos
   assert.deepEqual([tl.nano(), tl.magi()], [3, 4]);
 });
 
+test('R2: el calco se reabre con su informe y solo acepta que se pidan cambios', async t => {
+  const revision = {
+    fidelidad: { rasgos: [] }, cambios: [],
+    similitud: { estado: 'supera_el_limite' as const, evidencia: ['15 de 15 muestras coinciden plano a plano.'] },
+  };
+  const tl = await taller(t, { critica: { revisionCreativa: revision } });
+  await tl.productor.crearComanda(tl.entrada);
+  await hastaAprobarParada3(tl.productor);
+  const v = await tl.productor.avanzarComanda(REEL);
+  assert.equal(v.paso, 'parada_master');
+  const reabierto = tl.reiniciado();
+  const alReabrir = await reabierto.vista(REEL);
+  assert.deepEqual(alReabrir.paradaPendiente, v.paradaPendiente);
+  assert.deepEqual((alReabrir.paradaPendiente!.contenido as { revisionCreativa: unknown }).revisionCreativa, revision);
+  await assert.rejects(aprobarPendiente(reabierto), { codigo: 'FUERA_DE_PASO', message: /supera el límite de similitud/ });
+  const trasIntento = await reabierto.vista(REEL);
+  assert.equal(trasIntento.paradas.master.estado, 'pendiente');
+  assert.deepEqual(trasIntento.gasto, v.gasto);
+  assert.equal(tl.etapas.entrega.llamadas, 0);
+  await reabierto.decidir(REEL, {
+    tipo: 'rechazar', parada: 'master', revision: v.paradaPendiente!.huella, persona: 'Ana', via: 'terminal', motivo: 'Replantear los planos.',
+  });
+  assert.equal((await reabierto.vista(REEL)).paradas.master.rechazos.length, 1);
+});
+
 test('un escalado a Argon sin autorización queda como petición de gasto en la cola y su autorización reanuda la crítica', async t => {
   const tl = await taller(t, { critica: { argonUsd: 0.42 } });
   await tl.productor.crearComanda(tl.entrada);
