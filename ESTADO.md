@@ -2,10 +2,10 @@
 
 ## Desarrollo
 
-- **Base registrada:** `536cf59` en `main`, igual que `origin/main`. Antes de asignar código, comprueba la rama y el `HEAD`.
+- **Base registrada:** `b511b77` en `main`, igual que `origin/main`. Antes de asignar código, comprueba la rama y el `HEAD`.
 - **Equipo de desarrollo:** el [paquete v2](.openbot/society/Society-equipo-openbot-v2.zip) está preparado para importar siete perfiles y el canal **Society · Desarrollo v2**. Después de importar, Dirección debe aplicar el [catálogo de skills](.openbot/society/catalogo-skills-society.md). El primer encargo de producto comprobará el acceso a la carpeta del canal y las asignaciones entre proveedores.
 - **Siguiente encargo de producto:** R2, validar la calidad e independencia creativa de los reels ([SOCI-5](https://pagola.atlassian.net/browse/SOCI-5)). R1 ([SOCI-4](https://pagola.atlassian.net/browse/SOCI-4)) quedó integrado en `536cf59`. [Resumen de R1](https://app.notion.com/p/42d73c5e12f481378a78cdd8e533e636).
-- **Base de verificación del 05/12/2026:** sobre `536cf59` pasan `npm run typecheck` y `npm run web:typecheck`, y la suite simulada da 1.167/1.167. Con la máquina muy cargada, `test/regresion-cocteles.test.ts` puede cancelar 5 pruebas por FFprobe ([SOCI-48](https://pagola.atlassian.net/browse/SOCI-48)).
+- **Base de verificación del 05/12/2026:** sobre `b511b77` pasan `npm run typecheck` y `npm run web:typecheck`, y la suite simulada da 1.175/1.175. El fallo intermitente de FFprobe se corrigió en [SOCI-48](https://pagola.atlassian.net/browse/SOCI-48); la causa de los fallos espontáneos anteriores no está confirmada.
 
 - **Cierre y seguimiento:** [quehacer.txt](quehacer.txt) enlaza las tareas vigentes. La consolidación de documentos locales y worktrees se cerró en [SOCI-8](https://pagola.atlassian.net/browse/SOCI-8). El laboratorio remoto sigue fuera de `main` y su integración selectiva se sigue en [SOCI-16](https://pagola.atlassian.net/browse/SOCI-16).
 - **Dependencias de R6:** completar los tipos de reel ([SOCI-25](https://pagola.atlassian.net/browse/SOCI-25)) y el modo sin referencia ([SOCI-27](https://pagola.atlassian.net/browse/SOCI-27)). Avatar y voz quedan sujetos a la decisión sobre proveedores ([SOCI-26](https://pagola.atlassian.net/browse/SOCI-26)).
