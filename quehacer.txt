@@ -1,62 +1,21 @@
-PROMPTS A EJECUTAR
-===================
+PENDIENTES DE SOCIETY
+=====================
 
-- informe-recursos-graficos
+Tablero de trabajo: https://pagola.atlassian.net/jira/software/projects/SOCI/boards/37
+Estado y siguiente paso: ESTADO.md
 
-- otro prompt para abaratar costes de tokens
+Orden de cierre
+---------------
+- Base aislada y verificación: SOCI-1. Re-revisión de entrega de reels: SOCI-2.
+- Posts y carruseles, del calendario a la exportación: SOCI-3. Fotos y referencias: SOCI-17. Editable de tartaleta: SOCI-18. Calibración del estudio y comparación de coste: SOCI-19 y SOCI-20.
+- Reels originales: SOCI-4 y SOCI-5. Tipos y modo sin referencia: SOCI-25 y SOCI-27. El alcance de avatar y voz queda sujeto a decisión en SOCI-26.
+- Chat, subidas, recuperación y aceptación de reels por web y terminal: SOCI-10 a SOCI-13. Reparaciones y piloto de cócteles: SOCI-14 y SOCI-22.
+- Evidencia e integración selectiva de laboratorio: SOCI-15 y SOCI-16. Campañas: SOCI-21.
+- Índice Markdown, archivos locales y pruebas reproducibles: SOCI-6, SOCI-8 y SOCI-9. Cuotas y contrato de configuración: SOCI-23 y SOCI-24.
 
-- arquitectura-agentica.md
+Archivo histórico
+-----------------
+La lista anterior, incluidos los prompts originales y las instrucciones de proveedor de aquel momento, está en el historial:
+https://github.com/Paagola/vibe-soci/blob/2706654/quehacer.txt
 
-- Revisar herramientas de reels · diseno/reel/construccion/skills/README.md#investigación-de-herramientas-externas-29112026
-
-- PROMPT PREPARADO (Codex) · Reels originales, inspirados y no copiados: diseno/reel/reels-originales/README.md
-  Junta las dos ideas de abajo, los tipos de reel (solo comida, UGC, proceso, ambiente, oferta) y la integración de HeyGen Avatar 6 + ElevenLabs. Fases R0–R6. Sustituye a la Fase 9 pausada (tareas 8–10 pasan a R6).
-
-- Nueva idea · Crear reels originales sin pedir un vídeo de referencia en cada encargo. El manager puede decir «Quiero un reel de 20 segundos sobre este plato» y el director propone el gancho, la escaleta y el montaje.
-  - Antes de activar esta opción, producir dos reels que el cliente apruebe y extraer de ellos sus preferencias estéticas. Combinar esas preferencias con los datos confirmados del local y del plato.
-  - Distinguir la línea estética del local, como la luz, el color o la tipografía, de los recursos de una pieza concreta. Si al cliente le gusta el montaje en tres bandas del reel de cócteles, guardarlo como recurso opcional. Elegirlo cuando ayude a contar la idea y variar la estructura, los planos y el ritmo entre reels.
-
-- Nueva idea · Usar el reel elegido por el manager como punto de partida para una pieza original que aspire a superar la referencia en acabado visual y creatividad.
-  - Identificar qué le gustó al manager y trasladar esas cualidades a un gancho, una puesta en escena y un montaje propios del plato y del local.
-  - En la revisión, comparar ambas piezas y señalar mejoras concretas en la idea, la fotografía o la edición. Medir el parecido en los rasgos elegidos para conservar y valorar los cambios deliberados por lo que aportan al nuevo reel.
-
------------------------------------------------
-
-Tasks
-==============
-Terminar reel/piloto-cocteles
-
-PROMPT: Quiero que antes de empezar a desarrollar, quiero que simules este dlujo de subagentes con subagentes tan potentes como argon y que me generes un reel, referenica: [https://es.pinterest.com/pin/511017888998079557/](https://es.pinterest.com/pin/511017888998079557/).
-Busca imágenes de cócteles en internet, genera las tomas con sus referencias y el mcp de higgsfield con nano banana pro y procede con la creación del reel y luego la edición del mismo con tesseract.
-Aprende de errores que puedan ir ocurriendo e itera hasta que quede perfecto.
-
-ESTADO: Segundo montaje de 12 s. Salidas izquierda/derecha/izquierda, nombres descubiertos detrás de las copas y detalle y cierre editados con vídeo.
-Máster: diseno/reel/piloto-cocteles/cocteles-v2.mp4
-Proyecto editable: diseno/reel/piloto-cocteles/cocteles-v2.tsrct
-Referencia, decisiones de montaje y revisión: diseno/reel/piloto-cocteles/README.md
-
------------------------------------------------
-
-PROBLEMAS A RESOLVER
-====================
-
-- Permitir revisar todas las fotos al subir varias imágenes.
-- Resuelto · El chat ofrece hasta 12 referencias de Pinterest al preparar un post o carrusel, con una muestra repartida entre las búsquedas.
-- Localizar el editable del carrusel de la tartaleta y preparar una versión corregida.
-  - En la portada, sustituir el bloque de color por un recorte de papel rasgado con textura. Usarlo como soporte del texto y dejar visible la parte de la foto que presenta el producto.
-  - Cambiar la pegatina geométrica por una etiqueta ilustrada o troquelada que encaje con el obrador. Generar la etiqueta y otros recursos secundarios independientes de la foto con un modelo más barato, Nano Banana 2 por defecto. Componer encima las cifras y el texto como capas editables. Reservar Nano Banana Pro para la generación de la foto principal.
-  - Dar margen al texto de la tercera lámina, separar los textos de la última y convertir la cuarta en una lámina legible sobre las harinas ecológicas y las 48 horas de fermentación. Revisar las láminas a tamaño móvil para comprobar márgenes, solapes y lectura.
-- Revisar los choques entre elementos gráficos cuando afecten a la lectura.
-
-ESFUERZO ÚNICO PARA POSTS
-========================
-
-- Dejar Máximo como única opción al crear posts desde la portada, el chat y las herramientas. Conseguir la misma calidad que el Máximo actual o mejorarla, con un coste menor.
-  - Conservar la foto 2K, la revisión visual, la comprobación de legibilidad en móvil y la comparación a ciegas del acabado cuando proceda. Normal ya comparte esas etapas. La diferencia es que Máximo permite una segunda ronda de corrección por pasada.
-  - Tras integrar las ramas, medir qué llamadas y tokens se repiten. Reutilizar el contexto y las comprobaciones vigentes. Reservar la segunda ronda para defectos concretos que sigan abiertos.
-  - Probar el flujo actual y el candidato con los mismos encargos, incluidas piezas difíciles. Comparar a ciegas a tamaño móvil la fidelidad, la legibilidad y el acabado. Adoptar el cambio si mantiene o mejora la calidad y reduce el gasto real. El estimador actual marca 0,57 USD para Máximo y 0,47 USD para Normal por un post con texto y una foto nueva.
-
-MERGE PENDIENTE
-===============
-
-- Guardar los cambios pendientes en sus ramas e integrar `feat/tipografia-editorial` y `feat/reel-fase8` en `main` cuando estén listas.
+Las reglas actuales están en AGENTS.md. Los cambios de tipografía y de fase 8 ya están integrados en main. El trabajo exclusivo de la rama remota feat/reel-fase9 corresponde al laboratorio y se sigue en SOCI-16.
