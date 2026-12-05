@@ -67,14 +67,43 @@ function tasa(valor: string | undefined): number | undefined {
   return Number(partes[1]) / Number(partes[2]);
 }
 
+async function ejecutarFFprobe(argumentos: string[]) {
+  const proceso = ejecutar('ffprobe', argumentos, { maxBuffer: 2 * 1024 * 1024 });
+  // El timeout de execFile cierra las tuberías y puede perder datos de un proceso que ya terminó.
+  const plazo = setTimeout(() => proceso.child.kill(), 30_000).unref();
+  try {
+    return await proceso;
+  } finally {
+    clearTimeout(plazo);
+  }
+}
+
 export async function sondearVideo(ruta: string) {
   const archivo = await rutaDeFichero(ruta);
-  const { stdout } = await ejecutar('ffprobe', [
+  const argumentos = [
     '-v', 'error', ...entradaLocal,
     '-show_entries', 'format=duration,start_time,format_name:format_tags=major_brand:stream=index,codec_type,codec_name,width,height,avg_frame_rate,r_frame_rate,duration,start_time:stream_disposition=attached_pic',
     '-of', 'json', '-i', archivo,
-  ], { timeout: 30_000, maxBuffer: 2 * 1024 * 1024 });
-  const info = InfoVideo.parse(JSON.parse(stdout));
+  ];
+  let { stdout, stderr } = await ejecutarFFprobe(argumentos);
+  const reintento = !stdout.trim() && !stderr.trim();
+  if (reintento) ({ stdout, stderr } = await ejecutarFFprobe(argumentos));
+
+  const diagnostico = () => {
+    const errores = stderr.trim();
+    const detalle = errores.length > 1024 ? `${errores.slice(0, 1024)}…` : errores;
+    return `código 0, sin señal, stdout ${Buffer.byteLength(stdout)} bytes, ${detalle ? `stderr: ${detalle}` : 'stderr vacío'}`;
+  };
+  if (!stdout.trim()) {
+    throw new Error(`FFprobe devolvió una salida vacía tras ${reintento ? '2 intentos' : 'un intento'} (${diagnostico()}).`);
+  }
+  let json: unknown;
+  try {
+    json = JSON.parse(stdout);
+  } catch (causa) {
+    throw new Error(`FFprobe devolvió JSON inválido (${diagnostico()}).`, { cause: causa });
+  }
+  const info = InfoVideo.parse(json);
   const video = info.streams.find((pista) => pista.codec_type === 'video' && pista.disposition?.attached_pic !== 1);
   if (!video) throw new Error('El archivo no contiene una pista de vídeo');
   const audio = info.streams.find((pista) => pista.codec_type === 'audio');
