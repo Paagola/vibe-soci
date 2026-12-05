@@ -69,12 +69,20 @@ function tasa(valor: string | undefined): number | undefined {
 
 async function ejecutarFFprobe(argumentos: string[]) {
   const proceso = ejecutar('ffprobe', argumentos, { maxBuffer: 2 * 1024 * 1024 });
+  const { child } = proceso;
+  let escalada: NodeJS.Timeout | undefined;
   // El timeout de execFile cierra las tuberías y puede perder datos de un proceso que ya terminó.
-  const plazo = setTimeout(() => proceso.child.kill(), 30_000).unref();
+  const plazo = setTimeout(() => {
+    if (!child.kill('SIGTERM')) return;
+    escalada = setTimeout(() => {
+      if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+    }, 1_000).unref();
+  }, 30_000).unref();
   try {
     return await proceso;
   } finally {
     clearTimeout(plazo);
+    clearTimeout(escalada);
   }
 }
 
