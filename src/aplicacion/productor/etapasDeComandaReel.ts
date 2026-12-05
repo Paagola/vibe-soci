@@ -136,10 +136,6 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
       await guardar(e, sesion);
       return 'para';
     }
-    if (mostrarLecturaSiPendiente(e, fecha)) {
-      await guardar(e, sesion);
-      return 'para';
-    }
     const conservado = loteDe(e.prod);
     if (conservado && e.prod.replan) {
       // Tras un cambio de plato, el lote conservado solo vale si sus conceptos se sostienen con el inventario nuevo
@@ -158,6 +154,10 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
         } as { tipo: string });
         e.prod = { ...e.prod, lote: undefined, replan: undefined, insumos: { ...e.prod.insumos, huellaDelLote: null } };
       }
+    }
+    if (mostrarLecturaSiPendiente(e, fecha)) {
+      await guardar(e, sesion);
+      return 'para';
     }
     if (!e.prod.lote) {
       const entrada = entradaDeDireccion(e);

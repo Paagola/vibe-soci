@@ -1,0 +1,1901 @@
+{
+  "reelId": "historico-soci4",
+  "revisionHash": "66b2133a555a130b7d235e968624399b9d906530c4b35acd4031c5f21d30cb4a",
+  "privacidad": "sintetico",
+  "contenido": {},
+  "orquestacion": {
+    "estado": "continuar",
+    "rondaActiva": false,
+    "decisiones": [],
+    "encargos": [],
+    "peticionesAlProductor": []
+  },
+  "generacion": {
+    "revisionHash": "66b2133a555a130b7d235e968624399b9d906530c4b35acd4031c5f21d30cb4a",
+    "huellaPlan": "33f3414fcf598fa5d63d452c19d1553423b2ce4ed5292a61469e4c8ee4b7bf2c",
+    "estado": "en_proceso",
+    "fotogramas": [
+      {
+        "planoId": "old-fashioned",
+        "original": {
+          "ruta": "__CARPETA_DATOS__/reels/historico-soci4/generacion/fotogramas/old-fashioned/original.png",
+          "sha256": "efd64bad6424daef1a2f09d7f5b8ed76777dc37b301a8b7ff3b18e1d1c8dece5"
+        },
+        "normalizado": {
+          "ruta": "__CARPETA_DATOS__/reels/historico-soci4/generacion/fotogramas/old-fashioned/normalizado-1080x635.png",
+          "sha256": "b358e47496fd18968336f7f6e250233d0530b6f4c2eb47a3e7315337a55d6ad7",
+          "ancho": 1080,
+          "alto": 635
+        },
+        "modelo": "gemini-3-pro-image",
+        "costeUsd": 0,
+        "revision": {
+          "fecha": "2026-12-05T17:59:16.043Z",
+          "revisor": "revisor simulado",
+          "frente": "__CARPETA_DATOS__/fotos/old-fashioned.png",
+          "lista": "Old Fashioned (servido en copa) ×1",
+          "elementos": "CONSERVA",
+          "toma": "SIN_COMPROBAR",
+          "final": "PASA",
+          "motivos": [],
+          "respuestas": {
+            "checklist": {
+              "elementos": [
+                {
+                  "nombre": "Old Fashioned (servido en copa) ×1",
+                  "esperado": null,
+                  "visto": null,
+                  "presente": true,
+                  "nota": "simulado"
+                }
+              ],
+              "anatomia": [],
+              "anadidos": [],
+              "textoNuevo": [],
+              "cambiados": [],
+              "copiadoDeReferencia": [],
+              "seguro": true
+            },
+            "toma": {
+              "alturaReal": "¾",
+              "alturaNueva": "cenital",
+              "mismoLado": false,
+              "mismaDistancia": true,
+              "mismoPuntoDeVista": false,
+              "mismaDistribucion": false,
+              "explicacion": "simulado"
+            },
+            "anatomia": {
+              "piezas": [
+                {
+                  "nombre": "Old Fashioned",
+                  "esperado": 1,
+                  "cabezas": null,
+                  "colas": null,
+                  "cuerpos": 1,
+                  "nota": "simulado"
+                }
+              ],
+              "seguro": true
+            }
+          }
+        },
+        "prompt": "Fotograma 2K de Old Fashioned (Old Fashioned) fiel a su foto real (encargo 1).",
+        "huellaEntrada": "4b7b3663865011c0a1d10a0ebd84062334ba70f6e923f36734ef109fb5821011"
+      },
+      {
+        "planoId": "espresso-martini",
+        "original": {
+          "ruta": "__CARPETA_DATOS__/reels/historico-soci4/generacion/fotogramas/espresso-martini/original.png",
+          "sha256": "58dcc67f684082c164359a023e229141a6b5e1f160bdce445da987cceffe5d07"
+        },
+        "normalizado": {
+          "ruta": "__CARPETA_DATOS__/reels/historico-soci4/generacion/fotogramas/espresso-martini/normalizado-1080x650.png",
+          "sha256": "44de222257cf5d8dd90becceb9a821765c68c1ba38bf5c7f964c2329e5a78af6",
+          "ancho": 1080,
+          "alto": 650
+        },
+        "modelo": "gemini-3-pro-image",
+        "costeUsd": 0,
+        "revision": {
+          "fecha": "2026-12-05T17:59:16.059Z",
+          "revisor": "revisor simulado",
+          "frente": "__CARPETA_DATOS__/fotos/espresso-martini.png",
+          "lista": "Espresso Martini (servido en copa) ×1",
+          "elementos": "CONSERVA",
+          "toma": "SIN_COMPROBAR",
+          "final": "PASA",
+          "motivos": [],
+          "respuestas": {
+            "checklist": {
+              "elementos": [
+                {
+                  "nombre": "Espresso Martini (servido en copa) ×1",
+                  "esperado": null,
+                  "visto": null,
+                  "presente": true,
+                  "nota": "simulado"
+                }
+              ],
+              "anatomia": [],
+              "anadidos": [],
+              "textoNuevo": [],
+              "cambiados": [],
+              "copiadoDeReferencia": [],
+              "seguro": true
+            },
+            "toma": {
+              "alturaReal": "¾",
+              "alturaNueva": "cenital",
+              "mismoLado": false,
+              "mismaDistancia": true,
+              "mismoPuntoDeVista": false,
+              "mismaDistribucion": false,
+              "explicacion": "simulado"
+            },
+            "anatomia": {
+              "piezas": [
+                {
+                  "nombre": "Espresso Martini",
+                  "esperado": 1,
+                  "cabezas": null,
+                  "colas": null,
+                  "cuerpos": 1,
+                  "nota": "simulado"
+                }
+              ],
+              "seguro": true
+            }
+          }
+        },
+        "prompt": "Fotograma 2K de Espresso Martini (Espresso Martini) fiel a su foto real (encargo 1).",
+        "huellaEntrada": "a4c12aa1682dfcfaf0e9938a4e9c03cca42b14163eb25e19379693f3889c1d8e"
+      },
+      {
+        "planoId": "clover-club",
+        "original": {
+          "ruta": "__CARPETA_DATOS__/reels/historico-soci4/generacion/fotogramas/clover-club/original.png",
+          "sha256": "c410c6803a5bf19b4c89bcf61a1715da48965ecf66f798bbb04aeccbf6953a8d"
+        },
+        "normalizado": {
+          "ruta": "__CARPETA_DATOS__/reels/historico-soci4/generacion/fotogramas/clover-club/normalizado-1080x636.png",
+          "sha256": "659bbc32909f1e6c01ead396b86b6df6dcff2014a7ef5985416737bfd3b1624e",
+          "ancho": 1080,
+          "alto": 636
+        },
+        "modelo": "gemini-3-pro-image",
+        "costeUsd": 0,
+        "revision": {
+          "fecha": "2026-12-05T17:59:16.071Z",
+          "revisor": "revisor simulado",
+          "frente": "__CARPETA_DATOS__/fotos/clover-club.png",
+          "lista": "Clover Club (servido en copa) ×1",
+          "elementos": "CONSERVA",
+          "toma": "SIN_COMPROBAR",
+          "final": "PASA",
+          "motivos": [],
+          "respuestas": {
+            "checklist": {
+              "elementos": [
+                {
+                  "nombre": "Clover Club (servido en copa) ×1",
+                  "esperado": null,
+                  "visto": null,
+                  "presente": true,
+                  "nota": "simulado"
+                }
+              ],
+              "anatomia": [],
+              "anadidos": [],
+              "textoNuevo": [],
+              "cambiados": [],
+              "copiadoDeReferencia": [],
+              "seguro": true
+            },
+            "toma": {
+              "alturaReal": "¾",
+              "alturaNueva": "cenital",
+              "mismoLado": false,
+              "mismaDistancia": true,
+              "mismoPuntoDeVista": false,
+              "mismaDistribucion": false,
+              "explicacion": "simulado"
+            },
+            "anatomia": {
+              "piezas": [
+                {
+                  "nombre": "Clover Club",
+                  "esperado": 1,
+                  "cabezas": null,
+                  "colas": null,
+                  "cuerpos": 1,
+                  "nota": "simulado"
+                }
+              ],
+              "seguro": true
+            }
+          }
+        },
+        "prompt": "Fotograma 2K de Clover Club (Clover Club) fiel a su foto real (encargo 1).",
+        "huellaEntrada": "7afad2c3cf6465ed0984d73b09b202cc538f0ef73ea1e885a38fbdf590ccde12"
+      }
+    ],
+    "videos": [],
+    "solicitud": {
+      "parada": "fotogramas",
+      "huella": "26097ef297f5c479defdd61f1e537bbc011836a7711666c1d1961f1d425d8d85",
+      "peticion": {
+        "objetivo": "Aprueba 3 fotogramas (0 para revisar) y lanzar el control Magi de 4 s de old-fashioned, cotizado en 0.32 USD.",
+        "tipo": "revision_creativa",
+        "artefactoRef": "historico-soci4/fotogramas"
+      }
+    },
+    "aprobaciones": []
+  },
+  "comanda": {
+    "entrada": {
+      "reelId": "historico-soci4",
+      "privacidad": "sintetico",
+      "local": "hara",
+      "marca": "Hará",
+      "nota": "Tres cócteles: Old Fashioned, Espresso Martini y Clover Club. También hay Negroni.",
+      "referencia": {
+        "ruta": "diseno/reel/piloto-cocteles/referencia/pin-511017888998079557.mp4",
+        "duracionS": 12.1
+      },
+      "platos": [
+        {
+          "platoId": "old-fashioned",
+          "nombre": "Old Fashioned",
+          "inventario": {
+            "estado": "CONFIRMADO",
+            "elementos": [
+              {
+                "nombre": "Old Fashioned",
+                "estado": "servido en copa",
+                "recuento": 1,
+                "origen": "NOTA"
+              }
+            ],
+            "huella": "661a99978826b94a1298d83d7285a5281a120007af5077193312b8633a44ae0c",
+            "confirmadoEn": "2026-12-05T17:59:15.996Z",
+            "confirmadoPor": {
+              "via": "terminal"
+            }
+          },
+          "foto": "fotos/old-fashioned.png",
+          "referencias": []
+        },
+        {
+          "platoId": "espresso-martini",
+          "nombre": "Espresso Martini",
+          "inventario": {
+            "estado": "CONFIRMADO",
+            "elementos": [
+              {
+                "nombre": "Espresso Martini",
+                "estado": "servido en copa",
+                "recuento": 1,
+                "origen": "NOTA"
+              }
+            ],
+            "huella": "9d1ad835efd4dc887f0399b897dc9245e7a3d602495f037607e1ee34e57eceaf",
+            "confirmadoEn": "2026-12-05T17:59:15.996Z",
+            "confirmadoPor": {
+              "via": "terminal"
+            }
+          },
+          "foto": "fotos/espresso-martini.png",
+          "referencias": []
+        },
+        {
+          "platoId": "clover-club",
+          "nombre": "Clover Club",
+          "inventario": {
+            "estado": "CONFIRMADO",
+            "elementos": [
+              {
+                "nombre": "Clover Club",
+                "estado": "servido en copa",
+                "recuento": 1,
+                "origen": "NOTA"
+              }
+            ],
+            "huella": "8c25ec7460e01f6645d077704c0477ece87cfccd63b5d415e5b2feb5bad676e7",
+            "confirmadoEn": "2026-12-05T17:59:15.996Z",
+            "confirmadoPor": {
+              "via": "terminal"
+            }
+          },
+          "foto": "fotos/clover-club.png",
+          "referencias": []
+        }
+      ],
+      "mezcla": {
+        "rotulos": [],
+        "audio": null,
+        "efectos": []
+      }
+    },
+    "paso": "parada_fotogramas",
+    "paradas": {
+      "concepto": {
+        "huellaMostrada": "6ad42cd78d50825215bac3d2ab42fdf965f91f9c0f078960cddd818a43a6097c",
+        "contenido": {
+          "fase": "conceptos",
+          "lote": {
+            "conceptos": [
+              {
+                "id": "demostracion",
+                "titular": "Así se sirven",
+                "gancho": "Así se sirven: Old Fashioned, Espresso Martini, Clover Club.",
+                "mecanismo": "demostracion",
+                "prueba": "Cada cóctel se sirve en plano: Old Fashioned, Espresso Martini, Clover Club.",
+                "fuenteInventario": [
+                  "Old Fashioned",
+                  "Espresso Martini",
+                  "Clover Club"
+                ],
+                "escaletaResumida": [
+                  "Old Fashioned en su banda",
+                  "Espresso Martini en su banda",
+                  "Clover Club en su banda"
+                ]
+              },
+              {
+                "id": "contraste",
+                "titular": "Tres colores, una barra",
+                "gancho": "Tres colores, una barra: Old Fashioned, Espresso Martini, Clover Club.",
+                "mecanismo": "contraste",
+                "prueba": "Los tres cócteles juntos muestran su diferencia: Old Fashioned, Espresso Martini, Clover Club.",
+                "fuenteInventario": [
+                  "Old Fashioned",
+                  "Espresso Martini",
+                  "Clover Club"
+                ],
+                "escaletaResumida": [
+                  "Old Fashioned en su banda",
+                  "Espresso Martini en su banda",
+                  "Clover Club en su banda"
+                ]
+              },
+              {
+                "id": "revelacion",
+                "titular": "El último sorbo",
+                "gancho": "El último sorbo: Old Fashioned, Espresso Martini, Clover Club.",
+                "mecanismo": "revelacion",
+                "prueba": "El encuadre descubre cada cóctel al final: Old Fashioned, Espresso Martini, Clover Club.",
+                "fuenteInventario": [
+                  "Old Fashioned",
+                  "Espresso Martini",
+                  "Clover Club"
+                ],
+                "escaletaResumida": [
+                  "Old Fashioned en su banda",
+                  "Espresso Martini en su banda",
+                  "Clover Club en su banda"
+                ]
+              }
+            ],
+            "huellaDelLote": "13881675aa9ff8a4444c8dfa87d967a916c0ba27a7e761b8c4acb0eacfff9f96",
+            "peticionesAlProductor": []
+          },
+          "inventarios": [
+            {
+              "platoId": "old-fashioned",
+              "nombre": "Old Fashioned",
+              "estado": "CONFIRMADO",
+              "elementos": [
+                {
+                  "nombre": "Old Fashioned",
+                  "estado": "servido en copa",
+                  "recuento": 1,
+                  "origen": "NOTA"
+                }
+              ]
+            },
+            {
+              "platoId": "espresso-martini",
+              "nombre": "Espresso Martini",
+              "estado": "CONFIRMADO",
+              "elementos": [
+                {
+                  "nombre": "Espresso Martini",
+                  "estado": "servido en copa",
+                  "recuento": 1,
+                  "origen": "NOTA"
+                }
+              ]
+            },
+            {
+              "platoId": "clover-club",
+              "nombre": "Clover Club",
+              "estado": "CONFIRMADO",
+              "elementos": [
+                {
+                  "nombre": "Clover Club",
+                  "estado": "servido en copa",
+                  "recuento": 1,
+                  "origen": "NOTA"
+                }
+              ]
+            }
+          ],
+          "gastoEstimado": {
+            "fotogramas": 9,
+            "nanoPorFotogramaUsd": 0.1821,
+            "geminiImagenesUsd": 1.6389,
+            "segundosTanda": 48,
+            "higgsfieldControlUsd": 0.32,
+            "higgsfieldTandaUsd": 3.84,
+            "modelosUsd": 0,
+            "geminiUsd": 1.6389,
+            "higgsfieldUsd": 4.16,
+            "totalUsd": 5.7989,
+            "tarifas": {
+              "modeloNano": "gemini-3-pro-image",
+              "magiUsdPorSegundo": 0.08
+            }
+          }
+        },
+        "aprobacion": {
+          "huella": "6ad42cd78d50825215bac3d2ab42fdf965f91f9c0f078960cddd818a43a6097c",
+          "persona": "QA Society",
+          "via": "terminal",
+          "fecha": "2026-12-05T17:59:15.996Z",
+          "conceptoId": "contraste"
+        },
+        "rechazos": []
+      },
+      "fotogramas": {
+        "huellaMostrada": "1d807d4a2913fe655e5ebc30f275fd7bf3184aea949494445f23790737fc46e2",
+        "contenido": {
+          "solicitud": {
+            "objetivo": "Aprueba 3 fotogramas (0 para revisar) y lanzar el control Magi de 4 s de old-fashioned, cotizado en 0.32 USD.",
+            "tipo": "revision_creativa",
+            "artefactoRef": "historico-soci4/fotogramas"
+          },
+          "fotogramas": [
+            {
+              "planoId": "old-fashioned",
+              "platoId": "old-fashioned",
+              "ruta": "__CARPETA_DATOS__/reels/historico-soci4/generacion/fotogramas/old-fashioned/normalizado-1080x635.png",
+              "sha256": "b358e47496fd18968336f7f6e250233d0530b6f4c2eb47a3e7315337a55d6ad7",
+              "revision": "PASA",
+              "motivos": [],
+              "prompt": "Fotograma 2K de Old Fashioned (Old Fashioned) fiel a su foto real (encargo 1).",
+              "costeUsd": 0
+            },
+            {
+              "planoId": "espresso-martini",
+              "platoId": "espresso-martini",
+              "ruta": "__CARPETA_DATOS__/reels/historico-soci4/generacion/fotogramas/espresso-martini/normalizado-1080x650.png",
+              "sha256": "44de222257cf5d8dd90becceb9a821765c68c1ba38bf5c7f964c2329e5a78af6",
+              "revision": "PASA",
+              "motivos": [],
+              "prompt": "Fotograma 2K de Espresso Martini (Espresso Martini) fiel a su foto real (encargo 1).",
+              "costeUsd": 0
+            },
+            {
+              "planoId": "clover-club",
+              "platoId": "clover-club",
+              "ruta": "__CARPETA_DATOS__/reels/historico-soci4/generacion/fotogramas/clover-club/normalizado-1080x636.png",
+              "sha256": "659bbc32909f1e6c01ead396b86b6df6dcff2014a7ef5985416737bfd3b1624e",
+              "revision": "PASA",
+              "motivos": [],
+              "prompt": "Fotograma 2K de Clover Club (Clover Club) fiel a su foto real (encargo 1).",
+              "costeUsd": 0
+            }
+          ]
+        },
+        "rechazos": []
+      },
+      "control_tanda": {
+        "rechazos": []
+      },
+      "master": {
+        "rechazos": []
+      }
+    },
+    "peticiones": [],
+    "mezcla": {
+      "rotulos": [],
+      "audio": null,
+      "efectos": []
+    },
+    "tablero": {
+      "activos": [
+        {
+          "activoId": "fuente:foto:old-fashioned:bba6f54e24dd",
+          "procedencia": {
+            "tipo": "fuente_local",
+            "fuente": "comanda:foto:old-fashioned",
+            "platoId": "old-fashioned"
+          },
+          "ruta": "fotos/old-fashioned.png",
+          "sha256": "bba6f54e24dd2490530c855723768e03102a3fc0352140d955b4144e3fa9d533",
+          "fecha": "2026-12-05T17:59:16.007Z",
+          "medidas": {
+            "ancho": 24,
+            "alto": 40
+          },
+          "licencia": "propia del local (aportada en la comanda)",
+          "estado": "recomendado"
+        },
+        {
+          "activoId": "fuente:foto:espresso-martini:4b6bdcf75bbd",
+          "procedencia": {
+            "tipo": "fuente_local",
+            "fuente": "comanda:foto:espresso-martini",
+            "platoId": "espresso-martini"
+          },
+          "ruta": "fotos/espresso-martini.png",
+          "sha256": "4b6bdcf75bbdb85dc21bccce1720de967305321997e078ca6b2a77315641b4f1",
+          "fecha": "2026-12-05T17:59:16.007Z",
+          "medidas": {
+            "ancho": 24,
+            "alto": 40
+          },
+          "licencia": "propia del local (aportada en la comanda)",
+          "estado": "recomendado"
+        },
+        {
+          "activoId": "fuente:foto:clover-club:41ea2df2e290",
+          "procedencia": {
+            "tipo": "fuente_local",
+            "fuente": "comanda:foto:clover-club",
+            "platoId": "clover-club"
+          },
+          "ruta": "fotos/clover-club.png",
+          "sha256": "41ea2df2e290e6daaaaac4b901e8e4c0b2b41d2209e40849270c76924f567324",
+          "fecha": "2026-12-05T17:59:16.007Z",
+          "medidas": {
+            "ancho": 24,
+            "alto": 40
+          },
+          "licencia": "propia del local (aportada en la comanda)",
+          "estado": "recomendado"
+        },
+        {
+          "activoId": "fotograma:old-fashioned:b358e47496fd",
+          "procedencia": {
+            "tipo": "fotograma_nano",
+            "fuente": "nano:gemini-3-pro-image",
+            "platoId": "old-fashioned",
+            "planoId": "old-fashioned",
+            "derivadoDe": [
+              "fuente:foto:old-fashioned:bba6f54e24dd"
+            ]
+          },
+          "ruta": "__CARPETA_DATOS__/reels/historico-soci4/generacion/fotogramas/old-fashioned/normalizado-1080x635.png",
+          "sha256": "b358e47496fd18968336f7f6e250233d0530b6f4c2eb47a3e7315337a55d6ad7",
+          "fecha": "2026-12-05T17:59:16.082Z",
+          "medidas": {
+            "ancho": 1080,
+            "alto": 635
+          },
+          "licencia": "generado para el local (Nano Banana Pro)",
+          "estado": "recomendado"
+        },
+        {
+          "activoId": "fotograma:espresso-martini:44de222257cf",
+          "procedencia": {
+            "tipo": "fotograma_nano",
+            "fuente": "nano:gemini-3-pro-image",
+            "platoId": "espresso-martini",
+            "planoId": "espresso-martini",
+            "derivadoDe": [
+              "fuente:foto:espresso-martini:4b6bdcf75bbd"
+            ]
+          },
+          "ruta": "__CARPETA_DATOS__/reels/historico-soci4/generacion/fotogramas/espresso-martini/normalizado-1080x650.png",
+          "sha256": "44de222257cf5d8dd90becceb9a821765c68c1ba38bf5c7f964c2329e5a78af6",
+          "fecha": "2026-12-05T17:59:16.082Z",
+          "medidas": {
+            "ancho": 1080,
+            "alto": 650
+          },
+          "licencia": "generado para el local (Nano Banana Pro)",
+          "estado": "recomendado"
+        },
+        {
+          "activoId": "fotograma:clover-club:659bbc32909f",
+          "procedencia": {
+            "tipo": "fotograma_nano",
+            "fuente": "nano:gemini-3-pro-image",
+            "platoId": "clover-club",
+            "planoId": "clover-club",
+            "derivadoDe": [
+              "fuente:foto:clover-club:41ea2df2e290"
+            ]
+          },
+          "ruta": "__CARPETA_DATOS__/reels/historico-soci4/generacion/fotogramas/clover-club/normalizado-1080x636.png",
+          "sha256": "659bbc32909f1e6c01ead396b86b6df6dcff2014a7ef5985416737bfd3b1624e",
+          "fecha": "2026-12-05T17:59:16.082Z",
+          "medidas": {
+            "ancho": 1080,
+            "alto": 636
+          },
+          "licencia": "generado para el local (Nano Banana Pro)",
+          "estado": "recomendado"
+        }
+      ]
+    },
+    "versionMaster": 0,
+    "desviacionesAceptadas": []
+  },
+  "produccion": {
+    "huellaEntrada": "66b2133a555a130b7d235e968624399b9d906530c4b35acd4031c5f21d30cb4a",
+    "analisis": {
+      "huella": "dd9000cbd0ef25ea7c194936b76e31128e36e67d0391d48791cc9cbf9807e613",
+      "resultado": {
+        "analisis": {
+          "fuente": {
+            "url": "https://es.pinterest.com/pin/511017888998079557/",
+            "rutaLocal": "diseno/reel/piloto-cocteles/referencia/pin-511017888998079557.mp4",
+            "sha256": "b3484c5c96eb7759fe719ca01ea680bef2ac50cded52b0eb85fcd61b9b0c8c97",
+            "ancho": 720,
+            "alto": 1280,
+            "fps": 30,
+            "duracion": 12.1
+          },
+          "cortes": [
+            {
+              "t": 5.03,
+              "metodo": "FFmpeg: diferencia de escena y comprobación visual en el fotograma 151, PTS 5,033333 s."
+            },
+            {
+              "t": 6.57,
+              "metodo": "FFmpeg: diferencia de escena y comprobación visual en el fotograma 197, PTS 6,566667 s."
+            }
+          ],
+          "bandas": [
+            {
+              "x": 0,
+              "y": 0,
+              "ancho": 720,
+              "alto": 423,
+              "id": "superior"
+            },
+            {
+              "x": 0,
+              "y": 423,
+              "ancho": 720,
+              "alto": 433,
+              "id": "central"
+            },
+            {
+              "x": 0,
+              "y": 856,
+              "ancho": 720,
+              "alto": 424,
+              "id": "inferior"
+            }
+          ],
+          "tramos": [
+            {
+              "id": "arrastre",
+              "tIn": 0,
+              "tOut": 5.03,
+              "porBanda": [
+                {
+                  "bandaId": "superior",
+                  "queSeVe": "La copa rosa con un borde de espuma clara empieza centrada sobre el mostrador. Una mano entra desde la izquierda, agarra el pie y arrastra la copa. Al corte aún se ve un fragmento rosa en el borde izquierdo.",
+                  "queHaceElSujeto": {
+                    "verbo": "Arrastra la copa por el pie hasta el borde izquierdo",
+                    "direccion": "izquierda",
+                    "saleDeCuadro": false
+                  },
+                  "queHaceElTexto": {
+                    "estado": "aparece",
+                    "como": "La copa y la mano descubren el texto detrás de ellas de derecha a izquierda. Termina quieto sobre el botellero."
+                  },
+                  "fondo": "Botellas desenfocadas con iluminación ámbar y encimera clara que ocupa el borde inferior.",
+                  "ficha": {
+                    "esquema": "referencia/ficha@1",
+                    "titulo": "Hará // joyful · Copa rosa en la barra",
+                    "familia": "F1",
+                    "mecanismos": [
+                      "PALABRA_DETRAS",
+                      "ACCION_CON_MANO",
+                      "SALE_DEL_MARCO"
+                    ],
+                    "capas": [
+                      "Botellero desenfocado",
+                      "Encimera clara",
+                      "Rótulo blanco",
+                      "Copa y mano sobre el pie"
+                    ],
+                    "reticula": "Franja horizontal a sangre. Copa inicialmente centrada y rótulo bajo a la izquierda.",
+                    "tipografia": [
+                      {
+                        "rol": "TITULAR",
+                        "clasificacion": "Sans geométrica de peso regular",
+                        "escala": 1.64
+                      }
+                    ],
+                    "paleta": [
+                      {
+                        "hex": "#422113",
+                        "rol": "botellero oscuro"
+                      },
+                      {
+                        "hex": "#C2998B",
+                        "rol": "encimera iluminada"
+                      },
+                      {
+                        "hex": "#B05F36",
+                        "rol": "luz de fondo"
+                      }
+                    ],
+                    "foto": "Copa rosa en la barra",
+                    "lecturaFotografica": {
+                      "camara": "Cámara casi frontal y baja. Se ve el pie completo, con una ligera vista sobre la encimera.",
+                      "distancia": "La copa cabe entera al inicio y está enfocada frente a botellas borrosas.",
+                      "luz": "Brillo ancho en la espuma y el pie, con contraluz cálido en el estante. La fuente de luz parece lateral y algo alto.",
+                      "gesto": "Los dedos deslizan el pie contra la encimera y mantienen la copa erguida.",
+                      "materiales": "El vidrio deja un canto brillante y el mostrador mate devuelve una claridad difusa.",
+                      "sensacion": "El equilibrio de la copa estrecha sobre su pie vuelve perceptible la delicadeza del arrastre.",
+                      "traslado": "Separar fondo, rótulo y mano con copa para que la revelación siga al vidrio al moverse."
+                    },
+                    "recursos": [],
+                    "lectura": [
+                      "Copa rosa",
+                      "Mano en el pie",
+                      "Nombre descubierto"
+                    ],
+                    "tratamiento": [
+                      "FOTOGRAFICO_LIMPIO"
+                    ],
+                    "porQueFunciona": "La alternancia entre el apoyo de la copa y el espacio libre deja leer el nombre en el hueco del gesto.",
+                    "analizadaPor": "ESTUDIO_A_MANO",
+                    "analizadaEn": "2026-11-27"
+                  },
+                  "aptitud": {
+                    "tipo": "POST",
+                    "problemas": [],
+                    "tarjetaFinal": false
+                  }
+                },
+                {
+                  "bandaId": "central",
+                  "queSeVe": "Un vaso bajo estriado con bebida ámbar y guarnición alta descansa sobre la barra. La mano del reloj lo toma desde la derecha y lo lleva erguido hacia ese lado. Queda una tira del vaso en el extremo derecho al corte.",
+                  "queHaceElSujeto": {
+                    "verbo": "Arrastra el vaso sin giro apreciable hasta el borde derecho",
+                    "direccion": "derecha",
+                    "saleDeCuadro": false
+                  },
+                  "queHaceElTexto": {
+                    "estado": "aparece",
+                    "como": "El texto se descubre de izquierda a derecha tras el vaso y la mano desplazados hacia la derecha."
+                  },
+                  "fondo": "Mostrador claro delante de una fila de botellas fuera de foco con luz ámbar.",
+                  "ficha": {
+                    "esquema": "referencia/ficha@1",
+                    "titulo": "Old Fashioned · Vaso bajo junto al botellero",
+                    "familia": "F1",
+                    "mecanismos": [
+                      "PALABRA_DETRAS",
+                      "ACCION_CON_MANO",
+                      "SALE_DEL_MARCO"
+                    ],
+                    "capas": [
+                      "Botellero desenfocado",
+                      "Encimera con reflejo",
+                      "Rótulo blanco",
+                      "Vaso bajo y mano"
+                    ],
+                    "reticula": "Franja horizontal a sangre. Vaso bajo centrado y rótulo a la derecha del centro.",
+                    "tipografia": [
+                      {
+                        "rol": "TITULAR",
+                        "clasificacion": "Sans geométrica de peso regular",
+                        "escala": 1.64
+                      }
+                    ],
+                    "paleta": [
+                      {
+                        "hex": "#CCA298",
+                        "rol": "encimera clara"
+                      },
+                      {
+                        "hex": "#502618",
+                        "rol": "botellero en sombra"
+                      },
+                      {
+                        "hex": "#8D3A23",
+                        "rol": "bebida ámbar rojiza"
+                      }
+                    ],
+                    "foto": "Vaso bajo junto al botellero",
+                    "lecturaFotografica": {
+                      "camara": "Cámara frontal ligeramente por encima del borde del vaso. Se ve el interior del borde y el apoyo.",
+                      "distancia": "Vaso y mano enfocados a escala media. Las botellas apenas se distinguen por sus siluetas.",
+                      "luz": "Una franja difusa ilumina los dedos y el reloj recoge puntos claros. En el fondo brilla la estantería.",
+                      "gesto": "El pulgar apoya en la cara frontal y arrastra el vaso por la barra, con eje vertical estable.",
+                      "materiales": "Las estrías refractan el ámbar y los eslabones metálicos dan reflejos más especulares.",
+                      "sensacion": "El agarre decidido y la base pesada transmiten peso y estabilidad.",
+                      "traslado": "Mantener un deslizamiento recto a la derecha y revelar el nombre a partir del borde izquierdo del vaso."
+                    },
+                    "recursos": [],
+                    "lectura": [
+                      "Vaso ámbar",
+                      "Agarre con reloj",
+                      "Nombre descubierto"
+                    ],
+                    "tratamiento": [
+                      "FOTOGRAFICO_LIMPIO"
+                    ],
+                    "porQueFunciona": "El gesto en dirección contraria a las otras dos bandas distingue esta toma dentro del encuadre repetido.",
+                    "analizadaPor": "ESTUDIO_A_MANO",
+                    "analizadaEn": "2026-11-27"
+                  },
+                  "aptitud": {
+                    "tipo": "POST",
+                    "problemas": [],
+                    "tarjetaFinal": false
+                  }
+                },
+                {
+                  "bandaId": "inferior",
+                  "queSeVe": "Una copa de bebida casi negra con una banda de crema descansa sobre el mostrador. La mano entra por la izquierda, toma el pie y tira hacia ese lado. El pie y la copa dejan de verse antes del corte.",
+                  "queHaceElSujeto": {
+                    "verbo": "Arrastra la copa por el pie y la saca por la izquierda",
+                    "direccion": "izquierda",
+                    "saleDeCuadro": true
+                  },
+                  "queHaceElTexto": {
+                    "estado": "aparece",
+                    "como": "Primero se leen letras del final. El nombre se descubre progresivamente de derecha a izquierda detrás de la copa."
+                  },
+                  "fondo": "Botellas cálidas y desenfocadas al fondo, sobre una superficie clara de grano poco visible.",
+                  "ficha": {
+                    "esquema": "referencia/ficha@1",
+                    "titulo": "Espresso Martini · Copa de espresso sobre la barra",
+                    "familia": "F1",
+                    "mecanismos": [
+                      "PALABRA_DETRAS",
+                      "ACCION_CON_MANO",
+                      "SALE_DEL_MARCO"
+                    ],
+                    "capas": [
+                      "Botellero desenfocado",
+                      "Encimera clara",
+                      "Rótulo blanco",
+                      "Copa y mano en el pie"
+                    ],
+                    "reticula": "Franja horizontal a sangre. Copa centrada al inicio y nombre alineado a la izquierda.",
+                    "tipografia": [
+                      {
+                        "rol": "TITULAR",
+                        "clasificacion": "Sans geométrica de peso regular",
+                        "escala": 1.64
+                      }
+                    ],
+                    "paleta": [
+                      {
+                        "hex": "#462316",
+                        "rol": "botellero marrón"
+                      },
+                      {
+                        "hex": "#C39A8A",
+                        "rol": "encimera clara"
+                      },
+                      {
+                        "hex": "#1C0903",
+                        "rol": "bebida oscura y sombras"
+                      }
+                    ],
+                    "foto": "Copa de espresso sobre la barra",
+                    "lecturaFotografica": {
+                      "camara": "Casi frontal, con ligera vista superior del borde de crema y el plano de la encimera.",
+                      "distancia": "La copa y la mano quedan en primer término. Al salir dejan todo el ancho útil al nombre.",
+                      "luz": "Luz suave en el borde de crema, los nudillos y el pie. La estantería luminosa queda fuera de foco.",
+                      "gesto": "La mano guía el pie apoyado, manteniendo la boca de la copa nivelada mientras sale.",
+                      "materiales": "La crema acoge una franja difusa y el cristal del tallo conserva líneas de reflejo más finas.",
+                      "sensacion": "El contraste entre bebida oscura y pared de luz cálida da profundidad aun con la cámara quieta.",
+                      "traslado": "Dar espacio al agarre del pie y conservar el texto en las coordenadas medidas durante todo el arrastre."
+                    },
+                    "recursos": [],
+                    "lectura": [
+                      "Copa oscura",
+                      "Dedos en el pie",
+                      "Nombre descubierto"
+                    ],
+                    "tratamiento": [
+                      "FOTOGRAFICO_LIMPIO"
+                    ],
+                    "porQueFunciona": "El nombre termina de aparecer cuando la copa deja libre la barra y el espectador puede leerlo entero.",
+                    "analizadaPor": "ESTUDIO_A_MANO",
+                    "analizadaEn": "2026-11-27"
+                  },
+                  "aptitud": {
+                    "tipo": "POST",
+                    "problemas": [],
+                    "tarjetaFinal": false
+                  }
+                }
+              ],
+              "fotogramas": [
+                {
+                  "t": 0,
+                  "rutaLocal": "diseno/reel/piloto-cocteles/referencia/evidencia/fotograma-01.jpg"
+                },
+                {
+                  "t": 2.5,
+                  "rutaLocal": "diseno/reel/piloto-cocteles/referencia/evidencia/fotograma-02.jpg"
+                },
+                {
+                  "t": 5,
+                  "rutaLocal": "diseno/reel/piloto-cocteles/referencia/evidencia/fotograma-03.jpg"
+                }
+              ]
+            },
+            {
+              "id": "elaboracion",
+              "tIn": 5.03,
+              "tOut": 6.57,
+              "porBanda": [
+                {
+                  "bandaId": "superior",
+                  "queSeVe": "Unas puntas metálicas entran desde arriba a la izquierda, dejan una rodaja de cítrico deshidratado en la espuma rosa y se retiran. El borde de la copa domina el plano y el tallo queda cortado.",
+                  "queHaceElSujeto": {
+                    "verbo": "Deposita la rodaja y retira las puntas hacia arriba",
+                    "direccion": "abajo",
+                    "saleDeCuadro": false
+                  },
+                  "queHaceElTexto": {
+                    "estado": "se_mantiene",
+                    "como": "El rótulo conserva la posición tras el corte y permanece visible también sobre el cristal."
+                  },
+                  "fondo": "Negro en el lado superior derecho y un plano marrón en diagonal abajo a la izquierda.",
+                  "ficha": {
+                    "esquema": "referencia/ficha@1",
+                    "titulo": "Hará // joyful · Guarnición sobre espuma rosa",
+                    "familia": "F4",
+                    "mecanismos": [
+                      "ACCION_CON_MANO",
+                      "PLATO_CORTADO_POR_EL_BORDE"
+                    ],
+                    "capas": [
+                      "Fondo casi negro",
+                      "Cristal y espuma rosa",
+                      "Pinzas con cítrico",
+                      "Rótulo fijo superpuesto"
+                    ],
+                    "reticula": "Copa grande centrada, pie cortado por el límite inferior y pinzas que llegan en diagonal.",
+                    "tipografia": [
+                      {
+                        "rol": "TITULAR",
+                        "clasificacion": "Sans geométrica de peso regular",
+                        "escala": 1.64
+                      }
+                    ],
+                    "paleta": [
+                      {
+                        "hex": "#010000",
+                        "rol": "fondo negro"
+                      },
+                      {
+                        "hex": "#B89C9A",
+                        "rol": "espuma iluminada"
+                      },
+                      {
+                        "hex": "#5F2222",
+                        "rol": "bebida rosa oscura"
+                      }
+                    ],
+                    "foto": "Guarnición sobre espuma rosa",
+                    "lecturaFotografica": {
+                      "camara": "Oblicua, algo elevada. La elipse de la boca deja ver la superficie y el centro de la espuma.",
+                      "distancia": "Primer plano con el cítrico y el labio frontal definidos. Se pierde el pie y el fondo cae fuera de foco.",
+                      "luz": "La izquierda del labio muestra un reflejo amplio. La cara opuesta se funde con el fondo oscuro.",
+                      "gesto": "Las dos puntas se abren tras apoyar la rodaja plana, que permanece sobre la espuma.",
+                      "materiales": "El metal dibuja líneas blancas estrechas y la rodaja seca conserva pliegues mates.",
+                      "sensacion": "La pausa de la herramienta sobre la espuma da tiempo a reconocer la guarnición y su textura.",
+                      "traslado": "Usar un plano corto del gesto completo y conservar el apoyo visible al retirar las pinzas."
+                    },
+                    "recursos": [],
+                    "lectura": [
+                      "Rodaja seca",
+                      "Puntas metálicas",
+                      "Espuma rosa"
+                    ],
+                    "tratamiento": [
+                      "FOTOGRAFICO_LIMPIO"
+                    ],
+                    "porQueFunciona": "La diagonal guía hacia la rodaja y hace visible el contacto con la bebida dentro de un tramo breve.",
+                    "analizadaPor": "ESTUDIO_A_MANO",
+                    "analizadaEn": "2026-11-27"
+                  },
+                  "aptitud": {
+                    "tipo": "POST",
+                    "problemas": [],
+                    "tarjetaFinal": false
+                  }
+                },
+                {
+                  "bandaId": "central",
+                  "queSeVe": "La boca circular de un vaso estriado rodea un cubo grande y claro. Un hilo oscuro cae junto al lado izquierdo del hielo y los reflejos se desplazan por sus caras mientras se ve el movimiento del líquido.",
+                  "queHaceElSujeto": {
+                    "verbo": "Vierte un hilo de líquido junto al cubo",
+                    "direccion": "abajo",
+                    "saleDeCuadro": false
+                  },
+                  "queHaceElTexto": {
+                    "estado": "se_mantiene",
+                    "como": "El nombre blanco se conserva en el mismo lugar del lienzo sobre la pared del vaso."
+                  },
+                  "fondo": "Fondo negro sin botellas ni objetos identificables. El vaso surge aislado.",
+                  "ficha": {
+                    "esquema": "referencia/ficha@1",
+                    "titulo": "Old Fashioned · Hielo y bebida en el vaso",
+                    "familia": "F4",
+                    "mecanismos": [
+                      "PLATO_CORTADO_POR_EL_BORDE"
+                    ],
+                    "capas": [
+                      "Fondo negro",
+                      "Vaso y cubo de hielo",
+                      "Hilo de líquido",
+                      "Rótulo blanco fijo"
+                    ],
+                    "reticula": "Boca del vaso centrada, paredes cortadas por abajo y gesto concentrado en el lado izquierdo del hielo.",
+                    "tipografia": [
+                      {
+                        "rol": "TITULAR",
+                        "clasificacion": "Sans geométrica de peso regular",
+                        "escala": 1.64
+                      }
+                    ],
+                    "paleta": [
+                      {
+                        "hex": "#000000",
+                        "rol": "fondo negro"
+                      },
+                      {
+                        "hex": "#584940",
+                        "rol": "hielo con reflejo pardo"
+                      },
+                      {
+                        "hex": "#372A23",
+                        "rol": "vidrio y bebida en sombra"
+                      }
+                    ],
+                    "foto": "Hielo y bebida en el vaso",
+                    "lecturaFotografica": {
+                      "camara": "Oblicua alta, con perspectiva suficiente para distinguir el plano superior del hielo.",
+                      "distancia": "Primer plano del labio y las caras del hielo. El vaso queda truncado por debajo.",
+                      "luz": "La luz aislada produce reflejos cálidos sobre las caras superiores y deja el fondo negro.",
+                      "gesto": "El hielo permanece dentro del vaso. El hilo toca el líquido junto a su esquina izquierda.",
+                      "materiales": "Las caras del hielo dispersan la luz en destellos irregulares y el vaso alarga los reflejos verticalmente.",
+                      "sensacion": "La superficie en movimiento concentra la mirada en la elaboración de la bebida.",
+                      "traslado": "Conservar el vaso cercano, el hielo reconocible y la actividad sobre su borde para que el plano tenga un gesto propio."
+                    },
+                    "recursos": [],
+                    "lectura": [
+                      "Cubo de hielo",
+                      "Hilo descendente",
+                      "Borde del vaso"
+                    ],
+                    "tratamiento": [
+                      "FOTOGRAFICO_LIMPIO"
+                    ],
+                    "porQueFunciona": "El fondo aislado permite distinguir líquido y hielo en un vaso que ocupa casi todo el ancho.",
+                    "analizadaPor": "ESTUDIO_A_MANO",
+                    "analizadaEn": "2026-11-27"
+                  },
+                  "aptitud": {
+                    "tipo": "POST",
+                    "problemas": [],
+                    "tarjetaFinal": false
+                  }
+                },
+                {
+                  "bandaId": "inferior",
+                  "queSeVe": "Las pinzas sostienen una pieza oscura parecida a un grano sobre la espuma beis. Ya hay dos piezas al lado. Las puntas bajan hasta tocar las burbujas antes del siguiente corte.",
+                  "queHaceElSujeto": {
+                    "verbo": "Baja la pieza oscura con las pinzas hasta la espuma",
+                    "direccion": "abajo",
+                    "saleDeCuadro": false
+                  },
+                  "queHaceElTexto": {
+                    "estado": "se_mantiene",
+                    "como": "El nombre continúa fijo cerca del lado izquierdo. El blanco destaca menos sobre la espuma."
+                  },
+                  "fondo": "La espuma ocupa toda la banda. Los bordes y las zonas alejadas del punto de contacto quedan desenfocados.",
+                  "ficha": {
+                    "esquema": "referencia/ficha@1",
+                    "titulo": "Espresso Martini · Guarnición oscura en la espuma",
+                    "familia": "F7",
+                    "mecanismos": [
+                      "ACCION_CON_MANO",
+                      "PLATO_CORTADO_POR_EL_BORDE"
+                    ],
+                    "capas": [
+                      "Superficie de espuma fuera de foco",
+                      "Espuma y piezas oscuras enfocadas",
+                      "Pinzas metálicas",
+                      "Rótulo blanco fijo"
+                    ],
+                    "reticula": "Macro de la superficie de la bebida a sangre, con pinzas en diagonal desde el borde superior.",
+                    "tipografia": [
+                      {
+                        "rol": "TITULAR",
+                        "clasificacion": "Sans geométrica de peso regular",
+                        "escala": 1.64
+                      }
+                    ],
+                    "paleta": [
+                      {
+                        "hex": "#A78E80",
+                        "rol": "espuma beis"
+                      },
+                      {
+                        "hex": "#26100B",
+                        "rol": "granos o decoración oscura"
+                      },
+                      {
+                        "hex": "#BCA599",
+                        "rol": "zona clara de espuma"
+                      }
+                    ],
+                    "foto": "Guarnición oscura en la espuma",
+                    "lecturaFotografica": {
+                      "camara": "Oblicua muy cerca de la superficie. La pinza entra en diagonal desde arriba.",
+                      "distancia": "Macro con poca profundidad de campo. El contacto de la pieza con la espuma ocupa el área más nítida.",
+                      "luz": "Iluminación suave de arriba a la izquierda, con sombra corta bajo la pieza y reflejo en una arista de las pinzas.",
+                      "gesto": "La presión de las puntas mantiene la pieza suspendida hasta alcanzar la espuma junto a las otras dos.",
+                      "materiales": "La espuma tiene burbujas mates y el acero conserva destellos lineales. La pieza oscura tiene un pequeño brillo.",
+                      "sensacion": "El enfoque estrecho y el descenso lento vuelven visible la precisión del gesto.",
+                      "traslado": "Repetir la acción con una pieza identificable y cuidar contraste en el peor fotograma de espuma clara."
+                    },
+                    "recursos": [],
+                    "lectura": [
+                      "Pinzas",
+                      "Pieza oscura",
+                      "Burbujas"
+                    ],
+                    "tratamiento": [
+                      "FOTOGRAFICO_LIMPIO"
+                    ],
+                    "porQueFunciona": "La distancia permite leer el contacto de la pieza con la espuma en menos de dos segundos.",
+                    "analizadaPor": "ESTUDIO_A_MANO",
+                    "analizadaEn": "2026-11-27"
+                  },
+                  "aptitud": {
+                    "tipo": "POST",
+                    "problemas": [
+                      "El rótulo blanco pierde contraste sobre las zonas claras de espuma."
+                    ],
+                    "tarjetaFinal": false
+                  }
+                }
+              ],
+              "fotogramas": [
+                {
+                  "t": 5.033333,
+                  "rutaLocal": "diseno/reel/piloto-cocteles/referencia/evidencia/fotograma-04.jpg"
+                },
+                {
+                  "t": 5.8,
+                  "rutaLocal": "diseno/reel/piloto-cocteles/referencia/evidencia/fotograma-05.jpg"
+                },
+                {
+                  "t": 6.533333,
+                  "rutaLocal": "diseno/reel/piloto-cocteles/referencia/evidencia/fotograma-06.jpg"
+                }
+              ]
+            },
+            {
+              "id": "servicio",
+              "tIn": 6.57,
+              "tOut": 12.1,
+              "porBanda": [
+                {
+                  "bandaId": "superior",
+                  "queSeVe": "Una copa rosa llena ocupa el centro con una línea de espuma en el labio, brillo claro a la izquierda y un punto ámbar desenfocado arriba. Permanece casi en la misma posición hasta que la imagen pasa a negro.",
+                  "queHaceElSujeto": {
+                    "verbo": "Mantiene la copa erguida y casi fija",
+                    "direccion": "sin_desplazamiento",
+                    "saleDeCuadro": false
+                  },
+                  "queHaceElTexto": {
+                    "estado": "sale",
+                    "como": "Hará // joyful permanece en su posición y pierde opacidad en el último medio segundo de imagen, antes del negro continuo desde 9,57 s."
+                  },
+                  "fondo": "Fondo negro con un círculo cálido desenfocado hacia la esquina superior izquierda.",
+                  "ficha": {
+                    "esquema": "referencia/ficha@1",
+                    "titulo": "Hará // joyful · Copa rosa en ambiente oscuro",
+                    "familia": "F4",
+                    "mecanismos": [
+                      "PLATO_CORTADO_POR_EL_BORDE"
+                    ],
+                    "capas": [
+                      "Fondo negro con bokeh ámbar",
+                      "Copa rosa",
+                      "Rótulo blanco fijo"
+                    ],
+                    "reticula": "Copa cerca del centro y tallo recortado por el borde inferior de la banda. Texto al lado izquierdo.",
+                    "tipografia": [
+                      {
+                        "rol": "TITULAR",
+                        "clasificacion": "Sans geométrica de peso regular",
+                        "escala": 1.64
+                      }
+                    ],
+                    "paleta": [
+                      {
+                        "hex": "#030000",
+                        "rol": "fondo casi negro"
+                      },
+                      {
+                        "hex": "#511C1D",
+                        "rol": "bebida rosa en sombra"
+                      },
+                      {
+                        "hex": "#A78779",
+                        "rol": "espuma y área de brillo"
+                      }
+                    ],
+                    "foto": "Copa rosa en ambiente oscuro",
+                    "lecturaFotografica": {
+                      "camara": "Frontal y cercana a la altura del labio. La espuma se lee como una franja casi horizontal.",
+                      "distancia": "Plano cercano con el cuenco y un tramo del tallo. El punto cálido queda muy fuera de foco.",
+                      "luz": "Luz lateral alta a la izquierda por el brillo localizado en el labio. La cara derecha pierde luz.",
+                      "gesto": "El vaso permanece erguido con un desplazamiento pequeño en el eje horizontal y el pie fuera del encuadre.",
+                      "materiales": "El vidrio devuelve una mancha especular y la espuma muestra una hilera fina de burbujas.",
+                      "sensacion": "La luz aislada y el fondo sin detalle aíslan la copa como un retrato de servicio.",
+                      "traslado": "Conservar el cambio a fondo oscuro y la lectura lateral del borde. Reservar el brillo a un lado."
+                    },
+                    "recursos": [],
+                    "lectura": [
+                      "Línea de espuma",
+                      "Copa rosa",
+                      "Rótulo blanco"
+                    ],
+                    "tratamiento": [
+                      "FOTOGRAFICO_LIMPIO"
+                    ],
+                    "porQueFunciona": "La copa más cercana, enmarcada por sombra, separa esta vista del mostrador de apertura.",
+                    "analizadaPor": "ESTUDIO_A_MANO",
+                    "analizadaEn": "2026-11-27"
+                  },
+                  "aptitud": {
+                    "tipo": "POST",
+                    "problemas": [],
+                    "tarjetaFinal": false
+                  }
+                },
+                {
+                  "bandaId": "central",
+                  "queSeVe": "Los dedos sostienen un palillo vertical con una pieza oscura cerca de una piel de cítrico, justo encima del vaso bajo. Una naranja desenfocada se distingue detrás del vaso a la derecha.",
+                  "queHaceElSujeto": {
+                    "verbo": "Acerca la guarnición vertical al borde del vaso",
+                    "direccion": "abajo",
+                    "saleDeCuadro": false
+                  },
+                  "queHaceElTexto": {
+                    "estado": "sale",
+                    "como": "Old Fashioned permanece en su posición y pierde opacidad en el último medio segundo de imagen, antes del negro continuo desde 9,57 s."
+                  },
+                  "fondo": "Negro con una naranja cálida desenfocada a la derecha y una superficie clara en la esquina inferior.",
+                  "ficha": {
+                    "esquema": "referencia/ficha@1",
+                    "titulo": "Old Fashioned · Guarnición sostenida sobre el vaso",
+                    "familia": "F4",
+                    "mecanismos": [
+                      "ACCION_CON_MANO",
+                      "PLATO_CORTADO_POR_EL_BORDE"
+                    ],
+                    "capas": [
+                      "Fondo oscuro con naranja",
+                      "Vaso bajo",
+                      "Guarnición en palillo y dedos",
+                      "Rótulo blanco fijo"
+                    ],
+                    "reticula": "Vaso en la mitad baja, guarnición vertical y naranja desenfocada atrás a la derecha.",
+                    "tipografia": [
+                      {
+                        "rol": "TITULAR",
+                        "clasificacion": "Sans geométrica de peso regular",
+                        "escala": 1.64
+                      }
+                    ],
+                    "paleta": [
+                      {
+                        "hex": "#0F0908",
+                        "rol": "fondo oscuro"
+                      },
+                      {
+                        "hex": "#37201E",
+                        "rol": "vaso y líquido rojizo"
+                      },
+                      {
+                        "hex": "#A85728",
+                        "rol": "naranja al fondo"
+                      }
+                    ],
+                    "foto": "Guarnición sostenida sobre el vaso",
+                    "lecturaFotografica": {
+                      "camara": "Casi frontal, un poco por encima del labio. El borde elíptico deja ver parte de la bebida.",
+                      "distancia": "Vaso y guarnición en primer plano. Dedos parcialmente cortados y naranja claramente desenfocada.",
+                      "luz": "Brillos finos rodean el borde y la luz de la naranja cae deprisa a negro hacia la izquierda.",
+                      "gesto": "Los dedos mantienen el palillo vertical al bajar la pieza oscura junto al borde y a la piel del cítrico.",
+                      "materiales": "El vidrio estriado forma líneas verticales y la naranja mate conserva el color bajo el desenfoque.",
+                      "sensacion": "El gesto pequeño en el borde del vaso hace que la guarnición se lea como un acabado de servicio.",
+                      "traslado": "Pasar de la barra iluminada a un plano oscuro donde la naranja y el palillo den contexto al gesto."
+                    },
+                    "recursos": [],
+                    "lectura": [
+                      "Vaso bajo",
+                      "Guarnición en palillo",
+                      "Naranja al fondo"
+                    ],
+                    "tratamiento": [
+                      "FOTOGRAFICO_LIMPIO"
+                    ],
+                    "porQueFunciona": "La naranja separada del vaso por el desenfoque acompaña la guarnición sin competir con ella.",
+                    "analizadaPor": "ESTUDIO_A_MANO",
+                    "analizadaEn": "2026-11-27"
+                  },
+                  "aptitud": {
+                    "tipo": "POST",
+                    "problemas": [],
+                    "tarjetaFinal": false
+                  }
+                },
+                {
+                  "bandaId": "inferior",
+                  "queSeVe": "Un chorro cae desde el borde superior sobre la crema de una copa cercana, levanta burbujas y se adelgaza en los últimos cuadros visibles. La cuchara desenfocada cruza a la izquierda contra el fondo oscuro.",
+                  "queHaceElSujeto": {
+                    "verbo": "Vierte espresso sobre la crema",
+                    "direccion": "abajo",
+                    "saleDeCuadro": false
+                  },
+                  "queHaceElTexto": {
+                    "estado": "sale",
+                    "como": "Espresso Martini permanece en su posición y pierde opacidad en el último medio segundo de imagen, antes del negro continuo desde 9,57 s."
+                  },
+                  "fondo": "Negro dominante con una cuchara desenfocada en diagonal y un plano claro en el extremo inferior izquierdo.",
+                  "ficha": {
+                    "esquema": "referencia/ficha@1",
+                    "titulo": "Espresso Martini · Vertido sobre la crema de espresso",
+                    "familia": "F4",
+                    "mecanismos": [
+                      "SALPICADURA_O_FLOTANTES",
+                      "PLATO_CORTADO_POR_EL_BORDE"
+                    ],
+                    "capas": [
+                      "Fondo negro y cuchara desenfocada",
+                      "Copa de espresso",
+                      "Chorro sobre la crema",
+                      "Rótulo blanco fijo"
+                    ],
+                    "reticula": "Copa centrada con el tallo recortado abajo. Chorro vertical cerca del eje y cuchara en diagonal a la izquierda.",
+                    "tipografia": [
+                      {
+                        "rol": "TITULAR",
+                        "clasificacion": "Sans geométrica de peso regular",
+                        "escala": 1.64
+                      }
+                    ],
+                    "paleta": [
+                      {
+                        "hex": "#000000",
+                        "rol": "fondo negro"
+                      },
+                      {
+                        "hex": "#74696C",
+                        "rol": "crema y reflejos del borde"
+                      },
+                      {
+                        "hex": "#160704",
+                        "rol": "bebida en sombra"
+                      }
+                    ],
+                    "foto": "Vertido sobre la crema de espresso",
+                    "lecturaFotografica": {
+                      "camara": "Frontal ligeramente elevada, con una elipse que deja visible el impacto del chorro en la crema.",
+                      "distancia": "La copa ocupa la parte baja del cuadro y el pie queda cortado. La cuchara queda fuera de foco.",
+                      "luz": "Luz concentrada en el borde izquierdo, el chorro y las burbujas. Hay caída rápida hacia el fondo negro.",
+                      "gesto": "El chorro varía de grosor y la crema responde con un remolino de burbujas bajo el punto de impacto.",
+                      "materiales": "El borde de cristal devuelve un brillo fino y las burbujas reparten el reflejo en puntos.",
+                      "sensacion": "El hilo luminoso que atraviesa la sombra concentra la atención en un vertido visible hasta el cierre.",
+                      "traslado": "Conservar la caída vertical, la reacción de la espuma y el fondo oscuro durante el gesto completo."
+                    },
+                    "recursos": [],
+                    "lectura": [
+                      "Chorro de espresso",
+                      "Crema en la copa",
+                      "Cuchara desenfocada"
+                    ],
+                    "tratamiento": [
+                      "FOTOGRAFICO_LIMPIO"
+                    ],
+                    "porQueFunciona": "El cambio en la crema hace visible el vertido aun cuando el rótulo se atenúa.",
+                    "analizadaPor": "ESTUDIO_A_MANO",
+                    "analizadaEn": "2026-11-27"
+                  },
+                  "aptitud": {
+                    "tipo": "POST",
+                    "problemas": [],
+                    "tarjetaFinal": false
+                  }
+                }
+              ],
+              "fotogramas": [
+                {
+                  "t": 6.6,
+                  "rutaLocal": "diseno/reel/piloto-cocteles/referencia/evidencia/fotograma-07.jpg"
+                },
+                {
+                  "t": 9.333333,
+                  "rutaLocal": "diseno/reel/piloto-cocteles/referencia/evidencia/fotograma-08.jpg"
+                },
+                {
+                  "t": 12.066667,
+                  "rutaLocal": "diseno/reel/piloto-cocteles/referencia/evidencia/fotograma-09.jpg"
+                }
+              ]
+            }
+          ],
+          "tipografia": [
+            {
+              "texto": "Hará // joyful",
+              "cajaDeTinta": {
+                "x": 94,
+                "y": 266,
+                "ancho": 181,
+                "alto": 31
+              },
+              "alturaVersalPx": 21,
+              "xInicio": 94,
+              "lineaDeBase": 289,
+              "color": "#FFFFFF",
+              "efectos": [],
+              "fuenteCandidata": {
+                "familia": "Montserrat",
+                "archivo": "montserrat/Montserrat[wght].ttf",
+                "peso": 400,
+                "cuerpoPx": 30,
+                "errorDeAnchoPct": 0.9
+              },
+              "apareceAlPasoDe": "La mano y el pie de la copa rosa se desplazan hacia la izquierda.",
+              "bandaId": "superior"
+            },
+            {
+              "texto": "Old Fashioned",
+              "cajaDeTinta": {
+                "x": 315,
+                "y": 288,
+                "ancho": 214,
+                "alto": 22
+              },
+              "alturaVersalPx": 21,
+              "xInicio": 315,
+              "lineaDeBase": 305,
+              "color": "#FFFFFF",
+              "efectos": [],
+              "fuenteCandidata": {
+                "familia": "Montserrat",
+                "archivo": "montserrat/Montserrat[wght].ttf",
+                "peso": 400,
+                "cuerpoPx": 30,
+                "errorDeAnchoPct": 0.19
+              },
+              "apareceAlPasoDe": "La mano y el vaso bajo se desplazan hacia la derecha.",
+              "bandaId": "central"
+            },
+            {
+              "texto": "Espresso Martini",
+              "cajaDeTinta": {
+                "x": 107,
+                "y": 251,
+                "ancho": 243,
+                "alto": 27
+              },
+              "alturaVersalPx": 21,
+              "xInicio": 107,
+              "lineaDeBase": 274,
+              "color": "#FFFFFF",
+              "efectos": [],
+              "fuenteCandidata": {
+                "familia": "Montserrat",
+                "archivo": "montserrat/Montserrat[wght].ttf",
+                "peso": 400,
+                "cuerpoPx": 30,
+                "errorDeAnchoPct": 0.33
+              },
+              "apareceAlPasoDe": "La mano y el pie de la copa de espresso se desplazan hacia la izquierda.",
+              "bandaId": "inferior"
+            }
+          ],
+          "decisiones": [
+            {
+              "accion": "conservar",
+              "elemento": "Arrastres y revelado por oclusión",
+              "motivo": "La apertura da una dirección propia a cada banda y descubre los rótulos en la estela de los vasos y las manos. En el último fotograma quedan fragmentos del vaso superior y central en los bordes.",
+              "tramoId": "arrastre"
+            },
+            {
+              "accion": "conservar",
+              "elemento": "Elaboración en tres planos cerrados",
+              "motivo": "Las puntas metálicas, el líquido sobre el hielo y la pieza oscura que roza la espuma distinguen cada banda y sostienen el cambio de ritmo.",
+              "tramoId": "elaboracion"
+            },
+            {
+              "accion": "conservar",
+              "elemento": "Fondo oscuro y acciones de servicio",
+              "motivo": "El cambio de luz y decorado abre una vista distinta, con guarnición suspendida, naranja desenfocada y vertido visible.",
+              "tramoId": "servicio"
+            },
+            {
+              "accion": "conservar",
+              "elemento": "Posición y medidas de los rótulos",
+              "motivo": "Se usan los anchos, la altura de versal y las bases del README. Las alturas completas se aproximan en el fotograma 150 con umbral de blanco. El ajuste de Montserrat 400 a 30 px compara el ancho de tinta de la fuente con el ancho documentado."
+            },
+            {
+              "accion": "adaptar",
+              "elemento": "Separaciones entre bandas",
+              "motivo": "Las regiones nominales toman como origen las separaciones de la apertura, y=423 e y=856. En el detalle rondan y=414 e y=853, y en el servicio y=457 e y=843. El texto mantiene la posición absoluta en el lienzo."
+            },
+            {
+              "accion": "descartar",
+              "elemento": "Negro final continuo",
+              "motivo": "Las tres bandas quedan en negro desde 9,57 s hasta completar los 12,10 s del archivo. La última muestra documenta ese negro y la central conserva el inicio del fundido.",
+              "tramoId": "servicio"
+            },
+            {
+              "accion": "descartar",
+              "elemento": "Texto literal «Hará // joyful»",
+              "motivo": "Es un rótulo de la fuente colocado en la banda superior durante los tres tramos. Se conserva su posición y mecanismo para un nombre propio de la carta.",
+              "bandaId": "superior"
+            }
+          ]
+        },
+        "hojas": {
+          "hoja": {
+            "rutaLocal": "diseno/reel/piloto-cocteles/referencia/pin-511017888998079557.mp4",
+            "fotogramas": [],
+            "paginas": []
+          },
+          "hojaDesplazada": {
+            "rutaLocal": "diseno/reel/piloto-cocteles/referencia/pin-511017888998079557.mp4",
+            "fotogramas": [],
+            "paginas": []
+          }
+        },
+        "fichasPorCelda": [],
+        "cotejo": {
+          "estado": "coincide",
+          "contradicciones": [],
+          "tramosSinMuestra": []
+        }
+      }
+    },
+    "lote": {
+      "huella": "13881675aa9ff8a4444c8dfa87d967a916c0ba27a7e761b8c4acb0eacfff9f96",
+      "lote": {
+        "reelId": "historico-soci4",
+        "revisionHash": "66b2133a555a130b7d235e968624399b9d906530c4b35acd4031c5f21d30cb4a",
+        "conceptos": [
+          {
+            "id": "demostracion",
+            "titular": "Así se sirven",
+            "gancho": "Así se sirven: Old Fashioned, Espresso Martini, Clover Club.",
+            "mecanismo": "demostracion",
+            "prueba": "Cada cóctel se sirve en plano: Old Fashioned, Espresso Martini, Clover Club.",
+            "fuenteInventario": [
+              "Old Fashioned",
+              "Espresso Martini",
+              "Clover Club"
+            ],
+            "escaletaResumida": [
+              "Old Fashioned en su banda",
+              "Espresso Martini en su banda",
+              "Clover Club en su banda"
+            ]
+          },
+          {
+            "id": "contraste",
+            "titular": "Tres colores, una barra",
+            "gancho": "Tres colores, una barra: Old Fashioned, Espresso Martini, Clover Club.",
+            "mecanismo": "contraste",
+            "prueba": "Los tres cócteles juntos muestran su diferencia: Old Fashioned, Espresso Martini, Clover Club.",
+            "fuenteInventario": [
+              "Old Fashioned",
+              "Espresso Martini",
+              "Clover Club"
+            ],
+            "escaletaResumida": [
+              "Old Fashioned en su banda",
+              "Espresso Martini en su banda",
+              "Clover Club en su banda"
+            ]
+          },
+          {
+            "id": "revelacion",
+            "titular": "El último sorbo",
+            "gancho": "El último sorbo: Old Fashioned, Espresso Martini, Clover Club.",
+            "mecanismo": "revelacion",
+            "prueba": "El encuadre descubre cada cóctel al final: Old Fashioned, Espresso Martini, Clover Club.",
+            "fuenteInventario": [
+              "Old Fashioned",
+              "Espresso Martini",
+              "Clover Club"
+            ],
+            "escaletaResumida": [
+              "Old Fashioned en su banda",
+              "Espresso Martini en su banda",
+              "Clover Club en su banda"
+            ]
+          }
+        ],
+        "siguientePaso": "parada_humana",
+        "huellaDelLote": "13881675aa9ff8a4444c8dfa87d967a916c0ba27a7e761b8c4acb0eacfff9f96"
+      }
+    },
+    "motivosDeRechazo": [],
+    "gastoEstimado": {
+      "fotogramas": 9,
+      "nanoPorFotogramaUsd": 0.1821,
+      "geminiImagenesUsd": 1.6389,
+      "segundosTanda": 48,
+      "higgsfieldControlUsd": 0.32,
+      "higgsfieldTandaUsd": 3.84,
+      "modelosUsd": 0,
+      "geminiUsd": 1.6389,
+      "higgsfieldUsd": 4.16,
+      "totalUsd": 5.7989,
+      "tarifas": {
+        "modeloNano": "gemini-3-pro-image",
+        "magiUsdPorSegundo": 0.08
+      }
+    },
+    "plan": {
+      "huella": "d801643510e09f89d387710e60fa9539baac2188c3ce670f7eec779880b48ef8",
+      "conceptoId": "contraste",
+      "aprobacionConcepto": "6ad42cd78d50825215bac3d2ab42fdf965f91f9c0f078960cddd818a43a6097c",
+      "plan": {
+        "reelId": "historico-soci4",
+        "revisionHash": "66b2133a555a130b7d235e968624399b9d906530c4b35acd4031c5f21d30cb4a",
+        "conceptoId": "contraste",
+        "planos": [
+          {
+            "tramoId": "arrastre",
+            "bandaId": "superior",
+            "inicioFrame": 0,
+            "elementos": [
+              "Old Fashioned"
+            ],
+            "contrato": {
+              "shotId": "old-fashioned",
+              "storyFunction": "Mostrar Old Fashioned",
+              "duration": {
+                "targetFrames": 150,
+                "fps": 25
+              },
+              "sourceAssets": [
+                "foto:old-fashioned"
+              ],
+              "subjectIdentity": "old-fashioned",
+              "initialState": "Old Fashioned servido en la barra",
+              "action": "La cámara se acerca a Old Fashioned",
+              "finalState": "Old Fashioned en primer plano",
+              "camera": {
+                "size": "Plano medio",
+                "angle": "Frontal",
+                "movement": "Acercamiento lento"
+              },
+              "lighting": {
+                "source": "Luz de la foto real",
+                "mustPreserve": true
+              },
+              "continuity": [],
+              "textSafeArea": "Tercio superior libre",
+              "exclusions": [],
+              "acceptanceCriteria": [
+                "Conserva Old Fashioned de la foto real"
+              ],
+              "medio": "video",
+              "movimientoSujeto": {
+                "direccion": "sin_desplazamiento",
+                "contacto": "Sin contacto",
+                "salidaCompleta": false,
+                "prohibiciones": []
+              },
+              "magiEnIngles": {
+                "sujeto": "The Old Fashioned cocktail",
+                "estadoInicial": "The drink rests on the bar",
+                "gestoUnico": "The camera slowly pushes in",
+                "agarreMano": "No hand contact",
+                "estadoFinal": "The drink fills the frame",
+                "camara": "Slow push-in, front view",
+                "continuidad": [],
+                "prohibiciones": []
+              },
+              "capas": {
+                "fondo": "fondo-old-fashioned",
+                "texto": [],
+                "sujeto": null
+              }
+            },
+            "rotulosAlPaso": [],
+            "pautaDeLuz": {
+              "modo": "ESTUDIO",
+              "lectura": "Luz de la referencia",
+              "pauta": "Conserva la luz de la foto real"
+            },
+            "prompts": {
+              "fotograma": "Fotograma 2K de Old Fashioned (Old Fashioned) fiel a su foto real (encargo 1).",
+              "movimiento": "Slow push-in on the drink."
+            }
+          },
+          {
+            "tramoId": "elaboracion",
+            "bandaId": "central",
+            "inicioFrame": 126,
+            "elementos": [
+              "Espresso Martini"
+            ],
+            "contrato": {
+              "shotId": "espresso-martini",
+              "storyFunction": "Mostrar Espresso Martini",
+              "duration": {
+                "targetFrames": 150,
+                "fps": 25
+              },
+              "sourceAssets": [
+                "foto:espresso-martini"
+              ],
+              "subjectIdentity": "espresso-martini",
+              "initialState": "Espresso Martini servido en la barra",
+              "action": "La cámara se acerca a Espresso Martini",
+              "finalState": "Espresso Martini en primer plano",
+              "camera": {
+                "size": "Plano medio",
+                "angle": "Frontal",
+                "movement": "Acercamiento lento"
+              },
+              "lighting": {
+                "source": "Luz de la foto real",
+                "mustPreserve": true
+              },
+              "continuity": [],
+              "textSafeArea": "Tercio superior libre",
+              "exclusions": [],
+              "acceptanceCriteria": [
+                "Conserva Espresso Martini de la foto real"
+              ],
+              "medio": "video",
+              "movimientoSujeto": {
+                "direccion": "sin_desplazamiento",
+                "contacto": "Sin contacto",
+                "salidaCompleta": false,
+                "prohibiciones": []
+              },
+              "magiEnIngles": {
+                "sujeto": "The Espresso Martini cocktail",
+                "estadoInicial": "The drink rests on the bar",
+                "gestoUnico": "The camera slowly pushes in",
+                "agarreMano": "No hand contact",
+                "estadoFinal": "The drink fills the frame",
+                "camara": "Slow push-in, front view",
+                "continuidad": [],
+                "prohibiciones": []
+              },
+              "capas": {
+                "fondo": "fondo-espresso-martini",
+                "texto": [],
+                "sujeto": null
+              }
+            },
+            "rotulosAlPaso": [],
+            "pautaDeLuz": {
+              "modo": "ESTUDIO",
+              "lectura": "Luz de la referencia",
+              "pauta": "Conserva la luz de la foto real"
+            },
+            "prompts": {
+              "fotograma": "Fotograma 2K de Espresso Martini (Espresso Martini) fiel a su foto real (encargo 1).",
+              "movimiento": "Slow push-in on the drink."
+            }
+          },
+          {
+            "tramoId": "servicio",
+            "bandaId": "inferior",
+            "inicioFrame": 164,
+            "elementos": [
+              "Clover Club"
+            ],
+            "contrato": {
+              "shotId": "clover-club",
+              "storyFunction": "Mostrar Clover Club",
+              "duration": {
+                "targetFrames": 150,
+                "fps": 25
+              },
+              "sourceAssets": [
+                "foto:clover-club"
+              ],
+              "subjectIdentity": "clover-club",
+              "initialState": "Clover Club servido en la barra",
+              "action": "La cámara se acerca a Clover Club",
+              "finalState": "Clover Club en primer plano",
+              "camera": {
+                "size": "Plano medio",
+                "angle": "Frontal",
+                "movement": "Acercamiento lento"
+              },
+              "lighting": {
+                "source": "Luz de la foto real",
+                "mustPreserve": true
+              },
+              "continuity": [],
+              "textSafeArea": "Tercio superior libre",
+              "exclusions": [],
+              "acceptanceCriteria": [
+                "Conserva Clover Club de la foto real"
+              ],
+              "medio": "video",
+              "movimientoSujeto": {
+                "direccion": "sin_desplazamiento",
+                "contacto": "Sin contacto",
+                "salidaCompleta": false,
+                "prohibiciones": []
+              },
+              "magiEnIngles": {
+                "sujeto": "The Clover Club cocktail",
+                "estadoInicial": "The drink rests on the bar",
+                "gestoUnico": "The camera slowly pushes in",
+                "agarreMano": "No hand contact",
+                "estadoFinal": "The drink fills the frame",
+                "camara": "Slow push-in, front view",
+                "continuidad": [],
+                "prohibiciones": []
+              },
+              "capas": {
+                "fondo": "fondo-clover-club",
+                "texto": [],
+                "sujeto": null
+              }
+            },
+            "rotulosAlPaso": [],
+            "pautaDeLuz": {
+              "modo": "ESTUDIO",
+              "lectura": "Luz de la referencia",
+              "pauta": "Conserva la luz de la foto real"
+            },
+            "prompts": {
+              "fotograma": "Fotograma 2K de Clover Club (Clover Club) fiel a su foto real (encargo 1).",
+              "movimiento": "Slow push-in on the drink."
+            }
+          }
+        ],
+        "desviaciones": [],
+        "rotulos": [],
+        "riesgo": {
+          "shotId": "old-fashioned",
+          "motivo": "Primer plano del reel: marca la continuidad del resto.",
+          "duracionSegundos": 4
+        }
+      }
+    },
+    "insumos": {
+      "analisis": "dd9000cbd0ef25ea7c194936b76e31128e36e67d0391d48791cc9cbf9807e613",
+      "huellaDelLote": "13881675aa9ff8a4444c8dfa87d967a916c0ba27a7e761b8c4acb0eacfff9f96",
+      "gastoEstimadoUsd": 5.7989,
+      "solicitudFotogramas": "26097ef297f5c479defdd61f1e537bbc011836a7711666c1d1961f1d425d8d85",
+      "shaFotogramas": [
+        "b358e47496fd18968336f7f6e250233d0530b6f4c2eb47a3e7315337a55d6ad7",
+        "44de222257cf5d8dd90becceb9a821765c68c1ba38bf5c7f964c2329e5a78af6",
+        "659bbc32909f1e6c01ead396b86b6df6dcff2014a7ef5985416737bfd3b1624e"
+      ]
+    },
+    "cambiosPendientes": [],
+    "peticionesUsadas": [],
+    "gastoModelosUsd": 0
+  }
+}
