@@ -31,6 +31,7 @@ import type { Via } from '../post/ganchos.js';
 import { esBloqueoHistoricoDeInserto } from '../reel/entregarReel.js';
 import { type Conciliacion } from '../reel/productorGeneracion.js';
 import { crearEtapasDeComanda } from './etapasDeComandaReel.js';
+import { decidirLectura, lecturaConfirmada, vistaDeLectura, type DecisionDeLectura } from './lecturaDeComandaReel.js';
 import { estimarGastoDeComanda } from './piezasDeComandaReel.js';
 import {
   magiEnCursoDelPlato, comoJson, corta, redondear, leerEstado, huellasDe, aplicar, aprobarEnTablero, vigentesDeTipo, encolar,
@@ -54,6 +55,7 @@ type Humana = { persona: string; via: Via };
 export type DecisionDeComanda =
   /** Primer tiempo de la parada 1: confirma los inventarios mostrados (no aprueba la parada). */
   | ({ tipo: 'confirmar_inventario'; revision: string } & Humana)
+  | (DecisionDeLectura & Humana)
   | ({ tipo: 'aprobar'; parada: ParadaDeComanda; revision: string; conceptoId?: string } & Humana)
   | ({ tipo: 'rechazar'; parada: ParadaDeComanda; revision: string; motivo: string } & Humana)
   | ({
@@ -79,6 +81,7 @@ export interface VistaDeComanda {
   paso: PasoDeComanda;
   /** La parada que espera una decisión humana, con la huella que hay que citar como `revision`. */
   paradaPendiente?: { parada: ParadaDeComanda; huella: string; contenido: unknown };
+  lecturaReferencia?: NonNullable<ReturnType<typeof vistaDeLectura>>;
   paradas: Record<ParadaDeComanda, {
     estado: EstadoDeParadaEnVista; huellaVigente: string; huellaMostrada?: string;
     aprobacion?: AprobacionDeParada; rechazos: ComandaDeReel['paradas'][ParadaDeComanda]['rechazos'];
@@ -182,6 +185,7 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
       }];
     })) as VistaDeComanda['paradas'];
     const pendiente = PARADAS_DE_COMANDA.find(p => paradas[p].estado === 'pendiente');
+    const lecturaReferencia = vistaDeLectura(e);
     const gen = gastoDeGeneracion(exp.generacion ?? { fotogramas: [], videos: [] });
     const modelosUsd = prod.gastoModelosUsd;
     const geminiTotal = redondear(gen.geminiUsd + modelosUsd);
@@ -190,6 +194,7 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
     return {
       reelId, paso,
       ...(pendiente ? { paradaPendiente: { parada: pendiente, huella: h[pendiente], contenido: comanda.paradas[pendiente].contenido } } : {}),
+      ...(lecturaReferencia ? { lecturaReferencia } : {}),
       paradas,
       peticiones: comanda.peticiones.map(p => ({ ...p, huella: huellaDePeticion(p) })),
       ...(bloqueo ? { bloqueo } : {}),
@@ -287,6 +292,9 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
   // Decisiones humanas
 
   async function decidir(reelId: string, decision: DecisionDeComanda): Promise<VistaDeComanda> {
+    if ((decision.tipo === 'confirmar_lectura' || decision.tipo === 'editar_lectura') && avanzando.has(reelId)) {
+      throw new ErrorDeComanda('TRABAJO_EN_CURSO', `El reel ${reelId} ya está avanzando.`);
+    }
     const via = ViaDeConfirmacion.safeParse(decision.via);
     if (!via.success) throw new ErrorDeComanda('SIN_VIA', MENSAJE_SIN_VIA);
     const persona = Texto.safeParse(decision.persona);
@@ -299,9 +307,16 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
           aplicar(e, confirmarInventarios(e.comanda, { huella: decision.revision, ...humana, fecha }, huellasDe(e)));
           break;
         }
+        case 'editar_lectura': case 'confirmar_lectura': {
+          decidirLectura(e, { ...decision, ...humana, fecha });
+          break;
+        }
         case 'aprobar': {
           if (decision.parada === 'concepto' && e.comanda.entrada.platos.some(p => p.inventario.estado === 'PROPUESTO')) {
             throw new ErrorDeComanda('FUERA_DE_PASO', 'Confirma antes el inventario (confirmar_inventario): la parada 1 aún no enseña los conceptos.');
+          }
+          if (decision.parada === 'concepto' && e.prod.lecturaReferencia && !lecturaConfirmada(e)) {
+            throw new ErrorDeComanda('FUERA_DE_PASO', 'Confirma la lectura de la referencia antes de aprobar un concepto.');
           }
           if (decision.parada === 'concepto' && decision.conceptoId && !loteDe(e.prod)?.conceptos.some(c => c.id === decision.conceptoId)) {
             throw new ErrorDeComanda('DATOS_NO_VALIDOS', `El concepto ${decision.conceptoId} no está en el lote mostrado.`);
@@ -321,6 +336,9 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
           break;
         }
         case 'rechazar': {
+          if (decision.parada === 'concepto' && e.prod.lecturaReferencia && !lecturaConfirmada(e)) {
+            throw new ErrorDeComanda('FUERA_DE_PASO', 'Corrige o confirma la lectura antes de rechazar un concepto.');
+          }
           aplicar(e, rechazarParada(e.comanda, decision.parada, { huella: decision.revision, ...humana, fecha, motivo: decision.motivo }, huellasDe(e)));
           if (decision.parada === 'concepto') {
             e.prod = {

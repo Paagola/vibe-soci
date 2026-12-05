@@ -10,13 +10,14 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Crosshair, Maximize2, MessageSquare, Minus, Play, Plus, X } from 'lucide-react';
 import {
   ETIQUETA_DE_PASO, NODOS, accionDeAvance, curva, disposicion, estadoDeConexion, estadosDeNodos, formatoUsd, limitesDelMundo,
-  informesDe, nodoActivo, nodoDelAgente, nodoDelPaso, type AgenteEnElLienzo, type NodoId, type VistaDeReelWeb,
+  contenidoDe, informesDe, nodoActivo, nodoDelAgente, nodoDelPaso, type AgenteEnElLienzo, type NodoId, type VistaDeReelWeb,
 } from '@/lib/lienzoReel';
 import { CursoresDeAgentes, reducido, type PresenciaDeAgente } from '@/components/ui/cursor-agente';
 import { cn } from '@/lib/utils';
 import { useReel } from './contexto';
 import { NotaDePeticion } from './decisiones';
 import { NodoDelLienzo } from './nodos';
+import { MandosDeReferencia } from './paradaReferencia';
 
 // ------------------------------------------------------------------ Quién trabaja en el reel
 
@@ -237,6 +238,7 @@ function Lienzo() {
   };
 
   const accion = v ? accionDeAvance(v) : undefined;
+  const leyendoReferencia = v && contenidoDe(v, 'concepto')?.fase === 'lectura';
   const pendientes = v?.peticiones.filter((p) => p.estado === 'pendiente') ?? [];
   const problema = v && (v.trabajo.error?.message ?? v.bloqueo?.motivo);
   const nodoDePeticion = (origen: string): NodoId => (origen === 'critica' ? 'critica' : origen === 'generacion' && v ? nodoDelPaso('generacion', v) : 'concepto');
@@ -297,16 +299,17 @@ function Lienzo() {
           </span>
           <span className="flex items-center gap-1.5 text-xs text-papel/80" aria-live="polite">
             <span className={cn('size-2 rounded-full', conexion === 'abierta' ? 'bg-[#12a36b]' : conexion === 'cerrada' ? 'bg-[#ff5a36]' : 'lr-parpadeo bg-mostaza')} title={`Conexión ${conexion}`} />
-            {v ? ETIQUETA_DE_PASO[v.paso] : conexion === 'cerrada' ? 'Sin conexión' : 'Conectando…'}
+            {v ? (leyendoReferencia ? 'Parada 1 · lectura' : ETIQUETA_DE_PASO[v.paso]) : conexion === 'cerrada' ? 'Sin conexión' : 'Conectando…'}
             {v?.trabajo.avanzando && <span className="text-papel/60">· trabajando</span>}
           </span>
           {v && <span className="text-xs tabular-nums text-papel/80">Gasto {formatoUsd(v.gasto.totalUsd)}{v.gasto.estimado ? <span className="text-papel/50"> / {formatoUsd(v.gasto.estimado.totalUsd)}</span> : null}</span>}
-          <span className="lr-hud__controles flex flex-wrap items-center gap-1">
+          <div className="lr-hud__controles flex flex-wrap items-center gap-1">
             {accion && (
               <button type="button" onClick={() => void avanzar()} className="inline-flex items-center gap-1 rounded-full bg-mostaza px-3 py-1 text-xs font-semibold text-tinta">
                 <Play className="size-3" /> {accion}
               </button>
             )}
+            {v && <MandosDeReferencia v={v} />}
             <BotonHud etiqueta="Seguir el paso activo" activo={seguir} onClick={() => { setSeguir(true); centrar(activo); }}><Crosshair className="size-3.5" /></BotonHud>
             <BotonHud etiqueta="Alejar" onClick={() => zoom(1 / 1.25)}><Minus className="size-3.5" /></BotonHud>
             <span className="w-10 text-center text-[11px] tabular-nums text-papel/70">{porcentaje}%</span>
@@ -314,7 +317,7 @@ function Lienzo() {
             <BotonHud etiqueta="Ver todo el recorrido" onClick={encajar}><Maximize2 className="size-3.5" /></BotonHud>
             <BotonHud etiqueta={plegado ? 'Mostrar el chat' : 'Plegar el chat'} activo={!plegado} onClick={() => plegarChat(!plegado)}><MessageSquare className="size-3.5" /></BotonHud>
             <BotonHud etiqueta="Cerrar el reel" onClick={cerrar}><X className="size-3.5" /></BotonHud>
-          </span>
+          </div>
         </div>
 
         {aviso && (

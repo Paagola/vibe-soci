@@ -86,6 +86,8 @@ async function taller(t: TestContext, opciones: Omit<OpcionesEtapasSimuladas, 'a
 /** Parada 1 en su primer tiempo: solo el inventario por confirmar, sin conceptos. */
 const esInventario = (v: VistaDeComanda) => v.paradaPendiente?.parada === 'concepto'
   && (v.paradaPendiente.contenido as { fase?: string }).fase === 'inventario';
+const esLectura = (v: VistaDeComanda) => v.paradaPendiente?.parada === 'concepto'
+  && (v.paradaPendiente.contenido as { fase?: string }).fase === 'lectura';
 
 /** Aprueba la parada pendiente por la terminal, con la huella que el Productor enseñó. */
 async function aprobarPendiente(productor: ProductorDeReel, persona = 'Ana'): Promise<VistaDeComanda> {
@@ -94,6 +96,9 @@ async function aprobarPendiente(productor: ProductorDeReel, persona = 'Ana'): Pr
   assert.ok(pendiente, `no hay parada pendiente (paso ${vista.paso})`);
   if (esInventario(vista)) {
     return productor.decidir(REEL, { tipo: 'confirmar_inventario', revision: pendiente.huella, persona, via: 'terminal' });
+  }
+  if (esLectura(vista)) {
+    return productor.decidir(REEL, { tipo: 'confirmar_lectura', revision: vista.lecturaReferencia!.huella, conservarIds: [], persona, via: 'terminal' });
   }
   const conceptoId = pendiente.parada === 'concepto'
     ? (pendiente.contenido as { lote: { conceptos: { id: string }[] } }).lote.conceptos[1]!.id : undefined;
@@ -109,7 +114,7 @@ async function hastaEntrega(productor: ProductorDeReel): Promise<string[]> {
     const vista = await productor.avanzarComanda(REEL);
     if (vista.paso === 'entregado') return vistas;
     assert.ok(vista.paradaPendiente, `se detuvo sin parada en ${vista.paso}: ${vista.bloqueo?.motivo ?? ''}`);
-    vistas.push(esInventario(vista) ? 'inventario' : vista.paradaPendiente.parada);
+    vistas.push(esInventario(vista) ? 'inventario' : esLectura(vista) ? 'lectura' : vista.paradaPendiente.parada);
     await aprobarPendiente(productor);
   }
   assert.fail('no llegó a entrega');
@@ -157,7 +162,13 @@ test('flujo completo: las cuatro paradas, aprobadas por la terminal, llevan la c
   assert.ok(confirmados.every(p => p.inventario.estado === 'CONFIRMADO' && p.inventario.confirmadoPor?.via === 'terminal'));
   assert.equal((await productor.vista(REEL)).paradas.concepto.aprobacion, undefined, 'confirmar el inventario no aprueba la parada 1');
 
-  // Segundo tiempo: lote, inventario confirmado y gasto estimado.
+  // Segundo tiempo: la lectura se confirma antes de enviar nada al Director.
+  vista = await productor.avanzarComanda(REEL);
+  assert.ok(esLectura(vista));
+  assert.equal(tl.etapas.direccion.llamadas.conceptos, 0);
+  await aprobarPendiente(productor);
+
+  // Tercer tiempo: lote, inventario confirmado y gasto estimado.
   vista = await productor.avanzarComanda(REEL);
   assert.equal(vista.paso, 'parada_concepto');
   assert.ok(!esInventario(vista));
@@ -242,7 +253,8 @@ test('flujo completo: las cuatro paradas, aprobadas por la terminal, llevan la c
   assert.deepEqual(vista.peticiones, []);
 
   const registro = bitacora(tl.carpeta);
-  assert.equal(registro.filter(e => e.tipo === 'parada_mostrada').length, 5, 'la parada 1 se enseña en dos tiempos');
+  assert.equal(registro.filter(e => e.tipo === 'parada_mostrada').length, 6, 'la parada 1 se enseña en tres tiempos');
+  assert.equal(registro.filter(e => e.tipo === 'lectura_confirmada' && e.via === 'terminal').length, 1);
   assert.equal(registro.filter(e => e.tipo === 'inventario_confirmado' && e.via === 'terminal').length, 3);
   assert.equal(registro.filter(e => e.tipo === 'parada_aprobada').length, 4);
   assert.ok(registro.some(e => e.tipo === 'tanda_aprobada_por_parada' && /parada 3/.test(String(e.motivo))));
@@ -266,6 +278,8 @@ test('una decisión con la huella caducada o sin vía humana se rechaza y la par
   assert.ok(esInventario(await productor.vista(REEL)));
   await productor.decidir(REEL, { ...confirmar, revision: vista.paradaPendiente!.huella, via: 'web' });
 
+  await productor.avanzarComanda(REEL);
+  await aprobarPendiente(productor);
   vista = await productor.avanzarComanda(REEL);
   const { huella, contenido } = vista.paradaPendiente!;
   const conceptoId = (contenido as { lote: { conceptos: { id: string }[] } }).lote.conceptos[0]!.id;
@@ -455,6 +469,8 @@ test('un análisis que no coincide bloquea la comanda con una aclaración que el
   assert.equal(vista.paso, 'parada_concepto');
   await aprobarPendiente(tl.productor);
   await tl.productor.avanzarComanda(REEL);
+  await aprobarPendiente(tl.productor);
+  await tl.productor.avanzarComanda(REEL);
   assert.ok(notaDeDireccion?.startsWith(tl.entrada.nota));
   assert.ok(notaDeDireccion?.includes(aclaracion));
   assert.equal(tl.etapas.analisis.llamadas, 1);
@@ -538,6 +554,8 @@ test('rechazar el lote pide otro con el motivo; rechazar el máster lo bloquea h
   await tl.productor.avanzarComanda(REEL);
   await aprobarPendiente(tl.productor);
   let vista = await tl.productor.avanzarComanda(REEL);
+  await aprobarPendiente(tl.productor);
+  vista = await tl.productor.avanzarComanda(REEL);
   await tl.productor.decidir(REEL, {
     tipo: 'rechazar', parada: 'concepto', revision: vista.paradaPendiente!.huella, persona: 'Ana', via: 'terminal', motivo: 'Quiero algo más sobrio.',
   });
@@ -679,6 +697,8 @@ test('fotogramas por encima de lo autorizado en la parada 1: petición de gasto 
   await aprobarPendiente(tl.productor);
   await tl.productor.avanzarComanda(REEL);
   await aprobarPendiente(tl.productor);
+  await tl.productor.avanzarComanda(REEL);
+  await aprobarPendiente(tl.productor);
   let vista = await tl.productor.avanzarComanda(REEL);
   assert.equal(tl.nano(), 0);
   const peticion = vista.peticiones.find(p => p.id === vista.bloqueo?.peticionId)!;
@@ -688,6 +708,28 @@ test('fotogramas por encima de lo autorizado en la parada 1: petición de gasto 
   assert.equal(tl.nano(), 0);
   assert.equal(vista.bloqueo?.peticionId, undefined);
   assert.match(vista.bloqueo?.motivo ?? '', /denegad/);
+
+  async function editarYVolverAProponer(gustoManager: string) {
+    const lectura = (await tl.productor.vista(REEL)).lecturaReferencia!;
+    const editada = await tl.productor.decidir(REEL, {
+      tipo: 'editar_lectura', revision: lectura.huella, conservarIds: [], gustoManager, persona: 'Ana', via: 'terminal',
+    });
+    assert.ok(esLectura(editada));
+    await aprobarPendiente(tl.productor);
+    await tl.productor.avanzarComanda(REEL);
+    await aprobarPendiente(tl.productor);
+    const v = await tl.productor.avanzarComanda(REEL);
+    const peticion = v.peticiones.find(p => p.id === v.bloqueo?.peticionId);
+    assert.ok(peticion);
+    assert.equal(peticion.estado, 'pendiente');
+    assert.equal(tl.nano(), 0);
+    return peticion;
+  }
+  const nueva = await editarYVolverAProponer('El ritmo de la apertura.');
+  assert.notEqual(nueva.id, peticion.id);
+  await tl.productor.decidir(REEL, { tipo: 'resolver_peticion', peticionId: nueva.id, revision: nueva.huella, persona: 'Ana', via: 'web', autorizar: true });
+  const tercera = await editarYVolverAProponer('La aparición del rótulo.');
+  assert.notEqual(tercera.id, nueva.id, 'la autorización anterior no habilita gasto en una lectura nueva');
 });
 
 test('decidir o avanzar mientras otra etapa escribe el expediente devuelve un error tipado TRABAJO_EN_CURSO', { timeout: 30_000 }, async t => {
@@ -774,6 +816,8 @@ test('cambiar el inventario de un plato que cita el concepto conservado: el lote
 test('un error del Director al planificar no deja la comanda atascada: bloqueo con motivo y petición en la cola', async t => {
   const tl = await taller(t, { fallarPlanificar: 1 });
   await tl.productor.crearComanda(tl.entrada);
+  await tl.productor.avanzarComanda(REEL);
+  await aprobarPendiente(tl.productor);
   await tl.productor.avanzarComanda(REEL);
   await aprobarPendiente(tl.productor);
   await tl.productor.avanzarComanda(REEL);

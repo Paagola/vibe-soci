@@ -119,6 +119,7 @@ export function crearEtapasReales(d: DependenciasEtapasReales): EtapasDelReel {
       reelId: contexto.reelId, revisionHash: contexto.revisionHash, privacidad: contexto.privacidad,
       brief: { nota, marca: await d.marcaDelLocal(e.comanda.local), activos: Object.keys(activosDeLaComanda(e.comanda)) },
       inventario: inventarioDeLaComanda(e.comanda), referencia: e.analisis, presupuesto: presupuestoDe(d, contexto),
+      ...(e.lecturaReferencia ? { lecturaReferencia: e.lecturaReferencia } : {}),
       ...(d.economico ? { economico: true } : {}),
     };
   }

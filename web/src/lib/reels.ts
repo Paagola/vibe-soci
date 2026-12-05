@@ -4,7 +4,7 @@
  * `via`: la pone el servidor. Un 409 llega como `ErrorDeReel` con su `code` (p. ej. `REVISION_OBSOLETA`, que obliga a
  * releer la vista antes de volver a decidir).
  */
-import type { EventoDeAgente, ParadaDeReel, VistaDeReelWeb } from './lienzoReel';
+import type { DecisionDeLectura, EventoDeAgente, ParadaDeReel, VistaDeReelWeb } from './lienzoReel';
 
 export type { VistaDeReelWeb } from './lienzoReel';
 
@@ -29,6 +29,7 @@ export interface ResumenDeReel {
 /** Las decisiones que manda la web (la persona va aparte; `via: 'web'` lo pone el servidor). */
 export type DecisionDeReel =
   | { tipo: 'confirmar_inventario'; revision: string }
+  | DecisionDeLectura
   | { tipo: 'aprobar'; parada: ParadaDeReel; revision: string; conceptoId?: string }
   | { tipo: 'rechazar'; parada: ParadaDeReel; revision: string; motivo: string }
   | {

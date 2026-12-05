@@ -17,6 +17,29 @@ export interface InventarioDePlato { platoId: string; nombre: string; estado: st
 export interface ConceptoDeReel {
   id: string; titular: string; gancho: string; mecanismo: string; prueba?: string;
   fuenteInventario?: string[]; escaletaResumida?: string[];
+  conserva?: string[]; cambia?: string[]; porQueCambia?: string;
+}
+export interface EvidenciaDeLectura { tramoId: string; tIn: number; tOut: number; bandaId?: string }
+export interface RasgoDeLectura { id: string; descripcion: string; evidencia: EvidenciaDeLectura[] }
+export interface LecturaReferenciaWeb {
+  huella: string;
+  confirmada: boolean;
+  editable: boolean;
+  lectura: {
+    fichas: { tramoId: string; bandaId: string; ficha: { titulo: string; porQueFunciona: string } }[];
+    gustoManager?: string;
+    mecanismos: (RasgoDeLectura & { tipo: 'gancho' | 'revelado' | 'ritmo' | 'contraste' | 'emocion' })[];
+    recursos: RasgoDeLectura[];
+    conservarIds: string[];
+    descartes: { id: string; descripcion: string; motivo: string }[];
+  };
+}
+type AccionDeLectura = 'confirmar_lectura' | 'editar_lectura';
+export interface DecisionDeLectura {
+  tipo: AccionDeLectura;
+  revision: string;
+  conservarIds: string[];
+  gustoManager?: string;
 }
 export interface EstimacionDeGastoWeb {
   fotogramas?: number; geminiUsd?: number; higgsfieldControlUsd?: number; higgsfieldTandaUsd?: number;
@@ -56,6 +79,7 @@ export interface VistaDeReelWeb {
     aprobacion?: { persona: string; via: string; fecha: string; conceptoId?: string };
     rechazos: { persona: string; motivo: string; fecha: string }[];
   }>;
+  lecturaReferencia?: LecturaReferenciaWeb;
   peticiones: PeticionWeb[];
   bloqueo?: { motivo: string; peticionId?: string; parada?: ParadaDeReel; reanudarEn?: PasoDeReel; reintentable?: true; fecha: string };
   cambiosPendientes: unknown[];
@@ -255,9 +279,23 @@ export function contenidoDe(v: VistaDeReelWeb, parada: ParadaDeReel): Record<str
   return v.paradaPendiente?.parada === parada ? (v.paradaPendiente.contenido as Record<string, unknown>) : undefined;
 }
 
+export function accionDeLectura(v: VistaDeReelWeb): AccionDeLectura | undefined {
+  const lectura = v.lecturaReferencia;
+  if (!lectura?.editable || v.trabajo.avanzando) return undefined;
+  if (lectura.confirmada) return 'editar_lectura';
+  return contenidoDe(v, 'concepto')?.fase === 'lectura' ? 'confirmar_lectura' : undefined;
+}
+
+export function decisionDeLectura(tipo: AccionDeLectura, revision: string, conservarIds: string[], nota: string): DecisionDeLectura {
+  const gustoManager = nota.trim();
+  return { tipo, revision, conservarIds, ...(gustoManager ? { gustoManager } : {}) };
+}
+
 /** Los conceptos del abanico: los de la parada pendiente o, ya aprobada, los del lote decidido. */
 export function conceptosDe(v: VistaDeReelWeb): ConceptoDeReel[] {
+  if (v.lecturaReferencia && !v.lecturaReferencia.confirmada) return [];
   const pendientes = (contenidoDe(v, 'concepto')?.lote as { conceptos?: ConceptoDeReel[] } | undefined)?.conceptos;
+  if (v.lecturaReferencia && v.paradas.concepto.estado !== 'aprobada') return pendientes ?? [];
   return pendientes ?? v.decidido?.concepto?.conceptos ?? [];
 }
 

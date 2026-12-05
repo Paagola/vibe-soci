@@ -72,10 +72,13 @@ async function taller(t: TestContext, opciones: Partial<Parameters<typeof crearE
 
 /** Aprueba por la terminal la parada pendiente con la huella que se enseñó. */
 async function aprobarPendiente(productor: ProductorDeReel): Promise<VistaDeComanda> {
-  const { paradaPendiente: p } = await productor.vista(REEL);
+  const { paradaPendiente: p, lecturaReferencia } = await productor.vista(REEL);
   assert.ok(p, 'sin parada pendiente');
   if ((p.contenido as { fase?: string }).fase === 'inventario') {
     return productor.decidir(REEL, { tipo: 'confirmar_inventario', revision: p.huella, persona: 'Ana', via: 'terminal' });
+  }
+  if ((p.contenido as { fase?: string }).fase === 'lectura') {
+    return productor.decidir(REEL, { tipo: 'confirmar_lectura', revision: lecturaReferencia!.huella, conservarIds: [], persona: 'Ana', via: 'terminal' });
   }
   const conceptoId = p.parada === 'concepto' ? (p.contenido as { lote: { conceptos: { id: string }[] } }).lote.conceptos[1]!.id : undefined;
   return productor.decidir(REEL, { tipo: 'aprobar', parada: p.parada, revision: p.huella, persona: 'Ana', via: 'terminal', ...(conceptoId ? { conceptoId } : {}) });

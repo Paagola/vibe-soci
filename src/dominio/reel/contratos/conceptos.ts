@@ -16,6 +16,10 @@ export const ConceptoDeReel = z.strictObject({
   prueba: Texto,
   fuenteInventario: z.array(Texto).min(1),
   escaletaResumida: z.array(Texto).min(1),
+  /** R1. Los lotes anteriores a la lectura no llevan esta declaración. */
+  conserva: z.array(Id).optional(),
+  cambia: z.array(Texto).min(1).optional(),
+  porQueCambia: Texto.optional(),
 });
 export type ConceptoDeReel = z.infer<typeof ConceptoDeReel>;
 

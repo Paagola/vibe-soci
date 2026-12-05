@@ -195,6 +195,7 @@ function validar<T>(esquema: z.ZodType<T>, dato: unknown, que: string): T {
 
 export const InsumosDeHuellas = z.strictObject({
   analisis: Sha256.nullish(),
+  lecturaReferencia: Sha256.optional(),
   huellaDelLote: Sha256.nullish(),
   gastoEstimadoUsd: z.number().nonnegative().nullish(),
   /** Huella de la solicitud `fotogramas` del productor de generación. */
@@ -220,7 +221,8 @@ export function huellasDeParadas(comanda: ComandaDeReel, insumos: InsumosDeHuell
   const i = validar(InsumosDeHuellas, insumos, 'Insumos de huellas');
   const { mezcla: _mezcla, platos, ...resto } = comanda.entrada;
   const platosSinConfirmacion = platos.map(({ inventario, ...p }) => ({ ...p, inventario: huellaDelInventario(inventario.elementos) }));
-  const concepto = huella(['concepto', { ...resto, platos: platosSinConfirmacion }, i.analisis ?? null, i.huellaDelLote ?? null, i.gastoEstimadoUsd ?? null]);
+  const concepto = huella(['concepto', { ...resto, platos: platosSinConfirmacion }, i.analisis ?? null, i.huellaDelLote ?? null,
+    i.gastoEstimadoUsd ?? null, ...(i.lecturaReferencia ? [i.lecturaReferencia] : [])]);
   const conceptoId = comanda.paradas.concepto.aprobacion?.huella === concepto ? comanda.paradas.concepto.aprobacion.conceptoId ?? null : null;
   const fotogramas = huella(['fotogramas', concepto, conceptoId, i.solicitudFotogramas ?? null, ordenados(i.shaFotogramas)]);
   const control_tanda = huella(['control_tanda', fotogramas, i.solicitudControl ?? null, i.estimadoTandaUsd ?? null]);
@@ -464,6 +466,10 @@ function invalidarDesde(comanda: ComandaDeReel, paradas: readonly ParadaDeComand
     },
     eventos,
   };
+}
+
+export function invalidarPorLectura(comanda: ComandaDeReel, fecha: string): ResultadoDeComanda {
+  return invalidarDesde({ ...comanda, paso: 'direccion' }, PARADAS_DE_COMANDA, 'cambió la lectura de la referencia', fecha);
 }
 
 export const CambioDePlato = z.strictObject({

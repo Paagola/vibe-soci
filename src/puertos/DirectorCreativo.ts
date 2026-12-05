@@ -5,6 +5,7 @@ import type { Inventario, ViaDeConfirmacion } from '../dominio/brief.js';
 import type { Tokens } from '../dominio/diseno/intencion.js';
 import type { PerfilDeMarca } from '../dominio/marca/perfil.js';
 import type { AnalisisDeReferencia, ConceptosDeReel } from '../dominio/reel/contratos/index.js';
+import type { LecturaDeReferencia } from '../dominio/reel/lecturaDeReferencia.js';
 import type { PeticionAlProductor } from '../dominio/reel/contratos/agentes.js';
 import type { PlanDeDireccionReel } from '../dominio/reel/contratos/direccion.js';
 import type { ModoDeReel, TipoDeMaterial } from '../dominio/reel/catalogoDeHerramientas.js';
@@ -70,6 +71,7 @@ export interface EntradaDireccionReel {
   };
   inventario: Inventario;
   referencia: AnalisisDeReferencia;
+  lecturaReferencia?: LecturaDeReferencia;
   presupuesto: PresupuestoDeModelos;
   economico?: boolean;
   modo?: ModoDeReel;
