@@ -29,6 +29,7 @@ import { RAIZ } from '../../config.js';
 import type { ReelDelModo } from '../../contenedorReel.js';
 import { CambioDeMezcla, CambioDePlato, ComandaDeEntrada, ErrorDeComanda, ParadaDeComanda } from '../../dominio/reel/comanda.js';
 import { ReelId, type ExpedienteDeReel } from '../../dominio/reel/expediente.js';
+import { EleccionDeLectura } from '../../dominio/reel/lecturaDeReferencia.js';
 import { validar } from '../../dominio/validacion.js';
 import { ElementoDelInventario } from '../../dominio/brief.js';
 import { huellaDelInventario } from '../../dominio/inventario.js';
@@ -63,6 +64,7 @@ const Conciliacion = z.union([
 /** Refleja `DecisionDeComanda` sin `via`: la vía la pone el servidor (una vía en el cuerpo es un 400). */
 const CuerpoDecision = z.discriminatedUnion('tipo', [
   z.strictObject({ tipo: z.literal('confirmar_inventario'), revision: Revision, ...Humana }),
+  EleccionDeLectura.extend({ tipo: z.enum(['confirmar_lectura', 'editar_lectura']), revision: Revision, ...Humana }),
   z.strictObject({ tipo: z.literal('aprobar'), parada: ParadaDeComanda, revision: Revision, conceptoId: z.string().min(1).optional(), ...Humana }),
   z.strictObject({ tipo: z.literal('rechazar'), parada: ParadaDeComanda, revision: Revision, motivo: z.string().trim().min(3).max(500), ...Humana }),
   z.strictObject({

@@ -152,10 +152,11 @@ function NotaDeInventario({ inventarios, gasto }: { inventarios?: InventarioDePl
 function Concepto({ v, estado }: PropsDeNodo) {
   const c = contenidoDe(v, 'concepto');
   const conceptos = conceptosDe(v);
-  const elegido = v.paradas.concepto.aprobacion?.conceptoId;
+  const leeReferencia = Boolean(v.lecturaReferencia);
+  const elegido = !leeReferencia || v.paradas.concepto.estado === 'aprobada' ? v.paradas.concepto.aprobacion?.conceptoId : undefined;
   const [seleccion, setSeleccion] = useState<string>();
   const marcado = elegido ?? seleccion;
-  const eligiendo = estado === 'esperando' && c?.fase === 'conceptos';
+  const eligiendo = !leeReferencia && estado === 'esperando' && c?.fase === 'conceptos';
   const giros = [-9, 0, 9];
   return (
     <>
@@ -184,10 +185,13 @@ function Concepto({ v, estado }: PropsDeNodo) {
           <span className="font-display mt-1 text-xl leading-none">{elegido}</span>
         </div>
       ) : (
-        <Vacio activo={estado === 'en_curso'}>{c?.fase === 'inventario' ? 'Confirma el inventario y llegan tres conceptos.' : estado === 'en_curso' ? 'Proponiendo tres conceptos…' : 'Tres conceptos en abanico'}</Vacio>
+        <Vacio activo={estado === 'en_curso'}>{c?.fase === 'lectura' ? 'Abre «Revisar lectura» para elegir qué conservar.'
+          : c?.fase === 'inventario' ? 'Confirma el inventario para continuar.'
+          : estado === 'en_curso' ? 'Proponiendo tres conceptos…' : 'Tres conceptos en abanico'}</Vacio>
       )}
       <NotaDeInventario inventarios={inventariosDe(v)} gasto={gastoEstimadoDe(v)} />
-      <ControlesDeParada v={v} parada="concepto" {...(marcado ? { conceptoId: marcado } : {})} aprobar="Aprobar concepto" />
+      {(!leeReferencia || c?.fase === 'inventario') && <ControlesDeParada
+        v={v} parada="concepto" {...(marcado ? { conceptoId: marcado } : {})} aprobar="Aprobar concepto" />}
     </>
   );
 }

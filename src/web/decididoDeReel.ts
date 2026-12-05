@@ -13,7 +13,10 @@ type Json = Record<string, unknown>;
 const objeto = (x: unknown): Json | undefined => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Json) : undefined);
 const lista = (x: unknown): unknown[] => (Array.isArray(x) ? x : []);
 
-export interface ConceptoResumido { id: string; titular: string; gancho: string; mecanismo: string }
+export interface ConceptoResumido {
+  id: string; titular: string; gancho: string; mecanismo: string;
+  conserva?: string[]; cambia?: string[]; porQueCambia?: string;
+}
 export interface DecididoDelReel {
   /** Parada 1 aprobada: el concepto elegido y el lote del que salió. */
   concepto?: { conceptoId?: string; conceptos: ConceptoResumido[]; persona: string; fecha: string };
@@ -38,6 +41,9 @@ export function decididoDelReel(exp: ExpedienteDeReel): DecididoDelReel {
   if (concepto.aprobacion && cc) {
     const conceptos = lista(objeto(cc.lote)?.conceptos).map(objeto).filter((c): c is Json => Boolean(c)).map((c) => ({
       id: String(c.id), titular: String(c.titular ?? ''), gancho: String(c.gancho ?? ''), mecanismo: String(c.mecanismo ?? ''),
+      ...(Array.isArray(c.conserva) ? { conserva: c.conserva.filter((v): v is string => typeof v === 'string') } : {}),
+      ...(Array.isArray(c.cambia) ? { cambia: c.cambia.filter((v): v is string => typeof v === 'string') } : {}),
+      ...(typeof c.porQueCambia === 'string' ? { porQueCambia: c.porQueCambia } : {}),
     }));
     r.concepto = {
       ...(concepto.aprobacion.conceptoId ? { conceptoId: concepto.aprobacion.conceptoId } : {}),

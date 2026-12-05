@@ -78,10 +78,12 @@ describe('API web · comanda del reel (simulado)', () => {
     platos, mezcla: { rotulos: [{ rotuloId: 'r1', texto: 'Old Fashioned' }], audio: null, efectos: [] },
   });
   const esInventario = (v: Vista) => v.paradaPendiente?.parada === 'concepto' && v.paradaPendiente.contenido.fase === 'inventario';
+  const esLectura = (v: Vista) => v.paradaPendiente?.parada === 'concepto' && v.paradaPendiente.contenido.fase === 'lectura';
   /** La decisión que una persona toma en la web ante la parada pendiente (sin `via`: la pone el servidor). */
   const decisionAnte = (v: Vista) => {
     const p = v.paradaPendiente;
     if (esInventario(v)) return { tipo: 'confirmar_inventario', revision: p.huella, persona: 'Ana' };
+    if (esLectura(v)) return { tipo: 'confirmar_lectura', revision: v.lecturaReferencia.huella, persona: 'Ana', conservarIds: [] };
     const conceptoId = p.parada === 'concepto' ? p.contenido.lote.conceptos[1].id : undefined;
     return { tipo: 'aprobar', parada: p.parada, revision: p.huella, persona: 'Ana', ...(conceptoId ? { conceptoId } : {}) };
   };
@@ -125,12 +127,12 @@ describe('API web · comanda del reel (simulado)', () => {
       v = await avanzar('reel-web');
       if (v.paso === 'entregado') break;
       assert.ok(v.paradaPendiente, `se detuvo sin parada en ${v.paso}: ${v.bloqueo?.motivo ?? ''}`);
-      mostradas.push(esInventario(v) ? 'inventario' : v.paradaPendiente.parada);
+      mostradas.push(esInventario(v) ? 'inventario' : esLectura(v) ? 'lectura' : v.paradaPendiente.parada);
       const r = await decidir('reel-web', decisionAnte(v));
       assert.equal(r.status, 200, JSON.stringify(r.datos));
     }
     assert.equal(v.paso, 'entregado');
-    assert.deepEqual(mostradas, ['inventario', ...PARADAS]);
+    assert.deepEqual(mostradas, ['inventario', 'lectura', ...PARADAS]);
     for (const p of PARADAS) {
       assert.equal(v.paradas[p].estado, 'aprobada', p);
       assert.equal(v.paradas[p].aprobacion.via, 'web', p);
@@ -229,6 +231,83 @@ describe('API web · comanda del reel (simulado)', () => {
     assert.equal((await pedir('GET', '/api/reels/reel-409/entrega')).status, 404, 'sin paquete todavía');
   });
 
+  it('SOCI-4: confirma lo que se conserva del pin y caduca las cuatro aprobaciones al editar la lectura', async t => {
+    const id = 'reel-lectura-r1';
+    assert.equal((await pedir('POST', '/api/reels', entrada(id))).status, 201);
+    const inventario = await avanzar(id);
+    assert.equal((await decidir(id, decisionAnte(inventario))).status, 200);
+    let v = await avanzar(id);
+    assert.equal(v.paradaPendiente.contenido.fase, 'lectura');
+    const { huella, lectura, editable } = v.lecturaReferencia;
+    assert.equal(editable, true);
+    assert.equal(lectura.fichas.length, 9);
+    const revelado = lectura.mecanismos.find((m: Vista) => m.tipo === 'revelado');
+    const ritmo = lectura.mecanismos.find((m: Vista) => m.tipo === 'ritmo');
+    const bandas = lectura.recursos.find((m: Vista) => /tres bandas/i.test(m.descripcion));
+    assert.match(revelado.descripcion, /revelado por capas/i);
+    assert.ok(revelado.evidencia.some((e: Vista) => e.tramoId === 'arrastre' && e.tIn === 0 && e.tOut > e.tIn));
+    assert.deepEqual(ritmo.evidencia.map((e: Vista) => [e.tramoId, e.tIn, e.tOut]), [
+      ['arrastre', 0, 5.03], ['elaboracion', 5.03, 6.57], ['servicio', 6.57, 12.1],
+    ]);
+    assert.ok(bandas.evidencia.every((e: Vista) => e.tOut > e.tIn));
+    t.diagnostic(`Revelado por capas en ${revelado.evidencia[0].tIn}–${revelado.evidencia[0].tOut} s. ${bandas.descripcion} Ritmo 0–5,03 / 5,03–6,57 / 6,57–12,1 s.`);
+
+    const preferencia = { revision: huella, persona: 'Ana', conservarIds: [revelado.id, bandas.id], gustoManager: 'El nombre aparece al pasar la copa.' };
+    const fuera = await decidir(id, { tipo: 'aprobar', parada: 'concepto', revision: v.paradaPendiente.huella, persona: 'Ana' });
+    assert.equal(fuera.datos.error.code, 'FUERA_DE_PASO');
+    const ajena = await decidir(id, { tipo: 'confirmar_lectura', ...preferencia, conservarIds: ['rasgo-ajeno'] });
+    assert.equal(ajena.status, 409);
+    assert.equal(ajena.datos.error.code, 'DATOS_NO_VALIDOS');
+    const confirmado = await decidir(id, { tipo: 'confirmar_lectura', ...preferencia });
+    assert.equal(confirmado.status, 200, JSON.stringify(confirmado.datos));
+    const confirmacion = confirmado.datos.vista.lecturaReferencia;
+    assert.equal(confirmacion.confirmada, true);
+    assert.equal(confirmacion.lectura.gustoManager, preferencia.gustoManager);
+    assert.deepEqual(new Set(confirmacion.lectura.conservarIds), new Set(preferencia.conservarIds));
+    assert.ok(confirmacion.lectura.descartes.some((r: Vista) => r.id === ritmo.id));
+    v = await avanzar(id);
+    assert.equal(v.paradaPendiente.contenido.fase, 'conceptos');
+    const conceptos = v.paradaPendiente.contenido.lote.conceptos;
+    for (const concepto of conceptos) {
+      assert.deepEqual(new Set(concepto.conserva), new Set(preferencia.conservarIds));
+      assert.ok(concepto.cambia.length);
+      assert.ok(concepto.porQueCambia);
+    }
+    for (let i = 0; i < PARADAS.length; i++) {
+      assert.equal(v.paradaPendiente.parada, PARADAS[i]);
+      const r = await decidir(id, decisionAnte(v));
+      assert.equal(r.status, 200, JSON.stringify(r.datos));
+      if (i === 0) {
+        const [decidido] = r.datos.vista.decidido.concepto.conceptos;
+        for (const campo of ['conserva', 'cambia', 'porQueCambia']) assert.deepEqual(decidido[campo], conceptos[0][campo]);
+      }
+      v = await avanzar(id);
+    }
+    assert.equal(v.paso, 'entregado');
+    const antes = v;
+    const edicion = { tipo: 'editar_lectura', ...preferencia, revision: confirmacion.huella };
+    const identica = await decidir(id, { ...edicion, conservarIds: [...preferencia.conservarIds].reverse() });
+    assert.equal(identica.status, 200);
+    assert.equal(identica.datos.vista.paso, 'entregado');
+    assert.equal(identica.datos.vista.lecturaReferencia.confirmada, true);
+    const editada = await decidir(id, { ...edicion, gustoManager: undefined, conservarIds: [] });
+    assert.equal(editada.status, 200, JSON.stringify(editada.datos));
+    v = editada.datos.vista;
+    assert.equal(v.paradaPendiente.contenido.fase, 'lectura');
+    assert.equal(v.lecturaReferencia.confirmada, false);
+    assert.equal(v.lecturaReferencia.lectura.gustoManager, undefined);
+    assert.deepEqual(v.lecturaReferencia.lectura.conservarIds, []);
+    assert.notEqual(v.lecturaReferencia.huella, confirmacion.huella);
+    assert.deepEqual(v.gasto.totalUsd, antes.gasto.totalUsd);
+    assert.equal(v.medios.entrega, undefined);
+    for (const p of PARADAS) assert.equal(v.paradas[p].aprobacion, undefined, p);
+    assert.deepEqual(bitacora(id).filter(e => e.tipo === 'aprobacion_invalidada').map(e => e.parada), [...PARADAS]);
+    const vieja = await decidir(id, { ...edicion, tipo: 'confirmar_lectura' });
+    assert.equal(vieja.datos.error.code, 'REVISION_OBSOLETA');
+    assert.equal((await decidir(id, { tipo: 'confirmar_lectura', revision: v.lecturaReferencia.huella, persona: 'Ana', conservarIds: [] })).status, 200);
+    assert.equal((await avanzar(id)).paradaPendiente.contenido.fase, 'conceptos');
+  });
+
   it('SSE: snapshot al conectar, event: agente al avanzar y snapshot tras una decisión', async () => {
     assert.equal((await pedir('POST', '/api/reels', entrada('reel-sse'))).status, 201);
     const control = new AbortController();
@@ -276,6 +355,10 @@ describe('API web · comanda del reel (simulado)', () => {
       assert.equal(d.status, 200, JSON.stringify(d.datos));
       const trasDecidir = await hasta(e => eventos.indexOf(e) >= antes && e.evento === 'message' && !e.datos.paradaPendiente);
       assert.equal(trasDecidir.datos.reelId, 'reel-sse');
+      assert.equal((await pedir('POST', '/api/reels/reel-sse/avanzar', {})).status, 202);
+      const lectura = await hasta(e => e.evento === 'message' && esLectura(e.datos) && !e.datos.trabajo.avanzando);
+      assert.equal(lectura.datos.lecturaReferencia.confirmada, false);
+      assert.equal(lectura.datos.lecturaReferencia.huella, (await vista('reel-sse')).lecturaReferencia.huella);
     } finally {
       control.abort();
     }

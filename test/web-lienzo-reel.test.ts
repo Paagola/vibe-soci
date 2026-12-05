@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  NODOS, PERMANENCIA_MS, accionDeAvance, agentesVisibles, conceptosDe, decisionDeConciliacion, gastoEstimadoDe, informesDe,
+  NODOS, PERMANENCIA_MS, accionDeAvance, accionDeLectura, agentesVisibles, conceptosDe, decisionDeConciliacion, decisionDeLectura, gastoEstimadoDe, informesDe,
   inventariosDe, resolucionesDeConciliacion, revisionDelMaster, type PeticionWeb, aplicarEventoDeAgente, curva, disposicion, estadoDeConexion, estadosDeNodos,
   nodoActivo, nodoDelAgente, tramosDelAnalisis, type ParadaDeReel, type PasoDeReel, type VistaDeReelWeb,
 } from '../web/src/lib/lienzoReel.js';
@@ -71,6 +71,58 @@ describe('lienzo del reel · estados de los nodos', () => {
     assert.equal(accionDeAvance(rechazada), undefined);
     const error = vista('analisis', {}, { trabajo: { avanzando: false, error: { code: 'X', message: 'sin claves', fecha: '' } } });
     assert.equal(estadosDeNodos(error).analisis, 'bloqueado');
+  });
+});
+
+describe('lienzo del reel · lectura de la referencia', () => {
+  const lecturaReferencia = {
+    huella: 'h-lectura',
+    confirmada: false,
+    editable: true,
+    lectura: { fichas: [], mecanismos: [], recursos: [], descartes: [], conservarIds: ['ritmo'], gustoManager: 'El ritmo' },
+  };
+  const lecturaPendiente = { parada: 'concepto' as const, huella: 'h-concepto', contenido: { fase: 'lectura' } };
+  const concepto = {
+    id: 'a', titular: 'A', gancho: 'g', mecanismo: 'm', conserva: ['revelado'], cambia: ['Encuadre'], porQueCambia: 'Para ver el plato.',
+  };
+  const decidido = { inventarios: [], concepto: { conceptoId: 'a', conceptos: [concepto], persona: 'Ana', fecha: '' } };
+
+  it('solo confirma en la lectura pendiente y reserva la edición para una lectura confirmada', () => {
+    assert.equal(accionDeLectura(vista('parada_concepto', { concepto: 'pendiente' }, { paradaPendiente: lecturaPendiente })), undefined);
+    const pendiente = vista('parada_concepto', { concepto: 'pendiente' }, { lecturaReferencia, paradaPendiente: lecturaPendiente });
+    assert.equal(accionDeLectura(pendiente), 'confirmar_lectura');
+    assert.equal(accionDeLectura({ ...pendiente, paradaPendiente: { ...lecturaPendiente, contenido: { fase: 'inventario' } } }), undefined);
+    assert.equal(accionDeLectura({ ...pendiente, trabajo: { avanzando: true } }), undefined);
+    assert.equal(accionDeLectura({ ...pendiente, lecturaReferencia: { ...lecturaReferencia, editable: false } }), undefined);
+    const aprobada = { ...lecturaReferencia, confirmada: true };
+    assert.equal(accionDeLectura(vista('entregado', { concepto: 'aprobada' }, { lecturaReferencia: aprobada })), 'editar_lectura');
+    assert.equal(accionDeLectura(vista('generacion', {}, { lecturaReferencia: { ...aprobada, editable: false } })), undefined);
+  });
+
+  it('envía la revisión de la lectura y admite desmarcar todos los rasgos y limpiar la nota', () => {
+    assert.deepEqual(decisionDeLectura('editar_lectura', lecturaReferencia.huella, [], '  '), {
+      tipo: 'editar_lectura', revision: 'h-lectura', conservarIds: [],
+    });
+    assert.deepEqual(decisionDeLectura('confirmar_lectura', lecturaReferencia.huella, ['revelado'], '  Sale por capas  '), {
+      tipo: 'confirmar_lectura', revision: 'h-lectura', conservarIds: ['revelado'], gustoManager: 'Sale por capas',
+    });
+  });
+
+  it('tras editar, no ofrece un lote histórico ni lo confunde con el nuevo lote confirmado', () => {
+    const editada = vista('parada_concepto', { concepto: 'pendiente' }, {
+      lecturaReferencia, decidido, paradaPendiente: lecturaPendiente,
+    });
+    assert.deepEqual(conceptosDe(editada), []);
+    assert.equal(accionDeAvance(editada), undefined);
+    const reconfirmada = { ...lecturaReferencia, confirmada: true };
+    assert.deepEqual(conceptosDe(vista('direccion', { concepto: 'caducada' }, { lecturaReferencia: reconfirmada, decidido })), []);
+    const nuevo = vista('parada_concepto', { concepto: 'pendiente' }, {
+      lecturaReferencia: reconfirmada,
+      decidido,
+      paradaPendiente: { ...lecturaPendiente, contenido: { fase: 'conceptos', lote: { conceptos: [concepto] } } },
+    });
+    assert.deepEqual(conceptosDe(nuevo), [concepto]);
+    assert.deepEqual(conceptosDe(vista('montaje', { concepto: 'aprobada' }, { lecturaReferencia: reconfirmada, decidido })), [concepto]);
   });
 });
 

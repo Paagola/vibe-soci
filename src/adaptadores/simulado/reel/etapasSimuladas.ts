@@ -175,9 +175,16 @@ export function crearEtapasSimuladas(o: OpcionesEtapasSimuladas): EtapasSimulada
       exigirConfirmados(entrada);
       const nombres = entrada.comanda.platos.map(p => p.nombre).join(', ');
       const fuenteInventario = entrada.comanda.platos.flatMap(p => p.inventario.elementos.map(e => e.nombre));
+      const lectura = entrada.lecturaReferencia;
+      const adaptaciones = {
+        demostracion: { cambia: 'Adelantar el gesto de servicio a la apertura.', motivo: 'La prueba de servicio se entiende desde el inicio.' },
+        contraste: { cambia: 'Encadenar los productos por contraste de color y textura.', motivo: 'Las diferencias se leen en cortes consecutivos.' },
+        revelacion: { cambia: 'Reservar un detalle del producto para el remate.', motivo: 'El último encuadre resuelve el gancho de apertura.' },
+      };
       const concepto = (id: string, mecanismo: 'demostracion' | 'contraste' | 'revelacion', titular: string, prueba: string) => ({
         id, titular, gancho: `${titular}: ${nombres}.`, mecanismo, prueba, fuenteInventario,
-        escaletaResumida: entrada.comanda.platos.map(p => `${p.nombre} en su banda`),
+        escaletaResumida: lectura ? [prueba, adaptaciones[mecanismo].cambia] : entrada.comanda.platos.map(p => `${p.nombre} en su banda`),
+        ...(lectura ? { conserva: lectura.conservarIds, cambia: [adaptaciones[mecanismo].cambia], porQueCambia: adaptaciones[mecanismo].motivo } : {}),
       });
       const conceptos = [
         concepto('demostracion', 'demostracion', 'Así se sirven', `Cada cóctel se sirve en plano: ${nombres}.`),

@@ -17,10 +17,10 @@ export const BOTON_PRINCIPAL = cn(boton, 'bg-mostaza text-tinta shadow-[0_6px_18
 export const BOTON_SECUNDARIO = cn(boton, 'border border-tinta/25 bg-white/60 text-tinta hover:bg-white');
 
 /** La firma de quien decide: un campo pequeño si aún no se sabe. */
-export function Firma() {
+export function Firma({ campoFijo = false }: { campoFijo?: boolean }) {
   const { persona, setPersona } = useReel();
   const [editando, setEditando] = useState(!persona);
-  if (!editando && persona) {
+  if (!campoFijo && !editando && persona) {
     return (
       <button type="button" onClick={() => setEditando(true)} className="inline-flex items-center gap-1 text-[11px] text-mesa-tenue hover:text-tinta">
         <PenLine className="size-3" /> Firma {persona}
@@ -30,21 +30,26 @@ export function Firma() {
   return (
     <label className="flex items-center gap-2 text-[11px] text-mesa-tenue">
       Firma
-      <input value={persona} onChange={(e) => setPersona(e.target.value.slice(0, 80))} onBlur={() => persona.trim() && setEditando(false)}
+      <input value={persona} onChange={(e) => setPersona(e.target.value.slice(0, 80))} onBlur={() => !campoFijo && persona.trim() && setEditando(false)}
         placeholder="Tu nombre" className="w-32 rounded-md border border-tinta/20 bg-white/70 px-2 py-1 text-xs text-tinta outline-none focus:border-cobalto" />
     </label>
   );
 }
 
 /** Los controles de la parada pendiente del nodo. `conceptoId` es la tarjeta elegida en la parada 1. */
-export function ControlesDeParada({ v, parada, conceptoId, aprobar = 'Aprobar' }: { v: VistaDeReelWeb; parada: ParadaDeReel; conceptoId?: string; aprobar?: string }) {
+export function ControlesDeParada({ v, parada, conceptoId, aprobar = 'Aprobar', alDecidir, firmaEnCampo }: {
+  v: VistaDeReelWeb; parada: ParadaDeReel; conceptoId?: string; aprobar?: string; alDecidir?: () => void;
+  firmaEnCampo?: boolean;
+}) {
   const { decidir, ocupado } = useReel();
   const [rechazando, setRechazando] = useState(false);
   const [motivo, setMotivo] = useState('');
   const p = v.paradaPendiente;
   if (!p || p.parada !== parada) return null;
   const revision = p.huella;
-  const inventario = parada === 'concepto' && (p.contenido as { fase?: string }).fase === 'inventario';
+  const fase = parada === 'concepto' ? (p.contenido as { fase?: string }).fase : undefined;
+  if (fase === 'lectura') return null;
+  const inventario = fase === 'inventario';
   const motivoValido = motivo.trim().length >= 3 && motivo.trim().length <= 500;
 
   return (
@@ -59,26 +64,28 @@ export function ControlesDeParada({ v, parada, conceptoId, aprobar = 'Aprobar' }
       ) : rechazando ? (
         <form className="grid gap-2" onSubmit={(e) => {
           e.preventDefault();
-          if (motivoValido) void decidir({ tipo: 'rechazar', parada, revision, motivo: motivo.trim() }).then((ok) => ok && setRechazando(false));
+          if (motivoValido) void decidir({ tipo: 'rechazar', parada, revision, motivo: motivo.trim() }).then(ok => {
+            if (ok) { setRechazando(false); alDecidir?.(); }
+          });
         }}>
           <textarea autoFocus value={motivo} onChange={(e) => setMotivo(e.target.value.slice(0, 500))} rows={2} placeholder="¿Qué hay que cambiar? (mín. 3 caracteres)"
             className="resize-none rounded-lg border border-tinta/20 bg-white/80 px-2.5 py-2 text-xs text-tinta outline-none focus:border-cobalto" />
           <div className="flex flex-wrap items-center gap-2">
             <button type="submit" className={BOTON_PRINCIPAL} disabled={ocupado || !motivoValido}>Enviar rechazo</button>
             <button type="button" className={BOTON_SECUNDARIO} onClick={() => setRechazando(false)}>Cancelar</button>
-            <Firma />
+            <Firma campoFijo={firmaEnCampo} />
           </div>
         </form>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className={BOTON_PRINCIPAL} disabled={ocupado || (parada === 'concepto' && !conceptoId)}
-            onClick={() => void decidir({ tipo: 'aprobar', parada, revision, ...(conceptoId ? { conceptoId } : {}) })}>
+            onClick={() => void decidir({ tipo: 'aprobar', parada, revision, ...(conceptoId ? { conceptoId } : {}) }).then(ok => { if (ok) alDecidir?.(); })}>
             <Check className="size-3.5" /> {parada === 'concepto' && !conceptoId ? 'Elige un concepto' : aprobar}
           </button>
           <button type="button" className={BOTON_SECUNDARIO} disabled={ocupado} onClick={() => setRechazando(true)}>
             <X className="size-3.5" /> Rechazar
           </button>
-          <Firma />
+          <Firma campoFijo={firmaEnCampo} />
         </div>
       )}
     </div>

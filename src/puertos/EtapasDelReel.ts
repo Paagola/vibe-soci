@@ -11,6 +11,7 @@ import type { InspeccionDelMaster } from '../dominio/reel/entrega.js';
 import type { AgentTask } from '../dominio/reel/contratos/agentes.js';
 import type { ConceptoDeReel } from '../dominio/reel/contratos/conceptos.js';
 import type { AnalisisDeReferencia } from '../dominio/reel/contratos/referencia.js';
+import type { LecturaDeReferencia } from '../dominio/reel/lecturaDeReferencia.js';
 import type { PlanDeDireccionReel } from '../dominio/reel/contratos/direccion.js';
 import type { TimelineManifest } from '../dominio/reel/contratos/montaje.js';
 import type { PaqueteDeMontaje } from '../dominio/reel/contratos/paqueteMontaje.js';
@@ -41,6 +42,7 @@ export interface EtapaDeAnalisis {
 export interface EntradaDeDireccion {
   comanda: ComandaDeEntrada;
   analisis: AnalisisDeReferencia;
+  lecturaReferencia?: LecturaDeReferencia;
   /** Motivos con los que una persona rechazó lotes anteriores. */
   motivosDeRechazo: readonly string[];
 }

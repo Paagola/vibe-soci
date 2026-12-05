@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { ZodType } from 'zod';
 import { Inventario, ViaDeConfirmacion } from '../../dominio/brief.js';
 import { AgentTask, AnalisisDeReferencia, ConceptosDeReel } from '../../dominio/reel/contratos/index.js';
+import { validarConceptoParaLectura } from '../../dominio/reel/lecturaDeReferencia.js';
 import { PeticionAlProductor, RolDeAgente } from '../../dominio/reel/contratos/agentes.js';
 import type { PlanDeDireccionReel } from '../../dominio/reel/contratos/direccion.js';
 import { pautaDeTomas } from '../../dominio/reel/pautaDeTomas.js';
@@ -64,8 +65,9 @@ function validarEntrada(entrada: EntradaDireccionReel): EntradaDireccionReel {
 /** Huella del lote para una entrada concreta (la comprueba `planificar`). */
 export function huellaDelLote(entrada: EntradaDireccionReel, conceptos: ConceptosDeReel['conceptos'],
   peticionesAlProductor: PeticionAlProductor[] = []): string {
-  const { reelId, revisionHash, brief, inventario, referencia } = entrada;
+  const { reelId, revisionHash, brief, inventario, referencia, lecturaReferencia } = entrada;
   const serializado = JSON.stringify({ reelId, revisionHash, brief, inventario, referencia, conceptos,
+    ...(lecturaReferencia ? { lecturaReferencia } : {}),
     ...(peticionesAlProductor.length ? { peticionesAlProductor } : {}) }, (_, valor) =>
     valor && typeof valor === 'object' && !Array.isArray(valor)
       ? Object.fromEntries(Object.entries(valor).sort(([a], [b]) => a.localeCompare(b)))
@@ -78,7 +80,8 @@ export function crearDirectorCreativoReel(dependencias: DependenciasDeDireccion)
 
   async function ejecutar<T>(entrada: EntradaDireccionReel, etapa: keyof typeof rolPorEtapa,
     objetivo: string, esquema: ZodType<T>, contextoAdicional: object = {}, validarSalida?: (salida: T) => void): Promise<T> {
-    const { reelId, revisionHash, brief, inventario, referencia, presupuesto, privacidad } = entrada;
+    const { reelId, revisionHash, brief, inventario, referencia, presupuesto, privacidad, lecturaReferencia } = entrada;
+    const { fichas: _fichas, ...lectura } = lecturaReferencia ?? {};
     const agentRole = rolPorEtapa[etapa];
     const compacta = pautaDeTomas(referencia);
     const material = compacta ? {
@@ -106,7 +109,8 @@ export function crearDirectorCreativoReel(dependencias: DependenciasDeDireccion)
     });
     const resultado = await router.ejecutar(tarea, {
       privacidad,
-      datos: { brief, inventario, referencia: material, skills, restanteUsd: presupuesto.restanteUsd, ...contextoAdicional },
+      datos: { brief, inventario, referencia: material, ...(lecturaReferencia ? { lecturaReferencia: lectura } : {}),
+        skills, restanteUsd: presupuesto.restanteUsd, ...contextoAdicional },
     }, esquema, presupuesto, { tipoTarea: 'direccion_creativa', validarSalida });
     if (resultado.status !== 'completed') {
       throw new Error(resultado.issues[0]?.description ?? `Dirección: ${resultado.status}.`);
@@ -117,9 +121,12 @@ export function crearDirectorCreativoReel(dependencias: DependenciasDeDireccion)
   return {
     async proponerConceptos(datos) {
       const entrada = validarEntrada(datos);
-      const { conceptos, peticionesAlProductor = [] } = await ejecutar(entrada, 'conceptos', objetivoConceptos, RespuestaDeConceptos, {},
+      const objetivo = entrada.lecturaReferencia ? `${objetivoConceptos} Parte de los mecanismos elegidos, sin repetir el plano a plano de la referencia. `
+        + 'Cada concepto debe citar en conserva exactamente los IDs de conservarIds, declarar en cambia qué hará de otra manera y explicar en porQueCambia cómo mejora la pieza. Usa los descartes como exclusiones.' : objetivoConceptos;
+      const { conceptos, peticionesAlProductor = [] } = await ejecutar(entrada, 'conceptos', objetivo, RespuestaDeConceptos, {},
         salida => {
           for (const c of salida.conceptos) {
+            validarConceptoParaLectura(c, entrada.lecturaReferencia);
             cotejarDireccion(entrada, [c.titular, c.gancho, c.prueba, ...c.escaletaResumida], c.fuenteInventario);
           }
           for (const peticion of salida.peticionesAlProductor ?? []) {

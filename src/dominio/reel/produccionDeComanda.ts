@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ViaDeConfirmacion } from '../brief.js';
 import { CambioDePlato, InsumosDeHuellas, ParadaDeComanda, PasoDeComanda } from './comanda.js';
 import { EnteroNoNegativo, EnteroPositivo, Id, Sha256, Texto } from './contratos/comun.js';
+import { LecturaDeReferencia } from './lecturaDeReferencia.js';
 
 // Estado de producción de la comanda del reel (Fase 9): lo que las etapas devolvieron y el Productor necesita para
 // reanudar sin repetir gasto (análisis, lote, plan, insumos de las huellas, bloqueo y montaje vigente). Los resultados
@@ -45,6 +46,10 @@ export const ProduccionDeReel = z.strictObject({
   /** Huella de la comanda con la que se creó el expediente: crearla otra vez con la misma la reanuda. */
   huellaEntrada: Sha256.optional(),
   analisis: z.strictObject({ huella: Sha256, resultado: z.json() }).optional(),
+  lecturaReferencia: z.strictObject({
+    lectura: LecturaDeReferencia, huella: Sha256,
+    confirmacion: z.strictObject({ huella: Sha256, persona: Texto, via: ViaDeConfirmacion, fecha: Iso }).optional(),
+  }).optional(),
   /** Lote de conceptos: se conserva aunque cambie un plato (la elección de concepto sigue valiendo). */
   lote: z.strictObject({ huella: Sha256, lote: z.json() }).optional(),
   /** Motivos de los rechazos del lote: el siguiente lote los recibe. */

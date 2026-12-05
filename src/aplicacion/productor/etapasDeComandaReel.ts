@@ -18,6 +18,7 @@ import { AnalisisDeReferencia } from '../../dominio/reel/contratos/referencia.js
 import { magiSinAcceso, videosDeMontaje, type GeneracionDeReel } from '../../dominio/reel/generacion.js';
 import { agruparPlanosMagi } from '../../dominio/reel/multitoma.js';
 import { huella } from '../../dominio/reel/huella.js';
+import { validarConceptoParaLectura } from '../../dominio/reel/lecturaDeReferencia.js';
 import { pautaDeTomas } from '../../dominio/reel/pautaDeTomas.js';
 import { RegistroDeMontaje } from '../../dominio/reel/registroMontaje.js';
 import type { RolDeHerramienta } from '../../dominio/reel/roles.js';
@@ -29,6 +30,7 @@ import type { ResultadoBucle } from '../reel/arbitroDeReparacion.js';
 import { entregarReel } from '../reel/entregarReel.js';
 import { prepararGeneracion } from '../reel/prepararGeneracion.js';
 import { huellaDeEntradaFoto, type Conciliacion } from '../reel/productorGeneracion.js';
+import { lecturaConfirmada, mostrarLecturaSiPendiente } from './lecturaDeComandaReel.js';
 import {
   activosDeLaComanda, construirPaquete, contratoDelMaster, entradaDeBruto, entradaDeFotograma, entradaDeFuente,
   entradaDeGeneracion, entradaDeRotulo, estimadoTandaPendiente, estimarFotogramaUsd, estimarGastoDeComanda, idDeBruto,
@@ -117,15 +119,14 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
     }
     return {
       comanda: { ...comanda, nota: notas.join('\n') }, analisis, motivosDeRechazo: e.prod.motivosDeRechazo,
+      lecturaReferencia: lecturaConfirmada(e),
     };
   };
   const inventariosDe = (e: Estado) =>
     e.comanda.entrada.platos.map(p => ({ platoId: p.platoId, nombre: p.nombre, estado: p.inventario.estado, elementos: p.inventario.elementos }));
 
   /**
-   * Parada 1 en dos tiempos. (a) Con algún inventario PROPUESTO, solo el inventario: la persona lo confirma con
-   * `confirmar_inventario` (el Director nunca recibe un inventario sin confirmar). (b) Con todo confirmado, el lote de
-   * conceptos (se conserva tras un cambio de plato), el inventario confirmado y el gasto estimado.
+   * Parada 1 en tres tiempos: inventario, lectura y lote de conceptos con el gasto estimado.
    */
   async function etapaDeConceptos(e: Estado, sesion: SesionDeExpedienteReel): Promise<Resultado> {
     const fecha = ahora();
@@ -154,13 +155,20 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
         e.prod = { ...e.prod, lote: undefined, replan: undefined, insumos: { ...e.prod.insumos, huellaDelLote: null } };
       }
     }
+    if (mostrarLecturaSiPendiente(e, fecha)) {
+      await guardar(e, sesion);
+      return 'para';
+    }
     if (!e.prod.lote) {
       const entrada = entradaDeDireccion(e);
-      const lote = await conDirector(e, sesion, 'proponer conceptos', () => conAgente(e.exp.reelId, 'strategist', 'Propone tres conceptos', 'direccion',
-        async () => etapas.direccion.proponerConceptos(entrada, await contexto(e, sesion))));
+      const lote = await conDirector(e, sesion, 'proponer conceptos', () => conAgente(e.exp.reelId, 'strategist', 'Propone tres conceptos', 'direccion', async () => {
+        const propuesto = await etapas.direccion.proponerConceptos(entrada, await contexto(e, sesion));
+        for (const concepto of ConceptosDeReel.parse({ conceptos: propuesto.conceptos }).conceptos) validarConceptoParaLectura(concepto, entrada.lecturaReferencia);
+        return propuesto;
+      }));
       if (lote === 'para') return 'para';
-      ConceptosDeReel.parse({ conceptos: lote.conceptos });
-      const huellaLote = Sha256.safeParse(lote.huellaDelLote).success ? lote.huellaDelLote : huella(lote);
+      const firma = Sha256.safeParse(lote.huellaDelLote).success ? lote.huellaDelLote : huella(lote);
+      const huellaLote = e.prod.insumos.lecturaReferencia ? huella([firma, e.prod.insumos.lecturaReferencia]) : firma;
       e.prod = {
         ...e.prod, lote: { huella: huellaLote, lote: comoJson(lote) as never },
         insumos: { ...e.prod.insumos, huellaDelLote: huellaLote },
@@ -256,7 +264,8 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
   /** Comprueba lo autorizado en la parada 1 antes de una etapa con coste; si se supera, pide gasto a la cola. */
   function autorizado(e: Estado, tarea: 'fotogramas' | 'control', estimadoUsd: number, limiteUsd: number, fecha: string): boolean {
     if (estimadoUsd <= limiteUsd + MARGEN_USD) return true;
-    const id = `gasto:${tarea}:${corta(huella([e.prod.plan?.huella ?? null, redondear(estimadoUsd)]))}`;
+    const lectura = e.prod.insumos.lecturaReferencia;
+    const id = `gasto:${tarea}:${corta(huella([e.prod.plan?.huella ?? null, redondear(estimadoUsd), ...(lectura ? [lectura] : [])]))}`;
     const previa = e.comanda.peticiones.find(p => p.id === id);
     if (previa?.estado === 'autorizada') return true;
     const peticion = encolar(e, {
@@ -429,7 +438,8 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
       if (gen.estado === 'completo') {
         // Generación terminada: las paradas 2 y 3 caducadas (p. ej. tras otro cambio) se vuelven a enseñar sin generar nada.
         if (!a2) {
-          aplicar(e, mostrarParada(e.comanda, 'fotogramas', h, contenidoFotogramas(e, gen, plan), fecha));
+          e.prod = { ...e.prod, insumos: { ...e.prod.insumos, shaFotogramas: gen.fotogramas.map(f => f.normalizado.sha256) } };
+          aplicar(e, mostrarParada(e.comanda, 'fotogramas', huellasDe(e), contenidoFotogramas(e, gen, plan), fecha));
           await guardar(e, sesion);
           return 'para';
         }
@@ -709,12 +719,12 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
    */
   function aplicarPlato(e: Estado, platoId: string, cambios: z.input<typeof CambioDePlato>, fecha: string): void {
     aplicar(e, aplicarCambioDePlato(e.comanda, platoId, cambios, fecha));
-    const { analisis, huellaDelLote, gastoEstimadoUsd } = e.prod.insumos;
+    const { analisis, lecturaReferencia, huellaDelLote, gastoEstimadoUsd } = e.prod.insumos;
     const sigueBloqueado = e.prod.bloqueo?.peticionId && e.comanda.peticiones.find(p => p.id === e.prod.bloqueo!.peticionId)?.origen === 'orquestacion';
     const anterior = e.prod.plan ?? (e.prod.replan && { plan: e.prod.replan.anterior, conceptoId: e.prod.replan.conceptoId });
     const platos = [...new Set([...(e.prod.replan?.platos ?? []), platoId])];
     e.prod = {
-      ...e.prod, plan: undefined, insumos: { analisis, huellaDelLote, gastoEstimadoUsd },
+      ...e.prod, plan: undefined, insumos: { analisis, lecturaReferencia, huellaDelLote, gastoEstimadoUsd },
       replan: anterior ? {
         anterior: anterior.plan, conceptoId: anterior.conceptoId, platos,
         ...(e.prod.replan?.huellaDelLote ?? e.prod.lote?.huella ? { huellaDelLote: e.prod.replan?.huellaDelLote ?? e.prod.lote!.huella } : {}),
