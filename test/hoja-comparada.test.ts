@@ -51,6 +51,7 @@ test('la hoja comparada indexa celdas por tramo, banda y punto', async () => {
   const c = r.celdas.find(x => x.tramoId === 't2' && x.bandaId === 'med' && x.punto === 0.5)!;
   assert.ok(Math.abs(c.tReferencia - 1.5) < 1e-9);
   assert.ok(Math.abs(c.tMaster - 1.4) < 1e-9);
+  assert.equal(c.fotogramaMaster, 35);
   const meta = await sharp(rutaSalida).metadata();
   assert.equal(meta.width, r.ancho);
   assert.equal(meta.height, r.alto);
@@ -70,6 +71,7 @@ test('la hoja comparada indexa celdas por tramo, banda y punto', async () => {
   assert.ok(mb! > 200 && mr! < 60);
   const indice = JSON.parse(await readFile(join(dir, 'comparada.json'), 'utf8'));
   assert.equal(indice.celdas.length, 18);
+  assert.deepEqual(indice.celdas, r.celdas);
 });
 
 test('el preview móvil mide 360x640 con h264 y aac y genera hoja', async () => {

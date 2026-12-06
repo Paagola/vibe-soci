@@ -407,7 +407,7 @@ export async function ejecutarBucleDeCritica(deps: DependenciasBucle, entrada: E
     const revision = contextoCreativo ? evaluarRevisionCreativa(evidencia, contextoCreativo, {
       rasgos: [...(criticas.fidelidad.observaciones?.rasgos ?? []), ...(criticas.editorial.observaciones?.rasgos ?? [])],
       cambios: criticas.editorial.observaciones?.cambios ?? [],
-    }, copiaExacta) : undefined;
+    }, copiaExacta, criticas.editorial.fotogramasMostrados) : undefined;
     const veto = motivoDeVetoCreativo(revision);
     if (revision) {
       const adicionales = incidenciasCreativas(revision, evidencia);

@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { MAX_FOTOGRAMAS } from './esquemasHerramientasReel.js';
 import { extraerFotogramas, hojaDeFotogramas } from './herramientasReel.js';
 import { ejecutarFFmpeg, limpiarTemporal, prepararDestino, rutaDeFichero, sondearVideo } from './procesosVideo.js';
+import { seleccionesDeFotogramas } from './seleccionFotogramas.js';
 
 const RutaLocal = z.string().min(1).max(4096).refine(
   (ruta) => !/^(?:-|[a-z][a-z0-9+.-]*:|[\\/]{2})/i.test(ruta) && !/[\u0000-\u001f\u007f]/.test(ruta),
@@ -41,6 +42,7 @@ export const SalidaHojaComparada = z.strictObject({
   celdas: z.array(z.strictObject({
     tramoId: Id, bandaId: Id, punto: z.number().min(0).max(1),
     tReferencia: Segundos, tMaster: Segundos, referencia: Rect, master: Rect,
+    fotogramaMaster: z.int().nonnegative().optional(),
   })).min(1),
 });
 
@@ -59,7 +61,7 @@ export const SalidaPreviewMovil = z.strictObject({
   rutaHoja: RutaPng.optional(),
 });
 
-type Fotograma = { tiempoSegundos: number; rutaImagen: string };
+type Fotograma = { rutaImagen: string };
 
 async function muestrear(ruta: string, tiempos: number[], directorioSalida: string): Promise<Fotograma[]> {
   const video = await sondearVideo(ruta);
@@ -67,6 +69,27 @@ async function muestrear(ruta: string, tiempos: number[], directorioSalida: stri
   const ajustados = tiempos.map(t => Math.min(Math.max(t, video.inicioVideo), fin));
   const { fotogramas } = await extraerFotogramas({ rutaVideo: ruta, tiemposSegundos: ajustados, directorioSalida });
   return fotogramas;
+}
+
+/** El índice cita el fotograma decodificado por FFmpeg, sin inferirlo de una captura obtenida por búsqueda temporal. */
+async function muestrearMaster(
+  video: Awaited<ReturnType<typeof sondearVideo>>, tiempos: number[], cwd: string,
+): Promise<Array<Fotograma & { indice: number }>> {
+  const fps = video.metadata.fps;
+  const ultimo = Math.max(0, Math.ceil(video.duracionVideo * fps - 1e-6) - 1);
+  const indices = tiempos.map(t => Math.max(0, Math.min(ultimo, Math.floor((t - video.inicioVideo) * fps + 1e-6))));
+  const ordenados = [...new Set(indices)].sort((a, b) => a - b);
+  const nombre = (i: number) => `master-${String(i).padStart(3, '0')}.png`;
+  let primero = 1;
+  for (const { filtro, cuantos } of seleccionesDeFotogramas(ordenados)) {
+    await ejecutarFFmpeg(video.archivo, [
+      '-loglevel', 'error', '-map', `0:${video.indiceVideo}`, '-an', '-vf', filtro, '-fps_mode', 'passthrough',
+      '-frames:v', String(cuantos), '-start_number', String(primero), 'master-%03d.png',
+    ], { cwd, antesEntrada: ['-noautorotate'] });
+    primero += cuantos;
+  }
+  const archivos = new Map(ordenados.map((indice, i) => [indice, join(cwd, nombre(i + 1))]));
+  return indices.map(indice => ({ indice, rutaImagen: archivos.get(indice)! }));
 }
 
 async function franja(
@@ -107,7 +130,7 @@ export async function generarHojaComparada(entrada: z.input<typeof EntradaHojaCo
     const extraccion = join(temporal, 'fotogramas');
     await mkdir(extraccion);
     const fRef = await muestrear(rutaReferencia, tiempos.map(t => t.tReferencia), extraccion);
-    const fMas = await muestrear(rutaMaster, tiempos.map(t => t.tMaster), extraccion);
+    const fMas = await muestrearMaster(mas, tiempos.map(t => t.tMaster), extraccion);
     const capas: OverlayOptions[] = [];
     const celdas: z.input<typeof SalidaHojaComparada>['celdas'] = [];
     let top = 0;
@@ -118,7 +141,8 @@ export async function generarHojaComparada(entrada: z.input<typeof EntradaHojaCo
           const { tReferencia, tMaster } = tiempos[i]!;
           const left = iPunto * 2 * anchoCelda;
           const a = await franja(fRef[i]!, ref.metadata.ancho, ref.metadata.alto, banda.referencia, anchoCelda, tReferencia, 'R');
-          const b = await franja(fMas[i]!, mas.metadata.ancho, mas.metadata.alto, banda.master, anchoCelda, tMaster, 'M');
+          const fotogramaMaster = fMas[i]!.indice;
+          const b = await franja(fMas[i]!, mas.metadata.ancho, mas.metadata.alto, banda.master, anchoCelda, fotogramaMaster / mas.metadata.fps, 'M');
           const topRotulo = top + alturas[iBanda]! - ALTO_ROTULO + 4;
           capas.push(
             { input: a.imagen, left, top }, { input: b.imagen, left: left + anchoCelda, top },
@@ -126,7 +150,7 @@ export async function generarHojaComparada(entrada: z.input<typeof EntradaHojaCo
             { input: b.rotulo, left: left + anchoCelda + 4, top: topRotulo },
           );
           celdas.push({
-            tramoId: tramo.id, bandaId: banda.id, punto, tReferencia, tMaster,
+            tramoId: tramo.id, bandaId: banda.id, punto, tReferencia, tMaster, fotogramaMaster,
             referencia: { x: left, y: top, ancho: anchoCelda, alto: a.alto },
             master: { x: left + anchoCelda, y: top, ancho: anchoCelda, alto: b.alto },
           });

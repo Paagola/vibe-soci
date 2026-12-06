@@ -32,7 +32,7 @@ import {
   aIssueDeRevision, CriticaComparada, Desviacion, Incidencia, marcarDesviacionesNoAnotadas, PlanAnotado, type Puntuacion, UMBRAL,
 } from '../../dominio/reel/criticaComparada.js';
 import { aplicarTechos, claveDeTecho, distanciaDePaletas, EvidenciaComparada, techosDeEvidencia } from '../../dominio/reel/evidenciaComparada.js';
-import { ObservacionesCreativas, type ContextoRevisionCreativa } from '../../dominio/reel/revisionCreativa.js';
+import { ObservacionesCreativas, type ContextoRevisionCreativa, type FotogramaMostrado } from '../../dominio/reel/revisionCreativa.js';
 import { FichaReferencia } from '../../dominio/referencia.js';
 import { FalloDeModelo, type MedioDeModelo, type PrivacidadDeModelo } from '../../puertos/ProveedorDeModelos.js';
 import { type ModelRouter, PresupuestoDeModeloInsuficiente, type PresupuestoDeModelos } from './modelRouter.js';
@@ -284,6 +284,7 @@ export interface ResultadoCritico {
   informe: VisualReviewReport;
   desglose: DesgloseDePuntuacion[];
   observaciones?: ObservacionesCreativas;
+  fotogramasMostrados?: readonly FotogramaMostrado[];
   /** Solo en el editorial: lectura en silencio, con sonido y a cuál pertenece cada incidencia del modelo. */
   lecturas?: LecturasEditoriales;
 }
@@ -330,7 +331,7 @@ async function pasada(
     + 'según lo que necesita la pieza. Usa la hoja lado a lado para los rasgos elegidos y para localizar cambios efectivos. '
     + 'En observaciones.rasgos usa solo IDs elegidos e indica la evidencia; gancho y emoción requieren una observación concreta. '
     + 'En observaciones.cambios describe referencia, propuesta visible y aporte a la idea/fotografía/edición. '
-    + 'Ubica el cambio con tramo, banda si aplica y evidencia.fotograma (uno de los fotogramas medidos de esa celda). '
+    + 'Ubica el cambio con tramo, banda si aplica y evidencia.fotograma (uno de los fotogramas mostrados de esa celda de la hoja comparada). '
     + 'En evidencia.observacion concreta qué se ve en ese fotograma que verifica el aporte; omite evidencia si no se puede comprobar. '
     + 'Indica indiceDeclarado para los cambios presentes en el concepto. Señala una incidencia solo si empeora la pieza. '
     + (critico === 'editorial' ? 'Juzga el preview a 360 px, gancho ≤ 3 s, cierre de 3 s, zonas seguras (150 px arriba, 380 abajo, 120 a la derecha) y explica las lecturas en silencio y con sonido.' : '')
@@ -354,14 +355,14 @@ async function pasada(
   } : RUBRICA;
   const esquema = creativo ? (critico === 'editorial' ? RespuestaCreativaEditorial : RespuestaCreativa)
     : (critico === 'editorial' ? RespuestaCriticoEditorial : RespuestaCriticoReel);
+  const fotogramasMostrados = creativo ? entrada.hojaComparada.indice.flatMap(c =>
+    c.fotogramaMaster === undefined ? [] : [{ tramo: c.tramoId, banda: c.bandaId, fotograma: c.fotogramaMaster }]) : [];
   const resultado = await deps.router.ejecutar<RespuestaCriticoReel | RespuestaDeOficio>(
     tarea, { privacidad: entrada.privacidad, datos: {
       rubrica: structuredClone(rubrica), ...datos, esperados: rejilla,
       ...(creativo ? {
         rasgosElegidos: rasgos, cambiosDeclarados: creativo.concepto,
-        ...(critico === 'editorial' ? { fotogramasMedidos: evidencia.tramos.map(e => ({
-          tramo: e.tramo, banda: e.banda, fotogramas: e.fotogramas.map(fotograma => ({ fotograma, tiempoS: fotograma / evidencia.master.fps })),
-        })) } : {}),
+        fotogramasMostrados: fotogramasMostrados.map(c => ({ ...c, tiempoS: c.fotograma / evidencia.master.fps })),
       } : {}),
     }, medios }, esquema, deps.presupuesto, {
       validarSalida: (salida) => {
@@ -396,7 +397,7 @@ async function pasada(
     const respuesta = RespuestaCreativa.parse(resultado.salida);
     const critica = criticaDeOficio(respuesta, critico);
     return {
-      critica, desglose: [], observaciones: respuesta.observaciones,
+      critica, desglose: [], observaciones: respuesta.observaciones, fotogramasMostrados,
       informe: informeDe(critica, [], undefined, entrada, resultado.usage.model, rol),
       ...(critico === 'editorial' && respuesta.lecturas ? { lecturas: respuesta.lecturas } : {}),
     };

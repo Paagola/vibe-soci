@@ -7,7 +7,7 @@ const Texto = z.string().trim().min(1);
 const EstadoDeRasgo = z.enum(['conservado', 'no_conservado', 'sin_evidencia']);
 const RasgoRevisado = z.strictObject({ id: Texto, nombre: Texto, estado: EstadoDeRasgo, evidencia: Texto });
 const EvidenciaDelCambio = z.strictObject({
-  fotograma: z.int().nonnegative().describe('Índice desde cero de un fotograma medido del máster.'),
+  fotograma: z.int().nonnegative().describe('Índice desde cero de un fotograma del máster mostrado en la hoja comparada.'),
   observacion: Texto.describe('Qué se ve en ese fotograma que respalda el valor del cambio.'),
 });
 const VerificacionDelCambio = z.discriminatedUnion('estado', [
@@ -38,6 +38,9 @@ export const ObservacionesCreativas = z.strictObject({
   cambios: z.array(Cambio.extend({ indiceDeclarado: z.int().nonnegative().optional(), evidencia: EvidenciaDelCambio.optional() })),
 });
 export type ObservacionesCreativas = z.infer<typeof ObservacionesCreativas>;
+
+/** Índice del máster en una celda de la hoja efectivamente enviada al crítico. */
+export interface FotogramaMostrado { tramo: string; banda: string; fotograma: number }
 
 export interface ContextoRevisionCreativa {
   lectura?: Pick<LecturaDeReferencia, 'conservarIds' | 'mecanismos' | 'recursos'>;
@@ -115,9 +118,9 @@ function evaluarSimilitud(evidencia: EvidenciaComparada, copiaExacta: boolean): 
   const limite = textosYTrayectorias ? 0.8 : 0.9;
   return {
     estado: proporcion >= limite ? 'supera_el_limite' : 'dentro_del_limite',
-    evidencia: [`${medida.coincidentes} de ${medida.muestras} muestras visuales coinciden en orden cronológico (límite: ${limite * 100} %).`,
+    evidencia: [`${medida.coincidentes} de ${medida.muestras} muestras visuales coinciden en orden cronológico tras alinear los cortes (límite: ${limite * 100} %).`,
       ...(textosYTrayectorias ? [`${rotulosRepetidos} rótulos repetidos y ${trayectoriasRepetidas} de ${trayectorias.length} trayectorias activas coincidentes.`] : []),
-      ...(medida.duracionComparable ? [] : ['Las muestras se alinearon por la posición relativa dentro de cada corte.'])],
+      ...(medida.duracionComparable ? [] : ['La alineación temporal tiene en cuenta la diferencia de duración.'])],
   };
 }
 
@@ -128,28 +131,28 @@ export function motivoDeVetoCreativo(revision?: RevisionCreativa): string | unde
 
 function revisarCambio(
   { indiceDeclarado: _indice, evidencia: observada, ...cambio }: ObservacionesCreativas['cambios'][number],
-  evidencia: EvidenciaComparada,
+  fps: number, mostrados: readonly FotogramaMostrado[],
 ): z.infer<typeof CambioRevisado> {
   if (observada && cambio.tramo) {
-    const tiempoS = observada.fotograma / evidencia.master.fps;
-    const medido = evidencia.tramos.some(c => c.tramo === cambio.tramo && (!cambio.banda || c.banda === cambio.banda)
-      && c.fotogramas.includes(observada.fotograma) && tiempoS >= c.tiempo.master.tIn && tiempoS < c.tiempo.master.tOut);
-    if (medido) return { ...cambio, verificacion: { estado: 'verificada', tiempoS, ...observada } };
+    const mostrado = mostrados.some(c => c.tramo === cambio.tramo && (!cambio.banda || c.banda === cambio.banda)
+      && c.fotograma === observada.fotograma);
+    if (mostrado) return { ...cambio, verificacion: { estado: 'verificada', tiempoS: observada.fotograma / fps, ...observada } };
   }
   return {
     ...cambio, evaluacion: 'neutro', verificacion: { estado: 'pendiente' },
-    valor: `Aporte alegado: ${cambio.valor} Falta una observación en un fotograma medido del tramo y la banda indicados.`,
+    valor: `Aporte alegado: ${cambio.valor} Falta una observación en un fotograma de esa celda que recibió el crítico.`,
   };
 }
 
 export function evaluarRevisionCreativa(
   evidencia: EvidenciaComparada, contexto: ContextoRevisionCreativa,
   observaciones?: ObservacionesCreativas, copiaExacta = false,
+  mostrados: readonly FotogramaMostrado[] = [],
 ): RevisionCreativa {
   const { lectura, concepto } = contexto;
   const elegidos = new Set(lectura?.conservarIds);
   const rasgos = [...(lectura?.mecanismos ?? []), ...(lectura?.recursos ?? [])].filter(r => elegidos.has(r.id));
-  const cambios = (observaciones?.cambios ?? []).map(c => revisarCambio(c, evidencia));
+  const cambios = (observaciones?.cambios ?? []).map(c => revisarCambio(c, evidencia.master.fps, mostrados));
   for (const [indice, propuesta] of (concepto?.cambia ?? []).entries()) {
     if (observaciones?.cambios.some(c => c.indiceDeclarado === indice)) continue;
     cambios.push({

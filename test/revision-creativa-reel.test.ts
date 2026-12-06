@@ -19,6 +19,7 @@ const cambios = [{
   valor: 'El movimiento dirige la mirada al producto.', evaluacion: 'mejora' as const,
   evidencia: { fotograma: 40, observacion: 'Se ve el vertido sobre el vaso.' },
 }];
+const mostrados = [{ tramo: 'apertura', banda: 'centro', fotograma: 40 }];
 const criticas: CriticaComparada[] = (['fidelidad', 'editorial'] as const).map(critico => ({
   critico, incidencias: [], puntuaciones: [{ tramo: 'apertura', banda: 'centro', calidad: 9, parecido: 2 }],
 }));
@@ -37,7 +38,7 @@ function evidencia(coincidentes: number) {
 }
 
 test('R2 suspende un calco plano a plano aunque el montaje elegido y el oficio pasen', () => {
-  const revision = evaluarRevisionCreativa(evidencia(9), { lectura, concepto }, { rasgos: [], cambios });
+  const revision = evaluarRevisionCreativa(evidencia(9), { lectura, concepto }, { rasgos: [], cambios }, false, mostrados);
   assert.equal(revision.fidelidad.rasgos[0]?.estado, 'conservado');
   assert.equal(revision.similitud.estado, 'supera_el_limite');
   const resultado = criterioDePase(criticas, { valido: true }, revision);
@@ -47,7 +48,7 @@ test('R2 suspende un calco plano a plano aunque el montaje elegido y el oficio p
 });
 
 test('R2 aprueba una reinterpretación con las bandas elegidas y una mejora concreta aunque el parecido general sea bajo', () => {
-  const revision = evaluarRevisionCreativa(evidencia(1), { lectura, concepto }, { rasgos: [], cambios });
+  const revision = evaluarRevisionCreativa(evidencia(1), { lectura, concepto }, { rasgos: [], cambios }, false, mostrados);
   assert.deepEqual(revision.fidelidad.rasgos.map(r => [r.id, r.estado]), [['montaje-en-bandas', 'conservado']]);
   assert.equal(revision.similitud.estado, 'dentro_del_limite');
   assert.equal(revision.cambios[0]?.valor, cambios[0]!.valor);
@@ -58,11 +59,11 @@ test('R2 aprueba una reinterpretación con las bandas elegidas y una mejora conc
 test('R2 solo exige las bandas si el usuario las eligió', () => {
   const unaBanda = evidencia(1);
   unaBanda.tramos = unaBanda.tramos.filter(c => c.banda === cambios[0]!.banda);
-  const elegida = evaluarRevisionCreativa(unaBanda, { lectura, concepto }, { rasgos: [], cambios });
+  const elegida = evaluarRevisionCreativa(unaBanda, { lectura, concepto }, { rasgos: [], cambios }, false, mostrados);
   assert.equal(elegida.fidelidad.rasgos[0]?.estado, 'no_conservado');
   assert.equal(criterioDePase(criticas, { valido: true }, elegida).aprobado, false);
 
-  const libre = evaluarRevisionCreativa(unaBanda, { lectura: { ...lectura, conservarIds: [] }, concepto }, { rasgos: [], cambios });
+  const libre = evaluarRevisionCreativa(unaBanda, { lectura: { ...lectura, conservarIds: [] }, concepto }, { rasgos: [], cambios }, false, mostrados);
   assert.deepEqual(libre.fidelidad.rasgos, []);
   assert.equal(criterioDePase(criticas, { valido: true }, libre).aprobado, true);
 });
@@ -71,7 +72,7 @@ test('R2 suspende si el aporte del cambio empeora la pieza y conserva el motivo 
   const revision = evaluarRevisionCreativa(evidencia(1), { lectura, concepto }, {
     rasgos: [], cambios: [{ ...cambios[0]!, evaluacion: 'empeora', valor: 'El reflejo tapa el nombre en el cierre.',
       evidencia: { fotograma: 40, observacion: 'El reflejo impide leer el nombre.' } }],
-  });
+  }, false, mostrados);
   const pase = criterioDePase(criticas, { valido: true }, revision);
   assert.equal(pase.aprobado, false);
   assert.match(pase.motivos.join(' '), /empeora la pieza: El reflejo tapa el nombre/);
@@ -101,9 +102,10 @@ test('R2 suspende una mejora sin localización ni evidencia en el máster', () =
   assert.deepEqual(revision.cambios[0]?.verificacion, { estado: 'pendiente' });
 });
 
-test('R2 no da por verificado un fotograma que la evidencia del plano no contiene', () => {
+test('R2 no da por verificado un fotograma que la hoja no contiene en la celda citada', () => {
   const cambio = { ...cambios[0]!, evidencia: { ...cambios[0]!.evidencia, fotograma: 42 } };
-  const revision = evaluarRevisionCreativa(evidencia(1), { lectura, concepto }, { rasgos: [], cambios: [cambio] });
+  const revision = evaluarRevisionCreativa(evidencia(1), { lectura, concepto }, { rasgos: [], cambios: [cambio] }, false,
+    [...mostrados, { tramo: 'apertura', banda: 'arriba', fotograma: 42 }]);
   assert.equal(criterioDePase(criticas, { valido: true }, revision).aprobado, false);
   assert.deepEqual(revision.cambios[0]?.verificacion, { estado: 'pendiente' });
 });

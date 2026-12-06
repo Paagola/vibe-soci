@@ -163,7 +163,7 @@ function respuestaGenerosa(evidencia: EvidenciaComparada, analisis: AnalisisDeRe
   };
 }
 
-function respuestaR2(corte: Corte, analisis: AnalisisDeReferencia, editorial: boolean) {
+function respuestaR2(corte: Corte, analisis: AnalisisDeReferencia, editorial: boolean, fotogramaEditorial?: number) {
   const { porTramo, ...resto } = respuestaGenerosa(corte.evidencia, analisis, editorial);
   return {
     ...resto,
@@ -187,15 +187,15 @@ function respuestaR2(corte: Corte, analisis: AnalisisDeReferencia, editorial: bo
       propuesta: 'Rótulo inferior desplazado hacia arriba.',
       valor: 'El nombre se mantiene en zona segura y gana legibilidad en móvil.', evaluacion: 'mejora',
       evidencia: {
-        fotograma: corte.evidencia.tramos.find(c => c.tramo === 'servicio' && c.banda === 'espresso-martini')!.fotogramas[0]!,
+        fotograma: fotogramaEditorial ?? corte.hoja.indice.find(c => c.tramoId === 'servicio' && c.bandaId === 'espresso-martini')!.fotogramaMaster!,
         observacion: 'El nombre de la copa inferior queda encima de la interfaz del móvil en esta muestra simulada.',
       },
     }] : [] },
   };
 }
 
-function simulacion(corte: Corte, analisis: AnalisisDeReferencia, rondas: number, creativo = false) {
-  const respuesta = (editorial: boolean) => creativo ? respuestaR2(corte, analisis, editorial) : respuestaGenerosa(corte.evidencia, analisis, editorial);
+function simulacion(corte: Corte, analisis: AnalisisDeReferencia, rondas: number, creativo = false, fotogramaEditorial?: number) {
+  const respuesta = (editorial: boolean) => creativo ? respuestaR2(corte, analisis, editorial, fotogramaEditorial) : respuestaGenerosa(corte.evidencia, analisis, editorial);
   const hydrogen = new ProveedorModeloSimulado('gemini-4-hydrogen', [
     { rol: 'visual_fidelity', salida: respuesta(false), veces: rondas },
     { rol: 'editorial_social', salida: respuesta(true), veces: rondas },
@@ -356,12 +356,39 @@ describe('regresión real del piloto de cócteles (Hydrogen/Neon simulados, medi
     assert.equal(r.revisionCreativa?.cambios[0]?.evaluacion, 'mejora');
     const verificacion = r.revisionCreativa.cambios[0].verificacion;
     assert.equal(verificacion?.estado, 'verificada');
+    assert.ok(v3.hoja.indice.some(c => c.tramoId === 'servicio' && c.bandaId === 'espresso-martini' && c.fotogramaMaster === verificacion.fotograma));
     assert.equal(verificacion.tiempoS, verificacion.fotograma / v3.evidencia.master.fps);
     assert.equal(r.revisionCreativa?.similitud.estado, 'dentro_del_limite');
     assert.deepEqual(r.criticas?.editorial.informe.parecidoConReferencia, []);
     assert.equal(r.criticas?.editorial.informe.verdict, 'passes');
     assert.equal(sim.neon.llamadas.length, 0);
     t.diagnostic(`Bandas conservadas; ${r.revisionCreativa.cambios[0]!.valor} ${r.revisionCreativa.similitud.evidencia[0]}`);
+  });
+
+  test('R2: queda pendiente el fotograma 183 medido en servicio que el crítico editorial no recibió', async () => {
+    const fotograma = 183;
+    const celda = v3.evidencia.tramos.find(c => c.tramo === 'servicio' && c.banda === 'espresso-martini');
+    assert.ok(celda?.fotogramas.includes(fotograma));
+    assert.ok(!v3.hoja.indice.some(c => c.fotogramaMaster === fotograma));
+    const sim = simulacion(v3, analisis, 1, true, fotograma);
+    const medidas = conRotuloInferiorEnZona(v3.medidas);
+    const r = await ejecutarBucleDeCritica({
+      ...sim, medir: async () => medidas,
+      prepararCriticos: async () => entradas(v3, planes.v3SinAnotar, medidas, analisis),
+      reparar: async () => assert.fail('el corte pendiente debe quedarse en la parada 4'),
+    }, {
+      reelId: 'reel-cocteles', revisionHash: v3.revisionHash, privacidad: 'sintetico',
+      rutaMaster: v3.ruta, manifiesto: v3.manifiesto, contrato: CONTRATO,
+      contextoCreativo: { concepto: { cambia: ['Mover el rótulo inferior a la zona segura.'], porQueCambia: 'Leer el nombre en móvil.' } },
+    });
+    assert.deepEqual(r.revisionCreativa?.cambios[0]?.verificacion, { estado: 'pendiente' });
+    assert.equal(r.estado, 'parada_humana');
+    assert.equal(r.rondas[0]?.criterio.aprobado, false);
+    const editorial = sim.hydrogen.llamadas.find(c => c.tarea.agentRole === 'editorial_social')!.contexto;
+    assert.ok(editorial.medios?.some(m => m.data === v3.hoja.png.toString('base64')));
+    const mostrados = (editorial.datos as { fotogramasMostrados: readonly { fotograma: number }[] }).fotogramasMostrados;
+    assert.deepEqual(mostrados.map(c => c.fotograma), v3.hoja.indice.map(c => c.fotogramaMaster));
+    assert.ok(!mostrados.some(c => c.fotograma === fotograma));
   });
 
   test('los críticos simulados son generosos: sin techos de evidencia aprobarían el v2 (≈ 9,2, como el 8,8 de los revisores internos)', () => {
