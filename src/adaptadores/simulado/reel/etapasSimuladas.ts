@@ -32,6 +32,7 @@ import { VisualReviewReport } from '../../../dominio/reel/contratos/revision.js'
 import { huella } from '../../../dominio/reel/huella.js';
 import type { InspeccionDelMaster } from '../../../dominio/reel/entrega.js';
 import { RegistroDeMontaje } from '../../../dominio/reel/registroMontaje.js';
+import { motivoDeVetoCreativo, type RevisionCreativa } from '../../../dominio/reel/revisionCreativa.js';
 import type { AlmacenExpedientesReel } from '../../../puertos/AlmacenExpedientesReel.js';
 import type { LoteDeConceptosReel } from '../../../puertos/DirectorCreativo.js';
 import type {
@@ -70,7 +71,7 @@ export interface OpcionesEtapasSimuladas {
   costeFotoUsd?: number;
   cotejo?: ResultadoDelAnalista['cotejo']['estado'];
   /** Con `argonUsd`, el árbitro pide escalar a Argon por ese importe y solo pasa si el Productor lo autoriza. */
-  critica?: { argonUsd?: number };
+  critica?: { argonUsd?: number; revisionCreativa?: RevisionCreativa };
   /** El análisis del n-ésimo bruto Magi lanza («muerte» del proceso con el bruto ya cobrado y descargado). */
   morirAlAnalizarBruto?: number;
   rutaAnalisis?: string;
@@ -319,10 +320,27 @@ export function crearEtapasSimuladas(o: OpcionesEtapasSimuladas): EtapasSimulada
     async criticar(entrada) {
       critica.llamadas++;
       const corte = entrada.registro.master.ruta;
+      const { contextoCreativo } = entrada;
+      const elegidos = new Set(contextoCreativo?.lectura?.conservarIds);
+      const revisionCreativa = o.critica?.revisionCreativa ?? (contextoCreativo ? {
+        fidelidad: { rasgos: [...(contextoCreativo.lectura?.mecanismos ?? []), ...(contextoCreativo.lectura?.recursos ?? [])]
+          .filter(r => elegidos.has(r.id)).map(r => ({
+            id: r.id, nombre: r.descripcion, estado: 'conservado' as const,
+            evidencia: `Lectura simulada: ${r.evidencia.map(i => `${i.tIn}–${i.tOut} s`).join(', ')}.`,
+          })) },
+        cambios: (contextoCreativo.concepto?.cambia ?? []).map(propuesta => ({
+          eje: 'idea' as const, referencia: 'Idea de la referencia.', propuesta, evaluacion: 'mejora' as const,
+          valor: contextoCreativo.concepto?.porQueCambia ?? 'Mejora ilustrada por la crítica simulada.',
+          verificacion: { estado: 'verificada' as const, fotograma: 0, tiempoS: 0, observacion: 'Observación ficticia del máster simulado.' },
+        })),
+        similitud: { estado: 'dentro_del_limite' as const, evidencia: ['La crítica simulada representa un corte con planos propios.'] },
+      } : undefined);
+      const veto = motivoDeVetoCreativo(revisionCreativa);
       const informe = (reviewerRole: 'visual_fidelity' | 'editorial_social') => VisualReviewReport.parse({
         reviewId: `${reviewerRole}:v${entrada.registro.version}`, assetId: `master-v${entrada.registro.version}`, reviewerRole,
-        model: 'simulado', verdict: 'passes', score: 9, issues: [],
-        parecidoConReferencia: entrada.analisis.tramos.flatMap(t => entrada.analisis.bandas.map(b => ({
+        model: 'simulado', verdict: veto ? 'needs_correction' : 'passes', score: 9, issues: [],
+        ...(revisionCreativa ? { criterio: 'oficio' } : {}),
+        parecidoConReferencia: revisionCreativa ? [] : entrada.analisis.tramos.flatMap(t => entrada.analisis.bandas.map(b => ({
           tramoId: t.id, bandaId: b.id, score: 9, motivo: 'Crítica simulada: parecido conforme.', evidenceRefs: [`${t.id}/${b.id}`],
         }))),
       });
@@ -331,10 +349,15 @@ export function crearEtapasSimuladas(o: OpcionesEtapasSimuladas): EtapasSimulada
       });
       const comun = {
         ronda: 1, corte, arbitrajes: [], desviacionesAceptadas: [],
-        rondas: [{ ronda: 1, criterio: { aprobado: true, motivos: [] }, incidencias: [], corte, desviacionesAceptadas: [] }],
+        rondas: [{ ronda: 1, criterio: { aprobado: !veto, motivos: veto ? [veto] : [] }, incidencias: [], corte, desviacionesAceptadas: [] }],
         criticas: { fidelidad: resultadoDe('fidelidad', 'visual_fidelity'), editorial: resultadoDe('editorial', 'editorial_social') },
         validacion: { valido: true, fallos: [] },
+        ...(revisionCreativa ? { revisionCreativa } : {}),
       };
+      if (veto) return {
+        ...comun, estado: 'parada_humana', incidencias: [], motivo: veto,
+        peticion: { tipo: 'revision_creativa', artefactoRef: `master-v${entrada.registro.version}`, objetivo: veto },
+      } satisfies ResultadoBucle;
       const argonUsd = o.critica?.argonUsd;
       if (argonUsd !== undefined) {
         const pedir = async (taskId: string) => {

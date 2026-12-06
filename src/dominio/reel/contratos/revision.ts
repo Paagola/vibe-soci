@@ -23,14 +23,18 @@ export const VisualReviewReport = z.strictObject({
   verdict: z.enum(['passes', 'needs_correction', 'blocked']),
   score: PuntuacionSobreDiez,
   issues: z.array(Incidencia),
+  criterio: z.literal('oficio').optional(),
   parecidoConReferencia: z.array(z.strictObject({
     tramoId: Id,
     bandaId: Id,
     score: PuntuacionSobreDiez,
     motivo: Texto,
     evidenceRefs: z.array(Id).min(1),
-  })).min(1),
-}).superRefine(({ parecidoConReferencia }, ctx) => {
+  })),
+}).superRefine(({ parecidoConReferencia, criterio }, ctx) => {
+  if (!criterio && !parecidoConReferencia.length) {
+    ctx.addIssue({ code: 'custom', path: ['parecidoConReferencia'], message: 'El informe comparativo requiere alguna puntuación.' });
+  }
   const pares = new Set<string>();
   for (const [i, { tramoId, bandaId }] of parecidoConReferencia.entries()) {
     const par = JSON.stringify([tramoId, bandaId]);

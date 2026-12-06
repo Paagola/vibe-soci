@@ -8,6 +8,7 @@
  */
 import type { VistaDeComanda } from '../aplicacion/productor/comandaReel.js';
 import type { ExpedienteDeReel } from '../dominio/reel/expediente.js';
+import { RevisionCreativa } from '../dominio/reel/revisionCreativa.js';
 
 type Json = Record<string, unknown>;
 const objeto = (x: unknown): Json | undefined => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Json) : undefined);
@@ -25,7 +26,7 @@ export interface DecididoDelReel {
   /** El gasto estimado que se aprobó con el concepto. */
   gastoAprobado?: Json;
   /** Parada 4 aprobada: el informe de los críticos y las desviaciones aceptadas del máster aprobado. */
-  master?: { version?: number; informes: { fidelidad?: unknown; editorial?: unknown }; desviacionesAceptadas: unknown[]; validador?: unknown };
+  master?: { version?: number; informes: { fidelidad?: unknown; editorial?: unknown }; desviacionesAceptadas: unknown[]; validador?: unknown; revisionCreativa?: RevisionCreativa };
 }
 
 export function decididoDelReel(exp: ExpedienteDeReel): DecididoDelReel {
@@ -57,11 +58,13 @@ export function decididoDelReel(exp: ExpedienteDeReel): DecididoDelReel {
   if (master.aprobacion && cm) {
     const informes = objeto(cm.informes);
     const version = objeto(cm.master)?.version;
+    const revision = RevisionCreativa.safeParse(cm.revisionCreativa);
     r.master = {
       ...(typeof version === 'number' ? { version } : {}),
       informes: { fidelidad: informes?.fidelidad, editorial: informes?.editorial },
       desviacionesAceptadas: lista(cm.desviacionesAceptadas),
       ...(cm.validador ? { validador: cm.validador } : {}),
+      ...(revision.success ? { revisionCreativa: revision.data } : {}),
     };
   }
   return r;

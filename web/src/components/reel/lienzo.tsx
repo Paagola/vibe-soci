@@ -6,7 +6,7 @@
  * Navegación: arrastrar desplaza; la rueda (o el pellizco) acerca y aleja; la cámara sigue al nodo activo hasta que la
  * persona mueve el lienzo («Seguir» la devuelve). Sin reel activo no pinta nada y el fondo de la web no cambia.
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { Crosshair, Maximize2, MessageSquare, Minus, Play, Plus, X } from 'lucide-react';
 import {
   ETIQUETA_DE_PASO, NODOS, accionDeAvance, curva, disposicion, estadoDeConexion, estadosDeNodos, formatoUsd, limitesDelMundo,
@@ -18,6 +18,7 @@ import { useReel } from './contexto';
 import { NotaDePeticion } from './decisiones';
 import { NodoDelLienzo } from './nodos';
 import { MandosDeReferencia } from './paradaReferencia';
+import { MandosDeRevisionCreativa } from './revisionCreativa';
 
 // ------------------------------------------------------------------ Quién trabaja en el reel
 
@@ -103,6 +104,7 @@ function Lienzo() {
   const mundo = useMemo(() => limitesDelMundo(posiciones), [posiciones]);
   const ventana = useRef<HTMLDivElement>(null);
   const raiz = useRef<HTMLDivElement>(null);
+  const botonSeguir = useRef<HTMLButtonElement>(null);
   // La cámara vive en una ref y se pinta directamente en el estilo (una vez por cuadro): arrastrar o acercar no vuelve a
   // pintar React; solo el porcentaje del HUD cambia de estado.
   const cam = useRef<Camara>({ x: 120, y: 200, k: window.innerWidth < 768 ? 0.55 : 0.8 });
@@ -310,7 +312,8 @@ function Lienzo() {
               </button>
             )}
             {v && <MandosDeReferencia v={v} />}
-            <BotonHud etiqueta="Seguir el paso activo" activo={seguir} onClick={() => { setSeguir(true); centrar(activo); }}><Crosshair className="size-3.5" /></BotonHud>
+            {v && <MandosDeRevisionCreativa v={v} focoAlternativo={botonSeguir} />}
+            <BotonHud ref={botonSeguir} etiqueta="Seguir el paso activo" activo={seguir} onClick={() => { setSeguir(true); centrar(activo); }}><Crosshair className="size-3.5" /></BotonHud>
             <BotonHud etiqueta="Alejar" onClick={() => zoom(1 / 1.25)}><Minus className="size-3.5" /></BotonHud>
             <span className="w-10 text-center text-[11px] tabular-nums text-papel/70">{porcentaje}%</span>
             <BotonHud etiqueta="Acercar" onClick={() => zoom(1.25)}><Plus className="size-3.5" /></BotonHud>
@@ -331,9 +334,9 @@ function Lienzo() {
   );
 }
 
-function BotonHud({ etiqueta, activo, onClick, children }: { etiqueta: string; activo?: boolean; onClick: () => void; children: React.ReactNode }) {
+function BotonHud({ etiqueta, activo, onClick, children, ref }: { etiqueta: string; activo?: boolean; onClick: () => void; children: React.ReactNode; ref?: Ref<HTMLButtonElement> }) {
   return (
-    <button type="button" title={etiqueta} aria-label={etiqueta} aria-pressed={activo} onClick={onClick}
+    <button ref={ref} type="button" title={etiqueta} aria-label={etiqueta} aria-pressed={activo} onClick={onClick}
       className={cn('flex size-7 items-center justify-center rounded-full text-papel/80 transition-colors hover:bg-papel/15 hover:text-papel', activo && 'bg-papel/15 text-papel')}>
       {children}
     </button>

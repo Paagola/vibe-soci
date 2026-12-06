@@ -10,6 +10,7 @@ import { CajaPx, EnteroNoNegativo, EnteroPositivo, Id, PrivacidadDeReel, ReelId,
 import { EffectRecipe } from './contratos/montaje.js';
 import { DesviacionAceptada } from './criticaComparada.js';
 import { huella } from './huella.js';
+import { motivoDeVetoCreativo, RevisionCreativa } from './revisionCreativa.js';
 import { MENSAJE_HUELLA_OBSOLETA, TableroDeActivos, invalidarPorPlato, type EventoDeTablero } from './tableroDeActivos.js';
 
 // Comanda del reel (Fase 9): paradas humanas, huellas encadenadas por parada e invalidación selectiva.
@@ -285,9 +286,14 @@ export function aprobarParada(comanda: ComandaDeReel, parada: ParadaDeComanda, d
   if (!via.success) throw new ErrorDeComanda('SIN_VIA', MENSAJE_SIN_VIA);
   const d = validar(AprobacionDeParada, { ...decision, via: via.data }, 'Aprobación');
   exigirAnteriores(comanda, parada, huellas);
-  const { huellaMostrada } = comanda.paradas[parada];
+  const { huellaMostrada, contenido } = comanda.paradas[parada];
   if (!huellaMostrada) throw new ErrorDeComanda('FUERA_DE_PASO', `La parada ${parada} no está pendiente: el Productor aún no la ha mostrado.`);
   if (d.huella !== huellas[parada] || huellaMostrada !== huellas[parada]) throw new ErrorDeComanda('REVISION_OBSOLETA', MENSAJE_HUELLA_OBSOLETA);
+  if (parada === 'master') {
+    const revision = z.object({ revisionCreativa: RevisionCreativa }).safeParse(contenido);
+    const veto = motivoDeVetoCreativo(revision.data?.revisionCreativa);
+    if (veto) throw new ErrorDeComanda('FUERA_DE_PASO', `${veto} Pide cambios antes de aprobarlo.`);
+  }
   if (parada === 'concepto' && !d.conceptoId) throw new ErrorDeComanda('FALTA_CONCEPTO', 'La aprobación del concepto debe nombrar el concepto elegido.');
   const { conceptoId, ...resto } = d;
   const aprobacion: AprobacionDeParada = parada === 'concepto' ? { ...resto, conceptoId } : resto;

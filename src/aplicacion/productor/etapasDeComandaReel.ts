@@ -583,11 +583,16 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
     const paquetes = new Map([[montaje.version, montaje.paquete]]);
     const usadas = new Set(e.prod.peticionesUsadas);
     const plan = planDe(e.prod)!;
+    const analisis = analisisDe(e.prod);
+    const lectura = lecturaConfirmada(e);
+    const concepto = loteDe(e.prod)?.conceptos.find(c => c.id === e.comanda.paradas.concepto.aprobacion?.conceptoId);
     const carpeta = join(carpetaDe(e.exp.reelId), 'montaje');
     const resultado: ResultadoBucle = await conAgente(e.exp.reelId, 'visual_fidelity', `Critica el máster v${montaje.version}`, 'critica', async () =>
       etapas.critica.criticar({
         comanda: e.comanda.entrada, paquete, manifiesto: paquete.manifest, registro, contrato: contratoDelMaster(e.comanda.entrada),
-        analisis: analisisDe(e.prod), plan,
+        analisis, plan, contextoCreativo: {
+          ...(lectura ? { lectura } : {}), ...(concepto ? { concepto } : {}), shaReferencia: analisis.fuente.sha256,
+        },
         // Solo la petición que paró esta crítica (por id de la cola), para este máster, autorizada y sin usar; el uso se
         // guarda antes de que el router llame a Argon (si el proceso muere después, no se vuelve a conceder).
         autorizarArgon: async (taskId, estimadoUsd) => {
@@ -636,6 +641,7 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
       version: final.version, master: final.master, estado: resultado.estado, rondas: resultado.ronda, desviacionesAceptadas: resultado.desviacionesAceptadas,
       informes: { fidelidad: resultado.criticas?.fidelidad.informe ?? null, editorial: resultado.criticas?.editorial.informe ?? null },
       validador: resultado.validacion ?? null,
+      ...(resultado.revisionCreativa ? { revisionCreativa: resultado.revisionCreativa } : {}),
       ...(resultado.estado === 'parada_humana' ? { motivo: resultado.motivo, incidencias: resultado.incidencias, peticion: resultado.peticion } : {}),
     }));
     // Capas de rótulo de esta versión en el tablero, con el SHA-256 del PNG que compuso el montaje (la de la versión
@@ -674,6 +680,7 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
       master: { ...e.comanda.master!, version: e.comanda.versionMaster },
       desviacionesAceptadas: e.comanda.desviacionesAceptadas,
       informes: informe.informes, validador: informe.validador, estadoBucle: informe.estado,
+      ...(informe.revisionCreativa ? { revisionCreativa: informe.revisionCreativa } : {}),
       ...(informe.estado === 'parada_humana' ? { motivo: informe.motivo, incidencias: informe.incidencias } : {}),
       rotulos: e.comanda.mezcla.rotulos,
     });

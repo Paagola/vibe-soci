@@ -80,10 +80,10 @@ describe('API web · comanda del reel (simulado)', () => {
   const esInventario = (v: Vista) => v.paradaPendiente?.parada === 'concepto' && v.paradaPendiente.contenido.fase === 'inventario';
   const esLectura = (v: Vista) => v.paradaPendiente?.parada === 'concepto' && v.paradaPendiente.contenido.fase === 'lectura';
   /** La decisión que una persona toma en la web ante la parada pendiente (sin `via`: la pone el servidor). */
-  const decisionAnte = (v: Vista) => {
+  const decisionAnte = (v: Vista, conservarIds: string[] = []) => {
     const p = v.paradaPendiente;
     if (esInventario(v)) return { tipo: 'confirmar_inventario', revision: p.huella, persona: 'Ana' };
-    if (esLectura(v)) return { tipo: 'confirmar_lectura', revision: v.lecturaReferencia.huella, persona: 'Ana', conservarIds: [] };
+    if (esLectura(v)) return { tipo: 'confirmar_lectura', revision: v.lecturaReferencia.huella, persona: 'Ana', conservarIds };
     const conceptoId = p.parada === 'concepto' ? p.contenido.lote.conceptos[1].id : undefined;
     return { tipo: 'aprobar', parada: p.parada, revision: p.huella, persona: 'Ana', ...(conceptoId ? { conceptoId } : {}) };
   };
@@ -123,15 +123,44 @@ describe('API web · comanda del reel (simulado)', () => {
 
     const mostradas: string[] = [];
     let v: Vista = creada.datos.vista;
+    let revisionCreativa: unknown;
     for (let i = 0; i < 12; i++) {
       v = await avanzar('reel-web');
       if (v.paso === 'entregado') break;
       assert.ok(v.paradaPendiente, `se detuvo sin parada en ${v.paso}: ${v.bloqueo?.motivo ?? ''}`);
       mostradas.push(esInventario(v) ? 'inventario' : esLectura(v) ? 'lectura' : v.paradaPendiente.parada);
-      const r = await decidir('reel-web', decisionAnte(v));
+      const decision = decisionAnte(v, ['montaje-en-bandas']);
+      if (v.paradaPendiente.parada === 'master') {
+        const revision = v.paradaPendiente.contenido.revisionCreativa;
+        revisionCreativa = revision;
+        assert.deepEqual(revision.fidelidad.rasgos.map((r: Vista) => [r.id, r.estado]), [['montaje-en-bandas', 'conservado']]);
+        const mejora = revision.cambios.find((c: Vista) => c.referencia && c.propuesta && c.valor && c.evaluacion === 'mejora');
+        assert.deepEqual(mejora?.verificacion, {
+          estado: 'verificada', fotograma: 0, tiempoS: 0, observacion: 'Observación ficticia del máster simulado.',
+        });
+        assert.equal(revision.similitud.estado, 'dentro_del_limite');
+
+        const eventos = await fetch(`${base}/api/reels/reel-web/eventos`, { signal: AbortSignal.timeout(5_000) });
+        const lector = eventos.body!.getReader();
+        const decodificador = new TextDecoder();
+        let mensaje = '';
+        try {
+          while (!mensaje.includes('\n\n')) {
+            const { value, done } = await lector.read();
+            assert.ok(!done, 'el flujo SSE se cerró antes de enviar la instantánea');
+            mensaje += decodificador.decode(value, { stream: true });
+          }
+          const datos = JSON.parse(/^data: (.+)$/m.exec(mensaje)![1]!);
+          assert.deepEqual(datos.paradaPendiente.contenido.revisionCreativa, revision);
+        } finally {
+          await lector.cancel();
+        }
+      }
+      const r = await decidir('reel-web', decision);
       assert.equal(r.status, 200, JSON.stringify(r.datos));
     }
     assert.equal(v.paso, 'entregado');
+    assert.deepEqual(v.decidido.master.revisionCreativa, revisionCreativa);
     assert.deepEqual(mostradas, ['inventario', 'lectura', ...PARADAS]);
     for (const p of PARADAS) {
       assert.equal(v.paradas[p].estado, 'aprobada', p);
@@ -164,6 +193,8 @@ describe('API web · comanda del reel (simulado)', () => {
     assert.equal(entrega.status, 200);
     assert.equal(entrega.datos.paquete.version, 1);
     assert.ok(entrega.datos.paquete.archivos.some((a: Vista) => a.tipo === 'portada'));
+    const criticos = JSON.parse(readFileSync(join(carpetaDelReel('reel-web'), 'entrega', 'v1', 'criticos.json'), 'utf8'));
+    assert.deepEqual(criticos.revisionCreativa, revisionCreativa);
 
     const lista = await pedir('GET', '/api/reels');
     assert.deepEqual(lista.datos.reels.map((r: Vista) => [r.reelId, r.paso]), [['reel-web', 'entregado']]);
