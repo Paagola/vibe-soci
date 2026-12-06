@@ -84,6 +84,12 @@ test('Argon aplica las dos tarifas al cruzar diciembre y cobra el razonamiento c
   assert.equal(tarifaGemini('gemini-4-argon', despues).desde, '2026-12-01');
 });
 
+test('Carbon aplica la tarifa estándar y cobra el razonamiento como salida', () => {
+  const fecha = new Date('2026-12-06T00:00:00Z');
+  const consumo = { entrada: 1_000_000, salida: 500_000, razonamiento: 250_000 };
+  assert.equal(calcularCosteGemini('gemini-4-carbon', fecha, consumo), 19);
+});
+
 test('el router bloquea datos reales de cliente antes de llamar a cualquier proveedor sin facturación', async () => {
   const proveedor = new ProveedorModeloSimulado('gemini-4-hydrogen', []);
   const router = new ModelRouter({ hydrogen: proveedor, neon: proveedor, argon: proveedor }, { facturacion: false });
