@@ -6,7 +6,7 @@
 import { useRef, useState } from 'react';
 import { Check, PenLine, X } from 'lucide-react';
 import {
-  decisionDeConciliacion, formatoUsd, resolucionesDeConciliacion, revisionCreativaDe, type EleccionDeConciliacion, type ParadaDeReel, type PeticionWeb,
+  decisionDeConciliacion, formatoUsd, resolucionesDeConciliacion, restriccionesDeAprobacionDelMaster, type EleccionDeConciliacion, type ParadaDeReel, type PeticionWeb,
   type VistaDeReelWeb,
 } from '@/lib/lienzoReel';
 import { cn } from '@/lib/utils';
@@ -51,11 +51,13 @@ export function ControlesDeParada({ v, parada, conceptoId, aprobar = 'Aprobar', 
   const fase = parada === 'concepto' ? (p.contenido as { fase?: string }).fase : undefined;
   if (fase === 'lectura') return null;
   const inventario = fase === 'inventario';
-  const puedeAprobar = parada !== 'master' || revisionCreativaDe(v)?.similitud.estado !== 'supera_el_limite';
+  const { porSimilitud, porCambiosSinVerificar } = restriccionesDeAprobacionDelMaster(v);
+  const puedeAprobar = !porSimilitud && !porCambiosSinVerificar;
   const motivoValido = motivo.trim().length >= 3 && motivo.trim().length <= 500;
 
   return (
     <div className="lr-controles mt-3 grid gap-2 border-t border-tinta/10 pt-3" onPointerDown={(e) => e.stopPropagation()}>
+      {porCambiosSinVerificar && <p className="text-xs font-semibold">Hay cambios pendientes de verificar. Pide cambios antes de aprobar.</p>}
       {inventario ? (
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className={BOTON_PRINCIPAL} disabled={ocupado} onClick={() => void decidir({ tipo: 'confirmar_inventario', revision })}>

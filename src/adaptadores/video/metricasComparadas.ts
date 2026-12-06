@@ -657,6 +657,44 @@ function finDeImagen(v: VideoReducido): number {
 
 const FUNDIDO_FINAL_REF_S = 0.6;
 
+// Muestreo de la luminancia en coordenadas relativas. Probar también el espejo y recortes
+// centrados leves evita que cambios de encuadre oculten la estructura del plano.
+const COLUMNAS_SIMILITUD = 32;
+const FILAS_SIMILITUD = 56;
+const ESCALAS_SIMILITUD = [1, 0.98, 0.96, 0.94];
+
+function posicionesDeSimilitud(v: VideoReducido, escala: number, espejo = false): number[] {
+  const posicion = (i: number, total: number, dimension: number) =>
+    Math.floor((0.5 + escala * ((i + 0.5) / total - 0.5)) * dimension);
+  return Array.from({ length: FILAS_SIMILITUD }, (_, y) =>
+    Array.from({ length: COLUMNAS_SIMILITUD }, (_, x) =>
+      posicion(y, FILAS_SIMILITUD, v.h) * v.w
+      + posicion(espejo ? COLUMNAS_SIMILITUD - 1 - x : x, COLUMNAS_SIMILITUD, v.w))).flat();
+}
+
+function luminanciaNormalizada(v: VideoReducido, frame: number, posiciones: number[]): Float64Array | undefined {
+  const inicio = frame * v.w * v.h;
+  const valores = Float64Array.from(posiciones, p => v.gris[inicio + p]!);
+  const media = valores.reduce((suma, valor) => suma + valor, 0) / valores.length;
+  const desviacion = Math.sqrt(valores.reduce((suma, valor) => suma + (valor - media) ** 2, 0) / valores.length);
+  // Los negros y los fondos planos aportan poca información para afirmar que dos planos son el mismo.
+  if (desviacion < 6) return;
+  return valores.map(valor => (valor - media) / desviacion);
+}
+
+function coincidePlano(a: Float64Array, b: Float64Array): boolean {
+  let diferenciaCuadratica = 0;
+  let parecidos = 0;
+  for (let i = 0; i < a.length; i++) {
+    const diferencia = Math.abs(a[i]! - b[i]!);
+    diferenciaCuadratica += diferencia ** 2;
+    if (diferencia <= 0.5) parecidos++;
+  }
+  // Tras normalizar brillo y contraste, el error equivale a exigir una correlación de al menos 0,96.
+  // También exigimos que la coincidencia se reparta por la imagen y no solo por el fondo.
+  return diferenciaCuadratica <= 0.08 * a.length && parecidos >= 0.9 * a.length;
+}
+
 /** Compara el contenido visible en el orden de reproducción, al margen del emparejamiento de tramos o bandas. */
 export function medirSimilitudDeCorte(
   referencia: VideoReducido, master: VideoReducido, tramos: readonly { tIn: number; tOut: number }[],
@@ -664,51 +702,33 @@ export function medirSimilitudDeCorte(
   const duracionRef = referencia.n / referencia.fps;
   const duracionMaster = master.n / master.fps;
   const duracionComparable = Math.min(duracionRef, duracionMaster) >= 0.8 * Math.max(duracionRef, duracionMaster);
-  const fotogramas = new Set(tramos.flatMap(t => [0.1, 0.3, 0.5, 0.7, 0.9].map(p =>
-    Math.floor((t.tIn + p * (t.tOut - t.tIn)) * referencia.fps))).filter(f => f >= 0 && f < referencia.n));
-  const pixeles = referencia.w * referencia.h;
-  if (referencia.w !== master.w || referencia.h !== master.h) {
-    return { muestras: fotogramas.size, coincidentes: 0, duracionComparable };
-  }
-  let muestras = 0;
-  let coincidentes = 0;
-  for (const f of fotogramas) {
-    const inicio = f * pixeles;
-    let minimo = 255;
-    let maximo = 0;
-    for (let p = 0; p < pixeles; p += 4) {
-      const gris = referencia.gris[inicio + p]!;
-      minimo = Math.min(minimo, gris);
-      maximo = Math.max(maximo, gris);
-    }
-    // Los negros y los fondos planos solos aportan poca información para afirmar que un plano es el mismo.
-    if (maximo - minimo < 26) continue;
-    muestras++;
-    const t = f / referencia.fps;
-    const cercanos = new Set([t, t * duracionMaster / duracionRef].flatMap(s => {
-      const frame = Math.round(s * master.fps);
-      return [frame - 1, frame, frame + 1].filter(i => i >= 0 && i < master.n);
-    }));
-    if ([...cercanos].some(frame => {
-      let total = 0;
-      let suma = 0;
-      let parecidos = 0;
-      for (let p = 0; p < pixeles; p += 4) {
-        const a = 3 * (inicio + p);
-        const b = 3 * (frame * pixeles + p);
-        const diferencia = Math.max(
-          Math.abs(referencia.rgb[a]! - master.rgb[b]!),
-          Math.abs(referencia.rgb[a + 1]! - master.rgb[b + 1]!),
-          Math.abs(referencia.rgb[a + 2]! - master.rgb[b + 2]!),
-        );
-        total++;
-        suma += diferencia;
-        if (diferencia <= 18) parecidos++;
+  const fotogramas = [...new Set(tramos.flatMap(t => [0.1, 0.3, 0.5, 0.7, 0.9].map(p =>
+    Math.floor((t.tIn + p * (t.tOut - t.tIn)) * referencia.fps))).filter(f => f >= 0 && f < referencia.n))].sort((a, b) => a - b);
+  const rejillasRef = ESCALAS_SIMILITUD.flatMap(s => [posicionesDeSimilitud(referencia, s), posicionesDeSimilitud(referencia, s, true)]);
+  const rejillaMaster = posicionesDeSimilitud(master, 1);
+  const muestras = fotogramas.flatMap(frame => {
+    const variantes = rejillasRef.map(p => luminanciaNormalizada(referencia, frame, p));
+    return variantes[0] ? [{ frame, variantes }] : [];
+  });
+  // El tiempo proporcional cubre un cambio de velocidad. El tiempo absoluto solo es
+  // comparable para cortes de duración próxima, donde permite pequeños cambios del final.
+  const escalasDeTiempo = duracionComparable ? [1, duracionMaster / duracionRef] : [duracionMaster / duracionRef];
+  const coincidencias = escalasDeTiempo.map(escala => {
+    let anterior = -1;
+    return muestras.filter(({ frame, variantes }) => {
+      const centro = Math.round(frame / referencia.fps * escala * master.fps);
+      for (const candidato of [centro - 1, centro, centro + 1]) {
+        if (candidato <= anterior || candidato >= master.n) continue;
+        const plano = luminanciaNormalizada(master, candidato, rejillaMaster);
+        if (plano && variantes.some(v => v && coincidePlano(v, plano))) {
+          anterior = candidato;
+          return true;
+        }
       }
-      return parecidos >= 0.9 * total && suma <= 9 * total;
-    })) coincidentes++;
-  }
-  return { muestras, coincidentes, duracionComparable };
+      return false;
+    }).length;
+  });
+  return { muestras: muestras.length, coincidentes: Math.max(...coincidencias), duracionComparable };
 }
 
 export async function medirEvidenciaComparada(entrada: EntradaEvidenciaComparada): Promise<EvidenciaComparada> {

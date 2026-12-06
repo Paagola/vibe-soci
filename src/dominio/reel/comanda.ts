@@ -10,7 +10,7 @@ import { CajaPx, EnteroNoNegativo, EnteroPositivo, Id, PrivacidadDeReel, ReelId,
 import { EffectRecipe } from './contratos/montaje.js';
 import { DesviacionAceptada } from './criticaComparada.js';
 import { huella } from './huella.js';
-import { RevisionCreativa } from './revisionCreativa.js';
+import { motivoDeVetoCreativo, RevisionCreativa } from './revisionCreativa.js';
 import { MENSAJE_HUELLA_OBSOLETA, TableroDeActivos, invalidarPorPlato, type EventoDeTablero } from './tableroDeActivos.js';
 
 // Comanda del reel (Fase 9): paradas humanas, huellas encadenadas por parada e invalidación selectiva.
@@ -291,9 +291,8 @@ export function aprobarParada(comanda: ComandaDeReel, parada: ParadaDeComanda, d
   if (d.huella !== huellas[parada] || huellaMostrada !== huellas[parada]) throw new ErrorDeComanda('REVISION_OBSOLETA', MENSAJE_HUELLA_OBSOLETA);
   if (parada === 'master') {
     const revision = z.object({ revisionCreativa: RevisionCreativa }).safeParse(contenido);
-    if (revision.data?.revisionCreativa.similitud.estado === 'supera_el_limite') {
-      throw new ErrorDeComanda('FUERA_DE_PASO', 'El máster supera el límite de similitud con la referencia. Pide cambios antes de aprobarlo.');
-    }
+    const veto = motivoDeVetoCreativo(revision.data?.revisionCreativa);
+    if (veto) throw new ErrorDeComanda('FUERA_DE_PASO', `${veto} Pide cambios antes de aprobarlo.`);
   }
   if (parada === 'concepto' && !d.conceptoId) throw new ErrorDeComanda('FALTA_CONCEPTO', 'La aprobación del concepto debe nombrar el concepto elegido.');
   const { conceptoId, ...resto } = d;

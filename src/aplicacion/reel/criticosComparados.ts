@@ -329,7 +329,9 @@ async function pasada(
   const objetivo = creativo ? 'Evalúa el oficio del propio máster en cada celda indicada. Califica el ritmo, capas, luz y legibilidad '
     + 'según lo que necesita la pieza. Usa la hoja lado a lado para los rasgos elegidos y para localizar cambios efectivos. '
     + 'En observaciones.rasgos usa solo IDs elegidos e indica la evidencia; gancho y emoción requieren una observación concreta. '
-    + 'En observaciones.cambios describe referencia, propuesta visible, aporte a la idea/fotografía/edición y ubicación. '
+    + 'En observaciones.cambios describe referencia, propuesta visible y aporte a la idea/fotografía/edición. '
+    + 'Ubica el cambio con tramo, banda si aplica y evidencia.fotograma (uno de los fotogramas medidos de esa celda). '
+    + 'En evidencia.observacion concreta qué se ve en ese fotograma que verifica el aporte; omite evidencia si no se puede comprobar. '
     + 'Indica indiceDeclarado para los cambios presentes en el concepto. Señala una incidencia solo si empeora la pieza. '
     + (critico === 'editorial' ? 'Juzga el preview a 360 px, gancho ≤ 3 s, cierre de 3 s, zonas seguras (150 px arriba, 380 abajo, 120 a la derecha) y explica las lecturas en silencio y con sonido.' : '')
     : OBJETIVOS[critico];
@@ -355,7 +357,12 @@ async function pasada(
   const resultado = await deps.router.ejecutar<RespuestaCriticoReel | RespuestaDeOficio>(
     tarea, { privacidad: entrada.privacidad, datos: {
       rubrica: structuredClone(rubrica), ...datos, esperados: rejilla,
-      ...(creativo ? { rasgosElegidos: rasgos, cambiosDeclarados: creativo.concepto } : {}),
+      ...(creativo ? {
+        rasgosElegidos: rasgos, cambiosDeclarados: creativo.concepto,
+        ...(critico === 'editorial' ? { fotogramasMedidos: evidencia.tramos.map(e => ({
+          tramo: e.tramo, banda: e.banda, fotogramas: e.fotogramas.map(fotograma => ({ fotograma, tiempoS: fotograma / evidencia.master.fps })),
+        })) } : {}),
+      } : {}),
     }, medios }, esquema, deps.presupuesto, {
       validarSalida: (salida) => {
         const claves = salida.porTramo.map(c => claveDeTecho(c.tramo, c.banda));

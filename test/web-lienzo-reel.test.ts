@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   NODOS, PERMANENCIA_MS, accionDeAvance, accionDeLectura, agentesVisibles, conceptosDe, decisionDeConciliacion, decisionDeLectura, gastoEstimadoDe, informesDe,
-  inventariosDe, resolucionesDeConciliacion, revisionCreativaDe, revisionDelMaster, type PeticionWeb, aplicarEventoDeAgente, curva, disposicion, estadoDeConexion, estadosDeNodos,
+  inventariosDe, resolucionesDeConciliacion, restriccionesDeAprobacionDelMaster, revisionCreativaDe, revisionDelMaster, type PeticionWeb, aplicarEventoDeAgente, curva, disposicion, estadoDeConexion, estadosDeNodos,
   nodoActivo, nodoDelAgente, tramosDelAnalisis, type ParadaDeReel, type PasoDeReel, type VistaDeReelWeb,
 } from '../web/src/lib/lienzoReel.js';
 
@@ -241,6 +241,23 @@ describe('lienzo del reel · lo decidido y la conciliación', () => {
     assert.equal(revisionCreativaDe(vista('montaje', { master: 'caducada' }, { decidido })), undefined);
     assert.equal(revisionCreativaDe({ ...pendiente, paradaPendiente: { parada: 'master', huella: 'nueva', contenido: {} } }), undefined);
     assert.equal(revisionCreativaDe(vista('parada_master')), undefined);
+  });
+
+  it('solo veta la aprobación del máster pendiente por similitud excesiva o cambios explícitamente pendientes de verificar', () => {
+    const cambio = { eje: 'idea', referencia: 'Plano fijo', propuesta: 'Corte cenital', valor: 'Falta localizar el corte', evaluacion: 'neutro' } as const;
+    const sinVerificar = { ...cambio, verificacion: { estado: 'pendiente' } } as const;
+    const verificado = { ...cambio, evaluacion: 'mejora', verificacion: { estado: 'verificada', fotograma: 0, tiempoS: 0, observacion: 'Se ve el corte cenital' } } as const;
+    const revision = { fidelidad: { rasgos: [] }, cambios: [cambio], similitud: { estado: 'dentro_del_limite', evidencia: ['Planos propios'] } } as const;
+    const pendiente = (cambios: readonly unknown[], similitud = 'dentro_del_limite') => vista('parada_master', { master: 'pendiente' }, {
+      paradaPendiente: { parada: 'master', huella: 'h', contenido: { revisionCreativa: { ...revision, cambios, similitud: { ...revision.similitud, estado: similitud } } } },
+    });
+    const permitido = { porSimilitud: false, porCambiosSinVerificar: false };
+    assert.deepEqual(restriccionesDeAprobacionDelMaster(pendiente([verificado, sinVerificar])), { ...permitido, porCambiosSinVerificar: true });
+    assert.deepEqual(restriccionesDeAprobacionDelMaster(pendiente([verificado], 'supera_el_limite')), { ...permitido, porSimilitud: true });
+    assert.deepEqual(restriccionesDeAprobacionDelMaster(pendiente([sinVerificar], 'supera_el_limite')), { porSimilitud: true, porCambiosSinVerificar: true });
+    assert.deepEqual(restriccionesDeAprobacionDelMaster(pendiente([verificado, cambio])), permitido);
+    const aprobado = vista('entregado', { master: 'aprobada' }, { decidido: { inventarios, master: { informes: {}, desviacionesAceptadas: [], revisionCreativa: { ...revision, cambios: [sinVerificar] } } } });
+    assert.deepEqual(restriccionesDeAprobacionDelMaster(aprobado), permitido);
   });
 
   const peticion = (objeto?: 'video' | 'foto'): PeticionWeb => ({

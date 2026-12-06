@@ -193,6 +193,7 @@ export function criterioDePase(
       if (rasgo.estado !== 'conservado') motivos.push(`Rasgo elegido «${rasgo.nombre}»: ${rasgo.evidencia}`);
     }
     for (const cambio of revision.cambios) {
+      if (cambio.verificacion?.estado === 'pendiente') motivos.push(`El cambio «${cambio.propuesta}» sigue pendiente de verificar: ${cambio.valor}`);
       if (cambio.evaluacion === 'empeora') motivos.push(`El cambio «${cambio.propuesta}» empeora la pieza: ${cambio.valor}`);
     }
     if (revision.similitud.estado !== 'dentro_del_limite') {

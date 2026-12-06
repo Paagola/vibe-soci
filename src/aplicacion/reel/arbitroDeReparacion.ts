@@ -21,7 +21,7 @@ import {
   aIssueDeRevision, criterioDePase, decidirBucle, deduplicarIncidencias, type DesviacionAceptada, desviacionesAceptadasDe, Incidencia, type RondaBucle,
 } from '../../dominio/reel/criticaComparada.js';
 import type { EvidenciaComparada } from '../../dominio/reel/evidenciaComparada.js';
-import { evaluarRevisionCreativa, type ContextoRevisionCreativa, type RevisionCreativa } from '../../dominio/reel/revisionCreativa.js';
+import { evaluarRevisionCreativa, motivoDeVetoCreativo, type ContextoRevisionCreativa, type RevisionCreativa } from '../../dominio/reel/revisionCreativa.js';
 import { peticionDeGasto } from '../../dominio/reel/expediente.js';
 import {
   type BaseDeTarea, incidenciaATarea, incidenciasDelValidador, ReparacionNoLocalizada, type TramoDeReferencia, validarAlcance,
@@ -408,13 +408,13 @@ export async function ejecutarBucleDeCritica(deps: DependenciasBucle, entrada: E
       rasgos: [...(criticas.fidelidad.observaciones?.rasgos ?? []), ...(criticas.editorial.observaciones?.rasgos ?? [])],
       cambios: criticas.editorial.observaciones?.cambios ?? [],
     }, copiaExacta) : undefined;
+    const veto = motivoDeVetoCreativo(revision);
     if (revision) {
       const adicionales = incidenciasCreativas(revision, evidencia);
       const fidelidad = criticas.fidelidad;
       fidelidad.critica.incidencias.push(...adicionales);
       fidelidad.informe.issues.push(...adicionales.map((i, n) => aIssueDeRevision(i, `creativa-${n + 1}`)));
-      if (adicionales.length) fidelidad.informe.verdict = 'needs_correction';
-      if (revision.fidelidad.rasgos.some(r => r.estado !== 'conservado')) fidelidad.informe.verdict = 'needs_correction';
+      if (veto || adicionales.length || revision.fidelidad.rasgos.some(r => r.estado !== 'conservado')) fidelidad.informe.verdict = 'needs_correction';
     }
     ultima = { criticas, validacion, ...(revision ? { revisionCreativa: revision } : {}) };
     const criterio = criterioDePase([criticas.fidelidad.critica, criticas.editorial.critica], validacion, revision);
@@ -424,8 +424,8 @@ export async function ejecutarBucleDeCritica(deps: DependenciasBucle, entrada: E
       ...incidenciasDelValidador(validacion.fallos, manifiesto, tramoDeReferencia).incidencias.map(i => i.incidencia),
     ];
     rondas.push({ ronda, criterio, incidencias, corte, desviacionesAceptadas });
-    if (revision?.similitud.estado === 'supera_el_limite') {
-      return parada(ronda, corte, rondas.flatMap(r => r.incidencias), 'El corte supera el límite de similitud.', desviacionesAceptadas);
+    if (veto) {
+      return parada(ronda, corte, rondas.flatMap(r => r.incidencias), veto, desviacionesAceptadas);
     }
     const decision = decidirBucle(rondas);
     if (decision.accion === 'aprobado') return { estado: 'aprobado', ronda, corte, rondas, arbitrajes, desviacionesAceptadas, ...ultima };

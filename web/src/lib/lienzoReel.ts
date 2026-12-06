@@ -68,6 +68,7 @@ export interface RevisionCreativaWeb {
   cambios: readonly {
     eje: 'idea' | 'fotografia' | 'edicion'; referencia: string; propuesta: string; valor: string;
     evaluacion: 'mejora' | 'neutro' | 'empeora'; tramo?: string; banda?: string;
+    verificacion?: { estado: 'pendiente' } | { estado: 'verificada'; fotograma: number; tiempoS: number; observacion: string };
   }[];
   similitud: { estado: 'dentro_del_limite' | 'supera_el_limite' | 'sin_evidencia'; evidencia: readonly string[] };
 }
@@ -339,6 +340,14 @@ export function revisionCreativaDe(v: VistaDeReelWeb): RevisionCreativaWeb | und
     return contenidoDe(v, 'master')?.revisionCreativa as RevisionCreativaWeb | undefined;
   }
   return v.paradas.master.estado === 'aprobada' ? v.decidido?.master?.revisionCreativa : undefined;
+}
+
+export function restriccionesDeAprobacionDelMaster(v: VistaDeReelWeb) {
+  const revision = v.paradaPendiente?.parada === 'master' ? revisionCreativaDe(v) : undefined;
+  return {
+    porSimilitud: revision?.similitud.estado === 'supera_el_limite',
+    porCambiosSinVerificar: revision?.cambios.some(c => c.verificacion?.estado === 'pendiente') ?? false,
+  };
 }
 
 /** Los fotogramas de análisis agrupados por tramo (filas) en el orden en que llegan (bandas). */

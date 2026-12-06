@@ -23,7 +23,7 @@ import {
 import type { ExpedienteDeReel } from '../../dominio/reel/expediente.js';
 import type { RegistroFotograma, RegistroMagi } from '../../dominio/reel/generacion.js';
 import type { RegistroDeMontaje } from '../../dominio/reel/registroMontaje.js';
-import { RevisionCreativa } from '../../dominio/reel/revisionCreativa.js';
+import { motivoDeVetoCreativo, RevisionCreativa } from '../../dominio/reel/revisionCreativa.js';
 import { puertaDelTimeline, type ActivoDeReel } from '../../dominio/reel/tableroDeActivos.js';
 import { Fallo } from '../../dominio/reel/validadorTecnico.js';
 import type { EtapaDeEntrega } from '../../puertos/EtapasDelReel.js';
@@ -179,7 +179,8 @@ export async function entregarReel(entrada: EntradaDeEntrega, etapa: EtapaDeEntr
     }
     if (!informe.informes.fidelidad) bloquear('falta el VisualReviewReport del crítico de fidelidad');
     if (!informe.informes.editorial) bloquear('falta el VisualReviewReport del crítico editorial');
-    if (informe.revisionCreativa?.similitud.estado === 'supera_el_limite') bloquear('el máster supera el límite de similitud con la referencia');
+    const veto = motivoDeVetoCreativo(informe.revisionCreativa);
+    if (veto) bloquear(veto);
   }
 
   // 5. Originales íntegros: máster, editable, fotogramas y brutos aprobados (con su registro de generación).

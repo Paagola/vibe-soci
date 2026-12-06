@@ -186,6 +186,10 @@ function respuestaR2(corte: Corte, analisis: AnalisisDeReferencia, editorial: bo
       referencia: 'Rótulo al borde inferior del tercer encuadre.',
       propuesta: 'Rótulo inferior desplazado hacia arriba.',
       valor: 'El nombre se mantiene en zona segura y gana legibilidad en móvil.', evaluacion: 'mejora',
+      evidencia: {
+        fotograma: corte.evidencia.tramos.find(c => c.tramo === 'servicio' && c.banda === 'espresso-martini')!.fotogramas[0]!,
+        observacion: 'El nombre de la copa inferior queda encima de la interfaz del móvil en esta muestra simulada.',
+      },
     }] : [] },
   };
 }
@@ -350,6 +354,9 @@ describe('regresión real del piloto de cócteles (Hydrogen/Neon simulados, medi
     assert.equal(r.ronda, 1);
     assert.equal(r.revisionCreativa?.fidelidad.rasgos[0]?.estado, 'conservado');
     assert.equal(r.revisionCreativa?.cambios[0]?.evaluacion, 'mejora');
+    const verificacion = r.revisionCreativa.cambios[0].verificacion;
+    assert.equal(verificacion?.estado, 'verificada');
+    assert.equal(verificacion.tiempoS, verificacion.fotograma / v3.evidencia.master.fps);
     assert.equal(r.revisionCreativa?.similitud.estado, 'dentro_del_limite');
     assert.deepEqual(r.criticas?.editorial.informe.parecidoConReferencia, []);
     assert.equal(r.criticas?.editorial.informe.verdict, 'passes');

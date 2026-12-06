@@ -134,7 +134,10 @@ describe('API web · comanda del reel (simulado)', () => {
         const revision = v.paradaPendiente.contenido.revisionCreativa;
         revisionCreativa = revision;
         assert.deepEqual(revision.fidelidad.rasgos.map((r: Vista) => [r.id, r.estado]), [['montaje-en-bandas', 'conservado']]);
-        assert.ok(revision.cambios.some((c: Vista) => c.referencia && c.propuesta && c.valor && c.evaluacion === 'mejora'));
+        const mejora = revision.cambios.find((c: Vista) => c.referencia && c.propuesta && c.valor && c.evaluacion === 'mejora');
+        assert.deepEqual(mejora?.verificacion, {
+          estado: 'verificada', fotograma: 0, tiempoS: 0, observacion: 'Observación ficticia del máster simulado.',
+        });
         assert.equal(revision.similitud.estado, 'dentro_del_limite');
 
         const eventos = await fetch(`${base}/api/reels/reel-web/eventos`, { signal: AbortSignal.timeout(5_000) });

@@ -6,12 +6,21 @@ import type { LecturaDeReferencia } from './lecturaDeReferencia.js';
 const Texto = z.string().trim().min(1);
 const EstadoDeRasgo = z.enum(['conservado', 'no_conservado', 'sin_evidencia']);
 const RasgoRevisado = z.strictObject({ id: Texto, nombre: Texto, estado: EstadoDeRasgo, evidencia: Texto });
-const CambioRevisado = z.strictObject({
+const EvidenciaDelCambio = z.strictObject({
+  fotograma: z.int().nonnegative().describe('Índice desde cero de un fotograma medido del máster.'),
+  observacion: Texto.describe('Qué se ve en ese fotograma que respalda el valor del cambio.'),
+});
+const VerificacionDelCambio = z.discriminatedUnion('estado', [
+  z.strictObject({ estado: z.literal('pendiente') }),
+  EvidenciaDelCambio.extend({ estado: z.literal('verificada'), tiempoS: z.number().nonnegative() }),
+]);
+const Cambio = z.strictObject({
   eje: z.enum(['idea', 'fotografia', 'edicion']),
   referencia: Texto, propuesta: Texto, valor: Texto,
   evaluacion: z.enum(['mejora', 'neutro', 'empeora']),
   tramo: Texto.optional(), banda: Texto.optional(),
 });
+const CambioRevisado = Cambio.extend({ verificacion: VerificacionDelCambio.optional() });
 
 export const RevisionCreativa = z.strictObject({
   fidelidad: z.strictObject({ rasgos: z.array(RasgoRevisado) }),
@@ -26,7 +35,7 @@ export type RevisionCreativa = z.infer<typeof RevisionCreativa>;
 /** Observaciones de los críticos sobre el corte, con la localización o evidencia que permite revisarlas. */
 export const ObservacionesCreativas = z.strictObject({
   rasgos: z.array(RasgoRevisado.omit({ nombre: true })),
-  cambios: z.array(CambioRevisado.extend({ indiceDeclarado: z.int().nonnegative().optional() })),
+  cambios: z.array(Cambio.extend({ indiceDeclarado: z.int().nonnegative().optional(), evidencia: EvidenciaDelCambio.optional() })),
 });
 export type ObservacionesCreativas = z.infer<typeof ObservacionesCreativas>;
 
@@ -105,10 +114,31 @@ function evaluarSimilitud(evidencia: EvidenciaComparada, copiaExacta: boolean): 
   // El texto o el movimiento por sí solos no prueban copia. Refuerzan una coincidencia ya alta de planos.
   const limite = textosYTrayectorias ? 0.8 : 0.9;
   return {
-    estado: medida.duracionComparable && proporcion >= limite ? 'supera_el_limite' : 'dentro_del_limite',
-    evidencia: [`${medida.coincidentes} de ${medida.muestras} muestras visuales coinciden en orden cronológico (límite: ${limite * 100} % con duración comparable).`,
+    estado: proporcion >= limite ? 'supera_el_limite' : 'dentro_del_limite',
+    evidencia: [`${medida.coincidentes} de ${medida.muestras} muestras visuales coinciden en orden cronológico (límite: ${limite * 100} %).`,
       ...(textosYTrayectorias ? [`${rotulosRepetidos} rótulos repetidos y ${trayectoriasRepetidas} de ${trayectorias.length} trayectorias activas coincidentes.`] : []),
-      ...(medida.duracionComparable ? [] : ['El vídeo más corto dura menos del 80 % del más largo.'])],
+      ...(medida.duracionComparable ? [] : ['Las muestras se alinearon por la posición relativa dentro de cada corte.'])],
+  };
+}
+
+export function motivoDeVetoCreativo(revision?: RevisionCreativa): string | undefined {
+  if (revision?.similitud.estado === 'supera_el_limite') return 'El máster supera el límite de similitud con la referencia.';
+  if (revision?.cambios.some(c => c.verificacion?.estado === 'pendiente')) return 'El máster tiene cambios pendientes de verificar.';
+}
+
+function revisarCambio(
+  { indiceDeclarado: _indice, evidencia: observada, ...cambio }: ObservacionesCreativas['cambios'][number],
+  evidencia: EvidenciaComparada,
+): z.infer<typeof CambioRevisado> {
+  if (observada && cambio.tramo) {
+    const tiempoS = observada.fotograma / evidencia.master.fps;
+    const medido = evidencia.tramos.some(c => c.tramo === cambio.tramo && (!cambio.banda || c.banda === cambio.banda)
+      && c.fotogramas.includes(observada.fotograma) && tiempoS >= c.tiempo.master.tIn && tiempoS < c.tiempo.master.tOut);
+    if (medido) return { ...cambio, verificacion: { estado: 'verificada', tiempoS, ...observada } };
+  }
+  return {
+    ...cambio, evaluacion: 'neutro', verificacion: { estado: 'pendiente' },
+    valor: `Aporte alegado: ${cambio.valor} Falta una observación en un fotograma medido del tramo y la banda indicados.`,
   };
 }
 
@@ -119,11 +149,11 @@ export function evaluarRevisionCreativa(
   const { lectura, concepto } = contexto;
   const elegidos = new Set(lectura?.conservarIds);
   const rasgos = [...(lectura?.mecanismos ?? []), ...(lectura?.recursos ?? [])].filter(r => elegidos.has(r.id));
-  const cambios = (observaciones?.cambios ?? []).map(({ indiceDeclarado: _indice, ...c }) => c);
+  const cambios = (observaciones?.cambios ?? []).map(c => revisarCambio(c, evidencia));
   for (const [indice, propuesta] of (concepto?.cambia ?? []).entries()) {
     if (observaciones?.cambios.some(c => c.indiceDeclarado === indice)) continue;
     cambios.push({
-      eje: 'idea', referencia: 'Comparación concreta pendiente.', propuesta, evaluacion: 'neutro',
+      eje: 'idea', referencia: 'Comparación concreta pendiente.', propuesta, evaluacion: 'neutro', verificacion: { estado: 'pendiente' },
       valor: concepto?.porQueCambia ? `Intención declarada: ${concepto.porQueCambia} Aporte pendiente de verificar.` : 'Aporte pendiente de verificar.',
     });
   }

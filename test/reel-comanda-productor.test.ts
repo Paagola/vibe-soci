@@ -410,11 +410,28 @@ test('reanudar tras una muerte en mitad de la tanda continúa sin repetir cargos
   assert.deepEqual([tl.nano(), tl.magi()], [3, 4]);
 });
 
-test('R2: el calco se reabre con su informe y solo acepta que se pidan cambios', async t => {
-  const revision = {
-    fidelidad: { rasgos: [] }, cambios: [],
-    similitud: { estado: 'supera_el_limite' as const, evidencia: ['15 de 15 muestras coinciden plano a plano.'] },
-  };
+for (const { nombre, revision, motivo } of [
+  {
+    nombre: 'el calco',
+    revision: {
+      fidelidad: { rasgos: [] }, cambios: [],
+      similitud: { estado: 'supera_el_limite' as const, evidencia: ['15 de 15 muestras coinciden plano a plano.'] },
+    },
+    motivo: /supera el límite de similitud/,
+  },
+  {
+    nombre: 'el corte con una mejora no verificada',
+    revision: {
+      fidelidad: { rasgos: [] },
+      cambios: [{
+        eje: 'edicion' as const, referencia: 'Plano fijo', propuesta: 'Un vertido', valor: 'Falta localizar el vertido.',
+        evaluacion: 'neutro' as const, verificacion: { estado: 'pendiente' as const },
+      }],
+      similitud: { estado: 'dentro_del_limite' as const, evidencia: ['Los planos son propios.'] },
+    },
+    motivo: /cambios pendientes de verificar/,
+  },
+]) test(`R2: ${nombre} se reabre con su informe y solo acepta que se pidan cambios`, async t => {
   const tl = await taller(t, { critica: { revisionCreativa: revision } });
   await tl.productor.crearComanda(tl.entrada);
   await hastaAprobarParada3(tl.productor);
@@ -424,7 +441,10 @@ test('R2: el calco se reabre con su informe y solo acepta que se pidan cambios',
   const alReabrir = await reabierto.vista(REEL);
   assert.deepEqual(alReabrir.paradaPendiente, v.paradaPendiente);
   assert.deepEqual((alReabrir.paradaPendiente!.contenido as { revisionCreativa: unknown }).revisionCreativa, revision);
-  await assert.rejects(aprobarPendiente(reabierto), { codigo: 'FUERA_DE_PASO', message: /supera el límite de similitud/ });
+  await assert.rejects(reabierto.decidir(REEL, {
+    tipo: 'aprobar', parada: 'master', revision: '0'.repeat(64), persona: 'Ana', via: 'terminal',
+  }), { codigo: 'REVISION_OBSOLETA' });
+  await assert.rejects(aprobarPendiente(reabierto), { codigo: 'FUERA_DE_PASO', message: motivo });
   const trasIntento = await reabierto.vista(REEL);
   assert.equal(trasIntento.paradas.master.estado, 'pendiente');
   assert.deepEqual(trasIntento.gasto, v.gasto);

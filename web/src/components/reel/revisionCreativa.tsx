@@ -7,7 +7,7 @@ import { DialogoDeParada } from './dialogoDeParada';
 type Similitud = RevisionCreativaWeb['similitud'];
 
 const VEREDICTO = {
-  dentro_del_limite: 'Aprobado · dentro del límite',
+  dentro_del_limite: 'Dentro del límite',
   supera_el_limite: 'Suspendido · supera el límite',
   sin_evidencia: 'Sin evidencia para evaluar',
 } satisfies Record<Similitud['estado'], string>;
@@ -15,6 +15,7 @@ const VEREDICTO = {
 const RASGO = { conservado: 'Conservado', no_conservado: 'No conservado', sin_evidencia: 'Sin evidencia' };
 const EJE = { idea: 'Idea', fotografia: 'Fotografía', edicion: 'Edición' };
 const VALOR = { mejora: 'Mejora', neutro: 'Neutro', empeora: 'Empeora' };
+const SEGUNDOS = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
 
 export function ResumenDeSimilitud({ similitud }: { similitud: Similitud }) {
   return (
@@ -75,9 +76,15 @@ function DetalleDeRevision({ revision }: { revision: RevisionCreativaWeb }) {
                     <dd>{cambio.propuesta}</dd>
                   </div>
                   <div className="min-w-0 sm:col-span-2">
-                    <dt className="text-xs font-bold">Valor del cambio · {VALOR[cambio.evaluacion]}</dt>
+                    <dt className="text-xs font-bold">Valor del cambio · {cambio.verificacion?.estado === 'pendiente' ? 'Pendiente de verificar' : VALOR[cambio.evaluacion]}</dt>
                     <dd>{cambio.valor}</dd>
                   </div>
+                  {cambio.verificacion?.estado === 'verificada' && (
+                    <div className="min-w-0 sm:col-span-2">
+                      <dt className="text-xs font-bold">Verificado a los {SEGUNDOS.format(cambio.verificacion.tiempoS)} s</dt>
+                      <dd>{cambio.verificacion.observacion}</dd>
+                    </div>
+                  )}
                 </dl>
               </li>
             ))}

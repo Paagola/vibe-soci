@@ -32,7 +32,7 @@ import { VisualReviewReport } from '../../../dominio/reel/contratos/revision.js'
 import { huella } from '../../../dominio/reel/huella.js';
 import type { InspeccionDelMaster } from '../../../dominio/reel/entrega.js';
 import { RegistroDeMontaje } from '../../../dominio/reel/registroMontaje.js';
-import type { RevisionCreativa } from '../../../dominio/reel/revisionCreativa.js';
+import { motivoDeVetoCreativo, type RevisionCreativa } from '../../../dominio/reel/revisionCreativa.js';
 import type { AlmacenExpedientesReel } from '../../../puertos/AlmacenExpedientesReel.js';
 import type { LoteDeConceptosReel } from '../../../puertos/DirectorCreativo.js';
 import type {
@@ -331,13 +331,14 @@ export function crearEtapasSimuladas(o: OpcionesEtapasSimuladas): EtapasSimulada
         cambios: (contextoCreativo.concepto?.cambia ?? []).map(propuesta => ({
           eje: 'idea' as const, referencia: 'Idea de la referencia.', propuesta, evaluacion: 'mejora' as const,
           valor: contextoCreativo.concepto?.porQueCambia ?? 'Mejora ilustrada por la crítica simulada.',
+          verificacion: { estado: 'verificada' as const, fotograma: 0, tiempoS: 0, observacion: 'Observación ficticia del máster simulado.' },
         })),
         similitud: { estado: 'dentro_del_limite' as const, evidencia: ['La crítica simulada representa un corte con planos propios.'] },
       } : undefined);
-      const superaElLimite = revisionCreativa?.similitud.estado === 'supera_el_limite';
+      const veto = motivoDeVetoCreativo(revisionCreativa);
       const informe = (reviewerRole: 'visual_fidelity' | 'editorial_social') => VisualReviewReport.parse({
         reviewId: `${reviewerRole}:v${entrada.registro.version}`, assetId: `master-v${entrada.registro.version}`, reviewerRole,
-        model: 'simulado', verdict: superaElLimite ? 'needs_correction' : 'passes', score: 9, issues: [],
+        model: 'simulado', verdict: veto ? 'needs_correction' : 'passes', score: 9, issues: [],
         ...(revisionCreativa ? { criterio: 'oficio' } : {}),
         parecidoConReferencia: revisionCreativa ? [] : entrada.analisis.tramos.flatMap(t => entrada.analisis.bandas.map(b => ({
           tramoId: t.id, bandaId: b.id, score: 9, motivo: 'Crítica simulada: parecido conforme.', evidenceRefs: [`${t.id}/${b.id}`],
@@ -348,14 +349,14 @@ export function crearEtapasSimuladas(o: OpcionesEtapasSimuladas): EtapasSimulada
       });
       const comun = {
         ronda: 1, corte, arbitrajes: [], desviacionesAceptadas: [],
-        rondas: [{ ronda: 1, criterio: { aprobado: !superaElLimite, motivos: superaElLimite ? ['Supera el límite de similitud.'] : [] }, incidencias: [], corte, desviacionesAceptadas: [] }],
+        rondas: [{ ronda: 1, criterio: { aprobado: !veto, motivos: veto ? [veto] : [] }, incidencias: [], corte, desviacionesAceptadas: [] }],
         criticas: { fidelidad: resultadoDe('fidelidad', 'visual_fidelity'), editorial: resultadoDe('editorial', 'editorial_social') },
         validacion: { valido: true, fallos: [] },
         ...(revisionCreativa ? { revisionCreativa } : {}),
       };
-      if (superaElLimite) return {
-        ...comun, estado: 'parada_humana', incidencias: [], motivo: 'Supera el límite de similitud.',
-        peticion: { tipo: 'revision_creativa', artefactoRef: `master-v${entrada.registro.version}`, objetivo: 'Replantear los planos que coinciden con la referencia.' },
+      if (veto) return {
+        ...comun, estado: 'parada_humana', incidencias: [], motivo: veto,
+        peticion: { tipo: 'revision_creativa', artefactoRef: `master-v${entrada.registro.version}`, objetivo: veto },
       } satisfies ResultadoBucle;
       const argonUsd = o.critica?.argonUsd;
       if (argonUsd !== undefined) {
