@@ -20,6 +20,9 @@ import { fotogramasCrudos } from './ffmpegMontaje.js';
 import { mascaraDeColor } from './medicionesMaster.js';
 import { muestrearFotogramas } from './seleccionFotogramas.js';
 import { sondearVideo } from './procesosVideo.js';
+import { medirSimilitudDeCorte } from './similitudDeCorte.js';
+
+export { medirSimilitudDeCorte } from './similitudDeCorte.js';
 
 /** Ancho de análisis: a 180 px un reel de 12 s ocupa ~60 MB en RGB y cada medida tarda segundos. */
 export const ANCHO_ANALISIS = 180;
@@ -744,6 +747,6 @@ export async function medirEvidenciaComparada(entrada: EntradaEvidenciaComparada
 
   return EvidenciaComparada.parse({
     referencia: { ruta: entrada.referencia.analisis.fuente.rutaLocal }, master: { ruta: entrada.master.ruta, fps: vm.fps },
-    esperados, faltantes, sobrantes, tramos, rotulos,
+    esperados, faltantes, sobrantes, tramos, rotulos, similitudVisual: medirSimilitudDeCorte(vr, vm, analisis.tramos),
   });
 }

@@ -15,7 +15,7 @@ import { aprobacionVigente, huellasDeParadas } from '../../dominio/reel/comanda.
 import { EnteroPositivo, Sha256, Texto } from '../../dominio/reel/contratos/comun.js';
 import { PaqueteDeMontaje } from '../../dominio/reel/contratos/paqueteMontaje.js';
 import { VisualReviewReport } from '../../dominio/reel/contratos/revision.js';
-import { DesviacionAceptada } from '../../dominio/reel/criticaComparada.js';
+import { DesviacionAceptada, Incidencia } from '../../dominio/reel/criticaComparada.js';
 import {
   PaqueteDeEntrega, evaluarQcDeEntrega, registroDeGastoReel, type ArchivoDeEntrega, type InspeccionDelMaster,
   type LlamadaDeModeloRegistrada, type ResultadoDeCriterio,
@@ -23,6 +23,7 @@ import {
 import type { ExpedienteDeReel } from '../../dominio/reel/expediente.js';
 import type { RegistroFotograma, RegistroMagi } from '../../dominio/reel/generacion.js';
 import type { RegistroDeMontaje } from '../../dominio/reel/registroMontaje.js';
+import { motivoDeVetoCreativo, RevisionCreativa } from '../../dominio/reel/revisionCreativa.js';
 import { puertaDelTimeline, type ActivoDeReel } from '../../dominio/reel/tableroDeActivos.js';
 import { Fallo } from '../../dominio/reel/validadorTecnico.js';
 import type { EtapaDeEntrega } from '../../puertos/EtapasDelReel.js';
@@ -56,7 +57,8 @@ const InformeDeCriticos = z.object({
   desviacionesAceptadas: z.array(DesviacionAceptada),
   validador: z.object({ valido: z.boolean(), fallos: z.array(Fallo) }).nullable(),
   motivo: z.string().optional(),
-  incidencias: z.array(z.string()).optional(),
+  incidencias: z.array(z.union([Incidencia, z.string()])).optional(),
+  revisionCreativa: RevisionCreativa.optional(),
 });
 
 type Copia = { origen: string; sha256: string; destino: string; tipo: ArchivoDeEntrega['tipo']; activo?: ActivoDeReel };
@@ -177,6 +179,8 @@ export async function entregarReel(entrada: EntradaDeEntrega, etapa: EtapaDeEntr
     }
     if (!informe.informes.fidelidad) bloquear('falta el VisualReviewReport del crítico de fidelidad');
     if (!informe.informes.editorial) bloquear('falta el VisualReviewReport del crítico editorial');
+    const veto = motivoDeVetoCreativo(informe.revisionCreativa);
+    if (veto) bloquear(veto);
   }
 
   // 5. Originales íntegros: máster, editable, fotogramas y brutos aprobados (con su registro de generación).
@@ -330,6 +334,7 @@ export async function entregarReel(entrada: EntradaDeEntrega, etapa: EtapaDeEntr
       ...(informe.rondas !== undefined ? { rondas: informe.rondas } : {}),
       informes: informe.informes, desviacionesAceptadas: comanda.desviacionesAceptadas,
       validador: { critica: informe.validador, entrega: { valido: true, criterios: validacion.criterios } },
+      ...(informe.revisionCreativa ? { revisionCreativa: informe.revisionCreativa } : {}),
       ...(informe.motivo ? { motivo: informe.motivo } : {}), ...(informe.incidencias ? { incidencias: informe.incidencias } : {}),
     }, [`comanda.informeCriticos (${ref.ruta})`, 'comanda.desviacionesAceptadas']);
     const gasto = registroDeGastoReel(gen, entrada.llamadasDeModelo);

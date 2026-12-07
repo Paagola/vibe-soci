@@ -171,11 +171,14 @@ export function crearEtapasReales(d: DependenciasEtapasReales): EtapasDelReel {
             carpetaTrabajo: join(contexto.carpeta, 'critica', `medidas-r${ronda}-${basename(rutaMaster, '.mp4')}`),
           })).medidas,
           prepararCriticos: (rutaMaster, ronda, medidas) =>
-            (d.critica.prepararCriticos ?? prepararCriticosFFmpeg)({ rutaMaster, ronda, medidas, entrada, contexto }),
+            (d.critica.prepararCriticos ?? prepararCriticosFFmpeg)({
+              rutaMaster, ronda, medidas, entrada: { ...entrada, paquete, manifiesto: paquete.manifest }, contexto,
+            }),
           reparar: repararConAplicador(d.critica.aplicarTareas && (async (p, tareas) => (paquete = await d.critica.aplicarTareas!(p, tareas))), entrada, () => paquete),
         }, {
           reelId: contexto.reelId, revisionHash: contexto.revisionHash, privacidad: contexto.privacidad,
           rutaMaster: entrada.registro.master.ruta, manifiesto: entrada.manifiesto, contrato: entrada.contrato,
+          contextoCreativo: entrada.contextoCreativo,
         });
       },
     },

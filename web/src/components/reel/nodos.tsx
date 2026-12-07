@@ -13,12 +13,13 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { Download, Film, Package } from 'lucide-react';
 import {
-  ANCLA_Y, ETIQUETA_DE_ESTADO, conceptosDe, contenidoDe, formatoUsd, gastoEstimadoDe, informesDe, inventariosDe, revisionDelMaster,
+  ANCLA_Y, ETIQUETA_DE_ESTADO, conceptosDe, contenidoDe, formatoUsd, gastoEstimadoDe, informesDe, inventariosDe, revisionCreativaDe, revisionDelMaster,
   tramosDelAnalisis, type EstadoDeNodo, type InformeDeCritica, type InventarioDePlato, type NodoId, type Posicion, type VistaDeReelWeb,
 } from '@/lib/lienzoReel';
 import { reducido } from '@/components/ui/cursor-agente';
 import { cn } from '@/lib/utils';
 import { ControlesDeParada } from './decisiones';
+import { ResumenDeSimilitud } from './revisionCreativa';
 
 interface PropsDeNodo { v: VistaDeReelWeb; estado: EstadoDeNodo }
 
@@ -340,10 +341,12 @@ function Critica({ v, estado }: PropsDeNodo) {
 
 function Master({ v, estado }: PropsDeNodo) {
   const c = revisionDelMaster(v);
+  const revision = revisionCreativaDe(v);
   const master = v.medios.master;
   const informes = informesEnLista(v);
   return (
     <>
+      {revision && <ResumenDeSimilitud similitud={revision.similitud} />}
       <div className="lr-movil mx-auto w-[190px]">
         {master ? <Bucle src={master.url} className="aspect-[9/16] w-full rounded-[1.35rem] bg-tinta object-cover" /> : <div className={cn('aspect-[9/16] w-full rounded-[1.35rem] bg-tinta/90', estado === 'en_curso' && 'fotografiando')} />}
       </div>
@@ -356,7 +359,7 @@ function Master({ v, estado }: PropsDeNodo) {
           {c.motivo && <p className="text-tinta/75">{c.motivo}</p>}
         </div>
       )}
-      <ControlesDeParada v={v} parada="master" aprobar="Aprobar el máster" />
+      {!revision && <ControlesDeParada v={v} parada="master" aprobar="Aprobar el máster" />}
     </>
   );
 }

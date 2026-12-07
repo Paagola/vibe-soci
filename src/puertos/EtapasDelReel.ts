@@ -12,6 +12,7 @@ import type { AgentTask } from '../dominio/reel/contratos/agentes.js';
 import type { ConceptoDeReel } from '../dominio/reel/contratos/conceptos.js';
 import type { AnalisisDeReferencia } from '../dominio/reel/contratos/referencia.js';
 import type { LecturaDeReferencia } from '../dominio/reel/lecturaDeReferencia.js';
+import type { ContextoRevisionCreativa } from '../dominio/reel/revisionCreativa.js';
 import type { PlanDeDireccionReel } from '../dominio/reel/contratos/direccion.js';
 import type { TimelineManifest } from '../dominio/reel/contratos/montaje.js';
 import type { PaqueteDeMontaje } from '../dominio/reel/contratos/paqueteMontaje.js';
@@ -84,6 +85,7 @@ export interface EntradaDeCritica {
   contrato: Contrato;
   analisis: AnalisisDeReferencia;
   plan: PlanDeDireccionReel;
+  contextoCreativo?: ContextoRevisionCreativa;
   /**
    * Autorización del Productor para escalar el árbitro a Argon: solo concede el encargo de una petición `gasto` de la
    * cola ya autorizada por una persona, nombrada por el bloqueo y pedida para este máster; una sola vez, y el uso se
