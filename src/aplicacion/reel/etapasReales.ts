@@ -136,7 +136,7 @@ export function crearEtapaDeAnalisisReel(d: DependenciasAnalisis): EtapasDelReel
   };
 }
 
-type DependenciasDireccion = Pick<DependenciasEtapasReales, 'router' | 'director' | 'marcaDelLocal' | 'economico'>;
+type DependenciasDireccion = Pick<DependenciasEtapasReales, 'router' | 'director' | 'marcaDelLocal' | 'economico' | 'costeVideo'>;
 
 export function crearEtapaDeDireccionReel(d: DependenciasDireccion): EtapasDelReel['direccion'] {
   async function entradaDelDirector(e: EntradaDeDireccion, contexto: ContextoDeEtapa): Promise<EntradaDireccionReel> {
@@ -147,6 +147,7 @@ export function crearEtapaDeDireccionReel(d: DependenciasDireccion): EtapasDelRe
       inventario: inventarioDeLaComanda(e.comanda), referencia: e.analisis, presupuesto: presupuestoDe(d, contexto),
       ...(e.lecturaReferencia ? { lecturaReferencia: e.lecturaReferencia } : {}),
       ...(d.economico ? { economico: true } : {}),
+      ...(d.costeVideo?.fase ? { faseA: true } : {}),
       carpetaPlanificacion: join(contexto.carpeta, 'planificacion'),
     };
   }

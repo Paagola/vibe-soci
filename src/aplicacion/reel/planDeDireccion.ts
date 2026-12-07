@@ -3,6 +3,7 @@ import { normalizarTexto } from '../../dominio/inventario.js';
 import { luzSolicitada, pautaDeLuz } from '../../dominio/luzFotografica.js';
 import { hechosDelInventarioParaPrompt, textoDeMarca } from '../../dominio/promptFiel.js';
 import type { BorradorDeDireccionReel, PlanDeDireccionReel } from '../../dominio/reel/contratos/direccion.js';
+import { motivosDeFaseA } from '../../dominio/reel/modelosDeVideo.js';
 import { agruparPlanosMagi } from '../../dominio/reel/multitoma.js';
 import { ShotContract } from '../../dominio/reel/contratos/index.js';
 import type { EntradaDireccionReel } from '../../puertos/DirectorCreativo.js';
@@ -114,6 +115,10 @@ export function compilarDireccion(
       || videos.some(({ contrato: { duration } }) => duration.targetFrames / duration.fps > compacta.segundosMaximosPorVideo)) {
       throw new Error(`Producción compacta: máximo ${compacta.planos} planos, ${compacta.videos} brutos de vídeo y ${compacta.segundosMaximosPorVideo} s montados por bruto.`);
     }
+  }
+  if (entrada.faseA) {
+    const motivos = motivosDeFaseA(planos, brutos.length);
+    if (motivos.length) throw new Error(motivos.join(' '));
   }
   for (const celda of celdas.values()) {
     if (!representados.has(claveDeCelda(celda)) && !desviaciones.some(d =>

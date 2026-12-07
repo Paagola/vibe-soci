@@ -3,7 +3,8 @@
  */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
@@ -12,6 +13,7 @@ import { RegistroDePilotoVideoFicheros } from '../src/adaptadores/ficheros/Regis
 import { ClienteHiggsfield } from '../src/adaptadores/higgsfield/ClienteHiggsfield.js';
 import { estimarHappyWan, GeneradorVideoHappyWan, MODELO_HAPPY_WAN } from '../src/adaptadores/higgsfield/GeneradorVideoHappyWan.js';
 import { GeneradorVideoMagi } from '../src/adaptadores/higgsfield/GeneradorVideoMagi.js';
+import { leerConfig } from '../src/config.js';
 import { crearGeneradorDeVideo } from '../src/contenedorReel.js';
 import { RegistroMagi } from '../src/dominio/reel/generacion.js';
 import { EnvioRechazado, PeticionVideo, type GeneradorVideo } from '../src/puertos/GeneradorVideo.js';
@@ -242,4 +244,107 @@ test('la selección por configuración: Magi 2 por defecto y Happy Wan solo con 
   const piloto = crearGeneradorDeVideo({ ...(config as object), videoProveedor: 'happy-wan', happyWanTopeUsd: 4.5 } as never, cliente);
   assert.ok(piloto instanceof GeneradorVideoHappyWan);
   assert.deepEqual(piloto.perfil, { modelo: 'happy-wan', resolucion: '720p', duracionControlS: 3 });
+});
+
+// --- SOCI-53 · condiciones de Revisión (registro entre procesos, tope máximo, audio, no reenviar) ---------------------
+
+test('T1: dos procesos reservando a la vez no superan el tope del piloto (cerradura de fichero)', async t => {
+  const { carpeta } = await imagenes(t, 1);
+  const ruta = join(carpeta, 'gasto', 'happy-wan-piloto.json');
+  const hijo = `
+    import { RegistroDePilotoVideoFicheros } from '${process.cwd()}/src/adaptadores/ficheros/RegistroDePilotoVideoFicheros.ts';
+    const r = new RegistroDePilotoVideoFicheros(process.argv[2]);
+    let ok = 0;
+    for (let i = 0; i < 12; i++) { const x = await r.reservar({ clave: process.argv[3] + i, estimadoUsd: 0.3, referencias: [], prompt: 'p' }, 4.5); if (x.ok) ok++; }
+    console.log('OK ' + ok);`;
+  const script = join(carpeta, 'hijo.mts');
+  await writeFile(script, hijo);
+  const lanzar = (pref: string) => new Promise<string>((res, rej) => {
+    const p = spawn('node', ['--import', 'tsx', script, ruta, pref], { cwd: process.cwd() });
+    let salida = '';
+    p.stdout.on('data', d => { salida += d; });
+    p.stderr.on('data', d => { salida += d; });
+    p.on('error', rej);
+    p.on('close', () => res(salida.trim()));
+  });
+  const [a, b] = await Promise.all([lanzar('A'), lanzar('B')]);
+  const confirmadas = [a, b].map(x => Number(/OK (\d+)/.exec(x)?.[1]));
+  assert.ok(confirmadas.every(Number.isInteger), `los dos procesos terminan bien: ${a} | ${b}`);
+  const final = JSON.parse(await readFile(ruta, 'utf8')).entradas as Record<string, { estimadoUsd: number; estado: string }>;
+  const suma = Object.values(final).filter(e => e.estado !== 'liberado').reduce((s, e) => s + e.estimadoUsd, 0);
+  assert.ok(suma <= 4.5 + 1e-9, `suma en el registro ${suma}`);
+  assert.equal(Object.keys(final).length, 15, 'caben exactamente 15 planos de 3 s');
+  assert.equal(confirmadas[0]! + confirmadas[1]!, 15, 'las reservas confirmadas por los hijos coinciden con el registro');
+});
+
+test('una cerradura abandonada caduca; una viva hace fallar en cerrado sin reservar', async t => {
+  const { carpeta } = await imagenes(t, 1);
+  const ruta = join(carpeta, 'gasto', 'happy-wan-piloto.json');
+  await mkdir(join(carpeta, 'gasto'), { recursive: true });
+  const entrada = { clave: clave('1'), estimadoUsd: 0.3, referencias: [], prompt: 'p' };
+  await writeFile(`${ruta}.lock`, 'otro-proceso');
+  const ocupado = new RegistroDePilotoVideoFicheros(ruta, undefined, { esperaMaximaMs: 120 });
+  await assert.rejects(ocupado.reservar(entrada, 4.5), /ocupado por otro proceso/);
+  await assert.rejects(readFile(ruta, 'utf8'), /ENOENT/, 'sin cerradura no se reservó nada');
+  const vieja = new Date(Date.now() - 60_000);
+  await utimes(`${ruta}.lock`, vieja, vieja);
+  const r = await new RegistroDePilotoVideoFicheros(ruta, undefined, { esperaMaximaMs: 2000, caducidadDeCerraduraMs: 1000 }).reservar(entrada, 4.5);
+  assert.equal(r.ok, true);
+  await assert.rejects(stat(`${ruta}.lock`), 'la cerradura se libera al terminar');
+});
+
+test('T3: si el registro existía y desaparece, todo falla en cerrado y no se envía ni sube nada', async t => {
+  const { carpeta, lista } = await imagenes(t, 1);
+  const h = higgsfield(t, carpeta);
+  const peticion = { ...base, fotogramas: lista, estimadoMaximoUsd: 0.3 };
+  await h.generador.enviar(peticion, clave('a'));
+  const antes = h.llamadas.length;
+  await rm(join(carpeta, 'gasto', 'happy-wan-piloto.json'));
+  await assert.rejects(h.generador.enviar(peticion, clave('b')), /ha desaparecido/);
+  await assert.rejects(h.registro.comprometidoUsd(), /ha desaparecido/);
+  assert.equal(h.llamadas.length, antes, 'ninguna subida ni POST nuevo');
+  // Restaurar el registro desbloquea; un registro nunca creado sí empieza vacío.
+  const nuevo = new RegistroDePilotoVideoFicheros(join(carpeta, 'otro', 'registro.json'));
+  assert.equal(await nuevo.comprometidoUsd(), 0);
+});
+
+test('el tope máximo está en el código: 4,50 USD; un tope mayor, negativo o no finito no arranca', async t => {
+  const { carpeta } = await imagenes(t, 1);
+  const cliente = new ClienteHiggsfield('id:s');
+  const registro = new RegistroDePilotoVideoFicheros(join(carpeta, 'gasto', 'r.json'));
+  for (const topeUsd of [4.51, 10, -1, Number.NaN, Infinity]) {
+    assert.throws(() => new GeneradorVideoHappyWan(cliente, 'id:s', registro, { topeUsd }), /no puede superar 4.5/, String(topeUsd));
+  }
+  assert.doesNotThrow(() => new GeneradorVideoHappyWan(cliente, 'id:s', registro, { topeUsd: 4.5 }));
+  assert.doesNotThrow(() => new GeneradorVideoHappyWan(cliente, 'id:s', registro, { topeUsd: 1 }));
+  assert.throws(() => crearGeneradorDeVideo({ hfKey: 'id:s', carpetaDatos: carpeta, videoProveedor: 'happy-wan', happyWanTopeUsd: 9 } as never, cliente), /no puede superar/);
+  // Y la variable de entorno: HAPPY_WAN_TOPE_USD=9 no pasa la validación de la configuración.
+  assert.equal(leerConfig({ ...process.env, HAPPY_WAN_TOPE_USD: '4.5' }).happyWanTopeUsd, 4.5);
+  assert.throws(() => leerConfig({ ...process.env, HAPPY_WAN_TOPE_USD: '9' }), /configuración/);
+});
+
+test('el audio no se envía: audio:true se rechaza antes de reservar y el cuerpo lleva siempre generate_audio:false', async t => {
+  const { carpeta, lista } = await imagenes(t, 1);
+  const h = higgsfield(t, carpeta);
+  const conAudio = { ...base, audio: true, fotogramas: lista, estimadoMaximoUsd: 0.3 };
+  await assert.rejects(h.generador.enviar(conAudio as never, clave('a')), error => error instanceof EnvioRechazado && /generate_audio:false/.test(error.message));
+  assert.equal(h.llamadas.length, 0);
+  assert.equal(await h.registro.comprometidoUsd(), 0);
+  await assert.rejects(h.generador.estimar(conAudio as never), EnvioRechazado);
+  await h.generador.enviar({ ...base, fotogramas: lista, estimadoMaximoUsd: 0.3 }, clave('b'));
+  assert.equal(posts(h.llamadas)[0]?.cuerpo?.generate_audio, false);
+});
+
+test('una clave ya enviada o completada no vuelve a hacer POST', async t => {
+  const { carpeta, lista } = await imagenes(t, 1);
+  const h = higgsfield(t, carpeta);
+  const peticion = { ...base, fotogramas: lista, estimadoMaximoUsd: 0.3 };
+  await h.generador.enviar(peticion, clave('a'));
+  assert.equal(h.generaciones(), 1);
+  await assert.rejects(h.generador.enviar(peticion, clave('a')), error => error instanceof EnvioRechazado && /ya se envió/.test(error.message));
+  assert.equal(h.generaciones(), 1, 'sigue habiendo un solo POST');
+  assert.equal(await h.registro.comprometidoUsd(), 0.3, 'sin doble reserva');
+  await h.registro.resolverTrabajo('r-1', 'completado');
+  await assert.rejects(h.generador.enviar(peticion, clave('a')), /ya se envió/);
+  assert.equal(h.generaciones(), 1);
 });

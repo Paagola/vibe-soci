@@ -1,4 +1,6 @@
-import { readFile } from 'node:fs/promises';
+import { mkdir, open, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { dirname } from 'node:path';
 import { z } from 'zod';
 import type { EntradaDePiloto, RegistroDePilotoVideo, ResultadoDeReserva } from '../../puertos/RegistroDePilotoVideo.js';
 import { escribirAtomico } from './json.js';
@@ -11,16 +13,76 @@ const Entrada = z.object({
 const Archivo = z.object({ entradas: z.record(z.string(), Entrada) });
 const redondear = (n: number) => Number(n.toFixed(4));
 
-/** `<carpetaDatos>/gasto/happy-wan-piloto.json`. Las operaciones de un proceso se serializan; la cola admite una generación por cuenta. */
+export interface OpcionesDelRegistro {
+  /** Una cerradura más antigua que esto se considera abandonada (el proceso murió). */
+  caducidadDeCerraduraMs?: number;
+  /** Tiempo máximo esperando la cerradura: pasado, falla en cerrado y no reserva nada. */
+  esperaMaximaMs?: number;
+}
+
+/**
+ * `<carpetaDatos>/gasto/happy-wan-piloto.json`. Las operaciones de un proceso se serializan en una cola y entre procesos
+ * con una cerradura `<ruta>.lock` creada con O_EXCL (caduca si el proceso murió). Junto al registro vive `<ruta>.existe`:
+ * si el registro desaparece pero la marca no, el tope no se puede comprobar y todo falla en cerrado.
+ */
 export class RegistroDePilotoVideoFicheros implements RegistroDePilotoVideo {
   private cola: Promise<unknown> = Promise.resolve();
+  private readonly caducidadMs: number;
+  private readonly esperaMs: number;
 
-  constructor(private readonly ruta: string, private readonly ahora: () => Date = () => new Date()) {}
+  constructor(
+    private readonly ruta: string, private readonly ahora: () => Date = () => new Date(), opciones: OpcionesDelRegistro = {},
+  ) {
+    this.caducidadMs = opciones.caducidadDeCerraduraMs ?? 30_000;
+    this.esperaMs = opciones.esperaMaximaMs ?? 15_000;
+  }
+
+  private get rutaCerradura(): string { return `${this.ruta}.lock`; }
+  private get rutaMarca(): string { return `${this.ruta}.existe`; }
 
   private serializar<T>(tarea: () => Promise<T>): Promise<T> {
-    const siguiente = this.cola.then(tarea, tarea);
+    const siguiente = this.cola.then(() => this.conCerradura(tarea), () => this.conCerradura(tarea));
     this.cola = siguiente.catch(() => undefined);
     return siguiente;
+  }
+
+  private async conCerradura<T>(tarea: () => Promise<T>): Promise<T> {
+    await mkdir(dirname(this.ruta), { recursive: true });
+    const limite = Date.now() + this.esperaMs;
+    const testigo = `${process.pid}:${randomUUID()}`;
+    for (;;) {
+      try {
+        const f = await open(this.rutaCerradura, 'wx');
+        try { await f.writeFile(testigo); } finally { await f.close(); }
+        break;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+        await this.retirarSiCaducada();
+        if (Date.now() > limite) throw new Error('El registro del piloto está ocupado por otro proceso: no se reserva nada.');
+        await new Promise(r => setTimeout(r, 15 + Math.floor(Math.random() * 25)));
+      }
+    }
+    try {
+      return await tarea();
+    } finally {
+      // Solo se retira la cerradura propia: si caducó y otro proceso la recreó, no se toca.
+      try {
+        if ((await readFile(this.rutaCerradura, 'utf8')) === testigo) await unlink(this.rutaCerradura);
+      } catch { /* ya no existe */ }
+    }
+  }
+
+  private async retirarSiCaducada(): Promise<void> {
+    try {
+      const { mtimeMs } = await stat(this.rutaCerradura);
+      if (Date.now() - mtimeMs <= this.caducidadMs) return;
+      // El renombrado es atómico: si dos procesos la retiran a la vez, solo uno lo consigue.
+      await rename(this.rutaCerradura, `${this.rutaCerradura}.${randomUUID()}.caducada`).then(f => f, () => undefined);
+    } catch { /* otro proceso la retiró */ }
+  }
+
+  private async existeMarca(): Promise<boolean> {
+    try { await stat(this.rutaMarca); return true; } catch { return false; }
   }
 
   private async leer(): Promise<Record<string, EntradaDePiloto>> {
@@ -28,7 +90,13 @@ export class RegistroDePilotoVideoFicheros implements RegistroDePilotoVideo {
     try {
       texto = await readFile(this.ruta, 'utf8');
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return {};
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        // Un registro que existió y ya no está no se trata como vacío: el tope fallaría en abierto.
+        if (await this.existeMarca()) {
+          throw new Error('El registro del piloto existía y ha desaparecido: no se puede comprobar el tope. Restáuralo antes de enviar.');
+        }
+        return {};
+      }
       throw error;
     }
     // Un registro ilegible no se trata como vacío: el tope fallaría en abierto.
@@ -37,6 +105,7 @@ export class RegistroDePilotoVideoFicheros implements RegistroDePilotoVideo {
 
   private async escribir(entradas: Record<string, EntradaDePiloto>): Promise<void> {
     await escribirAtomico(this.ruta, `${JSON.stringify({ entradas }, null, 2)}\n`);
+    await writeFile(this.rutaMarca, `${this.ahora().toISOString()}\n`);
   }
 
   private suma(entradas: Record<string, EntradaDePiloto>, salvo?: string): number {

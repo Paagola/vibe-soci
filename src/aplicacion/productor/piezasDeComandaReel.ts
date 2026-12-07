@@ -6,7 +6,8 @@
 import sharp from 'sharp';
 import { MAX_REFERENCIAS_NANO, estimarUsd } from '../../adaptadores/gemini/imagenGemini.js';
 import { TARIFA_MAGI_USD_POR_SEGUNDO } from '../../adaptadores/higgsfield/GeneradorVideoMagi.js';
-import type { CosteDeVideo } from '../../dominio/reel/modelosDeVideo.js';
+import { motivosDeFaseA, type CosteDeVideo } from '../../dominio/reel/modelosDeVideo.js';
+import { ErrorDeUsuario } from '../../dominio/errores.js';
 import { Inventario } from '../../dominio/brief.js';
 import { huellaDelInventario, normalizarTexto, type ElementoComparable } from '../../dominio/inventario.js';
 import type { ComandaDeEntrada, ComandaDeReel } from '../../dominio/reel/comanda.js';
@@ -31,7 +32,7 @@ const TOKENS_POR_REFERENCIA = 560;
 const redondear = (n: number) => Number(n.toFixed(4));
 /** Magi 2 (por defecto): 0,08 USD/s, control de 4 s y planos de 4 a 30 s. */
 export const COSTE_MAGI: CosteDeVideo = { modelo: 'magi-2', usdPorSegundo: TARIFA_MAGI_USD_POR_SEGUNDO, controlS: 4, minS: 4, maxS: 30, resolucion: '1080p' };
-const segundosDe = (c: CosteDeVideo, s: number) => Math.min(c.maxS, Math.max(c.minS, Math.ceil(s)));
+const segundosDe = (c: CosteDeVideo, s: number) => c.fase ? c.fase.frames / c.fase.fps : Math.min(c.maxS, Math.max(c.minS, Math.ceil(s)));
 
 /** Estimación por arriba de un fotograma Nano Banana Pro 2K: la misma fórmula que el adaptador (tarifa de `TARIFAS`). */
 export function estimarFotogramaUsd(prompt: string, referencias: number): number {
@@ -49,7 +50,8 @@ export function estimarGastoDeComanda(analisis: AnalisisDeReferencia, modelosUsd
   const enVideo = celdas.filter(({ tramo, banda }) => tramo.medio !== 'foto' && !admiteFoto(banda));
   const fotogramas = compacta ? Math.min(celdas.length, compacta.planos) : celdas.length;
   const segundosTanda = compacta
-    ? compacta.videos * compacta.segundosMaximosPorVideo
+    ? (coste.fase ? coste.fase.videos * segundosDe(coste, 0) : compacta.videos * compacta.segundosMaximosPorVideo)
+    : coste.fase ? coste.fase.videos * segundosDe(coste, 0)
     : enVideo.reduce((s, { tramo }) => s + segundosDe(coste, tramo.tOut - tramo.tIn), 0);
   const geminiImagenesUsd = redondear(fotogramas * nanoPorFotogramaUsd);
   const higgsfieldControlUsd = segundosTanda ? redondear(coste.controlS * coste.usdPorSegundo) : 0;
@@ -120,7 +122,15 @@ function bandasDelLienzo(analisis: AnalisisDeReferencia) {
 const duracionDelPlano = (plano: PlanoDelPlan) => plano.contrato.duration.targetFrames / plano.contrato.duration.fps;
 
 /** Entrada del Productor de generación desde el plan, los platos (fotos reales e inventarios confirmados) y las bandas. */
+/** Rechaza antes de reservar gasto un plan que no cumple la fase A del piloto. */
+export function exigirFaseA(plan: PlanDeDireccionReel, coste: CosteDeVideo): void {
+  if (!coste.fase) return;
+  const motivos = motivosDeFaseA(plan.planos, agruparPlanosMagi(plan.planos, plan.montajeCompacto).length);
+  if (motivos.length) throw new ErrorDeUsuario(motivos.join(' '));
+}
+
 export function entradaDeGeneracion(plan: PlanDeDireccionReel, comanda: ComandaDeEntrada, analisis: AnalisisDeReferencia, coste: CosteDeVideo = COSTE_MAGI): EntradaGeneracionReel {
+  exigirFaseA(plan, coste);
   const activos = activosDeLaComanda(comanda);
   const inventario = new Map<string, ElementoComparable>();
   for (const e of comanda.platos.flatMap(p => p.inventario.elementos)) {
@@ -146,6 +156,7 @@ export function entradaDeGeneracion(plan: PlanDeDireccionReel, comanda: ComandaD
 
 /** Gasto Magi de la tanda que falta por cobrar (planos en vídeo sin bruto de tanda ya enviado o conservado). */
 export function estimadoTandaPendiente(plan: PlanDeDireccionReel, videos: readonly RegistroMagi[], coste: CosteDeVideo = COSTE_MAGI): number {
+  exigirFaseA(plan, coste);
   const enviados = new Set(videosDeMontaje(videos).filter(v => v.estado !== 'cotizado').map(v => v.planoId));
   const segundos = agruparPlanosMagi(plan.planos, plan.montajeCompacto)
     .filter(([primero]) => !enviados.has(primero!.contrato.shotId))

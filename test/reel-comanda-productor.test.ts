@@ -19,7 +19,7 @@ import { RevisorVisualReelSimulado } from '../src/adaptadores/simulado/reel/Revi
 import {
   crearProductorDeReel, type EventoDelProductor, type ProductorDeReel, type VistaDeComanda,
 } from '../src/aplicacion/productor/comandaReel.js';
-import { COSTE_HAPPY_WAN_720P } from '../src/dominio/reel/modelosDeVideo.js';
+import { COSTE_HAPPY_WAN_720P, COSTE_HAPPY_WAN_720P_FASE_A, motivosDeFaseA } from '../src/dominio/reel/modelosDeVideo.js';
 import { huellaDelInventario } from '../src/dominio/inventario.js';
 import type { ElementoDelInventario } from '../src/dominio/brief.js';
 import { ErrorDeComanda, MENSAJE_SIN_VIA, PARADAS_DE_COMANDA, type ComandaDeEntrada } from '../src/dominio/reel/comanda.js';
@@ -1022,4 +1022,31 @@ test('SOCI-53: con Happy Wan el control dura 3 s, las peticiones van a 720p con 
   const exp = await tl.almacen.leer(REEL);
   assert.ok(exp.generacion!.videos.every(v => v.modelo === 'alibaba/happy-wan/reference-to-video'));
   assert.equal(new Set(exp.generacion!.videos.map(v => v.clave)).size, exp.generacion!.videos.length, 'una clave por plano e intento');
+});
+
+// --- SOCI-53 · fase A garantizada: 1 plano de vídeo de 75 fotogramas a 25 fps, sin multitoma ----------------------------
+
+const planoDe = (medio: 'video' | 'foto', targetFrames: number, fps = 25) => ({ contrato: { medio, duration: { targetFrames, fps } } });
+
+test('SOCI-53 fase A: motivosDeFaseA acepta solo 1 plano de vídeo de 75 fotogramas a 25 fps sin multitoma', () => {
+  assert.deepEqual(motivosDeFaseA([planoDe('video', 75), planoDe('foto', 20), planoDe('foto', 20)], 1), []);
+  assert.match(motivosDeFaseA([planoDe('video', 75), planoDe('video', 75)], 2).join(' '), /exactamente 1 plano de vídeo/);
+  assert.match(motivosDeFaseA([planoDe('foto', 20)], 0).join(' '), /exactamente 1 plano de vídeo.*trae 0/);
+  assert.match(motivosDeFaseA([planoDe('video', 100)], 1).join(' '), /75 fotogramas a 25 fps y el plan trae 100 a 25/);
+  assert.match(motivosDeFaseA([planoDe('video', 75, 30)], 1).join(' '), /75 fotogramas a 25 fps y el plan trae 75 a 30/);
+  assert.match(motivosDeFaseA([planoDe('video', 75)], 2).join(' '), /multitoma/);
+});
+
+test('SOCI-53 fase A: un plan con varios planos de vídeo o de otra duración se rechaza antes de generar nada', async t => {
+  const video = new HappyWanSimulado();
+  const tl = await taller(t, {
+    dobles: { foto: new GeneradorFotoReelSimulado({ costeUsd: COSTE_FOTO }), video, revisor: new RevisorVisualReelSimulado() },
+    costeVideo: COSTE_HAPPY_WAN_720P_FASE_A,
+  });
+  await tl.productor.crearComanda(tl.entrada);
+  const error = await hastaAprobarParada3(tl.productor).then(() => tl.productor.avanzarComanda(REEL)).then(() => undefined, (e: Error) => e);
+  const rechazo = error ?? await tl.productor.avanzarComanda(REEL).then(() => undefined, (e: Error) => e);
+  assert.match(rechazo?.message ?? '', /fase A del piloto Happy Wan exige exactamente 1 plano de vídeo y el plan trae 3/);
+  assert.match(rechazo?.message ?? '', /75 fotogramas a 25 fps y el plan trae 150 a 25/);
+  assert.equal(video.envios.length, 0, 'ningún envío de vídeo antes de cumplir la fase A');
 });

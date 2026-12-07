@@ -28,6 +28,30 @@ export interface CosteDeVideo {
   minS: number;
   maxS: number;
   resolucion: ResolucionDeVideo;
+  /** Fase A del piloto: un único plano de vídeo de `fase.frames` a `fase.fps`, sin multitoma. */
+  fase?: FaseDelPiloto;
+}
+
+/** Fase A (garantizada): 1 plano de vídeo de 75 fotogramas a 25 fps = 3 s. */
+export interface FaseDelPiloto { nombre: 'A'; videos: 1; frames: 75; fps: 25; }
+export const FASE_A_DEL_PILOTO: FaseDelPiloto = { nombre: 'A', videos: 1, frames: 75, fps: 25 };
+
+/** Por qué un plan no cumple la fase A (vacío = cumple). Se aplica antes de reservar gasto y al Director como corrección. */
+export function motivosDeFaseA(
+  planos: readonly { contrato: { medio: string; duration: { targetFrames: number; fps: number } } }[], gruposDeVideo: number,
+): string[] {
+  const f = FASE_A_DEL_PILOTO;
+  const videos = planos.filter(p => p.contrato.medio === 'video');
+  const motivos: string[] = [];
+  if (videos.length !== f.videos) motivos.push(`La fase A del piloto Happy Wan exige exactamente ${f.videos} plano de vídeo y el plan trae ${videos.length}.`);
+  for (const v of videos) {
+    const { targetFrames, fps } = v.contrato.duration;
+    if (targetFrames !== f.frames || fps !== f.fps) {
+      motivos.push(`La fase A exige el plano de vídeo de ${f.frames} fotogramas a ${f.fps} fps y el plan trae ${targetFrames} a ${fps}.`);
+    }
+  }
+  if (gruposDeVideo !== videos.length) motivos.push('La fase A no admite multitoma: cada plano de vídeo se genera por separado.');
+  return motivos;
 }
 
 /** Happy Wan a 720p: 0,10 USD/s, control de 3 s, planos de 2 a 45 s (piloto SOCI-53). */
@@ -35,3 +59,6 @@ export const COSTE_HAPPY_WAN_720P: CosteDeVideo = {
   modelo: 'happy-wan', usdPorSegundo: TARIFA_HAPPY_WAN_USD_POR_SEGUNDO['720p'], controlS: 3, minS: LIMITES_DE_VIDEO['happy-wan'].minS,
   maxS: LIMITES_DE_VIDEO['happy-wan'].maxS, resolucion: '720p',
 };
+
+/** Fase A: el mismo coste, con el plano de vídeo fijado en 3 s (75 fotogramas a 25 fps). */
+export const COSTE_HAPPY_WAN_720P_FASE_A: CosteDeVideo = { ...COSTE_HAPPY_WAN_720P, minS: 3, maxS: 3, fase: FASE_A_DEL_PILOTO };

@@ -49,7 +49,7 @@ import type { Marca } from './dominio/modelos.js';
 import type { AlmacenExpedientesReel } from './puertos/AlmacenExpedientesReel.js';
 import type { EtapasDelReel } from './puertos/EtapasDelReel.js';
 import type { GeneradorVideo } from './puertos/GeneradorVideo.js';
-import { COSTE_HAPPY_WAN_720P } from './dominio/reel/modelosDeVideo.js';
+import { COSTE_HAPPY_WAN_720P, COSTE_HAPPY_WAN_720P_FASE_A } from './dominio/reel/modelosDeVideo.js';
 
 const RECURSOS = fileURLToPath(new URL('../recursos/', import.meta.url));
 
@@ -115,7 +115,7 @@ export function crearEtapasRealesDelReel(config: Config, o: { marcaDelLocal: (lo
     }),
     marcaDelLocal: o.marcaDelLocal,
     generacion: crearGeneracionReelReal(config),
-    ...(config.videoProveedor === 'happy-wan' ? { costeVideo: COSTE_HAPPY_WAN_720P } : {}),
+    ...(config.videoProveedor === 'happy-wan' ? { costeVideo: config.happyWanFase === 'A' ? COSTE_HAPPY_WAN_720P_FASE_A : COSTE_HAPPY_WAN_720P } : {}),
     montaje: {
       montador: new MontadorFFmpeg({
         rotulos: new RenderizadorDeRotulos(new MotorTexto(catalogo), catalogo), carpetaTipografias,

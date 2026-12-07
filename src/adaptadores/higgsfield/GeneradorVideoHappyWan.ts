@@ -23,6 +23,8 @@ import { RechazoHttpHiggsfield, type ClienteHiggsfield } from './ClienteHiggsfie
 export { MODELO_HAPPY_WAN };
 /** Tope acumulado del piloto SOCI-53 entre las fases A y B (decisión de Víctor: 4,50 USD). */
 export const TOPE_PILOTO_HAPPY_WAN_USD = 4.5;
+/** Máximo en código: ninguna configuración puede subir el tope por encima de lo que aprobó Víctor. */
+export const TOPE_MAXIMO_HAPPY_WAN_USD = 4.5;
 
 const Estado = z.object({
   status: z.string(),
@@ -38,7 +40,7 @@ export function estimarHappyWan(peticion: Pick<PeticionVideo, 'resolucion' | 'du
 export function cuerpoHappyWan(peticion: PeticionVideo, urls: readonly string[]): Record<string, unknown> {
   return {
     prompt: peticion.prompt, image_urls: [...urls], duration: peticion.duracion, resolution: peticion.resolucion,
-    aspect_ratio: peticion.aspecto, generate_audio: peticion.audio,
+    aspect_ratio: peticion.aspecto, generate_audio: false,
   };
 }
 
@@ -61,13 +63,19 @@ export class GeneradorVideoHappyWan implements GeneradorVideo {
   ) {
     const keyId = credencial.split(':')[0] ?? '';
     this.cuentaId = 'higgsfield:' + createHash('sha256').update(keyId).digest('hex').slice(0, 16);
-    this.topeUsd = opciones.topeUsd ?? TOPE_PILOTO_HAPPY_WAN_USD;
+    const tope = opciones.topeUsd ?? TOPE_PILOTO_HAPPY_WAN_USD;
+    if (!Number.isFinite(tope) || tope < 0 || tope > TOPE_MAXIMO_HAPPY_WAN_USD) {
+      throw new ErrorDeUsuario(`El tope del piloto Happy Wan no puede superar ${TOPE_MAXIMO_HAPPY_WAN_USD} USD (recibido ${tope}).`);
+    }
+    this.topeUsd = tope;
     this.perfil = { modelo: 'happy-wan', resolucion: '720p', duracionControlS: opciones.duracionControlS ?? 3 };
   }
 
   private peticion(entrada: PeticionVideo): PeticionVideo {
     const peticion = PeticionVideo.parse(entrada);
     if (peticion.modelo !== 'happy-wan') throw new EnvioRechazado('Esta petición no es de Happy Wan: no se envía a este generador.');
+    // El audio se cobra aparte y el piloto no lo usa: se rechaza antes de reservar nada.
+    if (peticion.audio !== false) throw new EnvioRechazado('Happy Wan se envía con generate_audio:false; el audio no está aprobado en el piloto.');
     return peticion;
   }
 
@@ -107,6 +115,10 @@ export class GeneradorVideoHappyWan implements GeneradorVideo {
       await this.registro.liberar(clave, motivo);
       throw new EnvioRechazado(motivo);
     };
+    // Una clave ya enviada o completada no vuelve a hacer POST: el trabajo existe y se cobra una sola vez.
+    if (reserva.repetida && (reserva.entrada.estado === 'enviado' || reserva.entrada.estado === 'completado')) {
+      throw new EnvioRechazado(`La clave ${clave} ya se envió (${reserva.entrada.requestId ?? 'sin requestId'}): no se vuelve a enviar.`);
+    }
     let urls = reserva.entrada.urls;
     try {
       if (urls.length !== huellas.length) {
