@@ -13,13 +13,15 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { Download, Film, Package } from 'lucide-react';
 import {
-  ANCLA_Y, ETIQUETA_DE_ESTADO, conceptosDe, contenidoDe, formatoUsd, gastoEstimadoDe, informesDe, inventariosDe, revisionCreativaDe, revisionDelMaster,
+  ANCLA_Y, ETIQUETA_DE_ESTADO, conceptosDe, contenidoDe, formatoUsd, gastoEstimadoDe, notaDelEstimado, textoDelPaquete, informesDe, inventariosDe, revisionCreativaDe, revisionDelMaster,
   tramosDelAnalisis, type EstadoDeNodo, type InformeDeCritica, type InventarioDePlato, type NodoId, type Posicion, type VistaDeReelWeb,
 } from '@/lib/lienzoReel';
 import { reducido } from '@/components/ui/cursor-agente';
 import { cn } from '@/lib/utils';
 import { ControlesDeParada } from './decisiones';
 import { ResumenDeSimilitud } from './revisionCreativa';
+import { EtiquetaSimulado, useModoSimulado } from './modo';
+import { BloqueoDelControl, ResultadoDelControl } from './controlDeEntrega';
 
 interface PropsDeNodo { v: VistaDeReelWeb; estado: EstadoDeNodo }
 
@@ -134,6 +136,7 @@ function Analisis({ v, estado }: PropsDeNodo) {
 // ------------------------------------------------------------------ Concepto (parada 1)
 
 function NotaDeInventario({ inventarios, gasto }: { inventarios?: InventarioDePlato[]; gasto?: VistaDeReelWeb['gasto']['estimado'] }) {
+  const simulado = useModoSimulado();
   if (!inventarios?.length && !gasto) return null;
   return (
     <aside className="lr-nota mt-3 p-3 text-tinta" style={{ '--giro': '1.6deg' } as React.CSSProperties}>
@@ -149,9 +152,12 @@ function NotaDeInventario({ inventarios, gasto }: { inventarios?: InventarioDePl
       ) : null}
       {gasto && (
         <p className="mt-1.5 text-[11px]">
-          Gasto estimado <b>{formatoUsd(gasto.totalUsd)}</b>
+          Gasto estimado <b>{formatoUsd(gasto.totalUsd)}</b><EtiquetaSimulado activa={simulado} className="text-tinta" />
           {gasto.geminiUsd !== undefined && <span className="text-tinta/70"> · Nano {formatoUsd(gasto.geminiUsd)} · Magi {formatoUsd(gasto.higgsfieldUsd ?? 0)}</span>}
         </p>
+      )}
+      {notaDelEstimado(gasto) && (
+        <p className="text-[10px] text-tinta/70">{notaDelEstimado(gasto)}</p>
       )}
     </aside>
   );
@@ -247,6 +253,7 @@ function Control({ v, estado }: PropsDeNodo) {
   const total = 1 + Math.max(v.medios.platos.length, tanda.length);
   const hechos = (control ? 1 : 0) + tanda.length;
   const magi = useCifra(v.gasto.higgsfield.totalUsd);
+  const simulado = useModoSimulado();
   return (
     <>
       <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-tinta">
@@ -261,10 +268,10 @@ function Control({ v, estado }: PropsDeNodo) {
         </div>
         <p className="mt-1.5 flex items-baseline justify-between text-[11px] text-tinta/75">
           <span>Cola Magi · {hechos}/{total}</span>
-          <span className="font-display text-lg text-tinta tabular-nums">{formatoUsd(magi)}</span>
+          <span className="font-display text-lg text-tinta tabular-nums">{formatoUsd(magi)}<EtiquetaSimulado activa={simulado} className="text-tinta" /></span>
         </p>
       </div>
-      {c?.estimadoTandaUsd !== undefined && <p className="mt-1 text-xs text-tinta/80">Aprobar lanza la tanda ({c.tanda?.length ?? 0} planos) por <b>{formatoUsd(c.estimadoTandaUsd)}</b>.</p>}
+      {c?.estimadoTandaUsd !== undefined && <p className="mt-1 text-xs text-tinta/80">Aprobar lanza la tanda ({c.tanda?.length ?? 0} {c.tanda?.length === 1 ? 'plano' : 'planos'}) por <b>{formatoUsd(c.estimadoTandaUsd)}</b><EtiquetaSimulado activa={simulado} className="text-tinta" />.</p>}
       <ControlesDeParada v={v} parada="control_tanda" aprobar="Aprobar y lanzar la tanda" />
     </>
   );
@@ -366,6 +373,8 @@ function Master({ v, estado }: PropsDeNodo) {
           {c.motivo && <p className="text-tinta/75">{c.motivo}</p>}
         </div>
       )}
+      <ResultadoDelControl v={v} />
+      <BloqueoDelControl v={v} />
       {!revision && <ControlesDeParada v={v} parada="master" aprobar="Aprobar el máster" />}
     </>
   );
@@ -384,7 +393,7 @@ function Entrega({ v }: PropsDeNodo) {
       {entrega ? (
         <div className="mt-2.5 grid gap-1.5 text-xs">
           <a href={entrega.manifiesto} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-cobalto hover:underline" onPointerDown={(e) => e.stopPropagation()}>
-            <Package className="size-3.5" /> Paquete v{entrega.version} ({entrega.archivos.length} archivos)
+            <Package className="size-3.5" /> {textoDelPaquete(entrega)}
           </a>
           {masterFinal && (
             <a href={masterFinal.url} download className="inline-flex items-center gap-1.5 text-tinta/80 hover:underline" onPointerDown={(e) => e.stopPropagation()}>

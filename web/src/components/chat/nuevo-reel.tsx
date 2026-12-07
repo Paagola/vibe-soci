@@ -4,32 +4,40 @@
  * MP4), local, platos con su inventario propuesto, nota y mezcla inicial (rótulos y audio con licencia y uso comercial).
  * Al crear: `POST /api/reels` con la comanda (`comandaDelFormulario`), el lienzo pasa al fondo y arranca el primer paso.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Clapperboard, Loader2, Plus, Trash2, Upload, X } from 'lucide-react';
 import type { Local } from '@/lib/api';
 import { avisoDeAudio, comandaDelFormulario, type FormularioDeReel, type PlatoDelFormulario, type Privacidad, type UsoComercial } from '@/lib/formularioReel';
 import { subirAlReel } from '@/lib/reels';
+import { descartarBorrador, guardarBorrador, leerBorrador, nombreDeArchivo } from '@/lib/borradorDeReel';
 import { useReel } from '@/components/reel/contexto';
 
 const campo = 'w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:border-acento';
 const etiqueta = 'grid gap-1 text-sm';
 const nuevoPlato = (): PlatoDelFormulario => ({ nombre: '', elementos: [{ nombre: '', estado: '', recuento: '' }] });
 
-function Subida({ acepta, texto, alSubir }: { acepta: string; texto: string; alSubir: (s: Awaited<ReturnType<typeof subirAlReel>>) => void }) {
+type ResultadoDeSubida = Awaited<ReturnType<typeof subirAlReel>>;
+
+/**
+ * Subida de archivo operable con teclado (SOCI-56): el `<input type=file>` queda en el orden de foco, visualmente
+ * oculto (`sr-only`, no `hidden`), y la etiqueta que lo envuelve dibuja el anillo de foco con `focus-within`.
+ * `alSubir` recibe también el nombre original para mostrarlo en lugar de la ruta del servidor.
+ */
+function Subida({ acepta, texto, alSubir }: { acepta: string; texto: string; alSubir: (s: ResultadoDeSubida, nombre: string) => void }) {
   const [progreso, setProgreso] = useState<number>();
   const [fallo, setFallo] = useState<string>();
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
-      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold hover:bg-accent">
+      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold hover:bg-accent focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-acento">
         {progreso !== undefined ? <Loader2 className="size-3.5 animate-spin" /> : <Upload className="size-3.5" />}
         {progreso !== undefined ? `Subiendo ${Math.round(progreso * 100)} %` : texto}
-        <input type="file" accept={acepta} hidden disabled={progreso !== undefined} onChange={(e) => {
+        <input type="file" accept={acepta} className="sr-only" disabled={progreso !== undefined} onChange={(e) => {
           const archivo = e.target.files?.[0];
           e.target.value = '';
           if (!archivo) return;
           setFallo(undefined);
           setProgreso(0);
-          subirAlReel(archivo, setProgreso).then(alSubir, (err: Error) => setFallo(err.message)).finally(() => setProgreso(undefined));
+          subirAlReel(archivo, setProgreso).then((s) => alSubir(s, archivo.name), (err: Error) => setFallo(err.message)).finally(() => setProgreso(undefined));
         }} />
       </label>
       {fallo && <span role="alert" className="text-xs text-destructive">{fallo}</span>}
@@ -39,10 +47,21 @@ function Subida({ acepta, texto, alSubir }: { acepta: string; texto: string; alS
 
 export function TarjetaNuevoReel({ locales, cerrar }: { locales: Local[]; cerrar: () => void }) {
   const { crear } = useReel();
-  const [f, setF] = useState<FormularioDeReel>({
+  const guardado = leerBorrador();
+  const [f, setF] = useState<FormularioDeReel>(guardado?.f ?? {
     local: locales[0]?.slug ?? '', marca: locales[0]?.nombre, privacidad: 'real_cliente', nota: '',
     referencia: { ruta: '', duracionS: '' }, platos: [nuevoPlato()], rotulos: [''],
   });
+  const [nombres, setNombres] = useState<Record<string, string>>(guardado?.nombres ?? {});
+  const [editarRuta, setEditarRuta] = useState(false);
+  // El borrador sobrevive al desmontaje (p. ej. al dar de alta un local); se descarta al crear o al cerrar a propósito.
+  useEffect(() => { guardarBorrador({ f, nombres }); }, [f, nombres]);
+  // El local de un borrador antiguo puede no existir ya (o no haberse cargado): se elige el primero disponible.
+  useEffect(() => {
+    if (!f.local && locales[0]) setF((x) => ({ ...x, local: locales[0]!.slug, marca: locales[0]!.nombre }));
+  }, [locales, f.local]);
+  const recordar = (ruta: string, nombre: string) => setNombres((n) => ({ ...n, [ruta]: nombre }));
+  const cerrarYDescartar = () => { descartarBorrador(); cerrar(); };
   const [errores, setErrores] = useState<string[]>([]);
   const [creando, setCreando] = useState(false);
   const cambiar = (c: Partial<FormularioDeReel>) => setF((x) => ({ ...x, ...c }));
@@ -57,6 +76,7 @@ export function TarjetaNuevoReel({ locales, cerrar }: { locales: Local[]; cerrar
     setCreando(true);
     try {
       await crear(r.comanda as unknown as Record<string, unknown>);
+      descartarBorrador();
       cerrar();
     } catch (err) {
       setErrores([(err as Error).message]);
@@ -70,18 +90,25 @@ export function TarjetaNuevoReel({ locales, cerrar }: { locales: Local[]; cerrar
       <header className="flex items-center gap-2">
         <Clapperboard className="size-5 text-acento" />
         <h2 id="titulo-nuevo-reel" className="mr-auto font-display text-xl font-semibold">Nuevo reel</h2>
-        <button type="button" onClick={cerrar} className="rounded-lg p-1.5 hover:bg-accent" aria-label="Cerrar el formulario"><X className="size-4" /></button>
+        <button type="button" onClick={cerrarYDescartar} className="rounded-lg p-1.5 hover:bg-accent" aria-label="Cerrar el formulario"><X className="size-4" /></button>
       </header>
 
       <fieldset className="grid gap-2">
         <legend className="mb-1 text-sm font-semibold">Vídeo de referencia</legend>
         <div className="flex flex-wrap items-center gap-2">
-          <Subida acepta="video/mp4" texto="Subir MP4" alSubir={(s) => cambiar({ referencia: { ruta: s.ruta, duracionS: s.duracionS !== undefined ? String(s.duracionS) : f.referencia.duracionS } })} />
+          <Subida acepta="video/mp4" texto="Subir MP4" alSubir={(s, nombre) => { recordar(s.ruta, nombre); setEditarRuta(false); cambiar({ referencia: { ruta: s.ruta, duracionS: s.duracionS !== undefined ? String(s.duracionS) : f.referencia.duracionS } }); }} />
           <span className="text-xs text-muted-foreground">o escribe su ruta (bajo <code>diseno/</code> o la carpeta de datos)</span>
         </div>
         <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_9rem]">
-          <input aria-label="Ruta del vídeo de referencia" className={campo} value={f.referencia.ruta} placeholder="diseno/reel/…/referencia.mp4"
-            onChange={(e) => cambiar({ referencia: { ...f.referencia, ruta: e.target.value } })} />
+          {nombres[f.referencia.ruta] && !editarRuta ? (
+            <p className={`${campo} flex items-center justify-between gap-2`} data-testid="video-subido">
+              <span className="min-w-0 truncate" title={f.referencia.ruta}><span className="sr-only">Vídeo subido: </span>{nombreDeArchivo(f.referencia.ruta, nombres)}</span>
+              <button type="button" className="shrink-0 text-xs underline" onClick={() => setEditarRuta(true)}>Cambiar ruta</button>
+            </p>
+          ) : (
+            <input aria-label="Ruta del vídeo de referencia" className={campo} value={f.referencia.ruta} placeholder="diseno/reel/…/referencia.mp4"
+              onChange={(e) => cambiar({ referencia: { ...f.referencia, ruta: e.target.value } })} />
+          )}
           <input aria-label="Duración declarada (s)" className={campo} inputMode="decimal" value={f.referencia.duracionS} placeholder="Duración (s)"
             onChange={(e) => cambiar({ referencia: { ...f.referencia, duracionS: e.target.value } })} />
         </div>
@@ -113,7 +140,8 @@ export function TarjetaNuevoReel({ locales, cerrar }: { locales: Local[]; cerrar
           <div key={i} className="grid gap-2 rounded-lg border border-border p-3">
             <div className="flex flex-wrap items-center gap-2">
               <input aria-label={`Nombre del plato ${i + 1}`} className={`${campo} min-w-40 flex-1`} value={p.nombre} placeholder={`Plato ${i + 1}`} onChange={(e) => cambiarPlato(i, { nombre: e.target.value })} />
-              <Subida acepta="image/jpeg,image/png,image/webp" texto={p.foto ? 'Foto subida ✓' : 'Foto del plato'} alSubir={(s) => cambiarPlato(i, { foto: s.ruta })} />
+              <Subida acepta="image/jpeg,image/png,image/webp" texto={p.foto ? 'Cambiar foto' : 'Foto del plato'} alSubir={(s, nombre) => { recordar(s.ruta, nombre); cambiarPlato(i, { foto: s.ruta }); }} />
+              {p.foto && <span className="min-w-0 truncate text-xs text-muted-foreground" title={p.foto}>✓ {nombreDeArchivo(p.foto, nombres)}</span>}
               {f.platos.length > 1 && <button type="button" aria-label={`Quitar el plato ${i + 1}`} className="rounded-lg p-1.5 hover:bg-accent" onClick={() => cambiar({ platos: f.platos.filter((_, j) => j !== i) })}><Trash2 className="size-4" /></button>}
             </div>
             {p.elementos.map((el, j) => (
@@ -141,8 +169,9 @@ export function TarjetaNuevoReel({ locales, cerrar }: { locales: Local[]; cerrar
         ))}
         <button type="button" className="justify-self-start text-xs font-semibold text-acento" onClick={() => cambiar({ rotulos: [...f.rotulos, ''] })}>+ Rótulo</button>
         <div className="flex flex-wrap items-center gap-2">
-          <Subida acepta="audio/mpeg,audio/mp4,audio/aac,audio/wav,.m4a" texto={f.audio?.ruta ? 'Pista subida ✓' : 'Pista de audio (opcional)'}
-            alSubir={(s) => cambiar({ audio: { ruta: s.ruta, licencia: f.audio?.licencia ?? '', usoComercial: f.audio?.usoComercial ?? '' } })} />
+          <Subida acepta="audio/mpeg,audio/mp4,audio/aac,audio/wav,.m4a" texto={f.audio?.ruta ? 'Cambiar pista' : 'Pista de audio (opcional)'}
+            alSubir={(s, nombre) => { recordar(s.ruta, nombre); cambiar({ audio: { ruta: s.ruta, licencia: f.audio?.licencia ?? '', usoComercial: f.audio?.usoComercial ?? '' } }); }} />
+          {f.audio?.ruta && <span className="min-w-0 truncate text-xs text-muted-foreground" title={f.audio.ruta}>✓ {nombreDeArchivo(f.audio.ruta, nombres)}</span>}
           {f.audio && <button type="button" className="text-xs underline" onClick={() => cambiar({ audio: undefined })}>Quitar audio</button>}
         </div>
         {f.audio && (

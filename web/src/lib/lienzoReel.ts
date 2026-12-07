@@ -44,6 +44,8 @@ export interface DecisionDeLectura {
 export interface EstimacionDeGastoWeb {
   fotogramas?: number; geminiUsd?: number; higgsfieldControlUsd?: number; higgsfieldTandaUsd?: number;
   higgsfieldUsd?: number; totalUsd: number;
+  /** SOCI-56 (contrato con Backend, opcional): planos sobre los que se calcula y motivo si no varía con los platos. */
+  planos?: number; nota?: string;
 }
 export interface MetricasDePlanificacionWeb {
   llamadas?: number;
@@ -124,7 +126,7 @@ export interface VistaDeReelWeb {
   };
   agentes: AgenteDelReel[];
   master?: { ruta: string; version: number; obsoleto?: { motivo: string } };
-  mezcla: { rotulos: { rotuloId: string; texto: string }[] };
+  mezcla: { rotulos: { rotuloId: string; texto: string }[]; audio?: { pistaId: string; licencia?: string; usoComercial?: string } | null; efectos?: unknown[] };
   trabajo: { avanzando: boolean; desde?: string; error?: { code: string; message: string; fecha: string } };
   /** Puede faltar en servidores anteriores a la ronda 1 de la tarea 2. */
   decidido?: DecididoWeb;
@@ -137,7 +139,7 @@ export interface VistaDeReelWeb {
     master?: { version: number; url: string; preview?: string; corteLimpio?: string; obsoleto: boolean };
     capas: { ref: string; texto: string; url: string }[];
     portada?: string;
-    entrega?: { version: number; manifiesto: string; archivos: { tipo: string; ruta: string; url: string }[] };
+    entrega?: { version: number; manifiesto: string; archivos: { tipo: string; ruta: string; url: string }[]; /** SOCI-56 (contrato con Backend, opcional): entradas del manifiesto. */ totalEntradas?: number };
     porRuta: Record<string, string>;
   };
 }
@@ -421,3 +423,44 @@ export function decisionDeConciliacion(p: PeticionWeb, e: EleccionDeConciliacion
   if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('La URL de estado tiene que ser http(s).');
   return { ...base, respuesta: `Trabajo encontrado en el proveedor: ${requestId}.`, conciliacion: { trabajo: { requestId, urlEstado } } };
 }
+
+/** SOCI-56 · Texto del paquete: el recuento debe coincidir con lo que el manifiesto contiene. `archivos` lista solo los medios. */
+export function textoDelPaquete(e: { version: number; archivos: unknown[]; totalEntradas?: number }): string {
+  const medios = `${e.archivos.length} ${e.archivos.length === 1 ? 'medio' : 'medios'}`;
+  return e.totalEntradas !== undefined && e.totalEntradas !== e.archivos.length
+    ? `Paquete v${e.version} · ${e.totalEntradas} entradas (${medios})`
+    : `Paquete v${e.version} · ${medios}`;
+}
+
+/** SOCI-56 · Pie del estimado: sobre cuántos planos se calcula o por qué no varía con los platos. */
+export function notaDelEstimado(e: EstimacionDeGastoWeb | undefined): string | undefined {
+  if (!e) return undefined;
+  const base = e.planos !== undefined ? `Para ${e.planos} ${e.planos === 1 ? 'plano' : 'planos'}.` : undefined;
+  return [base, e.nota].filter(Boolean).join(' ') || undefined;
+}
+
+// ------------------------------------------------------------------ SOCI-55 · Control de entrega antes de aprobar el máster
+
+export interface CriterioDeEntregaWeb { criterio: string; estado: 'pasa' | 'FAIL' | 'UNVERIFIED'; medido: number | string | null; esperado: string; detalle?: string }
+
+/** Estado que ven a la vez la barra y el aviso: con un bloqueo nunca se dice «Preparando la entrega» ni «Parada 4». */
+export function etiquetaDeEstado(v: Pick<VistaDeReelWeb, 'paso' | 'bloqueo'>): string {
+  return v.paso === 'bloqueado' || v.bloqueo ? 'Bloqueado' : ETIQUETA_DE_PASO[v.paso];
+}
+
+/** Resultado del control de entrega que el servidor adjunta a la parada 4 (todos los criterios, ya superados). */
+export function controlDeEntregaDe(v: VistaDeReelWeb): CriterioDeEntregaWeb[] | undefined {
+  const c = (contenidoDe(v, 'master')?.controlDeEntrega ?? (v.decidido?.master as { controlDeEntrega?: unknown } | undefined)?.controlDeEntrega) as unknown;
+  return Array.isArray(c) ? (c as CriterioDeEntregaWeb[]) : undefined;
+}
+
+const PREFIJO_DEL_CONTROL = 'El máster no pasa el control de entrega antes de aprobarlo: ';
+
+/** Los motivos del bloqueo del control previo, uno por criterio (cada uno empieza por «QC de entrega · »). */
+export function motivosDelControl(bloqueo: VistaDeReelWeb['bloqueo']): string[] | undefined {
+  if (!bloqueo?.motivo.startsWith(PREFIJO_DEL_CONTROL)) return undefined;
+  return bloqueo.motivo.slice(PREFIJO_DEL_CONTROL.length).split(/\s·\s(?=QC de entrega ·)/).map((m) => m.trim()).filter(Boolean);
+}
+
+/** Tras un FAIL (bloqueo con `parada: 'master'`) la salida es `cambiar_mezcla`; una medición pendiente se reintenta con «Reintentar». */
+export const puedeCambiarLaMezcla = (v: Pick<VistaDeReelWeb, 'bloqueo'>): boolean => v.bloqueo?.parada === 'master';

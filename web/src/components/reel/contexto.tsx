@@ -197,7 +197,7 @@ export function ProveedorDeReel({ children }: { children: React.ReactNode }) {
       setAviso(undefined);
       // Un rechazo de fotogramas, control o máster bloquea hasta que cambie el plato o la mezcla: no se avanza solo.
       const bloquea = d.tipo === 'rechazar' && d.parada !== 'concepto';
-      const sigue = ['confirmar_inventario', 'aprobar', 'rechazar', 'resolver_peticion'].includes(d.tipo)
+      const sigue = ['confirmar_inventario', 'aprobar', 'rechazar', 'resolver_peticion', 'cambiar_mezcla'].includes(d.tipo)
         || (d.tipo === 'confirmar_lectura' && v.lecturaReferencia?.confirmada);
       if (sigue && !bloquea && !v.trabajo.avanzando && v.paso !== 'entregado') await avanzar();
       return true;
