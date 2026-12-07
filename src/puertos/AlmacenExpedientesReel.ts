@@ -15,6 +15,8 @@ export interface SesionDeExpedienteReel {
   leer(): Promise<ExpedienteDeReel>;
   guardar(expediente: ExpedienteDeReel): Promise<void>;
   gastoRegistradoUsd(): Promise<number>;
+  /** Importe comprometido por intentos sin liquidar. Reduce el presupuesto hasta conocer el cargo. */
+  reservasDeModeloUsd?(): Promise<number>;
   /** Llamadas a modelos (`llamada_modelo`) anotadas en la bitácora, con agente, encargo, modelo y cargo: suman `gastoRegistradoUsd`. */
   llamadasDeModelo(): Promise<LlamadaDeModeloRegistrada[]>;
   registrar(evento: { tipo: string }): void;

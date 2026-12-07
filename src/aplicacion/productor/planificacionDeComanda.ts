@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { DudaDeReferencia, type PlanificacionDeReel } from '../../dominio/reel/contratos/planificacion.js';
+import { redondearUsd, reservasAbiertasDeModelo } from '../reel/presupuestoDeModelos.js';
 
 const Numero = z.number().nonnegative();
 const Llamada = z.object({
@@ -24,29 +25,37 @@ export function vistaDePlanificacion(resultado: unknown, eventos: readonly unkno
   });
   const principal = llamadas.filter(l => l.taskId === 'referencia:video' || l.taskId === 'referencia:reparacion');
   const detalle = llamadas.filter(l => l.taskId === 'referencia:detalle');
-  if (!lectura && !principal.length && !detalle.length) return undefined;
+  const reservas = reservasAbiertasDeModelo(eventos);
+  if (!lectura && !principal.length && !detalle.length && !reservas.length) return undefined;
   const local = eventos.map(e => Local.safeParse(e).data?.durationMs).findLast(n => n !== undefined);
-  const fila = (fase: PlanificacionDeReel['fases'][number]['fase'], registros: Llamada[]) => ({
-    fase,
-    ...(registros.length > 0 ? {
-      previsto: {
-        tokensEntrada: sumar(registros.map(l => l.esperado?.entrada)),
-        tokensSalida: sumar(registros.map(l => l.esperado?.salida)),
-      },
-      estimadoUsd: Math.round(registros.reduce((usd, l) => usd + l.estimadoUsd, 0) * 1e9) / 1e9,
-    } : {}),
-    registrado: {
-      llamadas: registros.length,
-      imagenes: sumar(registros.map(l => l.medios?.imagenes)),
-      segundosVideo: sumar(registros.map(l => l.medios?.segundosVideo)),
-      tokensEntrada: sumar(registros.map(l => l.uso?.inputTokens)),
-      tokensSalida: sumar(registros.map(l => l.uso?.outputTokens)),
-      duracionMs: sumar(registros.map(l => l.durationMs)),
-    },
-  });
-  const referencia = fila('referencia', principal);
+  const fila = (fase: PlanificacionDeReel['fases'][number]['fase'], registros: Llamada[],
+    pendientes: typeof reservas): PlanificacionDeReel['fases'][number] => {
+    const cotizaciones = [...registros, ...pendientes];
+    return {
+      fase,
+      ...(cotizaciones.length > 0 ? {
+        previsto: {
+          ...(pendientes.length ? { llamadas: cotizaciones.length,
+            imagenes: sumar(cotizaciones.map(l => l.medios?.imagenes)),
+            segundosVideo: sumar(cotizaciones.map(l => l.medios?.segundosVideo)) } : {}),
+          tokensEntrada: sumar(cotizaciones.map(l => l.esperado?.entrada)),
+          tokensSalida: sumar(cotizaciones.map(l => l.esperado?.salida)),
+        },
+        estimadoUsd: redondearUsd(cotizaciones.reduce((usd, l) => usd + l.estimadoUsd, 0)),
+      } : {}),
+      ...(registros.length || !pendientes.length ? { registrado: {
+        llamadas: registros.length,
+        imagenes: sumar(registros.map(l => l.medios?.imagenes)),
+        segundosVideo: sumar(registros.map(l => l.medios?.segundosVideo)),
+        tokensEntrada: sumar(registros.map(l => l.uso?.inputTokens)),
+        tokensSalida: sumar(registros.map(l => l.uso?.outputTokens)),
+        duracionMs: sumar(registros.map(l => l.durationMs)),
+      } } : {}),
+    };
+  };
+  const referencia = fila('referencia', principal, reservas.filter(r => r.taskId === 'referencia:video' || r.taskId === 'referencia:reparacion'));
   // Sin llamadas, la duración de la lectura es la del acceso local a la caché.
-  if (!principal.length && local !== undefined) referencia.registrado.duracionMs = local;
-  return { dudas: lectura?.dudas, fases: [referencia, fila('detalle', detalle),
-    fila('direccion', llamadas.filter(l => l.taskId.startsWith('director:')))] };
+  if (!principal.length && local !== undefined && referencia.registrado) referencia.registrado.duracionMs = local;
+  return { dudas: lectura?.dudas, fases: [referencia, fila('detalle', detalle, reservas.filter(r => r.taskId === 'referencia:detalle')),
+    fila('direccion', llamadas.filter(l => l.taskId.startsWith('director:')), [])] };
 }

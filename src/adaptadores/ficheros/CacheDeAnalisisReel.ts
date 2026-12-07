@@ -7,9 +7,12 @@ import { escribirJsonAtomico } from './escribirJsonAtomico.js';
 import { EntradaAnalizadorTemporal } from '../../puertos/AnalizadorTemporal.js';
 import { RotuloDeReferencia } from '../../puertos/MetrologiaDeReferencia.js';
 import { AnalisisDeReferencia } from '../../dominio/reel/contratos/referencia.js';
-import type { AnalistaDeReferencias, ContextoAnalista, ResultadoDelAnalista } from '../../aplicacion/reel/analistaDeReferencias.js';
+import {
+  RespuestaDeReferenciaPendiente, type AnalistaDeReferencias, type ContextoAnalista, type MarcarEnvioDeReferencia,
+  type ResultadoDelAnalista,
+} from '../../aplicacion/reel/analistaDeReferencias.js';
 import { VERSION_LECTURA_NATIVA } from '../../aplicacion/reel/visionNativaReferencia.js';
-import { FalloDeModelo, GeneracionNoAutorizada } from '../../puertos/ProveedorDeModelos.js';
+import { FalloDeModelo } from '../../puertos/ProveedorDeModelos.js';
 
 type Analista = Pick<AnalistaDeReferencias, 'analizar'>;
 type Entrada = Parameters<Analista['analizar']>[0];
@@ -21,10 +24,11 @@ async function leer<T>(ruta: string): Promise<T | undefined> {
   return bruto === undefined ? undefined : JSON.parse(bruto) as T;
 }
 
-class LecturaYaEnviada extends GeneracionNoAutorizada {
-  constructor() {
-    super('Ya se envió esta parte del análisis y su respuesta no quedó disponible. Se conserva el registro del intento para evitar otro envío.');
-  }
+async function existe(ruta: string) {
+  return stat(ruta).then(() => true, (error: NodeJS.ErrnoException) => {
+    if (error.code !== 'ENOENT') throw error;
+    return false;
+  });
 }
 
 export class CacheDeAnalisisReel implements Analista {
@@ -42,9 +46,10 @@ export class CacheDeAnalisisReel implements Analista {
     const clave = createHash('sha256').update(JSON.stringify([VERSION_LECTURA_NATIVA, sha256, contexto.privacidad,
       bandas, rotulos, contexto.maxOutputTokensPorEncargo])).digest('hex');
     const carpeta = join(this.carpeta, clave);
-    const previa = this.enCurso.get(clave);
-    const trabajo = previa ?? this.recuperar(carpeta, entrada, contexto);
-    if (!previa) this.enCurso.set(clave, trabajo);
+    // Cada comanda toma su propia decisión de gasto, aun si llegó mientras otra llenaba la caché.
+    while (this.enCurso.has(clave)) await this.enCurso.get(clave)!.catch(() => undefined);
+    const trabajo = this.recuperar(carpeta, entrada, contexto);
+    this.enCurso.set(clave, trabajo);
     try {
       const resultado = await trabajo;
       return {
@@ -53,43 +58,60 @@ export class CacheDeAnalisisReel implements Analista {
           fuente: { ...resultado.analisis.fuente, url: entrada.url, rutaLocal: rutaVideo, sha256 } }),
       };
     } finally {
-      if (!previa) this.enCurso.delete(clave);
+      this.enCurso.delete(clave);
     }
   }
 
   private async recuperar(carpeta: string, entrada: Entrada, contexto: ContextoAnalista) {
     await mkdir(carpeta, { recursive: true, mode: 0o700 });
     const fichero = join(carpeta, 'resultado.json');
+    const detalleMarcado = await existe(join(carpeta, 'referencia-detalle.enviado'));
+    const detalleArchivado = await existe(join(carpeta, 'referencia-detalle.json'));
+    if (detalleMarcado && !detalleArchivado) {
+      // Un cambio de tope después de la caída tampoco puede saltarse un envío pendiente.
+      throw new RespuestaDeReferenciaPendiente();
+    }
     const guardado = await leer<ResultadoDelAnalista>(fichero);
-    if (guardado) return { ...guardado, analisis: AnalisisDeReferencia.parse(guardado.analisis) };
-    const continuacion = async <T>(id: string, esquema: ZodType<T>, generar: (alEnviar: () => Promise<void>) => Promise<T>) => {
+    // Los agregados anteriores no distinguían las dudas que nunca llegaron a consultarse.
+    if (guardado && !guardado.detalleOmitido && (guardado.detalleOmitido === false
+      || !guardado.analisis.lecturaTemporal?.dudas.length || detalleArchivado
+      || guardado.cotejo.estado === 'contradicciones')) {
+      return { ...guardado, analisis: AnalisisDeReferencia.parse(guardado.analisis) };
+    }
+    const continuacion = async <T>(id: string, esquema: ZodType<T>, generar: (alEnviar: MarcarEnvioDeReferencia) => Promise<T>) => {
       const nombre = id.replace(':', '-');
       const ruta = join(carpeta, `${nombre}.json`);
       const marca = join(carpeta, `${nombre}.enviado`);
       const estado = await leer<{ salida: unknown }>(ruta);
       if (estado) return esquema.parse(estado.salida);
-      if (await stat(marca).catch((error: NodeJS.ErrnoException) => {
-        if (error.code !== 'ENOENT') throw error;
-      })) throw new LecturaYaEnviada();
+      if (await existe(marca)) {
+        const archivado = await leer<{ salida: unknown }>(ruta);
+        if (archivado) return esquema.parse(archivado.salida);
+        throw new RespuestaDeReferenciaPendiente();
+      }
       let envioMarcado = false;
       try {
-        const salida = await generar(async () => {
+        const salida = await generar(async reservaId => {
           const fichero = await open(marca, 'wx', 0o600).catch((error: NodeJS.ErrnoException) => {
-            if (error.code === 'EEXIST') throw new LecturaYaEnviada();
+            if (error.code === 'EEXIST') throw new RespuestaDeReferenciaPendiente();
             throw error;
           });
           envioMarcado = true;
-          try { await fichero.writeFile('true\n'); } finally { await fichero.close(); }
+          try { await fichero.writeFile(JSON.stringify({ reelId: contexto.reelId, reservaId }) + '\n'); }
+          finally { await fichero.close(); }
         });
         await escribirJsonAtomico(ruta, { salida });
         return salida;
       } catch (error) {
-        if (envioMarcado && error instanceof FalloDeModelo && error.detalles?.rechazadoSinGenerar) await unlink(marca);
+        if (envioMarcado && error instanceof FalloDeModelo) {
+          if (error.detalles?.rechazadoSinGenerar) await unlink(marca);
+          else if (id === 'referencia:detalle') throw new RespuestaDeReferenciaPendiente(error);
+        }
         throw error;
       }
     };
     const resultado = await this.analista.analizar({ ...entrada, directorioSalida: carpeta }, { ...contexto, continuacion });
-    await escribirJsonAtomico(fichero, resultado);
+    if (!resultado.detalleOmitido) await escribirJsonAtomico(fichero, resultado);
     return resultado;
   }
 }

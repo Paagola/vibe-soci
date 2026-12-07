@@ -41,7 +41,7 @@ export interface ContextoDeModelo {
   salidaEstructurada?: boolean;
   /** Cota local para reservar sin enviar los medios otra vez a countTokens. */
   tokensEntradaEstimados?: number;
-  antesDeGenerar?: () => void | Promise<void>;
+  antesDeGenerar?: (reservaId?: string) => void | Promise<void>;
   revision?: RevisionDeModelo;
   fechaTarifa?: Date;
   /** Reserva la solicitud medida y devuelve la fecha de la tarifa aprobada. */

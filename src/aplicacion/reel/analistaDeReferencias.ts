@@ -52,14 +52,23 @@ export interface ResultadoDelAnalista {
   hojas: Pick<PreparacionTemporal, 'hoja' | 'hojaDesplazada'>;
   fichasPorCelda: { tramoId: string; bandaId: string; fotogramas: FotogramaLeido[] }[];
   cotejo: { estado: 'coincide' | 'contradicciones' | 'sin_evidencia'; contradicciones: Contradiccion[]; tramosSinMuestra: string[] };
+  detalleOmitido?: boolean;
 }
+
+export class RespuestaDeReferenciaPendiente extends Error {
+  constructor(causa?: unknown) {
+    super('Ya se envió esta parte del análisis y su respuesta no quedó disponible. Se conserva el registro del intento para evitar otro envío.', { cause: causa });
+  }
+}
+
+export type MarcarEnvioDeReferencia = (reservaId?: string) => Promise<void>;
 
 export interface ContextoAnalista {
   reelId: string;
   revisionHash: string;
   privacidad: PrivacidadDeModelo;
   presupuesto: PresupuestoDeModelos;
-  continuacion?: <T>(id: string, esquema: ZodType<T>, generar: (alEnviar: () => Promise<void>) => Promise<T>) => Promise<T>;
+  continuacion?: <T>(id: string, esquema: ZodType<T>, generar: (alEnviar: MarcarEnvioDeReferencia) => Promise<T>) => Promise<T>;
   /** Sobrescritura de la ventana JSON para una ejecución controlada. */
   maxOutputTokensPorEncargo?: number;
 }
@@ -125,7 +134,7 @@ export class AnalistaDeReferencias {
         fuente, cortes, bandas, tramos, decisiones, lecturaTemporal: nativa.lecturaTemporal,
         tipografia: medidas.map(({ medida, t }) => ({ ...medida, tMedicion: t })),
       });
-      return { analisis, fichasPorCelda, hojas: { hoja, hojaDesplazada },
+      return { analisis, fichasPorCelda, hojas: { hoja, hojaDesplazada }, detalleOmitido: nativa.detalleOmitido,
         cotejo: { estado: nativa.contradicciones.length ? 'contradicciones' : 'coincide',
           contradicciones: nativa.contradicciones, tramosSinMuestra: [] } };
     }

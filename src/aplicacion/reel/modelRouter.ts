@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { ZodType } from 'zod';
 import type { AgentResult, AgentTask } from '../../dominio/reel/contratos/agentes.js';
 import { calcularCosteGemini, MODELOS_GEMINI_REEL, perfilGeminiReel, type PerfilGeminiReel } from '../../dominio/reel/tarifasGemini.js';
@@ -169,10 +170,24 @@ export class ModelRouter {
         }
       };
       const intento = ++numero;
+      const datosDeIntento = () => ({
+        ...id, modelo, intento, estimadoUsd,
+        ...(tarea.taskId.startsWith('referencia:') || tarea.taskId.startsWith('director:') ? {
+          medios: { imagenes, segundosVideo }, esperado: { entrada: tokensEntradaPrevistos, salida: ventana && limiteDeSalida(ventana) },
+        } : {}),
+      });
+      let reservaId: string | undefined;
+      const marcarEnvio = contexto.antesDeGenerar;
+      const antesDeGenerar = marcarEnvio && (async () => {
+        const nuevaReserva = randomUUID();
+        await marcarEnvio(nuevaReserva);
+        presupuesto.registrar({ ...datosDeIntento(), tipo: 'reserva_modelo', reservaId: nuevaReserva });
+        reservaId = nuevaReserva;
+      });
       let hecho: Intento<T>;
       try {
         const resultado = await this.proveedor(perfil, modelo).ejecutar(
-          tareaDelIntento, { ...contexto, datos, fechaTarifa: fecha, revision, reservarGeneracion }, esquema,
+          tareaDelIntento, { ...contexto, datos, fechaTarifa: fecha, revision, reservarGeneracion, antesDeGenerar }, esquema,
         );
         if (resultado.status === 'completed' && opciones.validarSalida) {
           try {
@@ -186,7 +201,7 @@ export class ModelRouter {
         hecho = { resultado };
       } catch (error) {
         if (error instanceof GeneracionNoAutorizada) {
-          liquidar(0);
+          liquidar(reservaId ? estimadoUsd : 0);
           throw error;
         }
         hecho = { error };
@@ -195,14 +210,17 @@ export class ModelRouter {
       const error = 'error' in hecho ? hecho.error : undefined;
       const fallo = error instanceof FalloDeModelo ? error.detalles : undefined;
       const uso = resultado?.usage ?? fallo?.uso;
+      if (reservaId && !uso && !fallo?.rechazadoSinGenerar) {
+        // El intento sigue abierto en la bitácora hasta conocer el cargo o confirmar el rechazo.
+        liquidar(estimadoUsd);
+        consumido += estimadoUsd;
+        return hecho;
+      }
       const cargoUsd = uso?.usd ?? (fallo?.incierto ? estimadoUsd : 0);
       liquidar(cargoUsd);
       consumido += cargoUsd;
       presupuesto.registrar({
-        ...id, tipo: 'llamada_modelo', modelo, intento, estimadoUsd, cargoUsd, uso,
-        ...(tarea.taskId.startsWith('referencia:') || tarea.taskId.startsWith('director:') ? {
-          medios: { imagenes, segundosVideo }, esperado: { entrada: tokensEntradaPrevistos, salida: ventana && limiteDeSalida(ventana) },
-        } : {}),
+        ...datosDeIntento(), tipo: 'llamada_modelo', ...(reservaId ? { reservaId } : {}), cargoUsd, uso,
         durationMs: resultado?.durationMs ?? fallo?.durationMs, estado: resultado?.status,
         error: 'error' in hecho ? mensaje(error) : undefined,
         codigo: error instanceof FalloDeModelo ? error.codigo : undefined,

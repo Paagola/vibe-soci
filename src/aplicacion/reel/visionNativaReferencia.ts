@@ -6,7 +6,8 @@ import type { RotuloDeReferencia } from '../../puertos/MetrologiaDeReferencia.js
 import type { MedioDeModelo } from '../../puertos/ProveedorDeModelos.js';
 import { ContradiccionesDeReferencia, LecturaDeCelda, LecturaDeFotograma } from './contratosAnalistaTemporal.js';
 import { FalloDeModelo, GeneracionNoAutorizada } from '../../puertos/ProveedorDeModelos.js';
-import type { ContextoAnalista } from './analistaDeReferencias.js';
+import type { ContextoAnalista, MarcarEnvioDeReferencia } from './analistaDeReferencias.js';
+import { PresupuestoDeModeloInsuficiente } from './presupuestoDeModelos.js';
 import type { ModelRouter } from './modelRouter.js';
 
 export const VERSION_LECTURA_NATIVA = 'video-nativo/1' as const;
@@ -83,7 +84,7 @@ function prepararConsulta<T>(router: ModelRouter, ctx: ContextoAnalista, fase: F
     budget: { maxToolCalls: 0, maxRenderSeconds: 0, maxUsd: fase.maxUsd },
     generacion: { maxOutputTokens: fase.salidaMaxima, margenThinkingTokens: 1024, nivelThinking: 'LOW', timeoutMs: 300_000 },
   });
-  return async (antesDeGenerar?: () => Promise<void>) => {
+  return async (antesDeGenerar?: MarcarEnvioDeReferencia) => {
     const respuesta = await router.ejecutar(tarea, {
       privacidad: ctx.privacidad, datos: fase.datos, medios: fase.medios, salidaEstructurada: true,
       tokensEntradaEstimados: entrada, antesDeGenerar,
@@ -100,7 +101,7 @@ function consultar<T>(router: ModelRouter, ctx: ContextoAnalista, fase: Fase, es
 
 async function leerPrimera(router: ModelRouter, ctx: ContextoAnalista, fase: Fase, validar: (salida: z.infer<typeof PrimeraLectura>) => void) {
   const enviarVideo = prepararConsulta(router, ctx, fase, PrimeraLectura, validar);
-  const generar = async (alEnviar?: () => Promise<void>): Promise<z.infer<typeof PrimeraGuardada>> => {
+  const generar = async (alEnviar?: MarcarEnvioDeReferencia): Promise<z.infer<typeof PrimeraGuardada>> => {
     try {
       return { estado: 'valida', datos: await enviarVideo(alEnviar) };
     } catch (error) {
@@ -172,7 +173,9 @@ export async function leerVideoNativo(o: {
   })), duracion);
   const tramosConDetalle = pendientes.filter(({ duda }) => duda.tOut - duda.tIn >= 0.08);
   const resueltas = new Set<number>();
-  if (!primera.contradicciones.length && vision.maxPasadasDetalle > 0 && ventanas.length) {
+  const procedeDetalle = !primera.contradicciones.length && ventanas.length > 0;
+  let detalleOmitido = procedeDetalle && vision.maxPasadasDetalle <= 0;
+  if (procedeDetalle && vision.maxPasadasDetalle > 0) {
     // Solo los clips cuya lectura puede afectar el montaje. No se repite el vídeo completo.
     try {
       const validarDetalle = (s: z.infer<typeof Detalle>) => {
@@ -200,12 +203,15 @@ export async function leerVideoNativo(o: {
         }
       }
     } catch (error) {
+      if (error instanceof PresupuestoDeModeloInsuficiente
+        || (error instanceof FalloDeModelo && error.detalles?.rechazadoSinGenerar)) detalleOmitido = true;
       if (!(error instanceof GeneracionNoAutorizada) && !(error instanceof FalloDeModelo)) throw error;
     }
   }
   return {
     celdas: primera.celdas,
     contradicciones: primera.contradicciones,
+    detalleOmitido,
     lecturaTemporal: {
       version: VERSION_LECTURA_NATIVA,
       tramos: primera.tramos.map(tramo => {

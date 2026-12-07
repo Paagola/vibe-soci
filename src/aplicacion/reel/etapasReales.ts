@@ -109,7 +109,8 @@ const dentroDe = (raiz: string, ruta: string) => {
 };
 
 function presupuestoDe(d: Pick<DependenciasEtapasReales, 'router'>, contexto: ContextoDeEtapa) {
-  return d.router.crearPresupuesto(contexto.gastoModelosUsd, evento => contexto.registrar(evento));
+  const comprometidoUsd = contexto.gastoModelosUsd + (contexto.reservasModelosUsd ?? 0);
+  return d.router.crearPresupuesto(comprometidoUsd, evento => contexto.registrar(evento));
 }
 
 type DependenciasAnalisis = Pick<DependenciasEtapasReales, 'router' | 'analista' | 'raicesDeReferencia' | 'urlDeReferencia' | 'rotulosDeReferencia'>;

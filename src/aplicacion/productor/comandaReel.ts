@@ -149,7 +149,8 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
   async function contexto(e: Estado, sesion: SesionDeExpedienteReel): Promise<ContextoDeEtapa> {
     return {
       reelId: e.exp.reelId, revisionHash: e.exp.revisionHash, privacidad: e.exp.privacidad, carpeta: carpetaDe(e.exp.reelId),
-      gastoModelosUsd: await sesion.gastoRegistradoUsd(), registrar: evento => sesion.registrar(evento),
+      gastoModelosUsd: await sesion.gastoRegistradoUsd(), reservasModelosUsd: await sesion.reservasDeModeloUsd?.(),
+      registrar: evento => sesion.registrar(evento),
     };
   }
 
@@ -255,7 +256,9 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
         return 'sigue';
       }
       if (e.prod.bloqueo?.reintentable) {
-        e.eventos.push({ tipo: 'reintento', quien: 'productor', registro: 'DECISION', motivo: `Se reintenta tras una medición pendiente: ${e.prod.bloqueo.motivo}` } as { tipo: string });
+        const { reanudarEn, motivo } = e.prod.bloqueo;
+        if (reanudarEn && e.comanda.paso === 'bloqueado') e.comanda = { ...e.comanda, paso: reanudarEn };
+        e.eventos.push({ tipo: 'reintento', quien: 'productor', registro: 'DECISION', motivo: `Se reintenta tras un bloqueo pendiente: ${motivo}` } as { tipo: string });
         e.prod = { ...e.prod, bloqueo: undefined };
         await guardar(e, sesion);
         return 'sigue';

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { copyFile, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { appendFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { copyFile, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
@@ -51,9 +53,10 @@ async function expediente(productor: ProductorDeReel, entrada: Parameters<Produc
   return plan;
 }
 
-async function montar(t: TestContext, fundido: boolean, prueba?: 'json' | 'cotejo' | 'rechazo') {
-  const carpeta = await mkdtemp(join(tmpdir(), 'soci49-'));
-  t.after(() => rm(carpeta, { recursive: true, force: true }));
+async function montar(t: TestContext, fundido: boolean, prueba?: 'json' | 'cotejo' | 'rechazo' | 'caida-detalle' | 'rechazo-detalle',
+  carpetaExistente?: string) {
+  const carpeta = carpetaExistente ?? await mkdtemp(join(tmpdir(), 'soci49-'));
+  if (!carpetaExistente) t.after(() => rm(carpeta, { recursive: true, force: true }));
   const video = join(carpeta, 'sintetico.mp4');
   const referencia = AnalisisDeReferencia.parse(JSON.parse(await readFile(ANALISIS_DEL_PILOTO, 'utf8')));
   const { ficha, aptitud, ...banda } = referencia.tramos[0]!.porBanda[0]!;
@@ -72,9 +75,14 @@ async function montar(t: TestContext, fundido: boolean, prueba?: 'json' | 'cotej
       const imagenes = (ctx.medios ?? []).filter(m => m.mimeType.startsWith('image/')).length;
       const segundos = (ctx.medios ?? []).reduce((s, m) => s + (m.segundosVideo ?? 0), 0);
       const entrada = Math.round(JSON.stringify(datos).length / 4) + imagenes * 80 + Math.round(segundos * 320);
-      await ctx.reservarGeneracion?.(ctx.tokensEntradaEstimados ?? entrada,
+      const detalle = tarea.taskId === 'referencia:detalle';
+      await ctx.reservarGeneracion?.(detalle && prueba === 'caida-detalle' ? 8_880 : ctx.tokensEntradaEstimados ?? entrada,
         (tarea.generacion?.maxOutputTokens ?? 1000) + (tarea.generacion?.margenThinkingTokens ?? 0));
       await ctx.antesDeGenerar?.();
+      if (detalle && prueba === 'caida-detalle') {
+        appendFileSync(join(carpeta, 'consumo-del-doble.log'), '0.03\n');
+        process.exit(42);
+      }
       let respuesta: unknown;
       if (tarea.taskId === 'referencia:video') {
         respuesta = {
@@ -99,6 +107,9 @@ async function montar(t: TestContext, fundido: boolean, prueba?: 'json' | 'cotej
       }
       const salida = Math.ceil(JSON.stringify(respuesta).length / 4);
       traza.push({ fase: tarea.taskId, fps, imagenes, segundos, entrada, salida, ms: 1 });
+      if (detalle && prueba === 'rechazo-detalle' && traza.filter(l => l.fase === 'referencia:detalle').length === 1) {
+        throw new FalloDeModelo('HTTP 429 detalle sin generación', { rechazadoSinGenerar: true });
+      }
       if (prueba === 'rechazo' && tarea.taskId === 'referencia:video' && traza.length === 1) {
         throw new FalloDeModelo('HTTP 429 sin generación', { rechazadoSinGenerar: true });
       }
@@ -106,13 +117,15 @@ async function montar(t: TestContext, fundido: boolean, prueba?: 'json' | 'cotej
         throw new FalloDeModelo('JSON inválido simulado', { artefacto: respuesta,
           uso: { model: modelo, inputTokens: entrada, outputTokens: salida, usd: 0 } }, 'formato');
       }
-      return { status: 'completed', artifactRefs: [], evidence: [], issues: [], confidence: 1, salida: esquema.parse(respuesta), durationMs: 1,
-        usage: { model: modelo, inputTokens: entrada, outputTokens: salida, usd: 0 } };
+      const usd = detalle && prueba === 'rechazo-detalle' ? 0.018
+        : carpetaExistente && tarea.taskId === 'referencia:video' ? 0.01 : 0;
+      return { status: 'completed', artifactRefs: [], evidence: [], issues: [], confidence: 1, salida: esquema.parse(respuesta),
+        durationMs: 1, usage: { model: modelo, inputTokens: entrada, outputTokens: salida, usd } };
     },
   };
-  clip(video, fundido);
+  if (!existsSync(video)) clip(video, fundido);
   const foto = join(carpeta, 'plato.png');
-  await sharp({ create: { width: 40, height: 60, channels: 3, background: '#885555' } }).png().toFile(foto);
+  if (!existsSync(foto)) await sharp({ create: { width: 40, height: 60, channels: 3, background: '#885555' } }).png().toFile(foto);
   const elementos = [{ nombre: 'Copa Bruma', estado: 'Servida', recuento: 1, origen: 'NOTA' as const }];
   const entrada = (reelId: string, ruta = video) => ({ reelId, privacidad: 'sintetico' as const, local: 'bruma', marca: 'Bruma',
     nota: 'Presentar Copa Bruma con un contraste de textura.', referencia: { ruta, duracionS: fundido ? 3 : 4 },
@@ -121,10 +134,10 @@ async function montar(t: TestContext, fundido: boolean, prueba?: 'json' | 'cotej
     mezcla: { rotulos: [], audio: null, efectos: [] } });
   const almacen = new AlmacenExpedientesReelFicheros(carpeta);
   const router = new ModelRouter({ hydrogen: proveedor, neon: proveedor, argon: proveedor }, { facturacion: true, topeUsdReel: 1, ahora: () => fecha });
-  const crear = async (nativo: boolean, tope = 0.05) => {
+  const crear = async (nativo: boolean, tope = 0.05, cache = `cache-${tope}`) => {
     const original = await crearAnalistaDeReferenciasReel({ router, biblioteca: { familias: async () => [] },
       ...(nativo ? { visionNativa: { ...vision, topeDetalleUsd: tope } } : {}) });
-    const analista = nativo ? new CacheDeAnalisisReel(join(carpeta, `cache-${tope}`), original) : original;
+    const analista = nativo ? new CacheDeAnalisisReel(join(carpeta, cache), original) : original;
     const etapas = crearEtapasSimuladas({ almacen, carpetaDatos: carpeta });
     etapas.analisis = { ...crearEtapaDeAnalisisReel({ analista, router, raicesDeReferencia: [carpeta] }), llamadas: 0 };
     etapas.direccion = { ...crearEtapaDeDireccionReel({
@@ -197,10 +210,9 @@ for (const fundido of [false, true]) {
   });
 }
 
-test('la caché reanuda tras enviar el segundo pase y conserva la lectura ya recibida', async t => {
+test('la caché conserva la lectura al recuperar un detalle ya enviado', async t => {
   const carpeta = await mkdtemp(join(tmpdir(), 'soci49-reanuda-'));
   t.after(() => rm(carpeta, { recursive: true, force: true }));
-  const { writeFile } = await import('node:fs/promises');
   const rutaVideo = join(carpeta, 'propio.mp4');
   await writeFile(rutaVideo, 'contenido ficticio para identificar la caché');
   const analisis = AnalisisDeReferencia.parse(JSON.parse(await readFile(ANALISIS_DEL_PILOTO, 'utf8')));
@@ -217,23 +229,93 @@ test('la caché reanuda tras enviar el segundo pase y conserva la lectura ya rec
         llamadas.push('video');
         return 42;
       });
-      try {
-        await ctx.continuacion!('referencia:detalle', z.number(), async registrar => {
-          await registrar();
-          llamadas.push('detalle');
-          throw new Error('proceso interrumpido');
-        });
-      } catch (error) {
-        if (!(error instanceof Error && error.message.includes('su respuesta no quedó disponible'))) throw error;
-      }
+      const detalle = await ctx.continuacion!('referencia:detalle', z.number(), async registrar => {
+        await registrar();
+        llamadas.push('detalle');
+        throw new Error('proceso interrumpido');
+      });
+      assert.equal(detalle, 15);
       return { analisis, hojas: { hoja, hojaDesplazada: hoja }, fichasPorCelda: [],
         cotejo: { estado: 'coincide', contradicciones: [], tramosSinMuestra: [] } };
     },
   };
   await assert.rejects(new CacheDeAnalisisReel(carpeta, analista).analizar(peticion, contexto), /proceso interrumpido/);
+  await assert.rejects(new CacheDeAnalisisReel(carpeta, analista).analizar(peticion, contexto), /respuesta no quedó disponible/);
+  const clave = (await readdir(carpeta, { withFileTypes: true })).find(entrada => entrada.isDirectory())!.name;
+  await writeFile(join(carpeta, clave, 'referencia-detalle.json'), JSON.stringify({ salida: 15 }));
   const recuperado = await new CacheDeAnalisisReel(carpeta, analista).analizar(peticion, contexto);
   assert.equal(recuperado.analisis.fuente.rutaLocal, rutaVideo);
   assert.deepEqual(llamadas, ['video', 'detalle']);
+});
+
+test('SOCI-49 · salida abrupta: conserva la reserva y detiene el detalle sin respuesta', async t => {
+  const id = 'interrumpida';
+  const carpetaHija = process.env.SOCI49_CARPETA_CAIDA;
+  if (carpetaHija) {
+    const o = await montar(t, true, 'caida-detalle', carpetaHija);
+    const productor = await o.crear(true);
+    await productor.crearComanda(o.entrada(id));
+    await productor.avanzarComanda(id);
+    assert.fail('El doble debía salir después del detalle');
+  }
+  const carpeta = await mkdtemp(join(tmpdir(), 'soci49-caida-'));
+  t.after(() => rm(carpeta, { recursive: true, force: true }));
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  const hijo = spawnSync(process.execPath, ['--import', 'tsx', '--test', '--test-reporter=tap',
+    '--test-name-pattern=^SOCI-49 · salida abrupta:', fileURLToPath(import.meta.url)], {
+    env: { ...env, SOCI49_CARPETA_CAIDA: carpeta }, encoding: 'utf8', timeout: 90_000,
+  });
+  assert.match(hijo.stdout, /exitCode: 42/, [hijo.stdout, hijo.stderr, hijo.error].join('\n'));
+  assert.equal(await readFile(join(carpeta, 'consumo-del-doble.log'), 'utf8'), '0.03\n');
+  const bloqueo = join(carpeta, 'reels', id, '.orquestacion.lock');
+  // El hijo del fixture ya terminó. Preservamos su cerrojo para simular una reapertura operativa.
+  await rename(bloqueo, join(carpeta, 'bloqueo-del-hijo'));
+  const o = await montar(t, true, undefined, carpeta);
+  for (const tope of [0.05, 0]) {
+    const productor = await o.crear(true, tope, 'cache-0.05');
+    const vista = await productor.avanzarComanda(id);
+    const detalle = vista.planificacion?.fases.find(f => f.fase === 'detalle');
+    assert.deepEqual({ paso: vista.paso, lectura: !!vista.lecturaReferencia, estimadoDetalle: detalle?.estimadoUsd },
+      { paso: 'bloqueado', lectura: false, estimadoDetalle: 0.03 });
+    assert.match(vista.bloqueo?.motivo ?? '', /respuesta no quedó disponible/);
+    assert.equal(detalle?.previsto?.llamadas, 1);
+    assert.equal(detalle?.registrado, undefined);
+    assert.equal(vista.gasto.gemini.modelosUsd, 0.01, 'la reserva no se presenta como un gasto confirmado');
+  }
+  const saldo = await o.almacen.conExpediente(id, async sesion => ({
+    cargos: await sesion.gastoRegistradoUsd(), reservas: await sesion.reservasDeModeloUsd?.(),
+  }));
+  assert.deepEqual(saldo, { cargos: 0.01, reservas: 0.03 });
+  assert.deepEqual(o.traza, []);
+});
+
+test('SOCI-49 · la caché compartida reevalúa solo el detalle omitido por un tope cero', async t => {
+  const o = await montar(t, true);
+  const cache = 'compartida';
+  const limitada = await expediente(await o.crear(true, 0, cache), o.entrada('detalle-sin-margen'));
+  assert.equal(limitada.planificacion?.dudas?.length, 1);
+  assert.deepEqual(o.traza.splice(0).filter(l => l.fase.startsWith('referencia:')).map(l => l.fase), ['referencia:video']);
+  const conMargen = await expediente(await o.crear(true, 0.05, cache), o.entrada('detalle-con-margen'));
+  assert.deepEqual({
+    dudas: conMargen.planificacion?.dudas,
+    envios: o.traza.filter(l => l.fase.startsWith('referencia:')).map(l => l.fase),
+  }, { dudas: [], envios: ['referencia:detalle'] });
+});
+
+test('SOCI-49 · detalle: un rechazo confirmado libera la reserva y una respuesta liquida el cargo real', async t => {
+  const o = await montar(t, true, 'rechazo-detalle');
+  const limitados = await expediente(await o.crear(true), o.entrada('detalle-rechazado'));
+  assert.equal(limitados.planificacion?.dudas?.length, 1);
+  const saldo = (id: string) => o.almacen.conExpediente(id, async sesion => ({
+    cargos: await sesion.gastoRegistradoUsd(), reservas: await sesion.reservasDeModeloUsd?.(),
+  }));
+  assert.deepEqual(await saldo('detalle-rechazado'), { cargos: 0, reservas: 0 });
+  const recuperados = await expediente(await o.crear(true), o.entrada('detalle-recuperado'));
+  assert.deepEqual(recuperados.planificacion?.dudas, []);
+  assert.deepEqual(await saldo('detalle-recuperado'), { cargos: 0.018, reservas: 0 });
+  assert.deepEqual(o.traza.filter(l => l.fase.startsWith('referencia:')).map(l => l.fase),
+    ['referencia:video', 'referencia:detalle', 'referencia:detalle']);
 });
 
 test('repara la respuesta de referencia sin reenviar vídeo y guarda el resultado', async t => {

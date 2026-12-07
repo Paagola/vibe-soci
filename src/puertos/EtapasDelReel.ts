@@ -30,6 +30,7 @@ export interface ContextoDeEtapa {
   carpeta: string;
   /** Gasto en modelos ya anotado en la bitácora del expediente. */
   gastoModelosUsd: number;
+  reservasModelosUsd?: number;
   /** Anota en la bitácora del expediente (eventos del router: `llamada_modelo`, `escalado_argon_pendiente`…). */
   registrar(evento: { tipo: string }): void;
 }

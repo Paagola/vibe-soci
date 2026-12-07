@@ -1,13 +1,41 @@
+import { z } from 'zod';
 import { GeneracionNoAutorizada, type CodigoDeFalloDeModelo } from '../../puertos/ProveedorDeModelos.js';
 import type { AgentResult, AgentTask } from '../../dominio/reel/contratos/agentes.js';
 
 type Identidad = { taskId: string; reelId: string; agente: AgentTask['agentRole'] };
 
+const Numero = z.number().nonnegative();
+const DatosDeCotizacion = z.object({
+  estimadoUsd: Numero,
+  medios: z.object({ imagenes: Numero, segundosVideo: Numero.optional() }).optional(),
+  esperado: z.object({ entrada: Numero.optional(), salida: Numero.optional() }).optional(),
+});
+const ReservaDeModelo = DatosDeCotizacion.extend({
+  tipo: z.literal('reserva_modelo'), reservaId: z.string(), taskId: z.string(),
+});
+const LiquidacionDeModelo = z.object({ tipo: z.literal('llamada_modelo'), reservaId: z.string() });
+
+export function reservasAbiertasDeModelo(eventos: readonly unknown[]): z.infer<typeof ReservaDeModelo>[] {
+  const pendientes = new Map<string, z.infer<typeof ReservaDeModelo>>();
+  for (const evento of eventos) {
+    if (typeof evento !== 'object' || evento === null || !('tipo' in evento)) continue;
+    if (evento.tipo === 'reserva_modelo') {
+      const reserva = ReservaDeModelo.parse(evento);
+      pendientes.set(reserva.reservaId, reserva);
+    } else if (evento.tipo === 'llamada_modelo' && 'reservaId' in evento) {
+      pendientes.delete(LiquidacionDeModelo.parse(evento).reservaId);
+    }
+  }
+  return [...pendientes.values()];
+}
+
+type IntentoCotizado = z.infer<typeof DatosDeCotizacion> & { modelo: string; intento: number };
+
 export type EventoDeModelo = Identidad & (
   | { tipo: 'modo_economico'; modelo: string; motivo: string; restanteUsd: number }
-  | { tipo: 'llamada_modelo'; modelo: string; intento: number; estimadoUsd: number; cargoUsd: number;
-      uso?: AgentResult['usage'];
-      medios?: { imagenes: number; segundosVideo?: number }; esperado?: { entrada?: number; salida?: number }; durationMs?: number; estado?: AgentResult['status']; error?: string; codigo?: CodigoDeFalloDeModelo }
+  | (IntentoCotizado & { tipo: 'reserva_modelo'; reservaId: string })
+  | (IntentoCotizado & { tipo: 'llamada_modelo'; reservaId?: string; cargoUsd: number; uso?: AgentResult['usage'];
+      durationMs?: number; estado?: AgentResult['status']; error?: string; codigo?: CodigoDeFalloDeModelo })
   | { tipo: 'escalado_argon_pendiente'; modelo: string; estimadoUsd: number; problema: AgentResult['issues'][number] }
 );
 
