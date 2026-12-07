@@ -84,10 +84,25 @@ test('Argon aplica las dos tarifas al cruzar diciembre y cobra el razonamiento c
   assert.equal(tarifaGemini('gemini-4-argon', despues).desde, '2026-12-01');
 });
 
-test('Carbon aplica la tarifa estándar y cobra el razonamiento como salida', () => {
-  const fecha = new Date('2026-12-06T00:00:00Z');
-  const consumo = { entrada: 1_000_000, salida: 500_000, razonamiento: 250_000 };
-  assert.equal(calcularCosteGemini('gemini-4-carbon', fecha, consumo), 19);
+const consumoCarbon = { entrada: 1_000_000, salida: 500_000, razonamiento: 250_000 };
+
+test('Carbon aplica 9,50 USD al consumo de prueba desde su estreno hasta el fin de noviembre', () => {
+  const estreno = new Date('2026-11-10T00:00:00Z');
+  const finNoviembre = new Date('2026-11-30T23:59:59.999Z');
+  assert.equal(calcularCosteGemini('gemini-4-carbon', estreno, consumoCarbon), 9.5);
+  assert.equal(calcularCosteGemini('gemini-4-carbon', finNoviembre, consumoCarbon), 9.5);
+});
+
+test('Carbon aplica 19 USD al consumo de prueba desde el comienzo de diciembre', () => {
+  const diciembre = new Date('2026-12-01T00:00:00Z');
+  assert.equal(calcularCosteGemini('gemini-4-carbon', diciembre, consumoCarbon), 19);
+});
+
+test('Carbon rechaza de forma explícita una fecha anterior al estreno', () => {
+  const antes = new Date('2026-11-09T23:59:59.999Z');
+  assert.throws(() => calcularCosteGemini('gemini-4-carbon', antes, consumoCarbon), {
+    name: 'RangeError', message: /No hay tarifa Gemini para «gemini-4-carbon» el 2026-11-09/,
+  });
 });
 
 test('el router bloquea datos reales de cliente antes de llamar a cualquier proveedor sin facturación', async () => {

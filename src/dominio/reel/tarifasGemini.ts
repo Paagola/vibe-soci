@@ -1,4 +1,4 @@
-export const VERSION_TARIFAS_GEMINI = 'gemini-estandar@2026-12-06';
+export const VERSION_TARIFAS_GEMINI = 'gemini-estandar@2026-12-07';
 
 export const MODELOS_GEMINI_REEL = {
   hydrogen: 'gemini-4-hydrogen',
@@ -26,9 +26,13 @@ export const TARIFAS_GEMINI = {
     { desde: '0001-01-01', entradaUsdPorMillon: 2, salidaUsdPorMillon: 10 },
     { desde: '2026-12-01', entradaUsdPorMillon: 4, salidaUsdPorMillon: 20 },
   ],
-  // Google AI Studio, tarifa estándar documentada por SOCI-49 el 2026-12-06:
+  // Carbon público: precio de lanzamiento hasta el 30/11 y tarifa estándar desde el 01/12.
+  // https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-4-carbon-now-available/
   // https://aistudio.google.com/docs/pricing#gemini-4-carbon
-  carbon: [{ desde: '2026-12-06', entradaUsdPorMillon: 4, salidaUsdPorMillon: 20 }],
+  carbon: [
+    { desde: '2026-11-10', entradaUsdPorMillon: 2, salidaUsdPorMillon: 10 },
+    { desde: '2026-12-01', entradaUsdPorMillon: 4, salidaUsdPorMillon: 20 },
+  ],
 } as const satisfies Record<ModeloTarifado, readonly TarifaGemini[]>;
 
 function coincideModelo(modelo: string, id: string): boolean {
