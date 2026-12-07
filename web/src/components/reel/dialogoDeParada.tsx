@@ -2,14 +2,15 @@ import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { useReel } from './contexto';
 
-export function DialogoDeParada({ titulo, cerrar, children, revisionDeAcciones }: {
-  titulo: string; cerrar: () => void; children: ReactNode; revisionDeAcciones?: string;
+export function DialogoDeParada({ titulo, cerrar, children, revisionDeAcciones, mostrarAviso = true }: {
+  titulo: string; cerrar: () => void; children: ReactNode; revisionDeAcciones?: string; mostrarAviso?: boolean;
 }) {
   const id = useId();
   const dialogo = useRef<HTMLDialogElement>(null);
   const encabezado = useRef<HTMLHeadingElement>(null);
   const alerta = useRef<HTMLParagraphElement>(null);
-  const { aviso } = useReel();
+  const { aviso: avisoDelReel } = useReel();
+  const aviso = mostrarAviso ? avisoDelReel : undefined;
   useLayoutEffect(() => {
     const nodo = dialogo.current;
     if (nodo && !nodo.open) {

@@ -38,6 +38,12 @@ function construirPrompts(contrato: ShotContract, hechos: string, pauta: string)
   return { fotograma, movimiento };
 }
 
+export function promptsDelPlanoEditado(plano: PlanDeDireccionReel['planos'][number], inventario: EntradaDireccionReel['inventario']) {
+  const nombres = new Set(plano.elementos.map(normalizarTexto));
+  const hechos = hechosDelInventarioParaPrompt(inventario.elementos.filter(e => nombres.has(normalizarTexto(e.nombre))));
+  return construirPrompts(plano.contrato, `Inventario confirmado para el plano: ${hechos.elementos}. ${hechos.recuento}`, plano.pautaDeLuz.pauta);
+}
+
 function idsUnicos(ids: string[], tipo: string): Set<string> {
   const unicos = new Set(ids);
   if (unicos.size !== ids.length) throw new Error(`Hay identificadores de ${tipo} repetidos.`);

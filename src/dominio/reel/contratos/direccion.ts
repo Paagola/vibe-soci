@@ -4,7 +4,12 @@ import { EnteroNoNegativo, Id, Texto } from './comun.js';
 import { Capas, ShotContract } from './plano.js';
 import { TypographySpec, type TextoMedido } from './tipografia.js';
 
+export const AdaptacionDeReferencia = z.strictObject({
+  tecnica: Texto, mejora: Texto, recurso: Texto, segundoReferencia: z.number().nonnegative(),
+});
+
 const PlanoPropuesto = z.strictObject({
+  adaptacionDeReferencia: AdaptacionDeReferencia.optional(),
   tramoId: Id,
   bandaId: Id,
   inicioFrame: EnteroNoNegativo,

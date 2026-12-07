@@ -454,3 +454,36 @@ test('Fase 6: un contrato de vídeo con magiEnIngles sale de la dirección con e
   }
   assert.doesNotMatch(movimiento, /Deposita/);
 });
+
+test('reanuda con la escaleta validada y fotografía recibe el encargo sin adjuntar la referencia', async t => {
+  const { mkdtemp, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const carpeta = await mkdtemp(join(tmpdir(), 'soci49-escaleta-'));
+  t.after(() => rm(carpeta, { recursive: true, force: true }));
+  const borrador = crearBorrador();
+  const conEvidencia = { ...borrador, planos: borrador.planos.map(p => ({ ...p, adaptacionDeReferencia: {
+    tecnica: 'Contraste de tamaños', mejora: 'El gesto se lee entero.', recurso: 'Rodaja de naranja',
+    segundoReferencia: referencia.tramos.find(t => t.id === p.tramoId)!.tIn,
+  } })) };
+  const primero = preparar({ borrador: conEvidencia, intentosPlanos: [] });
+  const entrada = { ...primero.entrada, carpetaPlanificacion: carpeta, referencia: AnalisisDeReferencia.parse({
+    ...primero.entrada.referencia,
+    lecturaTemporal: { version: 'video-nativo/1', dudas: [], tramos: referencia.tramos.map(tramo => ({
+      tramoId: tramo.id, encuadre: 'Plano general', angulo: 'Frontal', elementos: ['Rodaja de naranja'],
+      capas: [], efectoOTransicion: 'Corte', funcionNarrativa: 'Mostrar el gesto',
+      evidencia: [{ segundo: tramo.tIn, observacion: 'Se ve el producto en cuadro.' }],
+      inferencias: [], incognitas: [], camara: 'incierto', metodoCamara: 'Sin muestra de fondo global.',
+    })) },
+  }) };
+  const lote = await primero.director.proponerConceptos(entrada);
+  const eleccion = { conceptoId: 'gesto', revisionHash: entrada.revisionHash, huellaDelLote: lote.huellaDelLote, via: 'terminal' as const };
+  await assert.rejects(primero.director.planificar(entrada, lote, eleccion), /No hay respuesta simulada/);
+  const segundo = preparar({ intentosEscaleta: [] });
+  const plan = await segundo.director.planificar({ ...entrada, presupuesto: segundo.entrada.presupuesto }, lote, eleccion);
+  assert.ok(plan.planos.length > 1);
+  const llamadas = [...segundo.hydrogen.llamadas, ...segundo.neon.llamadas];
+  assert.deepEqual(llamadas.map(l => l.tarea.taskId), ['director:planos']);
+  assert.ok(!JSON.stringify(llamadas[0]?.contexto.datos).includes('"referencia":'));
+  assert.equal(llamadas[0]?.contexto.medios, undefined);
+});

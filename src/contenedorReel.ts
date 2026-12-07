@@ -13,6 +13,7 @@ import { MotorTexto } from './adaptadores/compositor/MotorTexto.js';
 import { AlmacenExpedientesReelFicheros } from './adaptadores/ficheros/AlmacenExpedientesReelFicheros.js';
 import { BibliotecaDeReferenciasFicheros } from './adaptadores/ficheros/BibliotecaDeReferenciasFicheros.js';
 import { BibliotecaTratamientosFicheros } from './adaptadores/ficheros/BibliotecaTratamientosFicheros.js';
+import { CacheDeAnalisisReel } from './adaptadores/ficheros/CacheDeAnalisisReel.js';
 import { ColaMagiFicheros } from './adaptadores/ficheros/ColaMagiFicheros.js';
 import { ClienteGemini } from './adaptadores/gemini/ClienteGemini.js';
 import { crearAnalistaDeReferenciasReel } from './adaptadores/gemini/crearAnalistaDeReferenciasReel.js';
@@ -29,6 +30,8 @@ import { crearMediosDeDemostracion } from './adaptadores/simulado/reel/mediosDeD
 import { CompositorHyperFrames } from './adaptadores/video/CompositorHyperFrames.js';
 import { crearEntregaFFmpeg } from './adaptadores/video/entregaFFmpeg.js';
 import { MezcladorFFmpeg } from './adaptadores/video/MezcladorFFmpeg.js';
+import { mediosPlanificadorReel } from './adaptadores/video/mediosPlanificadorReel.js';
+import { medirSenalesPlanificadorReel } from './adaptadores/video/senalesPlanificadorReel.js';
 import { MontadorFFmpeg } from './adaptadores/video/MontadorFFmpeg.js';
 import { ProyectoTesseract } from './adaptadores/video/ProyectoTesseract.js';
 import { RenderizadorDeRotulos } from './adaptadores/video/rotulosRGBA.js';
@@ -73,7 +76,16 @@ export function crearEtapasRealesDelReel(config: Config, o: { marcaDelLocal: (lo
   const router = crearModelRouterGemini(config);
   const biblioteca = new BibliotecaDeReferenciasFicheros(join(RAIZ, 'conocimiento', 'referencias'), join(config.carpetaBiblioteca, 'referencias'));
   // El analista lee las familias de la biblioteca al crearse: se crea la primera vez que se analiza.
-  let analista: Promise<AnalistaDeReferencias> | undefined;
+  let analista: Promise<Pick<AnalistaDeReferencias, 'analizar'>> | undefined;
+  const crearAnalista = async () => new CacheDeAnalisisReel(join(config.carpetaDatos, 'cache-referencias-reel'),
+    await crearAnalistaDeReferenciasReel({
+      router, biblioteca,
+      visionNativa: {
+        medir: medirSenalesPlanificadorReel, medios: mediosPlanificadorReel,
+        maxPasadasDetalle: config.geminiReelPasadasDetalle ?? 1,
+        topeDetalleUsd: config.geminiReelTopeDetalleUsd ?? 0.05,
+      },
+    }));
   const carpetaTipografias = join(RECURSOS, 'tipografias');
   const catalogo = new CatalogoTipografico(carpetaTipografias);
   const lector = new LectorAppleVision();
@@ -82,7 +94,7 @@ export function crearEtapasRealesDelReel(config: Config, o: { marcaDelLocal: (lo
     modelosUsd: config.geminiTopeUsdReel ?? 0,
     // Referencias locales: las del repositorio (diseno/) y las subidas del estudio (bajo la carpeta de datos).
     raicesDeReferencia: [join(RAIZ, 'diseno'), config.carpetaDatos],
-    analista: { analizar: async (...a) => (await (analista ??= crearAnalistaDeReferenciasReel({ router, biblioteca }))).analizar(...a) },
+    analista: { analizar: async (...a) => (await (analista ??= crearAnalista())).analizar(...a) },
     director: crearDirectorCreativoReel({
       router, catalogo, recetas: new BibliotecaTratamientosFicheros(join(RECURSOS, 'tratamientos')).listar(),
     }),

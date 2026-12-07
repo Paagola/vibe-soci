@@ -45,6 +45,24 @@ export interface EstimacionDeGastoWeb {
   fotogramas?: number; geminiUsd?: number; higgsfieldControlUsd?: number; higgsfieldTandaUsd?: number;
   higgsfieldUsd?: number; totalUsd: number;
 }
+export interface MetricasDePlanificacionWeb {
+  llamadas?: number;
+  imagenes?: number;
+  segundosVideo?: number;
+  tokensEntrada?: number;
+  tokensSalida?: number;
+  duracionMs?: number;
+}
+export interface PlanificacionDelReelWeb {
+  /** Cuando todavía no se han evaluado las dudas, el servidor omite este campo. */
+  dudas?: { tramoId: string; tIn: number; tOut: number; motivo: string }[];
+  fases: {
+    fase: 'referencia' | 'detalle' | 'direccion';
+    previsto?: MetricasDePlanificacionWeb;
+    registrado?: MetricasDePlanificacionWeb;
+    estimadoUsd?: number;
+  }[];
+}
 export interface IncidenciaDeCritica {
   issueId: string; severity: 'minor' | 'major' | 'critical'; description: string;
   timecodeIn?: number; timecodeOut?: number; suggestedRepair?: string;
@@ -94,6 +112,7 @@ export interface VistaDeReelWeb {
     rechazos: { persona: string; motivo: string; fecha: string }[];
   }>;
   lecturaReferencia?: LecturaReferenciaWeb;
+  planificacion?: PlanificacionDelReelWeb;
   peticiones: PeticionWeb[];
   bloqueo?: { motivo: string; peticionId?: string; parada?: ParadaDeReel; reanudarEn?: PasoDeReel; reintentable?: true; fecha: string };
   cambiosPendientes: unknown[];

@@ -1,5 +1,6 @@
 import sharp from 'sharp';
 import { AnalistaDeReferencias } from '../../aplicacion/reel/analistaDeReferencias.js';
+import type { VisionNativa } from '../../aplicacion/reel/visionNativaReferencia.js';
 import type { ModelRouter } from '../../aplicacion/reel/modelRouter.js';
 import { paletaDominante } from '../../dominio/diseno/color.js';
 import type { AnalizadorTemporal } from '../../puertos/AnalizadorTemporal.js';
@@ -12,6 +13,7 @@ export async function crearAnalistaDeReferenciasReel(opciones: {
   router: ModelRouter;
   biblioteca: Pick<BibliotecaDeReferencias, 'familias'>;
   temporal?: AnalizadorTemporal;
+  visionNativa?: VisionNativa;
   ahora?: () => Date;
   /** Skills internas aprobadas para `reference_analyst` (las entrega el `SkillResolver`). */
   skills?: readonly { id: string; contenido: string }[];
