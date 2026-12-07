@@ -44,6 +44,8 @@ export interface DecisionDeLectura {
 export interface EstimacionDeGastoWeb {
   fotogramas?: number; geminiUsd?: number; higgsfieldControlUsd?: number; higgsfieldTandaUsd?: number;
   higgsfieldUsd?: number; totalUsd: number;
+  /** SOCI-56 (contrato con Backend, opcional): planos sobre los que se calcula y motivo si no varía con los platos. */
+  planos?: number; nota?: string;
 }
 export interface MetricasDePlanificacionWeb {
   llamadas?: number;
@@ -137,7 +139,7 @@ export interface VistaDeReelWeb {
     master?: { version: number; url: string; preview?: string; corteLimpio?: string; obsoleto: boolean };
     capas: { ref: string; texto: string; url: string }[];
     portada?: string;
-    entrega?: { version: number; manifiesto: string; archivos: { tipo: string; ruta: string; url: string }[] };
+    entrega?: { version: number; manifiesto: string; archivos: { tipo: string; ruta: string; url: string }[]; /** SOCI-56 (contrato con Backend, opcional): entradas del manifiesto. */ totalEntradas?: number };
     porRuta: Record<string, string>;
   };
 }
@@ -420,4 +422,19 @@ export function decisionDeConciliacion(p: PeticionWeb, e: EleccionDeConciliacion
   }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('La URL de estado tiene que ser http(s).');
   return { ...base, respuesta: `Trabajo encontrado en el proveedor: ${requestId}.`, conciliacion: { trabajo: { requestId, urlEstado } } };
+}
+
+/** SOCI-56 · Texto del paquete: el recuento debe coincidir con lo que el manifiesto contiene. `archivos` lista solo los medios. */
+export function textoDelPaquete(e: { version: number; archivos: unknown[]; totalEntradas?: number }): string {
+  const medios = `${e.archivos.length} ${e.archivos.length === 1 ? 'medio' : 'medios'}`;
+  return e.totalEntradas !== undefined && e.totalEntradas !== e.archivos.length
+    ? `Paquete v${e.version} · ${e.totalEntradas} entradas (${medios})`
+    : `Paquete v${e.version} · ${medios}`;
+}
+
+/** SOCI-56 · Pie del estimado: sobre cuántos planos se calcula o por qué no varía con los platos. */
+export function notaDelEstimado(e: EstimacionDeGastoWeb | undefined): string | undefined {
+  if (!e) return undefined;
+  const base = e.planos !== undefined ? `Para ${e.planos} ${e.planos === 1 ? 'plano' : 'planos'}.` : undefined;
+  return [base, e.nota].filter(Boolean).join(' ') || undefined;
 }

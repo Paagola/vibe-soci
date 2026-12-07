@@ -15,6 +15,7 @@ import {
 import { CursoresDeAgentes, reducido, type PresenciaDeAgente } from '@/components/ui/cursor-agente';
 import { cn } from '@/lib/utils';
 import { useReel } from './contexto';
+import { EtiquetaSimulado, useModoSimulado } from './modo';
 import { NotaDePeticion } from './decisiones';
 import { NodoDelLienzo } from './nodos';
 import { MandosDeReferencia } from './paradaReferencia';
@@ -101,6 +102,7 @@ export function LienzoDeReel() {
 
 function Lienzo() {
   const { reelId, vista: v, conexion, agentes, aviso, descartarAviso, avanzar, cerrar, chatPlegado: plegado, plegarChat } = useReel();
+  const simulado = useModoSimulado();
   const posiciones = useMemo(disposicion, []);
   const mundo = useMemo(() => limitesDelMundo(posiciones), [posiciones]);
   const ventana = useRef<HTMLDivElement>(null);
@@ -305,7 +307,7 @@ function Lienzo() {
             {v ? (leyendoReferencia ? 'Parada 1 · lectura' : ETIQUETA_DE_PASO[v.paso]) : conexion === 'cerrada' ? 'Sin conexión' : 'Conectando…'}
             {v?.trabajo.avanzando && <span className="text-papel/60">· trabajando</span>}
           </span>
-          {v && <span className="text-xs tabular-nums text-papel/80">Gasto {formatoUsd(v.gasto.totalUsd)}{v.gasto.estimado ? <span className="text-papel/50"> / {formatoUsd(v.gasto.estimado.totalUsd)}</span> : null}</span>}
+          {v && <span className="text-xs tabular-nums text-papel/80">Gasto {formatoUsd(v.gasto.totalUsd)}{v.gasto.estimado ? <span className="text-papel/50"> / {formatoUsd(v.gasto.estimado.totalUsd)}</span> : null}<EtiquetaSimulado activa={simulado} /></span>}
           <div className="lr-hud__controles flex flex-wrap items-center gap-1">
             {accion && (
               <button type="button" onClick={() => void avanzar()} className="inline-flex items-center gap-1 rounded-full bg-mostaza px-3 py-1 text-xs font-semibold text-tinta">
