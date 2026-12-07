@@ -81,7 +81,7 @@ export interface DependenciasEtapasReales {
  *   sin red). Su procedencia es `urlDeReferencia` o `https://local.invalid/referencia/<sha256>.mp4`, que nunca resuelve.
  * Una copia ya adquirida (misma URL o mismo SHA-256, con la misma duración declarada) se reutiliza.
  */
-async function adquirirReferencia(d: DependenciasEtapasReales, entrada: ComandaDeEntrada, carpeta: string): Promise<{ url: string; rutaVideo: string }> {
+async function adquirirReferencia(d: DependenciasAnalisis, entrada: ComandaDeEntrada, carpeta: string): Promise<{ url: string; rutaVideo: string }> {
   const { ruta, duracionS } = entrada.referencia;
   await mkdir(carpeta, { recursive: true });
   if (/^https?:\/\//i.test(ruta)) {
@@ -108,11 +108,34 @@ const dentroDe = (raiz: string, ruta: string) => {
   return r !== '' && !r.startsWith('..') && !isAbsolute(r);
 };
 
-function presupuestoDe(d: DependenciasEtapasReales, contexto: ContextoDeEtapa) {
-  return d.router.crearPresupuesto(contexto.gastoModelosUsd, evento => contexto.registrar(evento));
+function presupuestoDe(d: Pick<DependenciasEtapasReales, 'router'>, contexto: ContextoDeEtapa) {
+  const comprometidoUsd = contexto.gastoModelosUsd + (contexto.reservasModelosUsd ?? 0);
+  return d.router.crearPresupuesto(comprometidoUsd, evento => contexto.registrar(evento));
 }
 
-export function crearEtapasReales(d: DependenciasEtapasReales): EtapasDelReel {
+type DependenciasAnalisis = Pick<DependenciasEtapasReales, 'router' | 'analista' | 'raicesDeReferencia' | 'urlDeReferencia' | 'rotulosDeReferencia'>;
+
+export function crearEtapaDeAnalisisReel(d: DependenciasAnalisis): EtapasDelReel['analisis'] {
+  return {
+    async analizar(entrada, contexto) {
+      const inicio = performance.now();
+      const directorioSalida = join(contexto.carpeta, 'referencia');
+      const { url, rutaVideo } = await adquirirReferencia(d, entrada, directorioSalida);
+      const resultado = await d.analista.analizar({
+        url, rutaVideo, directorioSalida, rotulos: d.rotulosDeReferencia?.(entrada) ?? [],
+      }, { reelId: contexto.reelId, revisionHash: contexto.revisionHash, privacidad: contexto.privacidad, presupuesto: presupuestoDe(d, contexto) });
+      if (resultado.analisis?.lecturaTemporal) {
+        const evento = { tipo: 'lectura_nativa_finalizada', durationMs: Math.round(performance.now() - inicio) };
+        contexto.registrar(evento);
+      }
+      return resultado;
+    },
+  };
+}
+
+type DependenciasDireccion = Pick<DependenciasEtapasReales, 'router' | 'director' | 'marcaDelLocal' | 'economico'>;
+
+export function crearEtapaDeDireccionReel(d: DependenciasDireccion): EtapasDelReel['direccion'] {
   async function entradaDelDirector(e: EntradaDeDireccion, contexto: ContextoDeEtapa): Promise<EntradaDireccionReel> {
     const nota = [e.comanda.nota, ...e.motivosDeRechazo.map(m => `Lote anterior rechazado: ${m}`)].join('\n');
     return {
@@ -121,40 +144,37 @@ export function crearEtapasReales(d: DependenciasEtapasReales): EtapasDelReel {
       inventario: inventarioDeLaComanda(e.comanda), referencia: e.analisis, presupuesto: presupuestoDe(d, contexto),
       ...(e.lecturaReferencia ? { lecturaReferencia: e.lecturaReferencia } : {}),
       ...(d.economico ? { economico: true } : {}),
+      carpetaPlanificacion: join(contexto.carpeta, 'planificacion'),
     };
   }
 
   return {
+    async proponerConceptos(entrada, contexto) {
+      return d.director.proponerConceptos(await entradaDelDirector(entrada, contexto));
+    },
+    async cotejarConcepto(entrada, concepto, contexto) {
+      try {
+        cotejarDireccion(await entradaDelDirector(entrada, contexto), [concepto.titular, concepto.gancho, concepto.prueba, ...concepto.escaletaResumida], concepto.fuenteInventario);
+        return [];
+      } catch (error) {
+        return (error instanceof Error ? error.message : String(error)).split('\n').filter(Boolean);
+      }
+    },
+    async planificar(entrada, lote, eleccion, contexto) {
+      // La persona aprobó en la parada 1 este lote con el inventario vigente (la huella de la parada cubre los dos):
+      // tras confirmar el inventario o cambiar un plato, el lote se vuelve a firmar para la entrada vigente.
+      const e = await entradaDelDirector(entrada, contexto);
+      const firma = huellaDelLote(e, lote.conceptos, lote.peticionesAlProductor ?? []);
+      return d.director.planificar(e, { ...lote, huellaDelLote: firma }, { ...eleccion, huellaDelLote: firma });
+    },
+  };
+}
+
+export function crearEtapasReales(d: DependenciasEtapasReales): EtapasDelReel {
+  return {
     modelosUsd: d.modelosUsd,
-    analisis: {
-      async analizar(entrada, contexto) {
-        const directorioSalida = join(contexto.carpeta, 'referencia');
-        const { url, rutaVideo } = await adquirirReferencia(d, entrada, directorioSalida);
-        return d.analista.analizar({
-          url, rutaVideo, directorioSalida, rotulos: d.rotulosDeReferencia?.(entrada) ?? [],
-        }, { reelId: contexto.reelId, revisionHash: contexto.revisionHash, privacidad: contexto.privacidad, presupuesto: presupuestoDe(d, contexto) });
-      },
-    },
-    direccion: {
-      async proponerConceptos(entrada, contexto) {
-        return d.director.proponerConceptos(await entradaDelDirector(entrada, contexto));
-      },
-      async cotejarConcepto(entrada, concepto, contexto) {
-        try {
-          cotejarDireccion(await entradaDelDirector(entrada, contexto), [concepto.titular, concepto.gancho, concepto.prueba, ...concepto.escaletaResumida], concepto.fuenteInventario);
-          return [];
-        } catch (error) {
-          return (error instanceof Error ? error.message : String(error)).split('\n').filter(Boolean);
-        }
-      },
-      async planificar(entrada, lote, eleccion, contexto) {
-        // La persona aprobó en la parada 1 este lote con el inventario vigente (la huella de la parada cubre los dos):
-        // tras confirmar el inventario o cambiar un plato, el lote se vuelve a firmar para la entrada vigente.
-        const e = await entradaDelDirector(entrada, contexto);
-        const firma = huellaDelLote(e, lote.conceptos, lote.peticionesAlProductor ?? []);
-        return d.director.planificar(e, { ...lote, huellaDelLote: firma }, { ...eleccion, huellaDelLote: firma });
-      },
-    },
+    analisis: crearEtapaDeAnalisisReel(d),
+    direccion: crearEtapaDeDireccionReel(d),
     generacion: d.generacion,
     montaje: {
       montar: (paquete, { version, salida, raiz }) => montarReel(paquete, { raiz, salida, version }, d.montaje),

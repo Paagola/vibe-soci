@@ -18,6 +18,7 @@ import { useReel } from './contexto';
 import { NotaDePeticion } from './decisiones';
 import { NodoDelLienzo } from './nodos';
 import { MandosDeReferencia } from './paradaReferencia';
+import { MandosDePlanificacion } from './planificacion';
 import { MandosDeRevisionCreativa } from './revisionCreativa';
 
 // ------------------------------------------------------------------ Quién trabaja en el reel
@@ -312,6 +313,7 @@ function Lienzo() {
               </button>
             )}
             {v && <MandosDeReferencia v={v} />}
+            <MandosDePlanificacion planificacion={v?.planificacion} focoAlternativo={botonSeguir} />
             {v && <MandosDeRevisionCreativa v={v} focoAlternativo={botonSeguir} />}
             <BotonHud ref={botonSeguir} etiqueta="Seguir el paso activo" activo={seguir} onClick={() => { setSeguir(true); centrar(activo); }}><Crosshair className="size-3.5" /></BotonHud>
             <BotonHud etiqueta="Alejar" onClick={() => zoom(1 / 1.25)}><Minus className="size-3.5" /></BotonHud>

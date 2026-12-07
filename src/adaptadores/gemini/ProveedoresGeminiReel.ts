@@ -41,17 +41,24 @@ class GeminiReel implements ProveedorDeModelos {
       }
       tarifaGemini(this.modelo, fechaTarifa);
       const contrato = RespuestaDeAgente.extend({ salida: esquema });
+      const esquemaJson = z.toJSONSchema(contrato, { io: 'input', unrepresentable: 'any' });
+      // Gemini recibe solo el vocabulario de JSON Schema que admite. Zod comprueba el contrato íntegro al volver.
+      const { $schema: _dialecto, ...esquemaNativo } = esquemaJson;
       const instrucciones = [
         'Resuelve el encargo del agente usando los datos y medios suministrados. Devuelve solo el JSON que exige el esquema.',
         'Si se incluye una revisión, atiende al error y conserva la evidencia válida. El sistema registra el consumo y la duración.',
-        JSON.stringify(z.toJSONSchema(contrato, { io: 'input', unrepresentable: 'any' })),
+        ...(contexto.salidaEstructurada ? [] : [JSON.stringify(esquemaJson)]),
       ].join('\n');
       const partes: ParteGemini[] = [
         { text: JSON.stringify({ tarea, datos: contexto.datos, revision: contexto.revision }) },
-        ...(contexto.medios ?? []).map(inlineData => ({ inlineData })),
+        ...(contexto.medios ?? []).map(({ mimeType, data, videoMetadata, mediaResolution }) =>
+          ({ inlineData: { mimeType, data }, videoMetadata, mediaResolution })),
+        ...(contexto.archivos ?? []).map(({ mimeType, fileUri, videoMetadata, mediaResolution }) =>
+          ({ fileData: { mimeType, fileUri }, videoMetadata, mediaResolution })),
       ];
-      const multimedia = contexto.medios?.some(medio => medio.mimeType.toLowerCase().startsWith('video/'))
-        ? TIEMPO_MAXIMO_VIDEO_MS : contexto.medios?.length ? TIEMPO_MAXIMO_IMAGEN_MS : 0;
+      const medios = [...(contexto.medios ?? []), ...(contexto.archivos ?? [])];
+      const multimedia = medios.some(medio => medio.mimeType.toLowerCase().startsWith('video/'))
+        ? TIEMPO_MAXIMO_VIDEO_MS : medios.length ? TIEMPO_MAXIMO_IMAGEN_MS : 0;
       const timeoutMs = Math.max(tarea.generacion?.timeoutMs ?? 0, multimedia);
       const maxOutputTokens = tarea.generacion && limiteDeSalida(tarea.generacion);
       const maxTokensAnterior = tarea.generacion ? undefined : tarea.budget.maxTokens;
@@ -63,12 +70,16 @@ class GeminiReel implements ProveedorDeModelos {
         maxTokens: maxTokensAnterior,
         maxOutputTokens,
         nivelThinking: tarea.generacion?.nivelThinking,
+        tokensEntradaEstimados: contexto.tokensEntradaEstimados,
         alContarEntrada: async entrada => {
           if (maxOutputTokens !== undefined && contexto.reservarGeneracion) {
             fechaTarifa = await contexto.reservarGeneracion(entrada, maxOutputTokens);
           }
         },
-        antesDeEnviar: async () => { generacionEnviada = true; },
+        antesDeEnviar: async () => {
+          await contexto.antesDeGenerar?.();
+          generacionEnviada = true;
+        },
         alUsar: tokens => {
           const modeloServido = tokens.modelo === '¿?' ? this.modelo : tokens.modelo;
           const modeloTarifado = perfilGeminiReel(modeloServido) ? modeloServido : this.modelo;
@@ -92,7 +103,7 @@ class GeminiReel implements ProveedorDeModelos {
         },
       });
 
-      const resultado = await cliente.generarJson(instrucciones, partes, contrato);
+      const resultado = await cliente.generarJson(instrucciones, partes, contrato, contexto.salidaEstructurada ? esquemaNativo : undefined);
       artefacto = resultado.salida;
       if (!uso) throw new Error('Gemini devolvió una respuesta sin consumo verificable.');
       if (maxTokensAnterior !== undefined && uso.inputTokens + uso.outputTokens > maxTokensAnterior) {
@@ -108,6 +119,7 @@ class GeminiReel implements ProveedorDeModelos {
         uso,
         artefacto: error instanceof ErrorDeFormatoGemini ? error.artefacto : artefacto,
         incierto: generacionEnviada && !uso && !rechazoExplicito,
+        rechazadoSinGenerar: error instanceof ErrorHttpGemini && error.status >= 400 && error.status < 500 && !uso,
         durationMs: this.duracion(inicio),
       }, codigo, error);
     }

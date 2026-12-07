@@ -480,6 +480,15 @@ export function invalidarPorLectura(comanda: ComandaDeReel, fecha: string): Resu
   return invalidarDesde({ ...comanda, paso: 'direccion' }, PARADAS_DE_COMANDA, 'cambió la lectura de la referencia', fecha);
 }
 
+export function aplicarCambioDeBrief(comanda: ComandaDeReel, nota: string, fecha: string): ResultadoDeComanda {
+  return invalidarDesde({ ...comanda, entrada: { ...comanda.entrada, nota }, paso: 'direccion' },
+    PARADAS_DE_COMANDA, 'cambió el brief', fecha);
+}
+
+export function invalidarPorEdicionDePlano(comanda: ComandaDeReel, shotId: string, fecha: string): ResultadoDeComanda {
+  return invalidarDesde({ ...comanda, paso: 'generacion' }, PARADAS_DE_COMANDA.slice(1), `se editó el plano ${shotId}`, fecha);
+}
+
 export const CambioDePlato = z.strictObject({
   nombre: Texto.optional(),
   /** Inventario nuevo del plato: vuelve a PROPUESTO y debe confirmarse en la parada 1. */

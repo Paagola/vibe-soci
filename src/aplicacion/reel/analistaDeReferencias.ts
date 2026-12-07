@@ -6,6 +6,7 @@ import { EntradaAnalizadorTemporal, type AnalizadorTemporal, type BandaTemporal,
 import { RotuloDeReferencia, type MetrologiaDeReferencia, type RotuloMedido } from '../../puertos/MetrologiaDeReferencia.js';
 import type { MedioDeModelo, PrivacidadDeModelo } from '../../puertos/ProveedorDeModelos.js';
 import { ContradiccionesDeReferencia, LecturaDeCelda, MomentosDeCelda } from './contratosAnalistaTemporal.js';
+import { leerVideoNativo, type VisionNativa } from './visionNativaReferencia.js';
 import type { ModelRouter, PresupuestoDeModelos } from './modelRouter.js';
 
 const Entrada = EntradaAnalizadorTemporal.extend({
@@ -51,13 +52,23 @@ export interface ResultadoDelAnalista {
   hojas: Pick<PreparacionTemporal, 'hoja' | 'hojaDesplazada'>;
   fichasPorCelda: { tramoId: string; bandaId: string; fotogramas: FotogramaLeido[] }[];
   cotejo: { estado: 'coincide' | 'contradicciones' | 'sin_evidencia'; contradicciones: Contradiccion[]; tramosSinMuestra: string[] };
+  detalleOmitido?: boolean;
 }
 
-interface ContextoAnalista {
+export class RespuestaDeReferenciaPendiente extends Error {
+  constructor(causa?: unknown) {
+    super('Ya se envió esta parte del análisis y su respuesta no quedó disponible. Se conserva el registro del intento para evitar otro envío.', { cause: causa });
+  }
+}
+
+export type MarcarEnvioDeReferencia = (reservaId?: string) => Promise<void>;
+
+export interface ContextoAnalista {
   reelId: string;
   revisionHash: string;
   privacidad: PrivacidadDeModelo;
   presupuesto: PresupuestoDeModelos;
+  continuacion?: <T>(id: string, esquema: ZodType<T>, generar: (alEnviar: MarcarEnvioDeReferencia) => Promise<T>) => Promise<T>;
   /** Sobrescritura de la ventana JSON para una ejecución controlada. */
   maxOutputTokensPorEncargo?: number;
 }
@@ -69,6 +80,7 @@ interface Dependencias {
   instrucciones: string;
   prepararMedio: (ruta: string, tipo: 'fotograma' | 'hoja') => Promise<MedioPreparado>;
   ahora?: () => Date;
+  visionNativa?: VisionNativa;
 }
 
 function completarFicha(
@@ -100,6 +112,32 @@ export class AnalistaDeReferencias {
     const tramoPorId = new Map(tramos.map(tramo => [tramo.id, tramo]));
     const fecha = (this.deps.ahora?.() ?? new Date()).toISOString();
     const celdas = recogerCeldas(preparada, medidas);
+
+    if (this.deps.visionNativa) {
+      const nativa = await leerVideoNativo({
+        vision: this.deps.visionNativa, router: this.deps.router, preparada, rotulos, contexto, instrucciones: this.deps.instrucciones,
+      });
+      const lecturas = new Map(nativa.celdas.map(celda => [JSON.stringify([celda.tramoId, celda.bandaId]), celda]));
+      for (const { tramo, banda, rotulos, fotogramas } of celdas) {
+        const muestra = fotogramas[1];
+        const { ficha: visual, cambioRespectoAlAnterior, aptitud, decisiones: decisionesDeCelda, tramoId, ...lectura }
+          = lecturas.get(JSON.stringify([tramo.id, banda.id]))!;
+        const { colores } = await this.deps.prepararMedio(muestra.rutaLocal, 'fotograma');
+        const ficha = completarFicha({ id: 'mitad', ficha: visual, cambioRespectoAlAnterior, aptitud }, colores,
+          banda, rotulos, fecha, lectura.queHaceElTexto.estado !== 'ausente');
+        fichasPorCelda.push({ tramoId, bandaId: banda.id, fotogramas: [{ ...muestra, ficha, aptitud, cambioRespectoAlAnterior }] });
+        decisiones.push(...decisionesDeCelda.map(decision => ({ ...decision, tramoId, bandaId: banda.id })));
+        tramoPorId.get(tramo.id)!.porBanda.push({ ...lectura, ficha, aptitud });
+      }
+      const { fuente, cortes, bandas, hoja, hojaDesplazada } = preparada;
+      const analisis = AnalisisDeReferencia.parse({
+        fuente, cortes, bandas, tramos, decisiones, lecturaTemporal: nativa.lecturaTemporal,
+        tipografia: medidas.map(({ medida, t }) => ({ ...medida, tMedicion: t })),
+      });
+      return { analisis, fichasPorCelda, hojas: { hoja, hojaDesplazada }, detalleOmitido: nativa.detalleOmitido,
+        cotejo: { estado: nativa.contradicciones.length ? 'contradicciones' : 'coincide',
+          contradicciones: nativa.contradicciones, tramosSinMuestra: [] } };
+    }
 
     for (let inicio = 0; inicio < celdas.length; inicio += CELDAS_POR_LOTE) {
       const lote = celdas.slice(inicio, inicio + CELDAS_POR_LOTE);
