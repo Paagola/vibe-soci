@@ -11,7 +11,8 @@
  * - Entrega: la sonda que el montaje simulado dejó junto al máster, sonoridad en rango, contenedor en perfil (o lo
  *   indicado) y portada de bytes deterministas; las primeras `fallarMediciones` mediciones lanzan.
  * - Con `demostracion` (solo el modo simulado del servidor): los brutos Magi, el máster (y su corte limpio y preview) y
- *   la portada son MP4/JPEG reales de demostración (`mediosDeDemostracion.ts`); la sonda sigue siendo la declarada.
+ *   la portada son MP4/JPEG reales de demostración (`mediosDeDemostracion.ts`): el máster sigue la línea de tiempo del plan y
+ *   su sonda mide el archivo (sin ffprobe, queda sin sonda y el control de entrega es UNVERIFIED).
  */
 import { constants } from 'node:fs';
 import { copyFile, readFile, mkdir, writeFile } from 'node:fs/promises';
@@ -272,14 +273,18 @@ export function crearEtapasSimuladas(o: OpcionesEtapasSimuladas): EtapasSimulada
       await mkdir(dirname(salida), { recursive: true });
       await mkdir(salida); // EEXIST si la versión ya existe: nunca se sobrescribe.
       const firma = huellaDelPaquete(paquete);
-      // Con demostración: el máster encadena un clip por segmento, en el orden de la línea de tiempo y con la duración del plan.
+      // Con demostración: el máster sigue la línea de tiempo del plan. Las bandas pueden solaparse, así que cada tramo dura
+      // hasta el siguiente `timelineInFrame` y el último hasta `durationFrames` (el máster mide lo que dice el plan).
       const { durationFrames: fotogramas, fps } = paquete.manifest.format;
-      const segmentos = [...paquete.manifest.segments].sort((a, b) => a.timelineInFrame - b.timelineInFrame);
+      const ordenados = [...paquete.manifest.segments].sort((x, y) => x.timelineInFrame - y.timelineInFrame);
+      const tramos = ordenados
+        .filter((sg, i) => i === 0 || sg.timelineInFrame > ordenados[i - 1]!.timelineInFrame)
+        .map((sg, i, todos) => ({ sg, desde: i === 0 ? 0 : sg.timelineInFrame, hasta: todos[i + 1]?.timelineInFrame ?? fotogramas }));
       const demo = o.demostracion
-        ? await Promise.all(segmentos.map(async (s, i) => {
-          const a = paquete.activos[s.sourceAssetId];
+        ? await Promise.all(tramos.map(async ({ sg, desde, hasta }, i) => {
+          const a = paquete.activos[sg.sourceAssetId];
           if (a === undefined) return undefined;
-          const segundos = (s.timelineOutFrame - s.timelineInFrame) / fps;
+          const segundos = (hasta - desde) / fps;
           if (a.ruta.endsWith('.mp4')) return { ruta: a.ruta, segundos };
           const clip = join(salida, `demo-${i}.mp4`);
           await writeFile(clip, await o.demostracion!.clip(a.ruta, segundos), { flag: 'wx' });
@@ -295,13 +300,15 @@ export function crearEtapasSimuladas(o: OpcionesEtapasSimuladas): EtapasSimulada
         return identidadDeArchivo(ruta);
       };
       const master = await archivo('master');
-      // La sonda simulada mide el archivo cuando es un MP4 real; si no (bytes deterministas), declara lo que dice el plan.
-      const real = o.demostracion && demo.length ? await sondearMaster(master.ruta).catch(() => undefined) : undefined;
+      // Con MP4 reales la sonda simulada mide el archivo. Si ffprobe falla no se inventa: no hay sonda junto al máster y el
+      // control de entrega queda UNVERIFIED. Con bytes deterministas (sin demostración) declara lo que dice el plan.
+      const conMp4Real = Boolean(o.demostracion && demo.length);
+      const real = conMp4Real ? await sondearMaster(master.ruta).catch(() => undefined) : undefined;
       const sonda = {
         ancho: 1080, alto: 1920, fps, fotogramas: real?.fotogramas ?? fotogramas, duracionSegundos: real?.duracionSegundos ?? fotogramas / fps,
         codecVideo: 'h264', codecAudio: 'aac',
       };
-      await writeFile(rutaDeSonda(master.ruta), `${JSON.stringify(sonda)}\n`, { flag: 'wx' });
+      if (!conMp4Real || real) await writeFile(rutaDeSonda(master.ruta), `${JSON.stringify(sonda)}\n`, { flag: 'wx' });
       await mkdir(join(salida, `capas-v${version}`));
       const capas = [];
       const porCapa = [

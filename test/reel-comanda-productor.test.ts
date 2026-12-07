@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import sharp from 'sharp';
 import { AlmacenExpedientesReelFicheros } from '../src/adaptadores/ficheros/AlmacenExpedientesReelFicheros.js';
@@ -931,4 +931,29 @@ test('una medición del máster que falla (UNVERIFIED) antes de aprobar no atasc
   vista = await tl.productor.avanzarComanda(REEL);
   assert.equal(vista.paso, 'entregado');
   assert.deepEqual(readdirSync(join(tl.carpeta, 'reels', REEL, 'entrega')), ['v1']);
+});
+
+test('SOCI-55: con medios de demostración y el plan de bandas en paralelo, el máster dura lo que durationFrames y el control pasa', async t => {
+  const { crearMediosDeDemostracion } = await import('../src/adaptadores/simulado/reel/mediosDeDemostracion.js');
+  const { execFile } = await import('node:child_process');
+  const { promisify } = await import('node:util');
+  const cache = await mkdtemp(join(tmpdir(), 'soci55-demo-'));
+  t.after(() => rm(cache, { recursive: true, force: true }));
+  const tl = await taller(t, { demostracion: crearMediosDeDemostracion(cache) });
+  await tl.productor.crearComanda(tl.entrada);
+  let vista = await tl.productor.avanzarComanda(REEL);
+  for (let i = 0; i < 8 && vista.paradaPendiente && vista.paradaPendiente.parada !== 'master'; i++) {
+    await aprobarPendiente(tl.productor);
+    vista = await tl.productor.avanzarComanda(REEL);
+  }
+  assert.equal(vista.bloqueo, undefined, vista.bloqueo?.motivo);
+  assert.equal(vista.paradaPendiente?.parada, 'master', 'el control pasa y la parada 4 se ofrece');
+  const exp = await tl.almacen.leer(REEL);
+  const montaje = exp.produccion!.montaje!;
+  const manifiesto = PaqueteDeMontaje.parse(JSON.parse(readFileSync(resolve(tl.carpeta, 'reels', REEL, montaje.paquete.ruta), 'utf8'))).manifest;
+  const solapadas = manifiesto.segments.some(sg => manifiesto.segments.some(o => o !== sg && o.timelineInFrame < sg.timelineOutFrame && o.timelineOutFrame > sg.timelineInFrame));
+  assert.ok(solapadas, 'el plan estándar tiene bandas que corren en paralelo');
+  const { stdout } = await promisify(execFile)('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', resolve(tl.carpeta, 'reels', REEL, exp.comanda!.master!.ruta)]);
+  const esperado = manifiesto.format.durationFrames / manifiesto.format.fps;
+  assert.ok(Math.abs(Number(stdout) - esperado) <= 0.1, `ffprobe ${stdout.trim()} s frente a ${esperado} s del plan`);
 });

@@ -678,10 +678,13 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
     // El control de entrega (duración, formato, sonoridad…) va antes de la aprobación: un máster que no lo supera no llega a la parada 4.
     const paquete = e.prod.montaje?.paquete;
     const manifiesto = paquete && await readFile(resolve(carpetaDe(e.exp.reelId), paquete.ruta), 'utf8').then(t => PaqueteDeMontaje.parse(JSON.parse(t)).manifest, () => undefined);
-    const control = manifiesto && e.comanda.master
-      ? await controlarMasterAntesDeAprobar(resolve(carpetaDe(e.exp.reelId), e.comanda.master.ruta), manifiesto.format.durationFrames / manifiesto.format.fps, etapas.entrega)
-      : undefined;
-    if (control && !control.valido) {
+    if (!manifiesto || !e.comanda.master) {
+      bloquear(e, { motivo: 'El máster no se puede controlar antes de aprobarlo: no se pudo leer el paquete de montaje o falta el máster.', reintentable: true as const }, ahora());
+      await guardar(e, sesion);
+      return 'para';
+    }
+    const control = await controlarMasterAntesDeAprobar(resolve(carpetaDe(e.exp.reelId), e.comanda.master.ruta), manifiesto.format.durationFrames / manifiesto.format.fps, etapas.entrega);
+    if (!control.valido) {
       const motivos = [...control.fallos, ...control.pendientes];
       bloquear(e, {
         motivo: `El máster no pasa el control de entrega antes de aprobarlo: ${motivos.join(' · ')}`,
@@ -698,7 +701,7 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
       ...(informe.revisionCreativa ? { revisionCreativa: informe.revisionCreativa } : {}),
       ...(informe.estado === 'parada_humana' ? { motivo: informe.motivo, incidencias: informe.incidencias } : {}),
       rotulos: e.comanda.mezcla.rotulos,
-      ...(control ? { controlDeEntrega: control.criterios } : {}),
+      controlDeEntrega: control.criterios,
     });
     aplicar(e, mostrarParada(e.comanda, 'master', huellasDe(e), contenido, ahora()));
     await guardar(e, sesion);
