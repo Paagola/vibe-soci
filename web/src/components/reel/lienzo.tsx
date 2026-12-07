@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { Crosshair, Maximize2, MessageSquare, Minus, Play, Plus, X } from 'lucide-react';
 import {
-  ETIQUETA_DE_PASO, NODOS, accionDeAvance, curva, disposicion, estadoDeConexion, estadosDeNodos, formatoUsd, limitesDelMundo,
+  NODOS, accionDeAvance, etiquetaDeEstado, curva, disposicion, estadoDeConexion, estadosDeNodos, formatoUsd, limitesDelMundo,
   contenidoDe, informesDe, nodoActivo, nodoDelAgente, nodoDelPaso, type AgenteEnElLienzo, type NodoId, type VistaDeReelWeb,
 } from '@/lib/lienzoReel';
 import { CursoresDeAgentes, reducido, type PresenciaDeAgente } from '@/components/ui/cursor-agente';
@@ -304,8 +304,8 @@ function Lienzo() {
           </span>
           <span className="flex items-center gap-1.5 text-xs text-papel/80" aria-live="polite">
             <span className={cn('size-2 rounded-full', conexion === 'abierta' ? 'bg-[#12a36b]' : conexion === 'cerrada' ? 'bg-[#ff5a36]' : 'lr-parpadeo bg-mostaza')} title={`Conexión ${conexion}`} />
-            {v ? (leyendoReferencia ? 'Parada 1 · lectura' : ETIQUETA_DE_PASO[v.paso]) : conexion === 'cerrada' ? 'Sin conexión' : 'Conectando…'}
-            {v?.trabajo.avanzando && <span className="text-papel/60">· trabajando</span>}
+            {v ? (leyendoReferencia ? 'Parada 1 · lectura' : etiquetaDeEstado(v)) : conexion === 'cerrada' ? 'Sin conexión' : 'Conectando…'}
+            {v?.trabajo.avanzando && !v.bloqueo && <span className="text-papel/60">· trabajando</span>}
           </span>
           {v && <span className="text-xs tabular-nums text-papel/80">Gasto {formatoUsd(v.gasto.totalUsd)}{v.gasto.estimado ? <span className="text-papel/50"> / {formatoUsd(v.gasto.estimado.totalUsd)}</span> : null}<EtiquetaSimulado activa={simulado} /></span>}
           <div className="lr-hud__controles flex flex-wrap items-center gap-1">

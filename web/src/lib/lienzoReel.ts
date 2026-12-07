@@ -126,7 +126,7 @@ export interface VistaDeReelWeb {
   };
   agentes: AgenteDelReel[];
   master?: { ruta: string; version: number; obsoleto?: { motivo: string } };
-  mezcla: { rotulos: { rotuloId: string; texto: string }[] };
+  mezcla: { rotulos: { rotuloId: string; texto: string }[]; audio?: { pistaId: string; licencia?: string; usoComercial?: string } | null; efectos?: unknown[] };
   trabajo: { avanzando: boolean; desde?: string; error?: { code: string; message: string; fecha: string } };
   /** Puede faltar en servidores anteriores a la ronda 1 de la tarea 2. */
   decidido?: DecididoWeb;
@@ -438,3 +438,29 @@ export function notaDelEstimado(e: EstimacionDeGastoWeb | undefined): string | u
   const base = e.planos !== undefined ? `Para ${e.planos} ${e.planos === 1 ? 'plano' : 'planos'}.` : undefined;
   return [base, e.nota].filter(Boolean).join(' ') || undefined;
 }
+
+// ------------------------------------------------------------------ SOCI-55 · Control de entrega antes de aprobar el máster
+
+export interface CriterioDeEntregaWeb { criterio: string; estado: 'pasa' | 'FAIL' | 'UNVERIFIED'; medido: number | string | null; esperado: string; detalle?: string }
+
+/** Estado que ven a la vez la barra y el aviso: con un bloqueo nunca se dice «Preparando la entrega» ni «Parada 4». */
+export function etiquetaDeEstado(v: Pick<VistaDeReelWeb, 'paso' | 'bloqueo'>): string {
+  return v.paso === 'bloqueado' || v.bloqueo ? 'Bloqueado' : ETIQUETA_DE_PASO[v.paso];
+}
+
+/** Resultado del control de entrega que el servidor adjunta a la parada 4 (todos los criterios, ya superados). */
+export function controlDeEntregaDe(v: VistaDeReelWeb): CriterioDeEntregaWeb[] | undefined {
+  const c = (contenidoDe(v, 'master')?.controlDeEntrega ?? (v.decidido?.master as { controlDeEntrega?: unknown } | undefined)?.controlDeEntrega) as unknown;
+  return Array.isArray(c) ? (c as CriterioDeEntregaWeb[]) : undefined;
+}
+
+const PREFIJO_DEL_CONTROL = 'El máster no pasa el control de entrega antes de aprobarlo: ';
+
+/** Los motivos del bloqueo del control previo, uno por criterio (cada uno empieza por «QC de entrega · »). */
+export function motivosDelControl(bloqueo: VistaDeReelWeb['bloqueo']): string[] | undefined {
+  if (!bloqueo?.motivo.startsWith(PREFIJO_DEL_CONTROL)) return undefined;
+  return bloqueo.motivo.slice(PREFIJO_DEL_CONTROL.length).split(/\s·\s(?=QC de entrega ·)/).map((m) => m.trim()).filter(Boolean);
+}
+
+/** Tras un FAIL (bloqueo con `parada: 'master'`) la salida es `cambiar_mezcla`; una medición pendiente se reintenta con «Reintentar». */
+export const puedeCambiarLaMezcla = (v: Pick<VistaDeReelWeb, 'bloqueo'>): boolean => v.bloqueo?.parada === 'master';

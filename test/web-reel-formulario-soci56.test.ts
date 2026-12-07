@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import { descartarBorrador, guardarBorrador, leerBorrador, nombreDeArchivo } from '../web/src/lib/borradorDeReel.js';
-import { notaDelEstimado, textoDelPaquete } from '../web/src/lib/lienzoReel.js';
+import { controlDeEntregaDe, etiquetaDeEstado, motivosDelControl, notaDelEstimado, puedeCambiarLaMezcla, textoDelPaquete, type VistaDeReelWeb } from '../web/src/lib/lienzoReel.js';
 import type { FormularioDeReel } from '../web/src/lib/formularioReel.js';
 
 const formulario = (extra: Partial<FormularioDeReel> = {}): FormularioDeReel => ({
@@ -56,5 +56,38 @@ describe('SOCI-56 · paquete y estimado', () => {
     assert.equal(notaDelEstimado({ totalUsd: 5.8 }), undefined);
     assert.equal(notaDelEstimado({ totalUsd: 1.9, planos: 1 }), 'Para 1 plano.');
     assert.equal(notaDelEstimado({ totalUsd: 5.8, planos: 3, nota: 'Tarifa fija de la tanda.' }), 'Para 3 planos. Tarifa fija de la tanda.');
+  });
+});
+
+const MOTIVO = 'El máster no pasa el control de entrega antes de aprobarlo: QC de entrega · duracion: FAIL (medido 6; esperado 12–15 s) — corto · QC de entrega · sonoridad: FAIL (medido -9; esperado -14 ± 1 LUFS)';
+
+describe('SOCI-55 · control de entrega en la web', () => {
+  it('la barra y el aviso dicen lo mismo con un bloqueo, sea cual sea el paso que llegue', () => {
+    const bloqueo = { motivo: MOTIVO, parada: 'master' as const, fecha: '2026-12-08T00:00:00Z' };
+    for (const paso of ['entrega', 'parada_master', 'bloqueado'] as const) assert.equal(etiquetaDeEstado({ paso, bloqueo }), 'Bloqueado');
+    assert.equal(etiquetaDeEstado({ paso: 'entrega' }), 'Preparando la entrega');
+    assert.equal(etiquetaDeEstado({ paso: 'bloqueado' }), 'Bloqueado');
+  });
+
+  it('separa los motivos por criterio y ofrece cambiar_mezcla solo tras un FAIL', () => {
+    const bloqueo = { motivo: MOTIVO, parada: 'master' as const, fecha: 'x' };
+    const m = motivosDelControl(bloqueo);
+    assert.equal(m?.length, 2);
+    assert.match(m![0]!, /^QC de entrega · duracion: FAIL .* — corto$/);
+    assert.match(m![1]!, /^QC de entrega · sonoridad: FAIL/);
+    assert.equal(puedeCambiarLaMezcla({ bloqueo }), true);
+    const pendiente = { motivo: MOTIVO, reintentable: true as const, fecha: 'x' };
+    assert.equal(puedeCambiarLaMezcla({ bloqueo: pendiente }), false);
+    assert.equal(motivosDelControl({ motivo: 'Otro bloqueo', fecha: 'x' }), undefined);
+    assert.equal(motivosDelControl(undefined), undefined);
+  });
+
+  it('lee controlDeEntrega de la parada master pendiente y no de otra', () => {
+    const criterios = [{ criterio: 'duracion', estado: 'pasa', medido: 12.4, esperado: '12–15 s' }];
+    const v = { paradaPendiente: { parada: 'master', huella: 'h', contenido: { controlDeEntrega: criterios } } } as unknown as VistaDeReelWeb;
+    assert.deepEqual(controlDeEntregaDe(v), criterios);
+    const otra = { paradaPendiente: { parada: 'concepto', huella: 'h', contenido: { controlDeEntrega: criterios } } } as unknown as VistaDeReelWeb;
+    assert.equal(controlDeEntregaDe(otra), undefined);
+    assert.equal(controlDeEntregaDe({} as VistaDeReelWeb), undefined);
   });
 });

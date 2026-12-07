@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils';
 import { ControlesDeParada } from './decisiones';
 import { ResumenDeSimilitud } from './revisionCreativa';
 import { EtiquetaSimulado, useModoSimulado } from './modo';
+import { BloqueoDelControl, ResultadoDelControl } from './controlDeEntrega';
 
 interface PropsDeNodo { v: VistaDeReelWeb; estado: EstadoDeNodo }
 
@@ -372,6 +373,8 @@ function Master({ v, estado }: PropsDeNodo) {
           {c.motivo && <p className="text-tinta/75">{c.motivo}</p>}
         </div>
       )}
+      <ResultadoDelControl v={v} />
+      <BloqueoDelControl v={v} />
       {!revision && <ControlesDeParada v={v} parada="master" aprobar="Aprobar el máster" />}
     </>
   );
