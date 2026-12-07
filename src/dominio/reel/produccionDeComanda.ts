@@ -36,7 +36,7 @@ export const BloqueoDeComanda = z.strictObject({
   parada: ParadaDeComanda.optional(),
   /** Paso al que vuelve la comanda al resolverse (si estaba en `bloqueado`). */
   reanudarEn: PasoDeComanda.optional(),
-  /** Bloqueo por una medición que no se pudo hacer (UNVERIFIED): el siguiente avance lo retira y vuelve a intentarlo. */
+  /** El próximo avance vuelve a comprobar el bloqueo antes de continuar. */
   reintentable: z.literal(true).optional(),
   fecha: Iso,
 });

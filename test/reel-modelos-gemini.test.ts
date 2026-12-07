@@ -137,6 +137,7 @@ test('el rechazo explícito por cuota no consume una reserva incierta ni activa 
   const { opciones, pedidos } = entorno(t, async () => Response.json({ error: { message: 'límite de cuota' } }, { status: 429 }));
   await assert.rejects(new GeminiHydrogen(modelo, opciones).ejecutar(tarea, contexto, esquema), (error: Error & { detalles?: any }) => {
     assert.match(error.message, /HTTP 429.*límite de cuota/);
+    assert.equal(error.detalles?.rechazadoSinGenerar, true);
     assert.notEqual(error.detalles?.incierto, true);
     return true;
   });
@@ -290,4 +291,30 @@ test('Argon reconfirma el coste medido y la tarifa que cambia durante la autoriz
   assert.deepEqual(pendientes, [0.00042]);
   assert.deepEqual(pedidos.map(pedido => pedido.url.split(':').at(-1)), ['countTokens']);
   assert.equal(presupuesto.restanteUsd, 1);
+});
+
+test('vídeo del planificador usa una extracción REST y no reenvía tras JSON inválido', async t => {
+  const { GeminiHydrogen } = await import('../src/adaptadores/gemini/ProveedoresGeminiReel.js');
+  const { ModelRouter } = await import('../src/aplicacion/reel/modelRouter.js');
+  const { opciones, pedidos } = entorno(t, async () => respuesta('JSON inválido'));
+  const proveedor = new GeminiHydrogen(modelo, opciones);
+  const router = new ModelRouter({ hydrogen: proveedor, neon: proveedor, argon: proveedor }, { facturacion: true, topeUsdReel: 1 });
+  const entrada = {
+    ...contexto, salidaEstructurada: true, tokensEntradaEstimados: 4000,
+    medios: [{ mimeType: 'video/mp4', data: 'YQ==', videoMetadata: { fps: 4 } }],
+    archivos: [{ mimeType: 'video/mp4', fileUri: 'https://generativelanguage.googleapis.com/v1beta/files/prueba',
+      videoMetadata: { fps: 24, startOffset: '1.2s', endOffset: '2.1s' } }],
+  };
+  const encargo = { ...tarea, generacion: { maxOutputTokens: 100, margenThinkingTokens: 0, timeoutMs: 120_000 } };
+  const presupuesto = router.crearPresupuesto(0, () => {});
+  await assert.rejects(router.ejecutar(encargo, entrada, esquema, presupuesto, { unIntento: true }), { codigo: 'formato' });
+  assert.equal(pedidos.length, 1);
+  assert.match(pedidos[0]?.url ?? '', /:generateContent$/);
+  assert.equal(pedidos[0]?.cuerpo.generationConfig.responseJsonSchema.properties.salida.properties.sujeto.type, 'string');
+  assert.deepEqual(pedidos[0]?.cuerpo.contents[0].parts.slice(1), [
+    { inlineData: { mimeType: 'video/mp4', data: 'YQ==' }, videoMetadata: { fps: 4 } },
+    { fileData: { mimeType: 'video/mp4', fileUri: entrada.archivos[0]!.fileUri },
+      videoMetadata: { fps: 24, startOffset: '1.2s', endOffset: '2.1s' } },
+  ]);
+  assert.equal(presupuesto.restanteUsd, 0.999895);
 });

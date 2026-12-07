@@ -9,7 +9,7 @@ const FichaDeVision = RespuestaDeAnalisis.shape.ficha.omit({ paleta: true, tipog
   tipografia: z.array(FichaReferencia.shape.tipografia.element.omit({ escala: true })),
   rolesPaleta: z.array(Texto.min(2)).max(5),
 });
-const LecturaDeFotograma = z.strictObject({
+export const LecturaDeFotograma = z.strictObject({
   id: z.enum(['inicio', 'mitad', 'final']),
   ficha: FichaDeVision,
   aptitud: BandaLeida.shape.aptitud,

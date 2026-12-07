@@ -27,6 +27,7 @@ import { ExpedienteOcupado, type AlmacenExpedientesReel, type SesionDeExpediente
 import type { ContextoDeEtapa, EntradaDeDireccion, EtapasDelReel } from '../../puertos/EtapasDelReel.js';
 import type { Via } from '../post/ganchos.js';
 import type { ResultadoBucle } from '../reel/arbitroDeReparacion.js';
+import { RespuestaDeReferenciaPendiente } from '../reel/analistaDeReferencias.js';
 import { controlarMasterAntesDeAprobar, entregarReel } from '../reel/entregarReel.js';
 import { prepararGeneracion } from '../reel/prepararGeneracion.js';
 import { huellaDeEntradaFoto, type Conciliacion } from '../reel/productorGeneracion.js';
@@ -58,8 +59,17 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
 
   async function etapaDeAnalisis(e: Estado, sesion: SesionDeExpedienteReel): Promise<Resultado> {
     const fecha = ahora();
-    const resultado = await conAgente(e.exp.reelId, 'reference_analyst', 'Analiza la referencia por tramos y bandas', 'analisis',
-      async () => etapas.analisis.analizar(e.comanda.entrada, await contexto(e, sesion)));
+    let resultado;
+    try {
+      resultado = await conAgente(e.exp.reelId, 'reference_analyst', 'Analiza la referencia por tramos y bandas', 'analisis',
+        async () => etapas.analisis.analizar(e.comanda.entrada, await contexto(e, sesion)));
+    } catch (error) {
+      if (!(error instanceof RespuestaDeReferenciaPendiente)) throw error;
+      e.comanda = { ...e.comanda, paso: 'bloqueado' };
+      bloquear(e, { motivo: error.message, reanudarEn: 'analisis', reintentable: true }, fecha);
+      await guardar(e, sesion);
+      return 'para';
+    }
     const analisis = AnalisisDeReferencia.parse(resultado.analisis);
     const huellaAnalisis = huella(analisis);
     e.prod = { ...e.prod, analisis: { huella: huellaAnalisis, resultado: comoJson(resultado) as never }, insumos: { ...e.prod.insumos, analisis: huellaAnalisis } };

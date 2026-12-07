@@ -2,7 +2,7 @@
  * El chat de la web con sus piezas reales: Hydrogen (director, planificador y reparador), Nano Banana Pro por la API
  * de Gemini (con el tope mensual GEMINI_TOPE_USD), Apple Vision para las máscaras y el compositor del estudio.
  */
-import { readdir, readFile, stat } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { CompositorSharp } from '../adaptadores/compositor/CompositorSharp.js';
 import { MotorTexto } from '../adaptadores/compositor/MotorTexto.js';
@@ -39,11 +39,12 @@ import { capasProtegidas, componerProtegido } from '../adaptadores/imagen/inserc
 import { leerCorpus } from '../dominio/arte/referencias.js';
 import { Tokens } from '../dominio/diseno/intencion.js';
 import { Marca } from '../dominio/modelos.js';
+import type { ProveedorDeFuentes } from '../puertos/ProveedorDeFuentes.js';
 
 /** Lo que cuesta una toma nueva de Nano Banana Pro a 2K, para la estimación del plan (el tope lo mide de verdad). */
 const USD_POR_FOTO = 0.15;
 
-export async function crearServicioChat(config: Config, estudio?: Estudio, avisar: (m: string) => void = (m) => console.warn(`! ${m}`)): Promise<{ chat: ServicioChat; herramientas?: ReturnType<typeof crearHerramientasChat> }> {
+export async function crearServicioChat(config: Config, estudio?: Estudio, avisar: (m: string) => void = (m) => console.warn(`! ${m}`), opciones: { proveedorDeFuentes?: ProveedorDeFuentes } = {}): Promise<{ chat: ServicioChat; herramientas?: ReturnType<typeof crearHerramientasChat> }> {
   const datos = config.carpetaDatos;
   const catalogo = new CatalogoTipografico(join(RAIZ, 'recursos', 'tipografias'));
   const motor = new MotorTexto(catalogo);
@@ -85,15 +86,31 @@ export async function crearServicioChat(config: Config, estudio?: Estudio, avisa
   const familias = await new BibliotecaDeReferenciasFicheros(join(RAIZ, 'conocimiento', 'referencias'), join(config.carpetaBiblioteca, 'referencias')).familias().catch(() => []);
   const analista = cliente && familias.length ? new AnalistaReferenciasGemini(cliente, modelos, familias) : undefined;
 
+  /**
+   * Los locales del selector salen del mismo almacén que usa el alta: el del modo activo del estudio (en simulado,
+   * datos-simulado/ más los reales en solo lectura). Sin estudio, de la carpeta de datos reales.
+   */
+  const marcasDelModo = async (): Promise<Marca[]> => {
+    // Por slug: una marca ilegible (propia o real visible en simulado) se omite y se avisa, y no tumba el selector.
+    const carpetas = estudio ? [...new Set([join(estudio.simulado() ? config.carpetaDatosSimulado : config.carpetaDatos, 'locales'), join(config.carpetaDatos, 'locales')])] : [join(datos, 'locales')];
+    const slugs = [...new Set((await Promise.all(carpetas.map((c) => readdir(c, { withFileTypes: true }).catch(() => [])))).flat().filter((e) => e.isDirectory()).map((e) => e.name))].sort();
+    const leidas = await Promise.all(slugs.map(async (slug) => {
+      try {
+        if (estudio) return await estudio.deps().locales.obtener(slug);
+        return Marca.parse(JSON.parse(await readFile(join(datos, 'locales', slug, 'marca.json'), 'utf8')));
+      } catch (e) {
+        avisar(`El local «${slug}» se omite en el selector: su marca.json no es válida (${e instanceof Error ? e.message : String(e)}).`);
+        return undefined;
+      }
+    }));
+    return leidas.filter((m): m is Marca => Boolean(m));
+  };
   const locales = async (): Promise<LocalDelChat[]> => {
-    const carpeta = join(datos, 'locales');
-    const slugs = await readdir(carpeta).catch(() => [] as string[]);
     const todos = await Promise.all(
-      slugs.map(async (slug) => {
-        const tokens = join(RAIZ, 'marcas', slug, 'tokens.json');
-        if (!(await stat(tokens).then(() => true, () => false))) return undefined;
+      (await marcasDelModo()).map(async (marca) => {
+        const tokens = join(RAIZ, 'marcas', marca.slug, 'tokens.json');
         try {
-          return { slug, marca: Marca.parse(JSON.parse(await readFile(join(carpeta, slug, 'marca.json'), 'utf8'))), tokens: Tokens.parse(JSON.parse(await readFile(tokens, 'utf8'))) };
+          return { slug: marca.slug, marca, tokens: Tokens.parse(JSON.parse(await readFile(tokens, 'utf8'))) };
         } catch {
           return undefined;
         }
@@ -106,7 +123,7 @@ export async function crearServicioChat(config: Config, estudio?: Estudio, avisa
     const r = await generador.generar({ id: o.id, prompt: o.prompt, referencias: o.referencias, aspectRatio: o.aspectRatio ?? '3:4', tamano: o.tamano });
     return { bytes: r.bytes, costeUsd: r.costeUsd, modelo: r.modelo };
   };
-  const herramientas = estudio ? crearHerramientasChat({ config, estudio, generarFoto }) : undefined;
+  const herramientas = estudio ? crearHerramientasChat({ config, estudio, generarFoto, ...(opciones.proveedorDeFuentes ? { proveedorDeFuentes: opciones.proveedorDeFuentes } : {}) }) : undefined;
 
   const chat = new ServicioChat({
     comprobarFotosEdicion: (local, laminas, referencias) => comprobarFotosEdicion(activos, local, laminas, referencias),

@@ -31,6 +31,8 @@ const Entorno = z.object({
   }, 'tiene que pertenecer a Gemini 4 Neon o Hydrogen')),
   GEMINI_MODELO_ESCALADO: opcional(z.string().trim().refine(id => perfilGeminiReel(id) === 'argon', 'tiene que pertenecer a Gemini 4 Argon')),
   GEMINI_TOPE_USD_REEL: opcional(z.coerce.number().nonnegative()),
+  GEMINI_REEL_PASADAS_DETALLE: opcional(z.coerce.number().int().min(0).max(1)),
+  GEMINI_REEL_TOPE_DETALLE_USD: opcional(z.coerce.number().nonnegative()),
   GEMINI_MODELO_IMAGEN: opcional(z.string().trim()),
   HF_KEY: opcional(z.string().trim().regex(/^[^:\s]+:\S+$/, 'tiene que ser KEY_ID:KEY_SECRET')),
   HF_MODELO: opcional(
@@ -73,6 +75,8 @@ export interface Config {
   geminiModeloDirector?: string;
   geminiModeloEscalado?: string;
   geminiTopeUsdReel?: number;
+  geminiReelPasadasDetalle?: number;
+  geminiReelTopeDetalleUsd?: number;
   /** Modelo de imagen de la vía de producción. */
   geminiModeloImagen: string;
   hfKey?: string;
@@ -106,6 +110,8 @@ export function leerConfig(entorno: NodeJS.ProcessEnv = process.env): Config {
     geminiModeloDirector: e.GEMINI_MODELO_DIRECTOR ?? MODELOS_GEMINI_REEL.neon,
     geminiModeloEscalado: e.GEMINI_MODELO_ESCALADO ?? MODELOS_GEMINI_REEL.argon,
     geminiTopeUsdReel: e.GEMINI_TOPE_USD_REEL ?? 0,
+    geminiReelPasadasDetalle: e.GEMINI_REEL_PASADAS_DETALLE ?? 1,
+    geminiReelTopeDetalleUsd: e.GEMINI_REEL_TOPE_DETALLE_USD ?? 0.05,
     geminiModeloImagen: e.GEMINI_MODELO_IMAGEN ?? 'gemini-3-pro-image',
     hfKey: e.HF_KEY,
     hfModelo: e.HF_MODELO ?? MODELO_POR_DEFECTO,

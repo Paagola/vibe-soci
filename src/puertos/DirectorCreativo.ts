@@ -74,6 +74,7 @@ export interface EntradaDireccionReel {
   lecturaReferencia?: LecturaDeReferencia;
   presupuesto: PresupuestoDeModelos;
   economico?: boolean;
+  carpetaPlanificacion?: string;
   modo?: ModoDeReel;
   tipoDeMaterial?: TipoDeMaterial;
 }

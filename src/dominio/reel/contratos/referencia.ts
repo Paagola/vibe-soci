@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { Aptitud, FichaReferencia, LecturaFotografica } from '../../referencia.js';
 import { CajaPx, Direccion, EnteroPositivo, Id, Sha256, Texto } from './comun.js';
+import { ApunteDeReferencia, DudaDeReferencia, MovimientoDeCamara } from './planificacion.js';
 import { TextoMedido } from './tipografia.js';
 
 const Tiempo = z.number().nonnegative();
@@ -75,6 +76,13 @@ export const AnalisisDeReferencia = z.strictObject({
   bandas: z.array(Banda).min(1),
   tramos: z.array(Tramo).min(1),
   tipografia: z.array(TextoMedido),
+  lecturaTemporal: z.strictObject({
+    version: z.literal('video-nativo/1'),
+    tramos: z.array(ApunteDeReferencia.extend({
+      camara: MovimientoDeCamara, metodoCamara: Texto,
+    })).min(1),
+    dudas: z.array(DudaDeReferencia),
+  }).optional(),
   decisiones: z.array(z.strictObject({
     accion: z.enum(['conservar', 'adaptar', 'descartar']),
     elemento: Texto,
@@ -82,7 +90,7 @@ export const AnalisisDeReferencia = z.strictObject({
     tramoId: Id.optional(),
     bandaId: Id.optional(),
   })),
-}).superRefine(({ fuente, cortes, bandas, tramos, tipografia, decisiones }, ctx) => {
+}).superRefine(({ fuente, cortes, bandas, tramos, tipografia, decisiones, lecturaTemporal }, ctx) => {
   const informar = (path: (number | string)[], message: string) => ctx.addIssue({ code: 'custom', path, message });
   const idsBanda = new Set<string>();
   for (const [i, banda] of bandas.entries()) {
@@ -118,6 +126,25 @@ export const AnalisisDeReferencia = z.strictObject({
     }
     if (bandasPendientes.size > 0) {
       informar(['tramos', i, 'porBanda'], 'El tramo necesita un análisis de cada banda.');
+    }
+  }
+
+  if (lecturaTemporal) {
+    const porId = new Map(tramos.map(tramo => [tramo.id, tramo]));
+    if (new Set(lecturaTemporal.tramos.map(tramo => tramo.tramoId)).size !== tramos.length || lecturaTemporal.tramos.length !== tramos.length) {
+      informar(['lecturaTemporal', 'tramos'], 'Cada tramo requiere una sola lectura temporal.');
+    }
+    for (const [i, apunte] of lecturaTemporal.tramos.entries()) {
+      const t = porId.get(apunte.tramoId);
+      if (!t || apunte.evidencia.some(({ segundo }) => segundo < t.tIn || segundo >= t.tOut)) {
+        informar(['lecturaTemporal', 'tramos', i], 'La evidencia debe estar dentro de su tramo.');
+      }
+    }
+    for (const [i, duda] of lecturaTemporal.dudas.entries()) {
+      const t = porId.get(duda.tramoId);
+      if (!t || duda.tIn >= t.tOut || duda.tOut <= t.tIn || duda.tOut > fuente.duracion) {
+        informar(['lecturaTemporal', 'dudas', i], 'La duda debe localizarse en la referencia y tocar su tramo.');
+      }
     }
   }
 

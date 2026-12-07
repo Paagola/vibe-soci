@@ -55,7 +55,8 @@ export async function orquestarReel(reelId: string, opciones: OpcionesDeOrquesta
 
   return almacen.conExpediente(reelId, async sesion => {
     let expediente = await sesion.leer();
-    const presupuesto = router.crearPresupuesto(await sesion.gastoRegistradoUsd(), evento => sesion.registrar(evento));
+    const comprometidoUsd = await sesion.gastoRegistradoUsd() + (await sesion.reservasDeModeloUsd?.() ?? 0);
+    const presupuesto = router.crearPresupuesto(comprometidoUsd, evento => sesion.registrar(evento));
 
     while (expediente.orquestacion.estado === 'continuar') {
       if (!expediente.orquestacion.rondaActiva) {
