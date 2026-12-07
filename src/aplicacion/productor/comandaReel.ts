@@ -30,8 +30,11 @@ import type { ContextoDeEtapa, EtapasDelReel } from '../../puertos/EtapasDelReel
 import type { Via } from '../post/ganchos.js';
 import { esBloqueoHistoricoDeInserto } from '../reel/entregarReel.js';
 import { type Conciliacion } from '../reel/productorGeneracion.js';
+import { editarBrief } from './edicionDeBriefReel.js';
+import { editarPlano, vistaDePlanEditable, type CambiosDePlano } from './edicionDePlanoReel.js';
 import { crearEtapasDeComanda } from './etapasDeComandaReel.js';
 import { decidirLectura, lecturaConfirmada, vistaDeLectura, type DecisionDeLectura } from './lecturaDeComandaReel.js';
+import { vistaDePlanificacion } from './planificacionDeComanda.js';
 import { estimarGastoDeComanda } from './piezasDeComandaReel.js';
 import {
   magiEnCursoDelPlato, comoJson, corta, redondear, leerEstado, huellasDe, aplicar, aprobarEnTablero, vigentesDeTipo, encolar,
@@ -64,6 +67,8 @@ export type DecisionDeComanda =
     conciliacion?: Conciliacion;
   } & Humana)
   | ({ tipo: 'cambiar_plato'; platoId: string; cambios: z.input<typeof CambioDePlato> } & Humana)
+  | ({ tipo: 'editar_brief'; revision: string; nota: string } & Humana)
+  | ({ tipo: 'editar_plano'; revision: string; shotId: string; cambios: z.input<typeof CambiosDePlano> } & Humana)
   | ({ tipo: 'cambiar_mezcla'; cambio: CambioDeMezcla } & Humana)
   | ({ tipo: 'mensaje'; texto: string } & Humana);
 
@@ -82,6 +87,8 @@ export interface VistaDeComanda {
   /** La parada que espera una decisión humana, con la huella que hay que citar como `revision`. */
   paradaPendiente?: { parada: ParadaDeComanda; huella: string; contenido: unknown };
   lecturaReferencia?: NonNullable<ReturnType<typeof vistaDeLectura>>;
+  planEditable?: NonNullable<ReturnType<typeof vistaDePlanEditable>>;
+  planificacion?: NonNullable<ReturnType<typeof vistaDePlanificacion>>;
   paradas: Record<ParadaDeComanda, {
     estado: EstadoDeParadaEnVista; huellaVigente: string; huellaMostrada?: string;
     aprobacion?: AprobacionDeParada; rechazos: ComandaDeReel['paradas'][ParadaDeComanda]['rechazos'];
@@ -186,6 +193,8 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
     })) as VistaDeComanda['paradas'];
     const pendiente = PARADAS_DE_COMANDA.find(p => paradas[p].estado === 'pendiente');
     const lecturaReferencia = vistaDeLectura(e);
+    const planEditable = vistaDePlanEditable(e);
+    const planificacion = vistaDePlanificacion(prod.analisis?.resultado, await almacen.eventosDePlanificacion?.(reelId) ?? []);
     const gen = gastoDeGeneracion(exp.generacion ?? { fotogramas: [], videos: [] });
     const modelosUsd = prod.gastoModelosUsd;
     const geminiTotal = redondear(gen.geminiUsd + modelosUsd);
@@ -195,6 +204,8 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
       reelId, paso,
       ...(pendiente ? { paradaPendiente: { parada: pendiente, huella: h[pendiente], contenido: comanda.paradas[pendiente].contenido } } : {}),
       ...(lecturaReferencia ? { lecturaReferencia } : {}),
+      ...(planificacion ? { planificacion } : {}),
+      ...(planEditable ? { planEditable } : {}),
       paradas,
       peticiones: comanda.peticiones.map(p => ({ ...p, huella: huellaDePeticion(p) })),
       ...(bloqueo ? { bloqueo } : {}),
@@ -375,6 +386,14 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
             e.eventos.push({ tipo: 'decision_humana', quien: 'usuario', registro: 'DECISION', ...humana, motivo: `Cambio del plato ${decision.platoId}.` } as { tipo: string });
             s.aplicarPlato(e, decision.platoId, decision.cambios, fecha);
           }
+          break;
+        }
+        case 'editar_brief': {
+          editarBrief(e, { ...decision, ...humana, fecha });
+          break;
+        }
+        case 'editar_plano': {
+          editarPlano(e, { ...decision, ...humana, fecha });
           break;
         }
         case 'cambiar_mezcla': {

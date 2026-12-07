@@ -24,10 +24,12 @@ import { join, resolve } from 'node:path';
 import { Router, type Request } from 'express';
 import { z } from 'zod';
 import type { DecisionDeComanda, VistaDeComanda } from '../../aplicacion/productor/comandaReel.js';
+import { CambiosDePlano } from '../../aplicacion/productor/edicionDePlanoReel.js';
 import { leerPaqueteDeEntrega } from '../../aplicacion/reel/entregarReel.js';
 import { RAIZ } from '../../config.js';
 import type { ReelDelModo } from '../../contenedorReel.js';
 import { CambioDeMezcla, CambioDePlato, ComandaDeEntrada, ErrorDeComanda, ParadaDeComanda } from '../../dominio/reel/comanda.js';
+import { Texto } from '../../dominio/reel/contratos/comun.js';
 import { ReelId, type ExpedienteDeReel } from '../../dominio/reel/expediente.js';
 import { EleccionDeLectura } from '../../dominio/reel/lecturaDeReferencia.js';
 import { validar } from '../../dominio/validacion.js';
@@ -72,6 +74,8 @@ const CuerpoDecision = z.discriminatedUnion('tipo', [
     respuesta: z.string().trim().min(1).max(2000).optional(), conciliacion: Conciliacion.optional(), ...Humana,
   }),
   z.strictObject({ tipo: z.literal('cambiar_plato'), platoId: z.string().min(1), cambios: CambioDePlato, ...Humana }),
+  z.strictObject({ tipo: z.literal('editar_brief'), revision: Revision, nota: Texto, ...Humana }),
+  z.strictObject({ tipo: z.literal('editar_plano'), revision: Revision, shotId: z.string().min(1), cambios: CambiosDePlano, ...Humana }),
   z.strictObject({ tipo: z.literal('cambiar_mezcla'), cambio: CambioDeMezcla, ...Humana }),
   z.strictObject({ tipo: z.literal('mensaje'), texto: z.string().trim().min(1).max(2000), ...Humana }),
 ]);
@@ -129,12 +133,14 @@ export function rutasDeReels(estudio: Estudio): Router {
     return { modo, reelId, exp };
   }
 
-  async function proyectar(modo: ReelDelModo, reelId: string, vista?: VistaDeComanda): Promise<VistaDeReelWeb> {
+  async function proyectar(
+    modo: ReelDelModo, reelId: string, vista?: VistaDeComanda, trabajo = trabajoDe(modo, reelId),
+  ): Promise<VistaDeReelWeb> {
     const v = vista ?? await modo.productor.vista(reelId);
     const exp = await modo.almacen.leer(reelId);
     const citas = await citasDelReel(modo.carpetaDatos, exp, raicesDeFuentes());
     return {
-      ...v, peticiones: proyectarPeticiones(exp, v.peticiones), trabajo: trabajoDe(modo, reelId),
+      ...v, peticiones: proyectarPeticiones(exp, v.peticiones), trabajo,
       medios: mediosDelReel(exp, v, citas), decidido: decididoDelReel(exp),
     };
   }
@@ -232,7 +238,11 @@ export function rutasDeReels(estudio: Estudio): Router {
         if (!cerrado && texto) res.write(texto);
       }).catch(() => undefined);
     };
-    const instantanea = (vista?: VistaDeComanda) => enCola(async () => `data: ${JSON.stringify(await proyectar(modo, reelId, vista))}\n\n`);
+    const instantanea = (vista?: VistaDeComanda) => {
+      // La proyección espera al disco. Conserva el estado del avance al poner la vista en la cola.
+      const trabajo = trabajoDe(modo, reelId);
+      enCola(async () => `data: ${JSON.stringify(await proyectar(modo, reelId, vista, trabajo))}\n\n`);
+    };
     const evento = (nombre: string, datos: unknown) => enCola(async () => `event: ${nombre}\ndata: ${JSON.stringify(datos)}\n\n`);
 
     instantanea();

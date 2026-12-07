@@ -22,6 +22,7 @@ export interface SesionDeExpedienteReel {
 
 export interface AlmacenExpedientesReel {
   leer(reelId: string): Promise<ExpedienteDeReel>;
+  eventosDePlanificacion?(reelId: string): Promise<unknown[]>;
   guardar(expediente: z.input<typeof ExpedienteDeReel>): Promise<void>;
   conExpediente<T>(reelId: string, ejecutar: (sesion: SesionDeExpedienteReel) => Promise<T>): Promise<T>;
 }

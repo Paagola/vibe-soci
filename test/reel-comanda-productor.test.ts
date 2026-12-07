@@ -913,3 +913,30 @@ test('una medición del máster que falla (UNVERIFIED) no deja la comanda atasca
   assert.equal(vista.bloqueo, undefined);
   assert.deepEqual(readdirSync(join(tl.carpeta, 'reels', REEL, 'entrega')), ['v1']);
 });
+
+test('editar cámara de un plano conserva el análisis, el concepto y las otras tomas', async t => {
+  const tl = await taller(t);
+  const productor = tl.productor;
+  await productor.crearComanda(tl.entrada);
+  await hastaAprobarParada3(productor);
+  const inicial = await productor.vista(REEL);
+  assert.ok(inicial.planEditable);
+  const shotId = 'espresso-martini';
+  const anterior = inicial.planEditable.planos.find(plano => plano.shotId === shotId)!;
+  const decision = { tipo: 'editar_plano' as const, shotId, revision: inicial.planEditable.revision,
+    cambios: { camera: { ...anterior.camera, size: 'plano detalle' } }, persona: 'Ana', via: 'terminal' as const };
+  const editada = await productor.decidir(REEL, decision);
+  assert.equal(editada.planEditable?.planos.find(plano => plano.shotId === shotId)?.camera.size, 'plano detalle');
+  assert.equal(editada.paradas.concepto.huellaVigente, inicial.paradas.concepto.huellaVigente);
+  assert.equal(editada.paradas.concepto.estado, 'aprobada');
+  assert.equal(editada.paradas.fotogramas.aprobacion, undefined);
+  assert.equal(tl.etapas.analisis.llamadas, 1);
+  assert.deepEqual(tl.etapas.direccion.llamadas, { conceptos: 1, planificar: 1 });
+  for (const plano of inicial.planEditable.planos.filter(plano => plano.shotId !== shotId)) {
+    assert.deepEqual(editada.planEditable?.planos.find(p => p.shotId === plano.shotId), plano);
+  }
+  await assert.rejects(productor.decidir(REEL, decision), { codigo: 'REVISION_OBSOLETA' });
+  await productor.avanzarComanda(REEL);
+  assert.equal(tl.nano(), 4);
+  assert.equal(tl.etapas.analisis.llamadas, 1);
+});

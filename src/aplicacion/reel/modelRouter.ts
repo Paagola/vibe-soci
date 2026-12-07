@@ -14,6 +14,9 @@ type Incidencia = AgentResult['issues'][number];
 export interface OpcionesDeEnrutamiento<T = unknown> {
   tipoTarea?: 'sintesis_referencias' | 'eleccion_concepto' | 'direccion_creativa';
   validarSalida?: (salida: T) => void;
+  unIntento?: boolean;
+  /** Datos mínimos para corregir el artefacto estructurado tras un error de formato o validación. */
+  datosDeReparacion?: unknown;
   criticidad?: Incidencia['severity'];
   confianzaAnterior?: number;
   autorizarArgon?: (encargo: AgentTask, problema: Incidencia, estimadoUsd: number) => boolean | Promise<boolean>;
@@ -127,6 +130,11 @@ export class ModelRouter {
     }
     const id = { taskId: tarea.taskId, reelId: tarea.reelId, agente: tarea.agentRole };
     const topeTarea = tarea.budget.maxUsd ?? Infinity;
+    const medios = [...(contexto.medios ?? []), ...(contexto.archivos ?? [])];
+    const imagenes = medios.filter(medio => medio.mimeType.startsWith('image/')).length;
+    const video = medios.filter(medio => medio.mimeType.startsWith('video/'));
+    const segundosVideo = video.some(medio => medio.segundosVideo === undefined) ? undefined
+      : video.reduce((suma, m) => suma + (m.segundosVideo ?? 0), 0);
     let consumido = 0;
     let numero = 0;
     const restante = () => Math.min(presupuesto.restanteUsd, Math.max(0, redondearUsd(topeTarea - consumido)));
@@ -138,9 +146,14 @@ export class ModelRouter {
       const modelo = this.modelos[perfil];
       const tareaDelIntento = ajustarGeneracion(tarea, revision);
       const ventana = tareaDelIntento.generacion;
+      const reparar = opciones.datosDeReparacion !== undefined && revision?.artefacto !== undefined
+        && (revision.codigo === 'formato' || revision.codigo === 'validacion');
+      const datos = reparar ? opciones.datosDeReparacion : contexto.datos;
       let estimadoUsd = estimar(perfil, fecha, 0, ventana && limiteDeSalida(ventana));
+      let tokensEntradaPrevistos = contexto.tokensEntradaEstimados;
       let liquidar = presupuesto.reservar(estimadoUsd, Math.max(0, topeTarea - consumido));
       const reservarGeneracion = async (entrada: number, salida: number) => {
+        tokensEntradaPrevistos = entrada;
         let aprobacion = autorizadoUsd;
         for (;;) {
           const fechaCotizacion = this.ahora();
@@ -159,7 +172,7 @@ export class ModelRouter {
       let hecho: Intento<T>;
       try {
         const resultado = await this.proveedor(perfil, modelo).ejecutar(
-          tareaDelIntento, { ...contexto, fechaTarifa: fecha, revision, reservarGeneracion }, esquema,
+          tareaDelIntento, { ...contexto, datos, fechaTarifa: fecha, revision, reservarGeneracion }, esquema,
         );
         if (resultado.status === 'completed' && opciones.validarSalida) {
           try {
@@ -187,6 +200,9 @@ export class ModelRouter {
       consumido += cargoUsd;
       presupuesto.registrar({
         ...id, tipo: 'llamada_modelo', modelo, intento, estimadoUsd, cargoUsd, uso,
+        ...(tarea.taskId.startsWith('referencia:') || tarea.taskId.startsWith('director:') ? {
+          medios: { imagenes, segundosVideo }, esperado: { entrada: tokensEntradaPrevistos, salida: ventana && limiteDeSalida(ventana) },
+        } : {}),
         durationMs: resultado?.durationMs ?? fallo?.durationMs, estado: resultado?.status,
         error: 'error' in hecho ? mensaje(error) : undefined,
         codigo: error instanceof FalloDeModelo ? error.codigo : undefined,
@@ -224,6 +240,7 @@ export class ModelRouter {
           motivo: 'Presupuesto insuficiente para Neon con la entrada medida', restanteUsd: restante() });
         anterior = await intentar(perfil, revision);
       }
+      if (opciones.unIntento) return devolver(anterior);
       if (perfil === 'hydrogen') {
         if ('resultado' in anterior && anterior.resultado.status === 'completed') return anterior.resultado;
         revision = revisionDe(tarea, anterior, revision);

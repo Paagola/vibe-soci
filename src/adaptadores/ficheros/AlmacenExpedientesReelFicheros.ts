@@ -26,6 +26,10 @@ export class AlmacenExpedientesReelFicheros implements AlmacenExpedientesReel {
     return expediente;
   }
 
+  async eventosDePlanificacion(reelId: string): Promise<unknown[]> {
+    return (await lineasDeLaBitacora(join(this.carpeta(reelId), 'bitacora.jsonl'))).map(linea => JSON.parse(linea) as unknown);
+  }
+
   async guardar(entrada: z.input<typeof ExpedienteDeReel>): Promise<void> {
     const expediente = ExpedienteDeReel.parse(entrada);
     await this.conExpediente(expediente.reelId, sesion => sesion.guardar(expediente));

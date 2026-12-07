@@ -42,6 +42,7 @@ describe('API web · comanda del reel (simulado)', () => {
   let carpeta: string;
   let servidor: Server;
   let base: string;
+  let estudio: ReturnType<typeof crearEstudio>;
   const platos: unknown[] = [];
 
   const pedir = async (metodo: string, ruta: string, cuerpo?: unknown) => {
@@ -101,7 +102,7 @@ describe('API web · comanda del reel (simulado)', () => {
       const elementos = [{ nombre: p.nombre, estado: 'servido en copa', recuento: 1, origen: 'NOTA' as const }];
       platos.push({ platoId: p.platoId, nombre: p.nombre, foto, inventario: { estado: 'PROPUESTO', elementos, huella: huellaDelInventario(elementos) } });
     }
-    const estudio = crearEstudio(configDe(carpeta), { simuladoAlArrancar: true, carpetaPlantillas: join(RAIZ, 'plantillas') });
+    estudio = crearEstudio(configDe(carpeta), { simuladoAlArrancar: true, carpetaPlantillas: join(RAIZ, 'plantillas') });
     servidor = crearApp(estudio).listen(0, '127.0.0.1');
     await new Promise(r => servidor.once('listening', r));
     base = `http://127.0.0.1:${(servidor.address() as AddressInfo).port}`;
@@ -458,6 +459,43 @@ describe('API web · comanda del reel (simulado)', () => {
     assert.equal(referencia.status, 200);
     await referencia.arrayBuffer();
   });
+  it('mantiene el estado del avance de la misma instantánea aunque termine al preparar el GET', async () => {
+    const id = 'reel-vista-en-vuelo';
+    const creada = await pedir('POST', '/api/reels', entrada(id));
+    assert.equal(creada.status, 201);
+    const productor = estudio.reels().productor;
+    const avanzarSinPausa = productor.avanzarComanda;
+    const vistaSinPausa = productor.vista;
+    let liberarAvance!: () => void;
+    const esperarGET = new Promise<void>(resolver => { liberarAvance = resolver; });
+    let enVuelo: ReturnType<typeof avanzarSinPausa> | undefined;
+    productor.avanzarComanda = (reelId, opciones) => enVuelo = esperarGET.then(() => avanzarSinPausa(reelId, opciones));
+    let capturada = false;
+    productor.vista = async reelId => {
+      const leida = await vistaSinPausa(reelId);
+      if (reelId === id && !capturada) {
+        capturada = true;
+        liberarAvance();
+        await enVuelo;
+        await new Promise<void>(fin => setImmediate(fin));
+      }
+      return leida;
+    };
+    try {
+      assert.equal((await pedir('POST', `/api/reels/${id}/avanzar`, { unPaso: true })).status, 202);
+      const anterior = await vista(id);
+      assert.equal(anterior.paso, creada.datos.vista.paso);
+      assert.equal(anterior.trabajo.avanzando, true);
+      const actual = await vista(id);
+      assert.notEqual(actual.paso, anterior.paso);
+      assert.equal(actual.trabajo.avanzando, false);
+    } finally {
+      liberarAvance();
+      productor.avanzarComanda = avanzarSinPausa;
+      productor.vista = vistaSinPausa;
+    }
+  });
+
 });
 
 describe('API web · peticiones de conciliación', () => {

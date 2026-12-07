@@ -105,11 +105,18 @@ function Referencia({ v, estado }: PropsDeNodo) {
 
 function Analisis({ v, estado }: PropsDeNodo) {
   const tramos = tramosDelAnalisis(v);
-  if (!tramos.length) return <Vacio activo={estado === 'en_curso'}>{estado === 'en_curso' ? 'Midiendo tramos y bandas…' : 'Tramos × bandas'}</Vacio>;
+  const dudas = v.planificacion?.dudas?.length;
   let n = 0;
   return (
     <div className="grid gap-2">
-      {tramos.map((t) => (
+      {dudas !== undefined && (
+        <p className="rounded-lg bg-tinta/5 px-2.5 py-1.5 text-xs font-semibold">
+          {dudas === 0 ? 'Sin dudas detectadas' : dudas === 1 ? '1 duda por revisar' : `${dudas} dudas por revisar`}
+        </p>
+      )}
+      {tramos.length === 0 ? (
+        <Vacio activo={estado === 'en_curso'}>{estado === 'en_curso' ? 'Midiendo tramos y bandas…' : 'Tramos × bandas'}</Vacio>
+      ) : tramos.map((t) => (
         <div key={t.tramoId} className="grid grid-cols-[4.5rem_1fr] items-center gap-2">
           <span className="truncate text-[11px] font-semibold uppercase tracking-wide text-tinta/70">{t.tramoId}</span>
           <div className="grid grid-cols-3 gap-1.5">

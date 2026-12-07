@@ -6,6 +6,7 @@
 import { z } from 'zod';
 import { ErrorDeServicio, ErrorDeUsuario } from '../../dominio/errores.js';
 import { describirProblemas } from '../../dominio/validacion.js';
+import type { MuestreoDeVideo } from '../../puertos/ProveedorDeModelos.js';
 
 const BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
 const SERVICIO = 'Gemini';
@@ -13,7 +14,11 @@ const PAUSAS_REINTENTO_MS = [3000];
 /** Mirar varias fotos y pensar puede tardar, pero nunca debe quedarse colgado. */
 const TIEMPO_MAXIMO_PETICION_MS = 90_000;
 
-export type ParteGemini = { text: string } | { inlineData: { mimeType: string; data: string } };
+type ParteMultimedia = { inlineData: { mimeType: string; data: string } } | { fileData: { mimeType: string; fileUri: string } };
+export type ParteGemini = { text: string } | (ParteMultimedia & {
+  videoMetadata?: MuestreoDeVideo;
+  mediaResolution?: { level: 'MEDIA_RESOLUTION_HIGH' };
+});
 
 interface Mensaje {
   role: 'user' | 'model';
@@ -25,7 +30,7 @@ type NivelThinking = 'LOW' | 'MEDIUM' | 'HIGH';
 interface SolicitudGemini {
   systemInstruction: { parts: ParteGemini[] };
   contents: Mensaje[];
-  generationConfig: { responseMimeType: string; maxOutputTokens?: number; thinkingConfig?: { thinkingLevel: NivelThinking } };
+  generationConfig: { responseMimeType: string; responseJsonSchema?: object; maxOutputTokens?: number; thinkingConfig?: { thinkingLevel: NivelThinking } };
 }
 
 const MetadatosRespuesta = z.object({
@@ -78,6 +83,7 @@ export interface OpcionesClienteGemini {
   maxTokens?: number;
   maxOutputTokens?: number;
   nivelThinking?: NivelThinking;
+  tokensEntradaEstimados?: number;
   alContarEntrada?: (tokens: number) => void | Promise<void>;
 }
 
@@ -115,6 +121,7 @@ export class ClienteGemini {
   private readonly maxTokens?: number;
   private readonly maxOutputTokens?: number;
   private readonly nivelThinking?: NivelThinking;
+  private readonly tokensEntradaEstimados: number | undefined;
   private readonly alContarEntrada: OpcionesClienteGemini['alContarEntrada'];
   /** Si un modelo falla, las siguientes llamadas de esta ejecución empiezan por el de respaldo. */
   private primerModelo = 0;
@@ -142,18 +149,19 @@ export class ClienteGemini {
     this.reintentos = opciones.reintentos ?? true;
     this.maxTokens = opciones.maxTokens;
     this.maxOutputTokens = opciones.maxOutputTokens;
+    this.tokensEntradaEstimados = opciones.tokensEntradaEstimados;
     this.alContarEntrada = opciones.alContarEntrada;
     this.nivelThinking = opciones.nivelThinking;
   }
 
-  async generarJson<T>(instrucciones: string, partes: ParteGemini[], esquema: z.ZodType<T>): Promise<T> {
+  async generarJson<T>(instrucciones: string, partes: ParteGemini[], esquema: z.ZodType<T>, responseJsonSchema?: object): Promise<T> {
     let conversacion: Mensaje[] = [{ role: 'user', parts: partes }];
 
     for (let intento = 1; ; intento++) {
-      const texto = await this.generar(instrucciones, conversacion);
+      const texto = await this.generar(instrucciones, conversacion, responseJsonSchema);
       const resultado = interpretarJson(texto, esquema);
       if (resultado.ok) return resultado.datos;
-      if (!this.reintentos || intento >= 2) throw new ErrorDeFormatoGemini(resultado.problema, resultado.artefacto, this.ultimoFin);
+      if (!this.reintentos || intento >= 2 || partes.some(parte => !('text' in parte) && parte.videoMetadata)) throw new ErrorDeFormatoGemini(resultado.problema, resultado.artefacto, this.ultimoFin);
 
       conversacion = [
         ...conversacion,
@@ -163,12 +171,13 @@ export class ClienteGemini {
     }
   }
 
-  private async generar(instrucciones: string, conversacion: Mensaje[]): Promise<string> {
+  private async generar(instrucciones: string, conversacion: Mensaje[], responseJsonSchema?: object): Promise<string> {
     const respuesta = await this.pedir({
       systemInstruction: { parts: [{ text: instrucciones }] },
       contents: conversacion,
       generationConfig: {
         responseMimeType: 'application/json',
+        ...(responseJsonSchema ? { responseJsonSchema } : {}),
         ...(this.nivelThinking ? { thinkingConfig: { thinkingLevel: this.nivelThinking } } : {}),
       },
     });
@@ -224,8 +233,11 @@ export class ClienteGemini {
     if (this.maxOutputTokens !== undefined) {
       cuerpo = { ...cuerpo, generationConfig: { ...cuerpo.generationConfig, maxOutputTokens: this.maxOutputTokens } };
     }
-    const conteo = await this.enviar(modelo, 'countTokens', { generateContentRequest: { model: `models/${modelo}`, ...cuerpo } });
-    const { totalTokens } = Conteo.parse(await this.leerJson(conteo, 'countTokens'));
+    let totalTokens = this.tokensEntradaEstimados;
+    if (totalTokens === undefined) {
+      const conteo = await this.enviar(modelo, 'countTokens', { generateContentRequest: { model: `models/${modelo}`, ...cuerpo } });
+      ({ totalTokens } = Conteo.parse(await this.leerJson(conteo, 'countTokens')));
+    }
     await this.alContarEntrada?.(totalTokens);
     const maxOutputTokens = this.maxOutputTokens ?? (this.maxTokens ?? 0) - totalTokens;
     if (maxOutputTokens <= 0) {

@@ -6,7 +6,8 @@ type Identidad = { taskId: string; reelId: string; agente: AgentTask['agentRole'
 export type EventoDeModelo = Identidad & (
   | { tipo: 'modo_economico'; modelo: string; motivo: string; restanteUsd: number }
   | { tipo: 'llamada_modelo'; modelo: string; intento: number; estimadoUsd: number; cargoUsd: number;
-      uso?: AgentResult['usage']; durationMs?: number; estado?: AgentResult['status']; error?: string; codigo?: CodigoDeFalloDeModelo }
+      uso?: AgentResult['usage'];
+      medios?: { imagenes: number; segundosVideo?: number }; esperado?: { entrada?: number; salida?: number }; durationMs?: number; estado?: AgentResult['status']; error?: string; codigo?: CodigoDeFalloDeModelo }
   | { tipo: 'escalado_argon_pendiente'; modelo: string; estimadoUsd: number; problema: AgentResult['issues'][number] }
 );
 
