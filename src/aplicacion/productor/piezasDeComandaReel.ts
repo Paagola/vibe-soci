@@ -232,7 +232,7 @@ export function motivoDeAudioNoComercial(audio: ComandaDeReel['mezcla']['audio']
 export interface PaqueteConstruido {
   paquete: PaqueteDeMontaje;
   /** Rótulos de la mezcla que el plan no sitúa (sin plano que los lleve o sin `TypographySpec` para su banda). */
-  sinAnclar: { rotuloId: string; motivo: string }[];
+  sinAnclar: { rotuloId: string; motivo: string; planosPosibles: { planoId: string; tramoId: string; bandaId?: string }[] }[];
 }
 
 /**
@@ -262,8 +262,17 @@ export function construirPaquete(o: {
     id, !conBandas ? { ...spec, posicionPorBanda: [{ ...spec.posicionPorBanda[0]!, bandaId: BANDA_LIENZO }] } : spec,
   ]));
   const mezclaDe = (id: string) => comanda.mezcla.rotulos.find(r => r.rotuloId === id);
+  // Un rótulo que la persona sitúa en un plano (`planoId`) y no tiene tipografía propia hereda la del primer rótulo del plan.
+  const herencia = plan.rotulos[0];
+  for (const r of comanda.mezcla.rotulos) {
+    const ref = r.typographyRef ?? r.rotuloId;
+    if (r.planoId && !tipografias[ref] && herencia) tipografias[ref] = tipografias[herencia.id]!;
+  }
   const textoDe = (id: string) => mezclaDe(id)?.texto ?? plan.rotulos.find(r => r.id === id)?.texto;
-  const rotulosDelPlano = (plano: PlanoDelPlan) => [...new Set([...plano.contrato.capas.texto, ...plano.rotulosAlPaso])];
+  const rotulosDelPlano = (plano: PlanoDelPlan) => [...new Set([
+    ...plano.contrato.capas.texto, ...plano.rotulosAlPaso,
+    ...comanda.mezcla.rotulos.filter(r => r.planoId === plano.contrato.shotId).map(r => r.rotuloId),
+  ])];
   const ids = new Set<string>();
   const segments = plan.planos.flatMap(plano => {
     const activo = o.activos.find(a => a.planoId === plano.contrato.shotId);
@@ -301,6 +310,7 @@ export function construirPaquete(o: {
       const enPlano = plan.planos.some(p => rotulosDelPlano(p).includes(r.rotuloId));
       return {
         rotuloId: r.rotuloId,
+        planosPosibles: plan.planos.map(p => ({ planoId: p.contrato.shotId, tramoId: p.tramoId, ...(conBandas && p.bandaId ? { bandaId: p.bandaId } : {}) })),
         motivo: !enPlano ? `el plan no sitúa el rótulo ${r.rotuloId} en ningún plano`
           : !tipografias[ref] ? `no hay TypographySpec «${ref}» para el rótulo ${r.rotuloId}`
           : `la tipografía «${ref}» del rótulo ${r.rotuloId} no tiene posición para la banda de su plano`,

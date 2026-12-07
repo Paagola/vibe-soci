@@ -38,6 +38,11 @@ export const BloqueoDeComanda = z.strictObject({
   reanudarEn: PasoDeComanda.optional(),
   /** Bloqueo por una medición que no se pudo hacer (UNVERIFIED): el siguiente avance lo retira y vuelve a intentarlo. */
   reintentable: z.literal(true).optional(),
+  /** Rótulos de la mezcla que el máster no pudo anclar y los planos donde se pueden situar (`cambiar_mezcla` con `planoId`) o se retiran (`quitar_rotulo`). */
+  rotulosSinAnclar: z.array(z.strictObject({
+    rotuloId: Id, motivo: Texto,
+    planosPosibles: z.array(z.strictObject({ planoId: Id, tramoId: Id, bandaId: Id.optional() })),
+  })).optional(),
   fecha: Iso,
 });
 export type BloqueoDeComanda = z.infer<typeof BloqueoDeComanda>;
