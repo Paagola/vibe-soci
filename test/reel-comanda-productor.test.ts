@@ -448,7 +448,7 @@ for (const { nombre, revision, motivo } of [
   const trasIntento = await reabierto.vista(REEL);
   assert.equal(trasIntento.paradas.master.estado, 'pendiente');
   assert.deepEqual(trasIntento.gasto, v.gasto);
-  assert.equal(tl.etapas.entrega.llamadas, 0);
+  assert.equal(tl.etapas.entrega.llamadas, 1, 'solo el control previo a la aprobación');
   await reabierto.decidir(REEL, {
     tipo: 'rechazar', parada: 'master', revision: v.paradaPendiente!.huella, persona: 'Ana', via: 'terminal', motivo: 'Replantear los planos.',
   });
@@ -878,7 +878,7 @@ test('un error del Director al planificar no deja la comanda atascada: bloqueo c
   assert.equal(tl.etapas.direccion.llamadas.planificar, 2);
 });
 
-test('un máster con la pista AAC en silencio no se entrega: bloqueo con el motivo de sonoridad y sin paquete', async t => {
+test('un máster con la pista AAC en silencio no llega a la parada 4: bloqueo con el motivo de sonoridad, antes de aprobar y sin paquete', async t => {
   const tl = await taller(t, { entrega: { sonoridad: { integradoLufs: null, picoDbtp: null } } });
   await tl.productor.crearComanda(tl.entrada);
   let vista = await tl.productor.avanzarComanda(REEL);
@@ -886,17 +886,32 @@ test('un máster con la pista AAC en silencio no se entrega: bloqueo con el moti
     await aprobarPendiente(tl.productor);
     vista = await tl.productor.avanzarComanda(REEL);
   }
-  assert.equal(vista.paso, 'entrega');
-  assert.match(vista.bloqueo?.motivo ?? '', /No se puede entregar: .*mudo/);
+  assert.equal(vista.paso, 'parada_master');
+  assert.equal(vista.paradaPendiente, undefined, 'la parada 4 no se ofrece a la firma');
+  assert.match(vista.bloqueo?.motivo ?? '', /no pasa el control de entrega antes de aprobarlo: .*mudo/);
   assert.equal((await tl.almacen.leer(REEL)).comanda!.entrega, undefined);
   assert.ok(!existsSync(join(tl.carpeta, 'reels', REEL, 'entrega', 'v1')), 'sin paquete');
   assert.ok(bitacora(tl.carpeta).some(e => e.tipo === 'comanda_bloqueada' && /mudo/.test(String(e.motivo))));
   const mediciones = tl.etapas.entrega.llamadas;
-  assert.equal((await tl.productor.avanzarComanda(REEL)).paso, 'entrega');
+  assert.equal((await tl.productor.avanzarComanda(REEL)).paso, 'parada_master');
   assert.equal(tl.etapas.entrega.llamadas, mediciones, 'sigue bloqueada sin volver a medir');
 });
 
-test('una medición del máster que falla (UNVERIFIED) no deja la comanda atascada: el siguiente avance la reintenta y entrega', async t => {
+test('un máster fuera de duración no se ofrece a la aprobación: el control mide el archivo y bloquea antes de la parada 4', async t => {
+  const tl = await taller(t, { entrega: { sonda: { duracionSegundos: 11.04 } } });
+  await tl.productor.crearComanda(tl.entrada);
+  let vista = await tl.productor.avanzarComanda(REEL);
+  for (let i = 0; i < 8 && vista.paradaPendiente; i++) {
+    await aprobarPendiente(tl.productor);
+    vista = await tl.productor.avanzarComanda(REEL);
+  }
+  assert.equal(vista.paso, 'parada_master');
+  assert.equal(vista.paradaPendiente, undefined);
+  assert.match(vista.bloqueo?.motivo ?? '', /control de entrega antes de aprobarlo: .*duracion: FAIL \(medido 11\.04/);
+  assert.ok(!existsSync(join(tl.carpeta, 'reels', REEL, 'entrega')), 'sin paquete');
+});
+
+test('una medición del máster que falla (UNVERIFIED) antes de aprobar no atasca la comanda: el siguiente avance la reintenta y ofrece la parada 4', async t => {
   const tl = await taller(t, { entrega: { fallarMediciones: 1 } });
   await tl.productor.crearComanda(tl.entrada);
   let vista = await tl.productor.avanzarComanda(REEL);
@@ -904,12 +919,16 @@ test('una medición del máster que falla (UNVERIFIED) no deja la comanda atasca
     await aprobarPendiente(tl.productor);
     vista = await tl.productor.avanzarComanda(REEL);
   }
-  assert.equal(vista.paso, 'entrega');
+  assert.equal(vista.paso, 'parada_master');
   assert.match(vista.bloqueo?.motivo ?? '', /UNVERIFIED/);
   assert.equal(vista.bloqueo?.reintentable, true);
-  assert.ok(!existsSync(join(tl.carpeta, 'reels', REEL, 'entrega', 'v1')), 'sin paquete');
+  assert.equal(vista.paradaPendiente, undefined);
+  vista = await tl.productor.avanzarComanda(REEL);
+  assert.equal(vista.bloqueo, undefined);
+  assert.equal(vista.paradaPendiente?.parada, 'master', 'ahora sí se ofrece a la firma');
+  assert.ok(!existsSync(join(tl.carpeta, 'reels', REEL, 'entrega')), 'aún sin paquete');
+  await aprobarPendiente(tl.productor);
   vista = await tl.productor.avanzarComanda(REEL);
   assert.equal(vista.paso, 'entregado');
-  assert.equal(vista.bloqueo, undefined);
   assert.deepEqual(readdirSync(join(tl.carpeta, 'reels', REEL, 'entrega')), ['v1']);
 });

@@ -20,8 +20,11 @@ const SALIDA = ['-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p'
 export interface MediosDeDemostracion {
   /** Un clip vertical de `segundos` con un acercamiento lento sobre la imagen (el fotograma del plano). */
   clip(imagen: string, segundos: number): Promise<Buffer>;
-  /** Encadena los clips en `salida` (que no debe existir). */
-  master(clips: readonly string[], salida: string): Promise<void>;
+  /**
+   * Encadena los clips en `salida` (que no debe existir). Con `segundos`, cada clip se recorta (o se alarga con su último
+   * cuadro) a esa duración, de modo que el máster dura lo que dice el plan.
+   */
+  master(clips: ReadonlyArray<string | { ruta: string; segundos: number }>, salida: string): Promise<void>;
   /** Un cuadro del máster como JPEG en `destino` (que no debe existir). */
   portada(master: string, segundo: number, destino: string): Promise<void>;
 }
@@ -59,9 +62,12 @@ export function crearMediosDeDemostracion(carpetaCache: string): MediosDeDemostr
     async master(clips, salida) {
       await noExiste(salida);
       if (!clips.length) throw new Error('Medios de demostración: un máster necesita al menos un clip.');
-      const entradas = clips.flatMap((c) => ['-i', c]);
-      const filtro = `${clips.map((_, i) => `[${i}:v]scale=${ANCHO}:${ALTO},setsar=1,fps=${FPS}[v${i}]`).join(';')};`
-        + `${clips.map((_, i) => `[v${i}]`).join('')}concat=n=${clips.length}:v=1:a=0[v]`;
+      const items: Array<{ ruta: string; segundos?: number }> = clips.map((c) => (typeof c === 'string' ? { ruta: c } : c));
+      const entradas = items.flatMap((c) => ['-i', c.ruta]);
+      const ajuste = (c: { segundos?: number }) => (c.segundos === undefined ? ''
+        : `tpad=stop_mode=clone:stop_duration=${c.segundos},trim=end_frame=${Math.round(c.segundos * FPS)},setpts=PTS-STARTPTS,`);
+      const filtro = `${items.map((c, i) => `[${i}:v]scale=${ANCHO}:${ALTO},setsar=1,fps=${FPS},${ajuste(c)}format=yuv420p[v${i}]`).join(';')};`
+        + `${items.map((_, i) => `[v${i}]`).join('')}concat=n=${items.length}:v=1:a=0[v]`;
       await ffmpeg([...entradas, '-filter_complex', filtro, '-map', '[v]', ...SALIDA, '-n', salida]);
     },
 
