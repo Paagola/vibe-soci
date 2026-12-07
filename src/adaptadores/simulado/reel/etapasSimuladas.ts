@@ -11,7 +11,8 @@
  * - Entrega: la sonda que el montaje simulado dejó junto al máster, sonoridad en rango, contenedor en perfil (o lo
  *   indicado) y portada de bytes deterministas; las primeras `fallarMediciones` mediciones lanzan.
  * - Con `demostracion` (solo el modo simulado del servidor): los brutos Magi, el máster (y su corte limpio y preview) y
- *   la portada son MP4/JPEG reales de demostración (`mediosDeDemostracion.ts`); la sonda sigue siendo la declarada.
+ *   la portada son MP4/JPEG reales de demostración (`mediosDeDemostracion.ts`): el máster sigue la línea de tiempo del plan y
+ *   su sonda mide el archivo (sin ffprobe, queda sin sonda y el control de entrega es UNVERIFIED).
  */
 import { constants } from 'node:fs';
 import { copyFile, readFile, mkdir, writeFile } from 'node:fs/promises';
@@ -30,6 +31,7 @@ import type { PlanDeDireccionReel } from '../../../dominio/reel/contratos/direcc
 import { AnalisisDeReferencia } from '../../../dominio/reel/contratos/referencia.js';
 import { VisualReviewReport } from '../../../dominio/reel/contratos/revision.js';
 import { huella } from '../../../dominio/reel/huella.js';
+import { sondearMaster } from '../../video/MontadorFFmpeg.js';
 import type { InspeccionDelMaster } from '../../../dominio/reel/entrega.js';
 import { RegistroDeMontaje } from '../../../dominio/reel/registroMontaje.js';
 import { motivoDeVetoCreativo, type RevisionCreativa } from '../../../dominio/reel/revisionCreativa.js';
@@ -271,15 +273,23 @@ export function crearEtapasSimuladas(o: OpcionesEtapasSimuladas): EtapasSimulada
       await mkdir(dirname(salida), { recursive: true });
       await mkdir(salida); // EEXIST si la versión ya existe: nunca se sobrescribe.
       const firma = huellaDelPaquete(paquete);
-      // Con demostración: el máster encadena los brutos Magi (o clips de los fotogramas Nano) en el orden de los segmentos.
-      const fuentes = [...new Set(paquete.manifest.segments.map(s => paquete.activos[s.sourceAssetId]).filter(a => a !== undefined))];
+      // Con demostración: el máster sigue la línea de tiempo del plan. Las bandas pueden solaparse, así que cada tramo dura
+      // hasta el siguiente `timelineInFrame` y el último hasta `durationFrames` (el máster mide lo que dice el plan).
+      const { durationFrames: fotogramas, fps } = paquete.manifest.format;
+      const ordenados = [...paquete.manifest.segments].sort((x, y) => x.timelineInFrame - y.timelineInFrame);
+      const tramos = ordenados
+        .filter((sg, i) => i === 0 || sg.timelineInFrame > ordenados[i - 1]!.timelineInFrame)
+        .map((sg, i, todos) => ({ sg, desde: i === 0 ? 0 : sg.timelineInFrame, hasta: todos[i + 1]?.timelineInFrame ?? fotogramas }));
       const demo = o.demostracion
-        ? await Promise.all(fuentes.map(async (a, i) => {
-          if (a.ruta.endsWith('.mp4')) return a.ruta;
+        ? await Promise.all(tramos.map(async ({ sg, desde, hasta }, i) => {
+          const a = paquete.activos[sg.sourceAssetId];
+          if (a === undefined) return undefined;
+          const segundos = (hasta - desde) / fps;
+          if (a.ruta.endsWith('.mp4')) return { ruta: a.ruta, segundos };
           const clip = join(salida, `demo-${i}.mp4`);
-          await writeFile(clip, await o.demostracion!.clip(a.ruta, 4), { flag: 'wx' });
-          return clip;
-        }))
+          await writeFile(clip, await o.demostracion!.clip(a.ruta, segundos), { flag: 'wx' });
+          return { ruta: clip, segundos };
+        })).then(l => l.filter((x): x is { ruta: string; segundos: number } => x !== undefined))
         : [];
       const archivo = async (nombre: string) => {
         const ruta = join(salida, `${nombre}-v${version}.mp4`);
@@ -289,10 +299,16 @@ export function crearEtapasSimuladas(o: OpcionesEtapasSimuladas): EtapasSimulada
         } else await writeFile(ruta, `${nombre} simulado ${firma} v${version}\n`, { flag: 'wx' });
         return identidadDeArchivo(ruta);
       };
-      const { durationFrames: fotogramas, fps } = paquete.manifest.format;
-      const sonda = { ancho: 1080, alto: 1920, fps, fotogramas, duracionSegundos: fotogramas / fps, codecVideo: 'h264', codecAudio: 'aac' };
       const master = await archivo('master');
-      await writeFile(rutaDeSonda(master.ruta), `${JSON.stringify(sonda)}\n`, { flag: 'wx' });
+      // Con MP4 reales la sonda simulada mide el archivo. Si ffprobe falla no se inventa: no hay sonda junto al máster y el
+      // control de entrega queda UNVERIFIED. Con bytes deterministas (sin demostración) declara lo que dice el plan.
+      const conMp4Real = Boolean(o.demostracion && demo.length);
+      const real = conMp4Real ? await sondearMaster(master.ruta).catch(() => undefined) : undefined;
+      const sonda = {
+        ancho: 1080, alto: 1920, fps, fotogramas: real?.fotogramas ?? fotogramas, duracionSegundos: real?.duracionSegundos ?? fotogramas / fps,
+        codecVideo: 'h264', codecAudio: 'aac',
+      };
+      if (!conMp4Real || real) await writeFile(rutaDeSonda(master.ruta), `${JSON.stringify(sonda)}\n`, { flag: 'wx' });
       await mkdir(join(salida, `capas-v${version}`));
       const capas = [];
       const porCapa = [

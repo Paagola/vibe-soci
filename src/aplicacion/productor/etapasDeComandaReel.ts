@@ -4,7 +4,7 @@
  * en la sesión de escritura del expediente; la generación abre las suyas (el Productor de generación es otro escritor).
  */
 import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { z } from 'zod';
 import {
   CambioDePlato, ErrorDeComanda, aplicarCambioDePlato, aprobacionVigente, caducarPeticion, mostrarParada,
@@ -28,7 +28,7 @@ import type { ContextoDeEtapa, EntradaDeDireccion, EtapasDelReel } from '../../p
 import type { Via } from '../post/ganchos.js';
 import type { ResultadoBucle } from '../reel/arbitroDeReparacion.js';
 import { RespuestaDeReferenciaPendiente } from '../reel/analistaDeReferencias.js';
-import { entregarReel } from '../reel/entregarReel.js';
+import { controlarMasterAntesDeAprobar, entregarReel } from '../reel/entregarReel.js';
 import { prepararGeneracion } from '../reel/prepararGeneracion.js';
 import { huellaDeEntradaFoto, type Conciliacion } from '../reel/productorGeneracion.js';
 import { lecturaConfirmada, mostrarLecturaSiPendiente } from './lecturaDeComandaReel.js';
@@ -685,6 +685,24 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
   }
 
   async function mostrarMaster(e: Estado, sesion: SesionDeExpedienteReel): Promise<Resultado> {
+    // El control de entrega (duración, formato, sonoridad…) va antes de la aprobación: un máster que no lo supera no llega a la parada 4.
+    const paquete = e.prod.montaje?.paquete;
+    const manifiesto = paquete && await readFile(resolve(carpetaDe(e.exp.reelId), paquete.ruta), 'utf8').then(t => PaqueteDeMontaje.parse(JSON.parse(t)).manifest, () => undefined);
+    if (!manifiesto || !e.comanda.master) {
+      bloquear(e, { motivo: 'El máster no se puede controlar antes de aprobarlo: no se pudo leer el paquete de montaje o falta el máster.', reintentable: true as const }, ahora());
+      await guardar(e, sesion);
+      return 'para';
+    }
+    const control = await controlarMasterAntesDeAprobar(resolve(carpetaDe(e.exp.reelId), e.comanda.master.ruta), manifiesto.format.durationFrames / manifiesto.format.fps, etapas.entrega);
+    if (!control.valido) {
+      const motivos = [...control.fallos, ...control.pendientes];
+      bloquear(e, {
+        motivo: `El máster no pasa el control de entrega antes de aprobarlo: ${motivos.join(' · ')}`,
+        ...(control.fallos.length ? { parada: 'master' as const } : { reintentable: true as const }),
+      }, ahora());
+      await guardar(e, sesion);
+      return 'para';
+    }
     const informe = JSON.parse(await readFile(e.comanda.informeCriticos!.ruta, 'utf8')) as Record<string, unknown>;
     const contenido = comoJson({
       master: { ...e.comanda.master!, version: e.comanda.versionMaster },
@@ -693,6 +711,7 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
       ...(informe.revisionCreativa ? { revisionCreativa: informe.revisionCreativa } : {}),
       ...(informe.estado === 'parada_humana' ? { motivo: informe.motivo, incidencias: informe.incidencias } : {}),
       rotulos: e.comanda.mezcla.rotulos,
+      controlDeEntrega: control.criterios,
     });
     aplicar(e, mostrarParada(e.comanda, 'master', huellasDe(e), contenido, ahora()));
     await guardar(e, sesion);

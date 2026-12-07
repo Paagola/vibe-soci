@@ -93,6 +93,17 @@ async function qcDelMaster(ruta: string, duracionPlanS: number, etapa: EtapaDeEn
 const motivoDeCriterio = (c: ResultadoDeCriterio) =>
   `QC de entrega · ${c.criterio}: ${c.estado} (medido ${c.medido === null ? '—' : String(c.medido)}; esperado ${c.esperado})${c.detalle ? ` — ${c.detalle}` : ''}`;
 
+/**
+ * Control previo a la aprobación (parada 4): el mismo QC de entrega sobre el archivo del máster, antes de que una persona lo
+ * apruebe. Separa lo que falla (FAIL) de lo que no se pudo medir (UNVERIFIED, reintentable).
+ */
+export async function controlarMasterAntesDeAprobar(ruta: string, duracionPlanS: number, etapa: EtapaDeEntrega) {
+  const qc = await qcDelMaster(ruta, duracionPlanS, etapa);
+  const fallos = qc.criterios.filter(c => c.estado === 'FAIL').map(motivoDeCriterio);
+  const pendientes = qc.criterios.filter(c => c.estado === 'UNVERIFIED').map(motivoDeCriterio);
+  return { valido: qc.valido, criterios: qc.criterios, fallos, pendientes };
+}
+
 const referenciasDelTimeline = ({ manifest }: PaqueteDeMontaje) => manifest.segments.flatMap(sg =>
   [...new Set([sg.sourceAssetId, sg.layers.fondo, ...(sg.layers.sujeto ? [sg.layers.sujeto.assetRef] : [])])]
     .map(activoId => ({ activoId, segmentId: sg.segmentId })));
