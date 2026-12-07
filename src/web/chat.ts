@@ -2,7 +2,7 @@
  * El chat de la web con sus piezas reales: Hydrogen (director, planificador y reparador), Nano Banana Pro por la API
  * de Gemini (con el tope mensual GEMINI_TOPE_USD), Apple Vision para las máscaras y el compositor del estudio.
  */
-import { readdir, readFile, stat } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { CompositorSharp } from '../adaptadores/compositor/CompositorSharp.js';
 import { MotorTexto } from '../adaptadores/compositor/MotorTexto.js';
@@ -85,15 +85,23 @@ export async function crearServicioChat(config: Config, estudio?: Estudio, avisa
   const familias = await new BibliotecaDeReferenciasFicheros(join(RAIZ, 'conocimiento', 'referencias'), join(config.carpetaBiblioteca, 'referencias')).familias().catch(() => []);
   const analista = cliente && familias.length ? new AnalistaReferenciasGemini(cliente, modelos, familias) : undefined;
 
-  const locales = async (): Promise<LocalDelChat[]> => {
+  /**
+   * Los locales del selector salen del mismo almacén que usa el alta: el del modo activo del estudio (en simulado,
+   * datos-simulado/ más los reales en solo lectura). Sin estudio, de la carpeta de datos reales.
+   */
+  const marcasDelModo = async (): Promise<Marca[]> => {
+    if (estudio) return estudio.deps().locales.listar();
     const carpeta = join(datos, 'locales');
     const slugs = await readdir(carpeta).catch(() => [] as string[]);
+    const leidas = await Promise.all(slugs.map((slug) => readFile(join(carpeta, slug, 'marca.json'), 'utf8').then((t) => Marca.parse(JSON.parse(t)), () => undefined)));
+    return leidas.filter((m): m is Marca => Boolean(m));
+  };
+  const locales = async (): Promise<LocalDelChat[]> => {
     const todos = await Promise.all(
-      slugs.map(async (slug) => {
-        const tokens = join(RAIZ, 'marcas', slug, 'tokens.json');
-        if (!(await stat(tokens).then(() => true, () => false))) return undefined;
+      (await marcasDelModo()).map(async (marca) => {
+        const tokens = join(RAIZ, 'marcas', marca.slug, 'tokens.json');
         try {
-          return { slug, marca: Marca.parse(JSON.parse(await readFile(join(carpeta, slug, 'marca.json'), 'utf8'))), tokens: Tokens.parse(JSON.parse(await readFile(tokens, 'utf8'))) };
+          return { slug: marca.slug, marca, tokens: Tokens.parse(JSON.parse(await readFile(tokens, 'utf8'))) };
         } catch {
           return undefined;
         }

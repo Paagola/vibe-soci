@@ -442,8 +442,8 @@ export function crearHerramientasChat(d: DepsHerramientasChat) {
         ...(texto(v, 'instagram') ? { instagram: texto(v, 'instagram') } : {}),
       });
       const local = await crearLocal(d.estudio.deps(), marca);
-      const preparada = await prepararMarca({ raiz: RAIZ, proveedor: new GoogleFontsGithub(), hoy: () => new Date().toISOString().slice(0, 10) }, local);
-      return { ...vacio(), texto: `**${local.nombre}** dado de alta (${local.slug}).${preparada.creados ? ` Tokens creados${preparada.fuentes.length ? ` y fuentes descargadas: ${preparada.fuentes.join(', ')}` : ''}.` : ''}` };
+      const preparada = await prepararMarca({ raiz: RAIZ, ...(d.estudio.simulado() ? {} : { proveedor: new GoogleFontsGithub() }), hoy: () => new Date().toISOString().slice(0, 10) }, local);
+      return { ...vacio(), texto: `**${local.nombre}** dado de alta (${local.slug}).${preparada.creados ? ` Tokens creados${preparada.fuentes.length ? ` y fuentes descargadas: ${preparada.fuentes.map((f) => f.pedida).join(', ')}` : ''}.` : ''}` };
     },
 
     async gasto() {
