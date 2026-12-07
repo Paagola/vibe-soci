@@ -45,6 +45,7 @@ import { detallesFotograficos, detallesGraficos } from '../dominio/referencia.js
 import { idDesdeBrief } from '../dominio/tipografia/creacion.js';
 import { ejemplosDelManual, manualDelLenguaje } from '../dominio/tipografia/manual.js';
 import type { Estudio } from './estudio.js';
+import type { ProveedorDeFuentes } from '../puertos/ProveedorDeFuentes.js';
 
 type Valores = Record<string, unknown>;
 type Res = ResultadoHerramienta;
@@ -62,6 +63,8 @@ const vacio = (): Res => ({ imagenes: [], lista: [], descargas: [] });
 export interface DepsHerramientasChat {
   config: Config;
   estudio: Estudio;
+  /** Proveedor de fuentes del alta (por defecto Google Fonts en real y ninguno en simulado). */
+  proveedorDeFuentes?: ProveedorDeFuentes;
   /** Genera una foto con Nano Banana Pro (el del chat, con el tope mensual). */
   generarFoto(o: { id: string; prompt: string; referencias: Array<{ ruta: string; etiqueta: string }>; tamano: '1K' | '2K' }): Promise<{ bytes: Buffer; costeUsd: number; modelo: string }>;
 }
@@ -442,7 +445,7 @@ export function crearHerramientasChat(d: DepsHerramientasChat) {
         ...(texto(v, 'instagram') ? { instagram: texto(v, 'instagram') } : {}),
       });
       const local = await crearLocal(d.estudio.deps(), marca);
-      const preparada = await prepararMarca({ raiz: RAIZ, ...(d.estudio.simulado() ? {} : { proveedor: new GoogleFontsGithub() }), hoy: () => new Date().toISOString().slice(0, 10) }, local);
+      const preparada = await prepararMarca({ raiz: RAIZ, ...(d.proveedorDeFuentes ? { proveedor: d.proveedorDeFuentes } : d.estudio.simulado() ? {} : { proveedor: new GoogleFontsGithub() }), hoy: () => new Date().toISOString().slice(0, 10) }, local);
       return { ...vacio(), texto: `**${local.nombre}** dado de alta (${local.slug}).${preparada.creados ? ` Tokens creados${preparada.fuentes.length ? ` y fuentes descargadas: ${preparada.fuentes.map((f) => f.pedida).join(', ')}` : ''}.` : ''}` };
     },
 
