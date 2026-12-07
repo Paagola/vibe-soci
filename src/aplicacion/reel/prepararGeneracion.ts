@@ -8,7 +8,7 @@ import type { PlanDeDireccionReel } from '../../dominio/reel/contratos/direccion
 import { ShotContract } from '../../dominio/reel/contratos/plano.js';
 import { MAX_REFERENCIAS_NANO } from '../../adaptadores/gemini/imagenGemini.js';
 import type { PapelReferencia } from '../../puertos/Foto.js';
-import { PeticionVideo } from '../../puertos/GeneradorVideo.js';
+import { PeticionVideo, type PerfilDeVideo } from '../../puertos/GeneradorVideo.js';
 import { compilarPromptMagi, compilarPromptMultitoma } from './promptMagi.js';
 import { agruparPlanosMagi, SEGUNDOS_MULTITOMA, type TomaMagi } from '../../dominio/reel/multitoma.js';
 import { huella } from '../../dominio/reel/huella.js';
@@ -18,7 +18,7 @@ export { huella };
 
 const OpcionesMagi = z.strictObject({
   modo: z.enum(['image-to-video', 'reference-to-video']),
-  duracion: z.int().min(4).max(30),
+  duracion: z.int().min(2).max(45),
   audio: z.boolean(),
   fotogramas: z.array(Id).min(1).max(10).optional(),
 });
@@ -34,6 +34,8 @@ const OpcionesPlano = z.strictObject({
 const ActivoLocal = z.strictObject({ ruta: Texto, etiqueta: Texto });
 
 export interface EntradaGeneracionReel {
+  /** Si el vídeo no es Magi 2 (piloto Happy Wan): modelo y resolución de sus peticiones. */
+  perfilVideo?: PerfilDeVideo;
   plan: PlanDeDireccionReel;
   bandas: readonly (Pick<z.infer<typeof CajaPx>, 'ancho' | 'alto'> & { id: string })[];
   activos: Readonly<Record<string, z.input<typeof ActivoLocal>>>;
@@ -58,6 +60,9 @@ function buscar<K, V>(mapa: ReadonlyMap<K, V>, id: K, nombre: string): V {
   if (valor === undefined) throw new Error(`Falta ${nombre}: ${String(id)}.`);
   return valor;
 }
+
+/** Una petición de otro modelo que Magi 2 lleva su `modelo`; Magi 2 no (así no cambian sus claves). */
+const modeloDe = (e: Pick<EntradaGeneracionReel, 'perfilVideo'>) => (e.perfilVideo ? { modelo: e.perfilVideo.modelo } : {});
 
 export async function prepararGeneracion(entrada: EntradaGeneracionReel) {
   const opciones = indice(z.array(OpcionesPlano).parse(entrada.planos), p => p.planoId, 'opciones de plano');
@@ -129,7 +134,7 @@ export async function prepararGeneracion(entrada: EntradaGeneracionReel) {
     const referencias = magi.fotogramas.map(id => buscar(porId, id, 'el fotograma previsto'));
     if (referencias.some(p => p.aspecto !== plano.aspecto)) throw new Error(`Los fotogramas de ${plano.planoId} deben respetar su banda.`);
     PeticionVideo.parse({
-      modo: magi.modo, aspecto: plano.aspecto, resolucion: '1080p', duracion: magi.duracion, audio: magi.audio, prompt: magi.prompt,
+      ...modeloDe(entrada), modo: magi.modo, aspecto: plano.aspecto, resolucion: entrada.perfilVideo?.resolucion ?? '1080p', duracion: magi.duracion, audio: magi.audio, prompt: magi.prompt,
       fotogramas: referencias.map(p => p.real),
     });
   }
@@ -142,7 +147,7 @@ export async function prepararGeneracion(entrada: EntradaGeneracionReel) {
       if (tomas.some(t => porId.get(t.planoId)!.aspecto !== principal.aspecto)) throw new Error('Las tomas de un bruto necesitan el mismo aspecto.');
       const prompt = compilarPromptMultitoma(grupo.map(p => p.contrato));
       PeticionVideo.parse({
-        modo: 'reference-to-video', aspecto: principal.aspecto, resolucion: '1080p', duracion: SEGUNDOS_MULTITOMA,
+        ...modeloDe(entrada), modo: 'reference-to-video', aspecto: principal.aspecto, resolucion: entrada.perfilVideo?.resolucion ?? '1080p', duracion: SEGUNDOS_MULTITOMA,
         audio: false, prompt, fotogramas: tomas.map(t => porId.get(t.planoId)!.real),
       });
       secuencias.set(principal.planoId, { tomas, prompt });
@@ -152,7 +157,7 @@ export async function prepararGeneracion(entrada: EntradaGeneracionReel) {
   const riesgo = buscar(porId, entrada.plan.riesgo.shotId, 'el plano de mayor riesgo');
   const mayorRiesgo = videos.find(p => secuencias.get(p.planoId)?.tomas.some(t => t.planoId === riesgo.planoId)) ?? riesgo;
   if (videos.length && !mayorRiesgo.magi) throw new Error('El control de 4 s requiere un plano de riesgo en vídeo.');
-  const promptControl = mayorRiesgo.magi ? compilarPromptMagi(mayorRiesgo.contrato, 4) : undefined;
+  const promptControl = mayorRiesgo.magi ? compilarPromptMagi(mayorRiesgo.contrato, entrada.perfilVideo?.duracionControlS ?? 4) : undefined;
   const revisionHash = entrada.plan.revisionHash;
   const gruposParaHuella = [...secuencias];
   return { revisionHash, planos, videos, mayorRiesgo, promptControl, secuencias, montajeCompacto: entrada.plan.montajeCompacto,

@@ -32,6 +32,7 @@ import { cotejarDireccion } from './planDeDireccion.js';
 import { identidadDeArchivo } from './prepararGeneracion.js';
 import type { EntradaCriticoEditorial, EntradaCriticoFidelidad } from './criticosComparados.js';
 import type { ModelRouter } from './modelRouter.js';
+import type { CosteDeVideo } from '../../dominio/reel/modelosDeVideo.js';
 import { montarReel, type DependenciasMontarReel } from './montarReel.js';
 import type { ProductorGeneracionReel } from './productorGeneracion.js';
 
@@ -53,6 +54,8 @@ export interface DependenciasEtapasReales {
   marcaDelLocal: (local: string) => Promise<Marca>;
   economico?: boolean;
   generacion: ProductorGeneracionReel;
+  /** Tarifa y duración del vídeo si no es Magi 2 (piloto Happy Wan). */
+  costeVideo?: CosteDeVideo;
   montaje: DependenciasMontarReel;
   /** Medidas, inspección del contenedor y portada del paquete de entrega (real: `crearEntregaFFmpeg()`). */
   entrega: EtapaDeEntrega;
@@ -173,6 +176,7 @@ export function crearEtapaDeDireccionReel(d: DependenciasDireccion): EtapasDelRe
 export function crearEtapasReales(d: DependenciasEtapasReales): EtapasDelReel {
   return {
     modelosUsd: d.modelosUsd,
+    ...(d.costeVideo ? { costeVideo: d.costeVideo } : {}),
     analisis: crearEtapaDeAnalisisReel(d),
     direccion: crearEtapaDeDireccionReel(d),
     generacion: d.generacion,

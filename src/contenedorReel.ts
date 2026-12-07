@@ -22,7 +22,9 @@ import { GeneradorFotoGemini } from './adaptadores/gemini/GeneradorFotoGemini.js
 import { registradorDeUso } from './adaptadores/gemini/registroUso.js';
 import { RevisorVisualGemini } from './adaptadores/gemini/RevisorVisualGemini.js';
 import { ClienteHiggsfield } from './adaptadores/higgsfield/ClienteHiggsfield.js';
+import { GeneradorVideoHappyWan } from './adaptadores/higgsfield/GeneradorVideoHappyWan.js';
 import { GeneradorVideoMagi } from './adaptadores/higgsfield/GeneradorVideoMagi.js';
+import { RegistroDePilotoVideoFicheros } from './adaptadores/ficheros/RegistroDePilotoVideoFicheros.js';
 import { LectorAppleVision } from './adaptadores/imagen/LectorAppleVision.js';
 import { SegmentadorVision } from './adaptadores/imagen/SegmentadorVision.js';
 import { crearEtapasSimuladas } from './adaptadores/simulado/reel/etapasSimuladas.js';
@@ -46,8 +48,21 @@ import { ErrorDeUsuario } from './dominio/errores.js';
 import type { Marca } from './dominio/modelos.js';
 import type { AlmacenExpedientesReel } from './puertos/AlmacenExpedientesReel.js';
 import type { EtapasDelReel } from './puertos/EtapasDelReel.js';
+import type { GeneradorVideo } from './puertos/GeneradorVideo.js';
+import { COSTE_HAPPY_WAN_720P } from './dominio/reel/modelosDeVideo.js';
 
 const RECURSOS = fileURLToPath(new URL('../recursos/', import.meta.url));
+
+/**
+ * Magi 2 por defecto. `VIDEO_PROVEEDOR=happy-wan` elige el piloto SOCI-53 (decisión de Víctor, 07/12/2026), con el tope
+ * acumulado `HAPPY_WAN_TOPE_USD` registrado en `<datos>/gasto/happy-wan-piloto.json`.
+ */
+export function crearGeneradorDeVideo(config: Config, cliente = new ClienteHiggsfield(config.hfKey!)): GeneradorVideo {
+  if (config.videoProveedor !== 'happy-wan') return new GeneradorVideoMagi(cliente, config.hfKey!);
+  return new GeneradorVideoHappyWan(cliente, config.hfKey!, new RegistroDePilotoVideoFicheros(join(config.carpetaDatos, 'gasto', 'happy-wan-piloto.json')), {
+    ...(config.happyWanTopeUsd !== undefined ? { topeUsd: config.happyWanTopeUsd } : {}),
+  });
+}
 
 /** El Productor de la generación (fase 6) con Nano Banana Pro por la API de Gemini y Magi 2 por la API de Higgsfield. */
 export function crearGeneracionReelReal(config: Config): ProductorGeneracionReel {
@@ -64,7 +79,7 @@ export function crearGeneracionReelReal(config: Config): ProductorGeneracionReel
       topeUsd: config.geminiTopeUsd, carpetaDatos: config.carpetaDatos, origen: 'reel:generacion',
     }),
     revisor: new RevisorVisualGemini(clienteRevisor, modelos),
-    video: new GeneradorVideoMagi(new ClienteHiggsfield(config.hfKey), config.hfKey),
+    video: crearGeneradorDeVideo(config),
     colaMagi: new ColaMagiFicheros(config.carpetaDatos),
     carpetaDatos: config.carpetaDatos,
     facturacionGemini: config.geminiFacturacion,
@@ -100,6 +115,7 @@ export function crearEtapasRealesDelReel(config: Config, o: { marcaDelLocal: (lo
     }),
     marcaDelLocal: o.marcaDelLocal,
     generacion: crearGeneracionReelReal(config),
+    ...(config.videoProveedor === 'happy-wan' ? { costeVideo: COSTE_HAPPY_WAN_720P } : {}),
     montaje: {
       montador: new MontadorFFmpeg({
         rotulos: new RenderizadorDeRotulos(new MotorTexto(catalogo), catalogo), carpetaTipografias,

@@ -8,6 +8,7 @@ import type { VerificadorDeMaster } from '../aplicacion/reel/montarReel.js';
 import type { ProductorGeneracionReel } from '../aplicacion/reel/productorGeneracion.js';
 import type { ComandaDeEntrada } from '../dominio/reel/comanda.js';
 import type { InspeccionDelMaster } from '../dominio/reel/entrega.js';
+import type { CosteDeVideo } from '../dominio/reel/modelosDeVideo.js';
 import type { AgentTask } from '../dominio/reel/contratos/agentes.js';
 import type { ConceptoDeReel } from '../dominio/reel/contratos/conceptos.js';
 import type { AnalisisDeReferencia } from '../dominio/reel/contratos/referencia.js';
@@ -130,4 +131,6 @@ export interface EtapasDelReel {
   entrega: EtapaDeEntrega;
   /** Gasto en modelos que se estima en la parada 1 (tarifa y tope del router). */
   modelosUsd: number;
+  /** Tarifa, control y duración del modelo de vídeo si no es Magi 2 (el piloto Happy Wan, SOCI-53). */
+  costeVideo?: CosteDeVideo;
 }

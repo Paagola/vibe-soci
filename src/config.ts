@@ -31,6 +31,8 @@ const Entorno = z.object({
   }, 'tiene que pertenecer a Gemini 4 Neon o Hydrogen')),
   GEMINI_MODELO_ESCALADO: opcional(z.string().trim().refine(id => perfilGeminiReel(id) === 'argon', 'tiene que pertenecer a Gemini 4 Argon')),
   GEMINI_TOPE_USD_REEL: opcional(z.coerce.number().nonnegative()),
+  VIDEO_PROVEEDOR: opcional(z.enum(['magi-2', 'happy-wan'])),
+  HAPPY_WAN_TOPE_USD: opcional(z.coerce.number().nonnegative()),
   GEMINI_REEL_PASADAS_DETALLE: opcional(z.coerce.number().int().min(0).max(1)),
   GEMINI_REEL_TOPE_DETALLE_USD: opcional(z.coerce.number().nonnegative()),
   GEMINI_MODELO_IMAGEN: opcional(z.string().trim()),
@@ -80,6 +82,10 @@ export interface Config {
   /** Modelo de imagen de la vía de producción. */
   geminiModeloImagen: string;
   hfKey?: string;
+  /** Modelo de vídeo del Productor: `magi-2` (por defecto) o `happy-wan` (piloto SOCI-53). */
+  videoProveedor?: 'magi-2' | 'happy-wan';
+  /** Tope acumulado de gasto del piloto Happy Wan, entre todos los reels (USD). */
+  happyWanTopeUsd?: number;
   hfModelo: string;
   hfResolucion: Resolucion;
   limiteImagenesDia: number;
@@ -114,6 +120,8 @@ export function leerConfig(entorno: NodeJS.ProcessEnv = process.env): Config {
     geminiReelTopeDetalleUsd: e.GEMINI_REEL_TOPE_DETALLE_USD ?? 0.05,
     geminiModeloImagen: e.GEMINI_MODELO_IMAGEN ?? 'gemini-3-pro-image',
     hfKey: e.HF_KEY,
+    videoProveedor: e.VIDEO_PROVEEDOR ?? 'magi-2',
+    happyWanTopeUsd: e.HAPPY_WAN_TOPE_USD ?? 4.5,
     hfModelo: e.HF_MODELO ?? MODELO_POR_DEFECTO,
     hfResolucion: e.HF_RESOLUCION ?? '4k',
     limiteImagenesDia: e.LIMITE_IMAGENES_DIA ?? 40,
