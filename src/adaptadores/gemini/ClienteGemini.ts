@@ -116,7 +116,15 @@ export class ErrorDeRechazoGemini extends ErrorDeUsuario {
   }
   /** El proveedor no admite el formato de respuesta pedido (esquema demasiado complejo o no válido). */
   get esDeEsquema(): boolean {
-    return this.status === 400 && /schema|too many states|INVALID_ARGUMENT/i.test(this.cuerpo);
+    return this.status === 400 && /too many states|schema/i.test(this.cuerpo);
+  }
+  /** La clave de API no vale (caducada, mal pegada o sin permiso): Gemini la rechaza con 400 INVALID_ARGUMENT o 403. */
+  get esDeClave(): boolean {
+    return (this.status === 400 || this.status === 403) && !this.esDeEsquema && /api[ _]?key/i.test(this.cuerpo);
+  }
+  /** Seguro que no se generó nada: un 400 o 404 se rechaza antes de procesar. Un 403 queda incierto (lo resuelve una persona). */
+  get noGeneroNada(): boolean {
+    return this.status === 400 || this.status === 404;
   }
 }
 

@@ -115,12 +115,12 @@ class GeminiReel implements ProveedorDeModelos {
       if (error instanceof GeneracionNoAutorizada) throw error;
       const codigo = error instanceof ErrorDeLimiteGemini ? 'max_tokens'
         : error instanceof TimeoutGemini ? 'timeout' : error instanceof ErrorDeFormatoGemini ? 'formato' : 'proveedor';
-      const rechazoExplicito = error instanceof ErrorDeUsuario || (error instanceof ErrorHttpGemini && error.status < 500);
+      const rechazoExplicito = error instanceof ErrorDeRechazoGemini ? error.noGeneroNada : error instanceof ErrorDeUsuario || (error instanceof ErrorHttpGemini && error.status < 500);
       throw new FalloDeModelo(error instanceof Error ? error.message : String(error), {
         uso,
         artefacto: error instanceof ErrorDeFormatoGemini ? error.artefacto : artefacto,
         incierto: generacionEnviada && !uso && !rechazoExplicito,
-        rechazadoSinGenerar: ((error instanceof ErrorHttpGemini && error.status >= 400 && error.status < 500) || error instanceof ErrorDeRechazoGemini) && !uso,
+        rechazadoSinGenerar: ((error instanceof ErrorHttpGemini && error.status >= 400 && error.status < 500) || (error instanceof ErrorDeRechazoGemini && error.noGeneroNada)) && !uso,
         durationMs: this.duracion(inicio),
       }, codigo, error);
     }

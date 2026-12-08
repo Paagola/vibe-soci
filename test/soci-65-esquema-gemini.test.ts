@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { z } from 'zod';
 import { esquemaParaGemini, MAX_VALORES_DE_ENUM, medidasDelEsquema } from '../src/adaptadores/gemini/esquemaParaGemini.js';
-import { ErrorDeRechazoGemini } from '../src/adaptadores/gemini/ClienteGemini.js';
+import { ErrorDeRechazoGemini, ErrorHttpGemini, TimeoutGemini } from '../src/adaptadores/gemini/ClienteGemini.js';
 import { Detalle, PrimeraLectura } from '../src/aplicacion/reel/visionNativaReferencia.js';
 import { AgentResult, AgentTask } from '../src/dominio/reel/contratos/agentes.js';
 import { FalloDeModelo } from '../src/puertos/ProveedorDeModelos.js';
@@ -79,10 +79,11 @@ const tarea = AgentTask.parse({
   budget: { maxToolCalls: 0, maxRenderSeconds: 0 },
   generacion: { maxOutputTokens: 100, margenThinkingTokens: 0, timeoutMs: 120_000 },
 });
+const CUERPO_CLAVE = JSON.stringify({ error: { code: 400, status: 'INVALID_ARGUMENT', message: 'API key not valid. Please pass a valid API key.' } });
 const CUERPO_400 = JSON.stringify({ error: { code: 400, status: 'INVALID_ARGUMENT',
   message: 'The specified schema produces a constraint that has too many states for serving. Typical causes of this error are schemas with lots of text.' } });
 
-async function con400(t: TestContext) {
+async function con400(t: TestContext, estado = 400, cuerpo400 = CUERPO_400) {
   const { GeminiHydrogen } = await import('../src/adaptadores/gemini/ProveedoresGeminiReel.js');
   const { ModelRouter } = await import('../src/aplicacion/reel/modelRouter.js');
   const carpetaDatos = mkdtempSync(join(tmpdir(), 'soci65-'));
@@ -92,7 +93,7 @@ async function con400(t: TestContext) {
     const cuerpo = JSON.parse(String(init?.body));
     if (String(url).endsWith(':countTokens')) return Response.json({ totalTokens: 20 });
     pedidos.push(cuerpo);
-    return new Response(CUERPO_400, { status: 400 });
+    return new Response(cuerpo400, { status: estado });
   };
   const proveedor = new GeminiHydrogen(modelo, { apiKey: 'k', carpetaDatos, facturacion: true, fetch: fetchFalso, ahora: () => fecha });
   const router = new ModelRouter({ hydrogen: proveedor, neon: proveedor, argon: proveedor }, { facturacion: true, topeUsdReel: 1 });
@@ -133,7 +134,52 @@ test('la web recibe un error comprensible (no ERROR_INTERNO) cuando Gemini recha
   assert.match(api.detalles.join(' '), /too many states/);
   assert.doesNotMatch(api.message, /Error inesperado/);
   // Otros fallos del modelo tampoco acaban en ERROR_INTERNO.
-  const otro = describirError(new FalloDeModelo('boom', { rechazadoSinGenerar: false }, 'timeout'));
+  const otro = describirError(new FalloDeModelo('boom', { rechazadoSinGenerar: false }, 'timeout', new TimeoutGemini('generateContent', 1000)));
   assert.equal(otro.error.code, 'MODELO_NO_DISPONIBLE');
   assert.match(otro.error.message, /no contestó a tiempo/);
+});
+
+test('SOCI-65 · una clave de API inválida (400 INVALID_ARGUMENT) no se presenta como esquema complejo: pide revisar la clave y no la muestra', async t => {
+  const { error } = await con400(t, 400, CUERPO_CLAVE);
+  assert.ok(error instanceof FalloDeModelo);
+  assert.equal(error.detalles?.rechazadoSinGenerar, true);
+  const { error: api } = describirError(error);
+  assert.equal(api.code, 'GEMINI_CLAVE_NO_VALIDA');
+  assert.match(api.message, /revisa GEMINI_API_KEY/);
+  assert.doesNotMatch(api.message, /esquema|formato/);
+  assert.deepEqual(api.detalles, [], 'sin el cuerpo del proveedor');
+  // Un esquema que sí es demasiado complejo sigue dando su propio código; un 400 genérico, el genérico.
+  assert.equal(describirError((await con400(t)).error).error.code, 'FORMATO_RECHAZADO_POR_GEMINI');
+  const generico = describirError((await con400(t, 400, JSON.stringify({ error: { status: 'FAILED_PRECONDITION', message: 'región no admitida' } }))).error).error;
+  assert.equal(generico.code, 'GEMINI_RECHAZA_LA_PETICION');
+  assert.match(generico.detalles.join(' '), /región no admitida/);
+});
+
+test('SOCI-65 · solo 400 y 404 liberan la reserva; un 403 queda incierto con la reserva abierta para una persona', async t => {
+  const r404 = await con400(t, 404, JSON.stringify({ error: { message: 'modelo no encontrado' } }));
+  assert.equal(r404.error?.detalles?.rechazadoSinGenerar, true);
+  assert.equal(r404.presupuesto.restanteUsd, 1);
+  const r403 = await con400(t, 403, JSON.stringify({ error: { status: 'PERMISSION_DENIED', message: 'sin permiso' } }));
+  assert.ok(r403.error instanceof FalloDeModelo);
+  assert.notEqual(r403.error.detalles?.rechazadoSinGenerar, true);
+  assert.equal(r403.error.detalles?.incierto, true);
+  const reserva = r403.eventos.find(e => e.tipo === 'reserva_modelo');
+  assert.ok(reserva, 'hubo reserva');
+  assert.equal(r403.eventos.some(e => e.tipo === 'llamada_modelo' && e.reservaId === reserva.reservaId), false, 'la reserva sigue abierta');
+  assert.ok(r403.presupuesto.restanteUsd < 1, 'y cuenta contra el tope');
+  const { error: api } = describirError(r403.error);
+  assert.equal(api.code, 'GEMINI_RECHAZA_LA_PETICION');
+  assert.match(api.message, /la reserva de gasto sigue abierta y una persona debe resolverla/);
+});
+
+test('SOCI-65 · un fallo de programación dentro del proveedor sigue siendo ERROR_INTERNO y deja su traza en la consola', t => {
+  const log = t.mock.method(console, 'error', () => {});
+  const interno = describirError(new FalloDeModelo('x is not a function', undefined, 'proveedor', new TypeError('x is not a function')));
+  assert.equal(interno.status, 500);
+  assert.equal(interno.error.code, 'ERROR_INTERNO');
+  assert.equal(log.mock.callCount(), 1);
+  // Con estado del proveedor sí se mapea (y no ensucia el log).
+  const conEstado = describirError(new FalloDeModelo('HTTP 503', undefined, 'proveedor', new ErrorHttpGemini(503, 'saturado', true)));
+  assert.equal(conEstado.error.code, 'MODELO_NO_DISPONIBLE');
+  assert.equal(log.mock.callCount(), 1);
 });
