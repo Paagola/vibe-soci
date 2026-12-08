@@ -348,3 +348,26 @@ test('una clave ya enviada o completada no vuelve a hacer POST', async t => {
   await assert.rejects(h.generador.enviar(peticion, clave('a')), /ya se envió/);
   assert.equal(h.generaciones(), 1);
 });
+
+test('la cerradura de un proceso vivo no caduca mientras se usa (latido) y una nueva de otro proceso no se retira', async t => {
+  const { carpeta } = await imagenes(t, 1);
+  const ruta = join(carpeta, 'gasto', 'happy-wan-piloto.json');
+  const entrada = (c: string) => ({ clave: clave(c), estimadoUsd: 0.3, referencias: [], prompt: 'p' });
+  const a = new RegistroDePilotoVideoFicheros(ruta, undefined, { caducidadDeCerraduraMs: 60, esperaMaximaMs: 3000 });
+  const b = new RegistroDePilotoVideoFicheros(ruta, undefined, { caducidadDeCerraduraMs: 60, esperaMaximaMs: 3000 });
+  // A mantiene la cerradura mucho más que su caducidad; B espera y no se la roba: las dos reservas quedan y suman bien.
+  const lenta = (a as unknown as { serializar<T>(f: () => Promise<T>): Promise<T> }).serializar(async () => {
+    await new Promise(r => setTimeout(r, 400));
+    return 'a';
+  });
+  await new Promise(r => setTimeout(r, 30));
+  const reservaB = b.reservar(entrada('2'), 4.5);
+  assert.equal(await lenta, 'a');
+  assert.equal((await reservaB).ok, true);
+  assert.equal(await a.comprometidoUsd(), 0.3);
+  // Una cerradura nueva (fresca) de otro proceso no se retira aunque se vea una caducada antes.
+  await writeFile(`${ruta}.lock`, 'nueva-de-otro');
+  const c = new RegistroDePilotoVideoFicheros(ruta, undefined, { caducidadDeCerraduraMs: 60_000, esperaMaximaMs: 100 });
+  await assert.rejects(c.reservar(entrada('3'), 4.5), /ocupado/);
+  assert.equal(await readFile(`${ruta}.lock`, 'utf8'), 'nueva-de-otro');
+});

@@ -1029,12 +1029,13 @@ test('SOCI-53: con Happy Wan el control dura 3 s, las peticiones van a 720p con 
 const planoDe = (medio: 'video' | 'foto', targetFrames: number, fps = 25) => ({ contrato: { medio, duration: { targetFrames, fps } } });
 
 test('SOCI-53 fase A: motivosDeFaseA acepta solo 1 plano de vídeo de 75 fotogramas a 25 fps sin multitoma', () => {
-  assert.deepEqual(motivosDeFaseA([planoDe('video', 75), planoDe('foto', 20), planoDe('foto', 20)], 1), []);
-  assert.match(motivosDeFaseA([planoDe('video', 75), planoDe('video', 75)], 2).join(' '), /exactamente 1 plano de vídeo/);
+  assert.deepEqual(motivosDeFaseA([planoDe('video', 75), planoDe('foto', 225)], 1), [], '3 s de clip + fotos = 12 s');
+  assert.match(motivosDeFaseA([planoDe('video', 75), planoDe('foto', 20)], 1).join(' '), /debe durar 12–15 s/);
+  assert.match(motivosDeFaseA([planoDe('video', 75), planoDe('video', 75), planoDe('foto', 150)], 2).join(' '), /exactamente 1 plano de vídeo/);
   assert.match(motivosDeFaseA([planoDe('foto', 20)], 0).join(' '), /exactamente 1 plano de vídeo.*trae 0/);
-  assert.match(motivosDeFaseA([planoDe('video', 100)], 1).join(' '), /75 fotogramas a 25 fps y el plan trae 100 a 25/);
+  assert.match(motivosDeFaseA([planoDe('video', 100), planoDe('foto', 200)], 1).join(' '), /75 fotogramas a 25 fps y el plan trae 100 a 25/);
   assert.match(motivosDeFaseA([planoDe('video', 75, 30)], 1).join(' '), /75 fotogramas a 25 fps y el plan trae 75 a 30/);
-  assert.match(motivosDeFaseA([planoDe('video', 75)], 2).join(' '), /multitoma/);
+  assert.match(motivosDeFaseA([planoDe('video', 75), planoDe('foto', 225)], 2).join(' '), /multitoma/);
 });
 
 test('SOCI-53 fase A: un plan con varios planos de vídeo o de otra duración se rechaza antes de generar nada', async t => {

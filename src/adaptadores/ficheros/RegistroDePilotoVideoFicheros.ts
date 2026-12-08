@@ -1,4 +1,4 @@
-import { mkdir, open, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
+import { link, mkdir, open, readFile, rename, stat, unlink, utimes, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { dirname } from 'node:path';
 import { z } from 'zod';
@@ -62,9 +62,13 @@ export class RegistroDePilotoVideoFicheros implements RegistroDePilotoVideo {
         await new Promise(r => setTimeout(r, 15 + Math.floor(Math.random() * 25)));
       }
     }
+    // Latido: mientras se tiene la cerradura se refresca su mtime, así un proceso vivo y lento no se la deja robar.
+    const latido = setInterval(() => { const ahora = new Date(); utimes(this.rutaCerradura, ahora, ahora).catch(() => undefined); }, Math.max(5, this.caducidadMs / 3));
+    latido.unref();
     try {
       return await tarea();
     } finally {
+      clearInterval(latido);
       // Solo se retira la cerradura propia: si caducó y otro proceso la recreó, no se toca.
       try {
         if ((await readFile(this.rutaCerradura, 'utf8')) === testigo) await unlink(this.rutaCerradura);
@@ -74,11 +78,16 @@ export class RegistroDePilotoVideoFicheros implements RegistroDePilotoVideo {
 
   private async retirarSiCaducada(): Promise<void> {
     try {
+      const visto = await readFile(this.rutaCerradura, 'utf8');
       const { mtimeMs } = await stat(this.rutaCerradura);
       if (Date.now() - mtimeMs <= this.caducidadMs) return;
       // El renombrado es atómico: si dos procesos la retiran a la vez, solo uno lo consigue.
-      await rename(this.rutaCerradura, `${this.rutaCerradura}.${randomUUID()}.caducada`).then(f => f, () => undefined);
-    } catch { /* otro proceso la retiró */ }
+      const retirada = `${this.rutaCerradura}.${randomUUID()}.caducada`;
+      await rename(this.rutaCerradura, retirada);
+      // Se comprueba el testigo de lo retirado: si no es la cerradura caducada que se vio, era la nueva de otro proceso y se devuelve.
+      if ((await readFile(retirada, 'utf8').catch(() => undefined)) !== visto) await link(retirada, this.rutaCerradura).catch(() => undefined);
+      await unlink(retirada).catch(() => undefined);
+    } catch { /* otro proceso la retiró o ya no existe */ }
   }
 
   private async existeMarca(): Promise<boolean> {

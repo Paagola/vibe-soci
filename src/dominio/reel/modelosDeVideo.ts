@@ -36,6 +36,9 @@ export interface CosteDeVideo {
 export interface FaseDelPiloto { nombre: 'A'; videos: 1; frames: 75; fps: 25; }
 export const FASE_A_DEL_PILOTO: FaseDelPiloto = { nombre: 'A', videos: 1, frames: 75, fps: 25 };
 
+/** Duración del reel de la fase A: la misma que exige el control de entrega. */
+export const DURACION_REEL_FASE_A = { minS: 12, maxS: 15 } as const;
+
 /** Por qué un plan no cumple la fase A (vacío = cumple). Se aplica antes de reservar gasto y al Director como corrección. */
 export function motivosDeFaseA(
   planos: readonly { contrato: { medio: string; duration: { targetFrames: number; fps: number } } }[], gruposDeVideo: number,
@@ -49,6 +52,11 @@ export function motivosDeFaseA(
     if (targetFrames !== f.frames || fps !== f.fps) {
       motivos.push(`La fase A exige el plano de vídeo de ${f.frames} fotogramas a ${f.fps} fps y el plan trae ${targetFrames} a ${fps}.`);
     }
+  }
+  // El reel de la fase A es completo: 1 clip de Happy Wan y fotos hasta 12–15 s (el control de entrega no tiene excepción).
+  const totalS = planos.reduce((suma, p) => suma + p.contrato.duration.targetFrames / p.contrato.duration.fps, 0);
+  if (totalS < DURACION_REEL_FASE_A.minS - 1e-9 || totalS > DURACION_REEL_FASE_A.maxS + 1e-9) {
+    motivos.push(`El reel de la fase A debe durar ${DURACION_REEL_FASE_A.minS}–${DURACION_REEL_FASE_A.maxS} s (el clip de 3 s más fotos, sin más segundos de Happy Wan) y el plan suma ${Number(totalS.toFixed(2))} s.`);
   }
   if (gruposDeVideo !== videos.length) motivos.push('La fase A no admite multitoma: cada plano de vídeo se genera por separado.');
   return motivos;
