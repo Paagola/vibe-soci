@@ -42,6 +42,8 @@ export const BloqueoDeComanda = z.strictObject({
   reanudarEn: PasoDeComanda.optional(),
   /** El próximo avance vuelve a comprobar el bloqueo antes de continuar. */
   reintentable: z.literal(true).optional(),
+  /** Reservas de gasto abiertas que causan el bloqueo: hasta resolverlas (`resolver_reserva`), no se reanuda. */
+  reservaIds: z.array(z.string()).optional(),
   /** Rótulos de la mezcla que el máster no pudo anclar y los planos donde se pueden situar (`cambiar_mezcla` con `planoId`) o se retiran (`quitar_rotulo`). */
   rotulosSinAnclar: z.array(z.strictObject({
     rotuloId: Id, motivo: Texto,

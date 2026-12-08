@@ -36,6 +36,7 @@ import { editarPlano, vistaDePlanEditable, type CambiosDePlano } from './edicion
 import { crearEtapasDeComanda } from './etapasDeComandaReel.js';
 import { decidirLectura, lecturaConfirmada, vistaDeLectura, type DecisionDeLectura } from './lecturaDeComandaReel.js';
 import { vistaDePlanificacion } from './planificacionDeComanda.js';
+import { redondearUsd, reservasDeLaBitacora, type ReservaDeBitacora } from '../reel/presupuestoDeModelos.js';
 import { conformidadDelEncargo, type ConformidadDelEncargo, type EncargoDeReel } from '../../dominio/reel/encargo.js';
 import { estimarGastoDeComanda, exigirEncargoAdmisible, exigirRutasDeSonido } from './piezasDeComandaReel.js';
 import {
@@ -74,7 +75,20 @@ export type DecisionDeComanda =
   | ({ tipo: 'editar_brief'; revision: string; nota: string } & Humana)
   | ({ tipo: 'editar_plano'; revision: string; shotId: string; cambios: z.input<typeof CambiosDePlano> } & Humana)
   | ({ tipo: 'cambiar_mezcla'; cambio: CambioDeMezcla } & Humana)
+  /**
+   * Resuelve una reserva de gasto abierta del Planificador tras una caída. «cobrada»: se liquida por `importeUsd` (por defecto, lo
+   * reservado; nunca más). «no_cobrada»: se libera. Sin `reservaId` vale si solo hay una abierta. Después, la comanda reanuda.
+   */
+  | ({ tipo: 'resolver_reserva'; resultado: 'cobrada' | 'no_cobrada'; reservaId?: string; importeUsd?: number } & Humana)
   | ({ tipo: 'mensaje'; texto: string } & Humana);
+
+export interface ReservasEnVista {
+  /** Reservas sin cargo conocido: cuentan contra el tope y esperan a `resolver_reserva`. */
+  abiertasUsd: number;
+  /** Reservas ya cerradas (por el proveedor o por una persona), con su cargo. */
+  liquidadasUsd: number;
+  detalle: ReservaDeBitacora[];
+}
 
 export interface AgenteEnCurso { rol: RolDeHerramienta; accion: string; desde: string; zona?: string }
 
@@ -103,7 +117,11 @@ export interface VistaDeComanda {
   cambiosPendientes: ProduccionDeReel['cambiosPendientes'];
   tablero: ActivoDeReel[];
   gasto: {
-    gemini: { imagenesUsd: number; modelosUsd: number; totalUsd: number };
+    /**
+     * `modelosUsd` es el gasto confirmado en modelos (cargos de la bitácora, incluidos los que una persona liquidó); `reservas` es
+     * lo reservado sin cargo conocido y lo ya resuelto, marcado como tal; `comprometidoUsd` = confirmado + reservas abiertas.
+     */
+    gemini: { imagenesUsd: number; modelosUsd: number; totalUsd: number; reservas?: ReservasEnVista; comprometidoUsd?: number };
     higgsfield: { magiUsd: number; totalUsd: number };
     totalUsd: number;
     estimado?: EstimacionDeGasto;
@@ -202,7 +220,9 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
     const pendiente = PARADAS_DE_COMANDA.find(p => paradas[p].estado === 'pendiente');
     const lecturaReferencia = vistaDeLectura(e);
     const planEditable = vistaDePlanEditable(e);
-    const planificacion = vistaDePlanificacion(prod.analisis?.resultado, await almacen.eventosDePlanificacion?.(reelId) ?? []);
+    const eventosDeModelo = await almacen.eventosDePlanificacion?.(reelId) ?? [];
+    const planificacion = vistaDePlanificacion(prod.analisis?.resultado, eventosDeModelo);
+    const reservas = reservasDeLaBitacora(eventosDeModelo);
     const gen = gastoDeGeneracion(exp.generacion ?? { fotogramas: [], videos: [] });
     const modelosUsd = prod.gastoModelosUsd;
     const geminiTotal = redondear(gen.geminiUsd + modelosUsd);
@@ -221,7 +241,17 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
       cambiosPendientes: prod.cambiosPendientes,
       tablero: comanda.tablero.activos,
       gasto: {
-        gemini: { imagenesUsd: gen.geminiUsd, modelosUsd, totalUsd: geminiTotal },
+        gemini: {
+          imagenesUsd: gen.geminiUsd, modelosUsd, totalUsd: geminiTotal,
+          ...(reservas.length ? {
+            reservas: {
+              abiertasUsd: redondear(reservas.filter(r => r.estado === 'abierta').reduce((t, r) => t + r.estimadoUsd, 0)),
+              liquidadasUsd: redondear(reservas.filter(r => r.estado === 'liquidada').reduce((t, r) => t + (r.cargoUsd ?? 0), 0)),
+              detalle: reservas,
+            },
+            comprometidoUsd: redondear(modelosUsd + reservas.filter(r => r.estado === 'abierta').reduce((t, r) => t + r.estimadoUsd, 0)),
+          } : {}),
+        },
         higgsfield: { magiUsd: gen.higgsfieldUsd, totalUsd: gen.higgsfieldUsd },
         totalUsd: redondear(geminiTotal + gen.higgsfieldUsd),
         ...(prod.gastoEstimado ? { estimado: prod.gastoEstimado } : {}),
@@ -419,6 +449,52 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
               ...e.prod, insumos: { ...e.prod.insumos, shaMaster: null, huellaInforme: null },
               ...(e.prod.bloqueo?.parada === 'master' ? { bloqueo: undefined } : {}),
             };
+          }
+          break;
+        }
+        case 'resolver_reserva': {
+          const abiertas = (await sesion.reservasDeModelo?.() ?? []).filter(r => r.estado === 'abierta');
+          if (!abiertas.length) throw new ErrorDeComanda('FUERA_DE_PASO', 'No hay ninguna reserva de gasto abierta que resolver.');
+          const reserva = decision.reservaId ? abiertas.find(r => r.reservaId === decision.reservaId) : abiertas.length === 1 ? abiertas[0] : undefined;
+          if (!reserva) {
+            throw new ErrorDeComanda('DATOS_NO_VALIDOS', decision.reservaId
+              ? `La reserva ${decision.reservaId} no está abierta.`
+              : `Hay ${abiertas.length} reservas abiertas: indica cuál con reservaId (${abiertas.map(r => r.reservaId).join(', ')}).`);
+          }
+          if (decision.resultado !== 'cobrada' && decision.resultado !== 'no_cobrada') throw new ErrorDeComanda('DATOS_NO_VALIDOS', 'El resultado debe ser «cobrada» o «no_cobrada».');
+          const importe = decision.resultado === 'no_cobrada' ? 0 : decision.importeUsd ?? reserva.estimadoUsd;
+          if (decision.resultado === 'no_cobrada' && decision.importeUsd) throw new ErrorDeComanda('DATOS_NO_VALIDOS', 'Una reserva «no cobrada» no lleva importe.');
+          if (decision.resultado === 'cobrada' && !(importe > 0 && importe <= reserva.estimadoUsd + 1e-9)) {
+            throw new ErrorDeComanda('DATOS_NO_VALIDOS', `El importe cobrado debe ser mayor que 0 y no superar lo reservado (${reserva.estimadoUsd} USD).`);
+          }
+          const importeUsd = redondearUsd(importe);
+          // La liquidación va a la misma bitácora y con el mismo `reservaId` que cierra cualquier reserva: el gasto y el
+          // comprometido se calculan igual que siempre, y la decisión (quién, cuándo, resultado, importe) queda en el propio evento.
+          const reservaDeBitacora = (await almacen.eventosDePlanificacion?.(e.exp.reelId) ?? [])
+            .find(ev => (ev as { tipo?: string; reservaId?: string }).tipo === 'reserva_modelo' && (ev as { reservaId?: string }).reservaId === reserva.reservaId) as
+            { agente?: string; modelo?: string; intento?: number; estimadoUsd: number; taskId: string } | undefined;
+          // Primero se retira la marca y después se cierra la reserva: una caída entre las dos deja la reserva abierta sin marca
+          // (se puede volver a resolver), nunca una marca con la reserva ya cerrada y nada que resolver.
+          await etapas.analisis.liberarEnvio?.(e.exp.reelId, reserva.reservaId);
+          sesion.registrar({
+            tipo: 'llamada_modelo', agente: reservaDeBitacora?.agente ?? 'reference_analyst', modelo: reservaDeBitacora?.modelo ?? 'desconocido',
+            taskId: reserva.taskId, reelId: e.exp.reelId, intento: reservaDeBitacora?.intento ?? 0, estimadoUsd: reserva.estimadoUsd,
+            reservaId: reserva.reservaId, cargoUsd: importeUsd,
+            error: decision.resultado === 'cobrada' ? 'resuelta por una persona: cobrada' : 'resuelta por una persona: no cobrada',
+            conciliacion: { resultado: decision.resultado, ...humana, fecha, importeUsd },
+          } as { tipo: string });
+          e.eventos.push({
+            tipo: 'reserva_resuelta', quien: 'usuario', registro: 'DECISION', ...humana, reservaId: reserva.reservaId, resultado: decision.resultado, importeUsd,
+            motivo: `Reserva de ${reserva.estimadoUsd} USD de ${reserva.taskId} resuelta como ${decision.resultado === 'cobrada' ? `cobrada (${importeUsd} USD)` : 'no cobrada'}.`,
+          } as { tipo: string });
+          const b = e.prod.bloqueo;
+          if (b?.reservaIds?.includes(reserva.reservaId)) {
+            const restantes = b.reservaIds.filter(id => id !== reserva.reservaId);
+            if (restantes.length) e.prod = { ...e.prod, bloqueo: { ...b, reservaIds: restantes } };
+            else {
+              if (b.reanudarEn && e.comanda.paso === 'bloqueado') e.comanda = { ...e.comanda, paso: b.reanudarEn };
+              e.prod = { ...e.prod, bloqueo: undefined };
+            }
           }
           break;
         }

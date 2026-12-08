@@ -1,11 +1,12 @@
 import { appendFileSync } from 'node:fs';
-import { mkdir, open, readFile, unlink } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { z } from 'zod';
-import { redondearUsd, reservasAbiertasDeModelo } from '../../aplicacion/reel/presupuestoDeModelos.js';
+import { redondearUsd, reservasAbiertasDeModelo, reservasDeLaBitacora } from '../../aplicacion/reel/presupuestoDeModelos.js';
 import type { LlamadaDeModeloRegistrada } from '../../dominio/reel/entrega.js';
 import { ExpedienteDeReel, ReelId } from '../../dominio/reel/expediente.js';
-import { ExpedienteOcupado, type AlmacenExpedientesReel, type SesionDeExpedienteReel } from '../../puertos/AlmacenExpedientesReel.js';
+import { type AlmacenExpedientesReel, type SesionDeExpedienteReel } from '../../puertos/AlmacenExpedientesReel.js';
+import { liberarCerrojo, tomarCerrojo } from './cerrojoDeExpediente.js';
 import { escribirJson, leerJson } from './json.js';
 
 const Evento = z.object({ tipo: z.string(), cargoUsd: z.number().nonnegative().optional() });
@@ -41,12 +42,8 @@ export class AlmacenExpedientesReelFicheros implements AlmacenExpedientesReel {
     const rutaBloqueo = join(carpeta, '.orquestacion.lock');
     const bitacora = join(carpeta, 'bitacora.jsonl');
     await mkdir(carpeta, { recursive: true });
-    const bloqueo = await open(rutaBloqueo, 'wx').catch((error: NodeJS.ErrnoException) => {
-      if (error.code === 'EEXIST') throw new ExpedienteOcupado(reelId);
-      throw error;
-    });
+    const bloqueo = await tomarCerrojo(rutaBloqueo, reelId);
     try {
-      await bloqueo.writeFile(String(process.pid));
       return await ejecutar({
         leer: () => this.leer(reelId),
         guardar: async expediente => {
@@ -59,10 +56,11 @@ export class AlmacenExpedientesReelFicheros implements AlmacenExpedientesReel {
         reservasDeModeloUsd: async () => redondearUsd(reservasAbiertasDeModelo(
           (await lineasDeLaBitacora(bitacora)).map(linea => JSON.parse(linea) as unknown),
         ).reduce((total, reserva) => total + reserva.estimadoUsd, 0)),
+        reservasDeModelo: async () => reservasDeLaBitacora((await lineasDeLaBitacora(bitacora)).map(linea => JSON.parse(linea) as unknown)),
         llamadasDeModelo: () => llamadasDeLaBitacora(bitacora),
       });
     } finally {
-      await bloqueo.close().finally(() => unlink(rutaBloqueo));
+      await liberarCerrojo(bloqueo);
     }
   }
 }

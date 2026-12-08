@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { appendFileSync, existsSync } from 'node:fs';
+import { appendFileSync, chmodSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFile, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
@@ -53,7 +53,7 @@ async function expediente(productor: ProductorDeReel, entrada: Parameters<Produc
   return plan;
 }
 
-async function montar(t: TestContext, fundido: boolean, prueba?: 'json' | 'cotejo' | 'rechazo' | 'caida-detalle' | 'rechazo-detalle',
+async function montar(t: TestContext, fundido: boolean, prueba?: 'json' | 'cotejo' | 'rechazo' | 'caida-detalle' | 'rechazo-detalle' | 'caida-local' | 'entre-escrituras',
   carpetaExistente?: string) {
   const carpeta = carpetaExistente ?? await mkdtemp(join(tmpdir(), 'soci49-'));
   if (!carpetaExistente) t.after(() => rm(carpeta, { recursive: true, force: true }));
@@ -63,6 +63,7 @@ async function montar(t: TestContext, fundido: boolean, prueba?: 'json' | 'cotej
   const { esquema: _esquema, analizadaPor: _por, analizadaEn: _en, paleta: _paleta, tipografia, ...resto } = ficha;
   const lectura = { aptitud, cambioRespectoAlAnterior: 'El plano utiliza la misma banda del lienzo.',
     ficha: { ...resto, relacionesGraficas: ficha.relacionesGraficas ?? [], rolesPaleta: ['Fondo'], tipografia: tipografia.map(({ rol, clasificacion }) => ({ rol, clasificacion })) } };
+  let caidas = 0;
   const traza: { fase: string; fps: number[]; imagenes: number; segundos: number; entrada: number; salida: number; ms: number }[] = [];
   const celdasDe = (datos: { celdas?: { tramoId?: string; bandaId?: string; tramo?: { id: string }; banda?: { id: string } }[] }) =>
     datos.celdas!.map(c => ({ ...banda, tramoId: c.tramoId ?? c.tramo?.id, bandaId: c.bandaId ?? c.banda?.id, decisiones: [],
@@ -76,9 +77,21 @@ async function montar(t: TestContext, fundido: boolean, prueba?: 'json' | 'cotej
       const segundos = (ctx.medios ?? []).reduce((s, m) => s + (m.segundosVideo ?? 0), 0);
       const entrada = Math.round(JSON.stringify(datos).length / 4) + imagenes * 80 + Math.round(segundos * 320);
       const detalle = tarea.taskId === 'referencia:detalle';
-      await ctx.reservarGeneracion?.(detalle && prueba === 'caida-detalle' ? 8_880 : ctx.tokensEntradaEstimados ?? entrada,
+      const primeraDelDetalle = detalle && !traza.some(l => l.fase === 'referencia:detalle') && caidas === 0;
+      await ctx.reservarGeneracion?.(detalle && (prueba === 'caida-detalle' || (primeraDelDetalle && (prueba === 'caida-local' || prueba === 'entre-escrituras'))) ? 8_880 : ctx.tokensEntradaEstimados ?? entrada,
         (tarea.generacion?.maxOutputTokens ?? 1000) + (tarea.generacion?.margenThinkingTokens ?? 0));
+      if (primeraDelDetalle && prueba === 'entre-escrituras') {
+        // La carpeta de la caché deja de admitir escrituras: la reserva se anota, la marca `.enviado` no llega a escribirse.
+        const cache = join(carpeta, 'cache-0.05');
+        chmodSync(join(cache, readdirSync(cache)[0]!), 0o500);
+        caidas++;
+      }
       await ctx.antesDeGenerar?.();
+      if (primeraDelDetalle && prueba === 'caida-local') {
+        // Caída local: la petición salió y no volvió respuesta (la reserva y la marca quedan abiertas; sin cargo conocido).
+        caidas++;
+        throw new Error('conexión cortada sin respuesta');
+      }
       if (detalle && prueba === 'caida-detalle') {
         appendFileSync(join(carpeta, 'consumo-del-doble.log'), '0.03\n');
         process.exit(42);
@@ -363,4 +376,166 @@ test('la ventana de texto pequeño limita sus offsets al MP4 codificado y usa al
   assert.equal(texto?.videoMetadata?.fps, 24);
   const offset = Number(texto?.videoMetadata?.endOffset?.replace(/s$/, ''));
   assert.ok(offset > 0 && offset <= (texto?.segundosVideo ?? 0));
+});
+
+// --- SOCI-59 · liquidar o liberar la reserva de gasto tras una caída ---
+
+const persona = { persona: 'Ana', via: 'terminal' as const };
+
+/** Una comanda con la reserva del detalle abierta tras una caída local, ya bloqueada por ella. */
+async function bloqueadaPorReserva(t: TestContext) {
+  const o = await montar(t, true, 'caida-local');
+  const productor = await o.crear(true);
+  const id = 'reserva';
+  await productor.crearComanda(o.entrada(id));
+  await productor.avanzarComanda(id).catch(() => undefined);
+  const vista = await productor.avanzarComanda(id);
+  return { ...o, productor, id, vista };
+}
+const fasesEnviadas = (o: { traza: { fase: string }[] }) => o.traza.map(l => l.fase).filter(f => f.startsWith('referencia:'));
+
+test('SOCI-59 · el bloqueo por reserva abierta explica qué comprobar y el gasto la muestra marcada, sin presentarla como cargo', async t => {
+  const { vista, almacen, id } = await bloqueadaPorReserva(t);
+  assert.equal(vista.paso, 'bloqueado');
+  assert.match(vista.bloqueo?.motivo ?? '', /respuesta no quedó disponible/);
+  assert.match(vista.bloqueo?.motivo ?? '', /panel de uso y facturación de Gemini/);
+  assert.match(vista.bloqueo?.motivo ?? '', /referencia:detalle \(reservada por 0\.03 USD/);
+  assert.match(vista.bloqueo?.motivo ?? '', /«cobrada».*«no cobrada»/);
+  assert.equal(vista.bloqueo?.reservaIds?.length, 1);
+  assert.equal(vista.gasto.gemini.modelosUsd, 0, 'sin cargo confirmado');
+  assert.deepEqual([vista.gasto.gemini.reservas?.abiertasUsd, vista.gasto.gemini.reservas?.liquidadasUsd, vista.gasto.gemini.comprometidoUsd], [0.03, 0, 0.03]);
+  assert.deepEqual(vista.gasto.gemini.reservas?.detalle.map(r => [r.taskId, r.estado, r.decision]), [['referencia:video', 'liquidada', undefined], ['referencia:detalle', 'abierta', undefined]]);
+  assert.equal(await almacen.conExpediente(id, s => s.reservasDeModeloUsd!()), 0.03);
+});
+
+test('SOCI-59 · «cobrada»: se liquida por el importe indicado, queda quién/cuándo/importe y la comanda reanuda sin repetir el análisis', async t => {
+  const o = await bloqueadaPorReserva(t);
+  const { productor, id, vista } = o;
+  const reservaId = vista.bloqueo!.reservaIds![0]!;
+  // Rechazos: el importe no puede superar lo reservado ni ser 0, y «no cobrada» no lleva importe; una reserva ajena no existe.
+  await assert.rejects(productor.decidir(id, { ...persona, tipo: 'resolver_reserva', resultado: 'cobrada', importeUsd: 0.04 }), /no superar lo reservado/);
+  await assert.rejects(productor.decidir(id, { ...persona, tipo: 'resolver_reserva', resultado: 'cobrada', importeUsd: 0 }), /mayor que 0/);
+  await assert.rejects(productor.decidir(id, { ...persona, tipo: 'resolver_reserva', resultado: 'no_cobrada', importeUsd: 0.01 }), /no lleva importe/);
+  await assert.rejects(productor.decidir(id, { ...persona, tipo: 'resolver_reserva', resultado: 'cobrada', reservaId: 'otra' }), /no está abierta/);
+  await assert.rejects(productor.decidir(id, { persona: 'Ana', via: 'ninguna' as never, tipo: 'resolver_reserva', resultado: 'cobrada' }), /vía/i);
+  assert.equal((await productor.avanzarComanda(id)).paso, 'bloqueado', 'los rechazos no cambian nada');
+  const marcas = () => readdirSync(join(o.carpeta, 'cache-0.05'), { recursive: true }).filter(f => String(f).endsWith('referencia-detalle.enviado')).length;
+  assert.equal(marcas(), 1);
+  const resuelta = await productor.decidir(id, { ...persona, tipo: 'resolver_reserva', resultado: 'cobrada', reservaId, importeUsd: 0.02 });
+  assert.equal(resuelta.bloqueo, undefined);
+  assert.equal(resuelta.paso, 'analisis');
+  assert.equal(marcas(), 0, 'la marca de envío se retira para poder reanudar');
+  assert.equal(resuelta.gasto.gemini.modelosUsd, 0.02, 'lo cobrado cuenta como gasto confirmado');
+  assert.deepEqual([resuelta.gasto.gemini.reservas?.abiertasUsd, resuelta.gasto.gemini.reservas?.liquidadasUsd], [0, 0.02]);
+  const decision = resuelta.gasto.gemini.reservas?.detalle.find(r => r.reservaId === reservaId)?.decision;
+  assert.deepEqual({ ...decision, fecha: typeof decision?.fecha }, { resultado: 'cobrada', persona: 'Ana', via: 'terminal', importeUsd: 0.02, fecha: 'string' });
+  const eventos = await o.almacen.eventosDePlanificacion!(id) as { tipo: string; resultado?: string; persona?: string; importeUsd?: number }[];
+  assert.deepEqual(eventos.filter(e => e.tipo === 'reserva_resuelta').map(e => [e.persona, e.resultado, e.importeUsd]), [['Ana', 'cobrada', 0.02]]);
+  // Reanuda: no repite el vídeo de la referencia; solo vuelve a pedir el detalle que se perdió (bajo el tope).
+  o.traza.length = 0;
+  const siguiente = await productor.avanzarComanda(id);
+  assert.notEqual(siguiente.paso, 'bloqueado', siguiente.bloqueo?.motivo);
+  assert.deepEqual(fasesEnviadas(o), ['referencia:detalle']);
+  assert.equal(siguiente.gasto.gemini.reservas?.abiertasUsd, 0);
+  await assert.rejects(productor.decidir(id, { ...persona, tipo: 'resolver_reserva', resultado: 'cobrada' }), /ninguna reserva de gasto abierta/);
+});
+
+test('SOCI-59 · «no cobrada»: se libera sin cargo y la comanda reanuda', async t => {
+  const o = await bloqueadaPorReserva(t);
+  const resuelta = await o.productor.decidir(o.id, { ...persona, tipo: 'resolver_reserva', resultado: 'no_cobrada' });
+  assert.equal(resuelta.bloqueo, undefined);
+  assert.equal(resuelta.paso, 'analisis');
+  assert.deepEqual([resuelta.gasto.gemini.modelosUsd, resuelta.gasto.gemini.reservas?.abiertasUsd, resuelta.gasto.gemini.reservas?.liquidadasUsd], [0, 0, 0]);
+  const liberada = resuelta.gasto.gemini.reservas?.detalle.find(r => r.taskId === 'referencia:detalle')?.decision;
+  assert.deepEqual([liberada?.resultado, liberada?.importeUsd, liberada?.persona], ['no_cobrada', 0, 'Ana']);
+  assert.equal(await o.almacen.conExpediente(o.id, s => s.reservasDeModeloUsd!()), 0);
+  o.traza.length = 0;
+  const plan = await expedienteDesde(o.productor, o.id);
+  assert.ok(plan.planEditable, plan.bloqueo?.motivo ?? plan.paso);
+  assert.deepEqual(fasesEnviadas(o), ['referencia:detalle'], 'solo el detalle perdido; el vídeo de la referencia no se repite');
+});
+
+test('SOCI-59 · sin reserva abierta la acción se rechaza', async t => {
+  const o = await montar(t, false);
+  const productor = await o.crear(true);
+  await productor.crearComanda(o.entrada('limpia'));
+  await assert.rejects(productor.decidir('limpia', { ...persona, tipo: 'resolver_reserva', resultado: 'no_cobrada' }), /ninguna reserva de gasto abierta/);
+});
+
+test('SOCI-59 · caída entre la reserva y la marca: la reserva queda abierta y contada, no se envía nada y una persona la libera', async t => {
+  const o = await montar(t, true, 'entre-escrituras');
+  const productor = await o.crear(true);
+  const id = 'entre';
+  await productor.crearComanda(o.entrada(id));
+  await productor.avanzarComanda(id).catch(() => undefined);
+  const cache = join(o.carpeta, 'cache-0.05');
+  chmodSync(join(cache, readdirSync(cache)[0]!), 0o700);
+  assert.deepEqual(fasesEnviadas(o), ['referencia:video'], 'el detalle no salió: la caída fue antes de enviar');
+  assert.equal(readdirSync(cache, { recursive: true }).some(f => String(f).endsWith('referencia-detalle.enviado')), false, 'no hay marca');
+  // La reserva se escribió primero: el importe cuenta (por si se hubiera enviado) y hay algo que resolver.
+  assert.equal(await o.almacen.conExpediente(id, s => s.reservasDeModeloUsd!()), 0.03);
+  const huerfana = (await o.almacen.eventosDePlanificacion!(id) as { tipo: string; taskId?: string }[]).filter(e => e.tipo === 'reserva_modelo' && e.taskId === 'referencia:detalle');
+  assert.equal(huerfana.length, 1);
+  const vista = await productor.decidir(id, { ...persona, tipo: 'resolver_reserva', resultado: 'no_cobrada' });
+  assert.deepEqual([vista.gasto.gemini.reservas?.abiertasUsd, vista.gasto.gemini.comprometidoUsd], [0, 0]);
+  assert.equal(await o.almacen.conExpediente(id, s => s.reservasDeModeloUsd!()), 0);
+});
+
+async function expedienteDesde(productor: ProductorDeReel, id: string) {
+  const humana = { persona: 'Ana', via: 'terminal' as const };
+  const analisis = await productor.avanzarComanda(id);
+  if (analisis.lecturaReferencia) await productor.decidir(id, { ...humana, tipo: 'confirmar_lectura', revision: analisis.lecturaReferencia.huella, conservarIds: [] });
+  const conceptos = await productor.avanzarComanda(id);
+  await productor.decidir(id, { ...humana, tipo: 'aprobar', parada: 'concepto', revision: conceptos.paradaPendiente!.huella, conceptoId: 'demostracion' });
+  return productor.avanzarComanda(id);
+}
+
+test('SOCI-59 · caída real: el cerrojo huérfano del proceso muerto se retira solo y la reserva se resuelve sin tocar archivos', async t => {
+  const id = 'caida-real';
+  const carpetaHija = process.env.SOCI59_CARPETA_CAIDA;
+  if (carpetaHija) {
+    const o = await montar(t, true, 'caida-detalle', carpetaHija);
+    const productor = await o.crear(true);
+    await productor.crearComanda(o.entrada(id));
+    await productor.avanzarComanda(id);
+    assert.fail('El doble debía salir después del detalle');
+  }
+  const carpeta = await mkdtemp(join(tmpdir(), 'soci59-caida-'));
+  t.after(() => rm(carpeta, { recursive: true, force: true }));
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  const hijo = spawnSync(process.execPath, ['--import', 'tsx', '--test', '--test-reporter=tap',
+    '--test-name-pattern=^SOCI-59 · caída real:', fileURLToPath(import.meta.url)], {
+    env: { ...env, SOCI59_CARPETA_CAIDA: carpeta }, encoding: 'utf8', timeout: 90_000,
+  });
+  assert.match(hijo.stdout, /exitCode: 42/, [hijo.stdout, hijo.stderr, hijo.error].join('\n'));
+  const cerrojo = join(carpeta, 'reels', id, '.orquestacion.lock');
+  // Sin renombrarlo: el cerrojo con el pid del proceso muerto sigue ahí, tal como queda tras una caída real.
+  const { pid } = JSON.parse(await readFile(cerrojo, 'utf8')) as { pid: number };
+  assert.throws(() => process.kill(pid, 0), /ESRCH/, 'el dueño del cerrojo ya no existe');
+  const o = await montar(t, true, undefined, carpeta);
+  const productor = await o.crear(true, 0.05, 'cache-0.05');
+  const vista = await productor.avanzarComanda(id);
+  assert.equal(vista.paso, 'bloqueado');
+  assert.equal(vista.gasto.gemini.reservas?.abiertasUsd, 0.03);
+  const resuelta = await productor.decidir(id, { ...persona, tipo: 'resolver_reserva', resultado: 'no_cobrada' });
+  assert.equal(resuelta.bloqueo, undefined);
+  assert.equal(resuelta.gasto.gemini.reservas?.abiertasUsd, 0);
+  assert.deepEqual(o.traza, [], 'no se envió nada para llegar hasta aquí');
+});
+
+test('SOCI-59 · caída entre retirar la marca y cerrar la reserva: la reserva sigue abierta y se puede resolver otra vez', async t => {
+  const o = await bloqueadaPorReserva(t);
+  const bitacora = join(o.carpeta, 'reels', o.id, 'bitacora.jsonl');
+  const marca = () => readdirSync(join(o.carpeta, 'cache-0.05'), { recursive: true }).filter(f => String(f).endsWith('referencia-detalle.enviado')).length;
+  assert.equal(marca(), 1);
+  // La bitácora deja de aceptar escrituras justo después de retirar la marca: el proceso «cae» antes de cerrar la reserva.
+  chmodSync(bitacora, 0o400);
+  await assert.rejects(o.productor.decidir(o.id, { ...persona, tipo: 'resolver_reserva', resultado: 'cobrada', importeUsd: 0.02 }));
+  chmodSync(bitacora, 0o600);
+  assert.equal(marca(), 0, 'la marca ya se retiró');
+  assert.equal(await o.almacen.conExpediente(o.id, s => s.reservasDeModeloUsd!()), 0.03, 'la reserva sigue abierta y contada');
+  const resuelta = await o.productor.decidir(o.id, { ...persona, tipo: 'resolver_reserva', resultado: 'cobrada', importeUsd: 0.02 });
+  assert.equal(resuelta.bloqueo, undefined);
+  assert.deepEqual([resuelta.gasto.gemini.modelosUsd, resuelta.gasto.gemini.reservas?.abiertasUsd], [0.02, 0]);
 });

@@ -12,8 +12,42 @@ const DatosDeCotizacion = z.object({
 });
 const ReservaDeModelo = DatosDeCotizacion.extend({
   tipo: z.literal('reserva_modelo'), reservaId: z.string(), taskId: z.string(),
+  agente: z.string().optional(), modelo: z.string().optional(), intento: Numero.optional(), fecha: z.string().optional(),
 });
-const LiquidacionDeModelo = z.object({ tipo: z.literal('llamada_modelo'), reservaId: z.string() });
+const LiquidacionDeModelo = z.object({
+  tipo: z.literal('llamada_modelo'), reservaId: z.string(), cargoUsd: Numero.optional(), fecha: z.string().optional(),
+  /** Presente cuando una persona resolvió la reserva (`resolver_reserva`). */
+  conciliacion: z.object({
+    resultado: z.enum(['cobrada', 'no_cobrada']), persona: z.string(), via: z.string(), fecha: z.string(), importeUsd: Numero,
+  }).optional(),
+});
+export type ReservaDeModeloAbierta = z.infer<typeof ReservaDeModelo>;
+
+/** Una reserva de gasto de la bitácora y su estado: abierta (sin cargo conocido) o liquidada (con cargo, por el proveedor o por una persona). */
+export interface ReservaDeBitacora {
+  reservaId: string; taskId: string; estimadoUsd: number; fecha?: string;
+  estado: 'abierta' | 'liquidada';
+  /** Solo liquidadas: lo cargado. */
+  cargoUsd?: number;
+  /** Solo las resueltas por una persona: quién, cuándo, cómo y por cuánto. */
+  decision?: { resultado: 'cobrada' | 'no_cobrada'; persona: string; via: string; fecha: string; importeUsd: number };
+}
+
+export function reservasDeLaBitacora(eventos: readonly unknown[]): ReservaDeBitacora[] {
+  const reservas = new Map<string, ReservaDeBitacora>();
+  for (const evento of eventos) {
+    if (typeof evento !== 'object' || evento === null || !('tipo' in evento)) continue;
+    if (evento.tipo === 'reserva_modelo') {
+      const r = ReservaDeModelo.parse(evento);
+      reservas.set(r.reservaId, { reservaId: r.reservaId, taskId: r.taskId, estimadoUsd: r.estimadoUsd, ...(r.fecha ? { fecha: r.fecha } : {}), estado: 'abierta' });
+    } else if (evento.tipo === 'llamada_modelo' && 'reservaId' in evento) {
+      const l = LiquidacionDeModelo.parse(evento);
+      const previa = reservas.get(l.reservaId);
+      if (previa) reservas.set(l.reservaId, { ...previa, estado: 'liquidada', cargoUsd: l.cargoUsd ?? 0, ...(l.conciliacion ? { decision: l.conciliacion } : {}) });
+    }
+  }
+  return [...reservas.values()];
+}
 
 export function reservasAbiertasDeModelo(eventos: readonly unknown[]): z.infer<typeof ReservaDeModelo>[] {
   const pendientes = new Map<string, z.infer<typeof ReservaDeModelo>>();
