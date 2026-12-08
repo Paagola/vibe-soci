@@ -600,14 +600,12 @@
         "serif"
       ],
       "nota": "Tipografía de marca de Asador El Sarmiento (titulos), descargada al dar de alta el local.",
-      "pesos": [
-        400,
-        500,
-        600,
-        700,
-        800,
-        900
-      ]
+      "ejes": {
+        "wght": [
+          400,
+          900
+        ]
+      }
     }
   ]
 }
