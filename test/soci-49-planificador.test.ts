@@ -548,3 +548,19 @@ test('SOCI-59 · caída entre retirar la marca y cerrar la reserva: la reserva s
   assert.equal(resuelta.bloqueo, undefined);
   assert.deepEqual([resuelta.gasto.gemini.modelosUsd, resuelta.gasto.gemini.reservas?.abiertasUsd], [0.02, 0]);
 });
+
+test('SOCI-64 · los importes de reservas usan la precisión del registro en toda la vista y la suma cuadra con el detalle (dos reservas)', async () => {
+  const { importesDeReservas } = await import('../src/aplicacion/productor/comandaReel.js');
+  const reservas = [
+    { reservaId: 'a', taskId: 'referencia:detalle', estimadoUsd: 0.0220605, estado: 'abierta' as const, repetirUsd: 0.0220605 },
+    { reservaId: 'b', taskId: 'referencia:cotejo', estimadoUsd: 0.03, estado: 'abierta' as const, repetirUsd: 0.03 },
+    { reservaId: 'c', taskId: 'referencia:video', estimadoUsd: 0.01, estado: 'liquidada' as const, cargoUsd: 0.012345679 },
+  ];
+  const t = importesDeReservas(reservas, 0.012345679);
+  assert.equal(t.abiertasUsd, 0.0520605, 'no 0,0521');
+  assert.equal(t.repetirUsd, 0.0520605);
+  assert.equal(t.liquidadasUsd, 0.012345679);
+  assert.equal(t.comprometidoUsd, 0.0644061790);
+  const { redondearUsd } = await import('../src/aplicacion/reel/presupuestoDeModelos.js');
+  assert.equal(t.abiertasUsd, redondearUsd(reservas.filter(r => r.estado === 'abierta').reduce((s, r) => s + r.estimadoUsd, 0)), 'cuadra con el detalle');
+});

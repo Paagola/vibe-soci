@@ -93,6 +93,21 @@ function conImporteARepetir(reservas: ReservaDeBitacora[]): (ReservaDeBitacora &
   });
 }
 
+/**
+ * SOCI-64 · Totales de las reservas con la misma precisión que el registro (`redondearUsd`, 9 decimales) en todos los campos: la suma
+ * del detalle cuadra con `abiertasUsd`, `liquidadasUsd`, `repetirUsd` y `comprometidoUsd`.
+ */
+export function importesDeReservas(reservas: readonly (ReservaDeBitacora & { repetirUsd?: number })[], modelosUsd: number) {
+  const suma = (valores: number[]) => redondearUsd(valores.reduce((t, v) => t + v, 0));
+  const abiertasUsd = suma(reservas.filter(r => r.estado === 'abierta').map(r => r.estimadoUsd));
+  return {
+    abiertasUsd,
+    liquidadasUsd: suma(reservas.filter(r => r.estado === 'liquidada').map(r => r.cargoUsd ?? 0)),
+    repetirUsd: suma(reservas.map(r => r.repetirUsd ?? 0)),
+    comprometidoUsd: redondearUsd(modelosUsd + abiertasUsd),
+  };
+}
+
 function conImporteDelBloqueo(b: BloqueoDeComanda, reservas: { reservaId: string; repetirUsd?: number }[]): BloqueoDeComanda {
   if (!b.reservaIds?.length) return b;
   const repetirUsd = redondearUsd(reservas.filter(r => b.reservaIds!.includes(r.reservaId)).reduce((t, r) => t + (r.repetirUsd ?? 0), 0));
@@ -199,7 +214,7 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
   }
 
   async function guardar(e: Estado, sesion: SesionDeExpedienteReel): Promise<void> {
-    const gastoModelosUsd = redondear(await sesion.gastoRegistradoUsd());
+    const gastoModelosUsd = redondearUsd(await sesion.gastoRegistradoUsd());
     await sesion.guardar({
       ...e.exp, comanda: ComandaDeReel.parse(e.comanda), produccion: ProduccionDeReel.parse({ ...e.prod, gastoModelosUsd }),
     });
@@ -242,10 +257,9 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
     const eventosDeModelo = await almacen.eventosDePlanificacion?.(reelId) ?? [];
     const planificacion = vistaDePlanificacion(prod.analisis?.resultado, eventosDeModelo);
     const reservas = conImporteARepetir(reservasDeLaBitacora(eventosDeModelo));
-    const repetirUsd = redondear(reservas.reduce((t, r) => t + (r.repetirUsd ?? 0), 0));
     const gen = gastoDeGeneracion(exp.generacion ?? { fotogramas: [], videos: [] });
     const modelosUsd = prod.gastoModelosUsd;
-    const geminiTotal = redondear(gen.geminiUsd + modelosUsd);
+    const geminiTotal = redondearUsd(gen.geminiUsd + modelosUsd);
     const encargo = e.comanda.entrada.encargo;
     const versionDelMaster = comanda.master
       ? exp.montajes?.find(m => m.master.ruta === comanda.master!.ruta)?.version ?? comanda.versionMaster : undefined;
@@ -263,18 +277,16 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
       gasto: {
         gemini: {
           imagenesUsd: gen.geminiUsd, modelosUsd, totalUsd: geminiTotal,
-          ...(reservas.length ? {
-            reservas: {
-              abiertasUsd: redondear(reservas.filter(r => r.estado === 'abierta').reduce((t, r) => t + r.estimadoUsd, 0)),
-              liquidadasUsd: redondear(reservas.filter(r => r.estado === 'liquidada').reduce((t, r) => t + (r.cargoUsd ?? 0), 0)),
-              detalle: reservas,
-              ...(repetirUsd > 0 ? { repetirUsd } : {}),
-            },
-            comprometidoUsd: redondear(modelosUsd + reservas.filter(r => r.estado === 'abierta').reduce((t, r) => t + r.estimadoUsd, 0)),
-          } : {}),
+          ...(reservas.length ? (() => {
+            const t = importesDeReservas(reservas, modelosUsd);
+            return {
+              reservas: { abiertasUsd: t.abiertasUsd, liquidadasUsd: t.liquidadasUsd, detalle: reservas, ...(t.repetirUsd > 0 ? { repetirUsd: t.repetirUsd } : {}) },
+              comprometidoUsd: t.comprometidoUsd,
+            };
+          })() : {}),
         },
         higgsfield: { magiUsd: gen.higgsfieldUsd, totalUsd: gen.higgsfieldUsd },
-        totalUsd: redondear(geminiTotal + gen.higgsfieldUsd),
+        totalUsd: redondearUsd(geminiTotal + gen.higgsfieldUsd),
         ...(prod.gastoEstimado ? { estimado: prod.gastoEstimado } : {}),
       },
       agentes: [...(agentes.get(reelId) ?? [])],
