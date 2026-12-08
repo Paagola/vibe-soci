@@ -183,6 +183,10 @@ describe('API web · comanda del reel (simulado)', () => {
     assert.ok(v.medios.capas.length > 0);
     assert.ok(v.medios.portada);
     assert.equal(v.medios.entrega.version, 1);
+    // SOCI-60: el total es el del manifiesto del paquete, no el de los medios que la web sirve.
+    const manifiesto = await pedir('GET', '/api/reels/reel-web/entrega');
+    assert.equal(v.medios.entrega.totalEntradas, manifiesto.datos.paquete.archivos.length);
+    assert.ok(v.medios.entrega.totalEntradas >= v.medios.entrega.archivos.length);
     assert.ok(v.tablero.every((a: Vista) => v.medios.porRuta[a.ruta]), 'cada activo del tablero tiene su URL');
 
     const master = await fetch(`${base}${v.medios.master.url}`);
@@ -200,6 +204,7 @@ describe('API web · comanda del reel (simulado)', () => {
     const lista = await pedir('GET', '/api/reels');
     assert.deepEqual(lista.datos.reels.map((r: Vista) => [r.reelId, r.paso]), [['reel-web', 'entregado']]);
     assert.ok(lista.datos.reels[0].fecha);
+    assert.equal('bloqueo' in lista.datos.reels[0], false, 'sin bloqueo no aparece el campo');
   });
 
   it('la vista proyecta lo ya decidido (concepto y lote, inventario confirmado, gasto aprobado, críticos y desviaciones)', async () => {

@@ -132,6 +132,19 @@ test('la estimación sale de los planos pedidos: un fotograma por plano y los se
   assert.equal(fotos.higgsfieldUsd, 0, 'sin planos en vídeo no hay control ni tanda');
 });
 
+test('SOCI-60 · la estimación con encargo varía con los planos (array `planos` y su nota); sin encargo la nota dice que no depende de los platos', async t => {
+  const carpeta = await mkdtemp(join(tmpdir(), 'encargo-'));
+  t.after(() => rm(carpeta, { recursive: true, force: true }));
+  const comanda = ComandaDeEntrada.parse(comandaCon(await fotoDe(carpeta, 'coliflor'), encargoBase, { pistas }));
+  const analisis = {} as never;
+  const completo = estimarGastoDeComanda(analisis, 0, COSTE_HAPPY_WAN_720P, comanda.encargo);
+  const menos = estimarGastoDeComanda(analisis, 0, COSTE_HAPPY_WAN_720P, { ...comanda.encargo!, planos: comanda.encargo!.planos.slice(0, 2) });
+  assert.ok(Array.isArray(completo.planos) && completo.planos.length === 4 && menos.planos!.length === 2);
+  assert.ok(menos.totalUsd < completo.totalUsd, 'quitar planos baja el estimado');
+  assert.ok(menos.fotogramas === 2 && completo.fotogramas === 4);
+  assert.ok(completo.nota && menos.nota);
+});
+
 const borradorDe = (ids: string[], medio: 'video' | 'foto' = 'video') => ids.map((shotId, i) => ({
   tramoId: 't1', bandaId: 'b1', inicioFrame: i * 10, elementos: ['coliflor asada'],
   contrato: { shotId, medio, duration: { targetFrames: 99, fps: 25 }, camera: { size: 'x', angle: 'y', movement: 'z' }, sourceAssets: ['foto:otra'], subjectIdentity: 'otra' },

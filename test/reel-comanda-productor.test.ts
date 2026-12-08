@@ -1027,6 +1027,9 @@ test('un máster con la pista AAC en silencio no llega a la parada 4: bloqueo co
   assert.equal(vista.paso, 'parada_master');
   assert.equal(vista.paradaPendiente, undefined, 'la parada 4 no se ofrece a la firma');
   assert.match(vista.bloqueo?.motivo ?? '', /no pasa el control de entrega antes de aprobarlo: .*mudo/);
+  assert.ok(vista.bloqueo?.control, 'SOCI-60: motivo estructurado del control');
+  assert.ok(vista.bloqueo.control.criterios.every(c => c.criterio && c.estado && c.detalle));
+  assert.ok(vista.bloqueo.motivo.includes(vista.bloqueo.control.detalle));
   assert.equal((await tl.almacen.leer(REEL)).comanda!.entrega, undefined);
   assert.ok(!existsSync(join(tl.carpeta, 'reels', REEL, 'entrega', 'v1')), 'sin paquete');
   assert.ok(bitacora(tl.carpeta).some(e => e.tipo === 'comanda_bloqueada' && /mudo/.test(String(e.motivo))));
@@ -1046,6 +1049,11 @@ test('un máster fuera de duración no se ofrece a la aprobación: el control mi
   assert.equal(vista.paso, 'parada_master');
   assert.equal(vista.paradaPendiente, undefined);
   assert.match(vista.bloqueo?.motivo ?? '', /control de entrega antes de aprobarlo: .*duracion: FAIL \(medido 11\.04/);
+  const control = vista.bloqueo?.control;
+  assert.equal(control?.motivo, 'duracion');
+  assert.match(control?.detalle ?? '', /^QC de entrega · duracion: FAIL \(medido 11\.04/);
+  assert.deepEqual(control?.criterios.map(c => [c.criterio, c.estado]).filter(([c]) => c === 'duracion'), [['duracion', 'FAIL']]);
+  assert.equal(control?.criterios.find(c => c.criterio === 'duracion')?.medido, 11.04);
   assert.ok(!existsSync(join(tl.carpeta, 'reels', REEL, 'entrega')), 'sin paquete');
 });
 
@@ -1060,6 +1068,7 @@ test('una medición del máster que falla (UNVERIFIED) antes de aprobar no atasc
   assert.equal(vista.paso, 'parada_master');
   assert.match(vista.bloqueo?.motivo ?? '', /UNVERIFIED/);
   assert.equal(vista.bloqueo?.reintentable, true);
+  assert.equal(vista.bloqueo?.control?.criterios[0]?.estado, 'UNVERIFIED');
   assert.equal(vista.paradaPendiente, undefined);
   vista = await tl.productor.avanzarComanda(REEL);
   assert.equal(vista.bloqueo, undefined);

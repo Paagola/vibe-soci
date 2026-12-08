@@ -25,6 +25,7 @@ import { Router, type Request } from 'express';
 import { z } from 'zod';
 import type { DecisionDeComanda, VistaDeComanda } from '../../aplicacion/productor/comandaReel.js';
 import { CambiosDePlano } from '../../aplicacion/productor/edicionDePlanoReel.js';
+import type { BloqueoDeComanda } from '../../dominio/reel/produccionDeComanda.js';
 import { leerPaqueteDeEntrega } from '../../aplicacion/reel/entregarReel.js';
 import { RAIZ } from '../../config.js';
 import { familiasDelCatalogo } from '../tipografiasDeReel.js';
@@ -174,6 +175,7 @@ export function rutasDeReels(estudio: Estudio): Router {
         paradaPendiente: v.paradaPendiente
           ? { parada: v.paradaPendiente.parada, ...(isFase(v.paradaPendiente.contenido) ? { fase: v.paradaPendiente.contenido.fase } : {}) }
           : null,
+        ...(v.bloqueo ? { bloqueo: resumenDeBloqueo(v.bloqueo, v.paso) } : {}),
       });
     }
     reels.sort((a, b) => b.fecha.localeCompare(a.fecha));
@@ -303,6 +305,16 @@ export function rutasDeReels(estudio: Estudio): Router {
   });
 
   return rutas;
+}
+
+/** SOCI-60 · Bloqueo en la lista de reels: motivo corto (el texto completo está en la vista del reel), paso y, si procede, el del control. */
+const MOTIVO_CORTO = 160;
+export function resumenDeBloqueo(b: BloqueoDeComanda, paso: string) {
+  const motivo = b.motivo.length > MOTIVO_CORTO ? `${b.motivo.slice(0, MOTIVO_CORTO - 1).trimEnd()}…` : b.motivo;
+  return {
+    motivo, paso, ...(b.parada ? { parada: b.parada } : {}), ...(b.reintentable ? { reintentable: true as const } : {}),
+    ...(b.control ? { control: { motivo: b.control.motivo, detalle: b.control.detalle } } : {}),
+  };
 }
 
 const isFase = (contenido: unknown): contenido is { fase: string } =>

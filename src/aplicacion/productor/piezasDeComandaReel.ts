@@ -70,6 +70,9 @@ export function estimarGastoDeComanda(
     fotogramas, nanoPorFotogramaUsd, geminiImagenesUsd, segundosTanda, higgsfieldControlUsd, higgsfieldTandaUsd,
     modelosUsd: redondear(modelosUsd), geminiUsd, higgsfieldUsd, totalUsd: redondear(geminiUsd + higgsfieldUsd),
     tarifas: { modeloNano: MODELO_NANO, magiUsdPorSegundo: coste.usdPorSegundo },
+    nota: 'Estimación por la referencia, no por los platos: sale de las celdas del análisis (tramos × bandas), de sus segundos en vídeo y del límite de tomas; '
+      + 'añadir o quitar un plato no la cambia hasta que hay plan, y el gasto real se registra por fotograma y por vídeo. '
+      + 'Con un encargo por planos la estimación sale de los planos pedidos (campo planos).',
   };
 }
 

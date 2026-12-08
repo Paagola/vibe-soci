@@ -713,8 +713,12 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
     const control = await controlarMasterAntesDeAprobar(resolve(carpetaDe(e.exp.reelId), e.comanda.master.ruta), manifiesto.format.durationFrames / manifiesto.format.fps, etapas.entrega);
     if (!control.valido) {
       const motivos = [...control.fallos, ...control.pendientes];
+      const criterios = [
+        ...control.criterios.filter(c => c.estado === 'FAIL'), ...control.criterios.filter(c => c.estado === 'UNVERIFIED'),
+      ].map((c, i) => ({ criterio: c.criterio, estado: c.estado as 'FAIL' | 'UNVERIFIED', medido: c.medido, esperado: c.esperado, detalle: motivos[i]! }));
       bloquear(e, {
         motivo: `El máster no pasa el control de entrega antes de aprobarlo: ${motivos.join(' · ')}`,
+        ...(criterios.length ? { control: { motivo: criterios[0]!.criterio, detalle: criterios[0]!.detalle, criterios } } : {}),
         ...(control.fallos.length ? { parada: 'master' as const } : { reintentable: true as const }),
       }, ahora());
       await guardar(e, sesion);
