@@ -271,7 +271,7 @@ function Control({ v, estado }: PropsDeNodo) {
     <>
       <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-tinta">
         {control ? <Bucle src={(tanda[0] ?? control).url} className="h-full w-full object-cover" /> : <Vacio activo={estado === 'en_curso'}>{etiqueta.largo}</Vacio>}
-        {control && <span className="absolute left-2 top-2 rounded-full bg-tinta/80 px-2 py-0.5 text-[10px] font-semibold text-papel">{tanda.length ? 'Tanda' : etiqueta.corto}</span>}
+        {control && <span className="absolute left-2 top-2 rounded-full bg-tinta/80 px-2 py-0.5 text-[10px] font-semibold text-papel">{tanda.length ? `Tanda · ${NOMBRE_DE_MODELO[tanda[0]!.modelo ?? 'magi-2'] ?? tanda[0]!.modelo}` : etiqueta.corto}</span>}
       </div>
       <div className="mt-2.5" aria-label={`Cola Magi: ${hechos} de ${total}`}>
         <div className="flex gap-1">

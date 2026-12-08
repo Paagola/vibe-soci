@@ -48,7 +48,7 @@ export function RotulosSinAnclar({ v }: { v: VistaDeReelWeb }) {
   const enMaster = useRef(false);
   const [volverA, setVolverA] = useState<{ control: ControlDeRotulo; rotuloId: string }>();
   const usar = (control: ControlDeRotulo, rotuloId: string, cambio: Record<string, unknown>) => {
-    void decidir({ tipo: 'cambiar_mezcla', cambio }).then((ok) => { if (ok) setVolverA({ control, rotuloId }); });
+    void decidir({ tipo: 'cambiar_mezcla', cambio }).then(() => setVolverA({ control, rotuloId }));
   };
   // La respuesta final del montaje llega después (por el SSE) y puede quitar el control donde estaba el foco: mientras
   // haya un control pendiente, cada cambio de vista lo recoloca si el foco se ha perdido. Cualquier clic lo da por resuelto.

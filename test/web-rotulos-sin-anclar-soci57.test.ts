@@ -1,5 +1,6 @@
 /** SOCI-57 · Parte pura de la interfaz de rótulos sin anclar. */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { avisoEnSeccionDeRotulos, etiquetaDeControl, candidatosDeFoco, cuerpoDeSituar, etiquetaDePlano, planoElegidoLibre, rotulosSinAnclarDe } from '../web/src/lib/lienzoReel.js';
 
@@ -46,8 +47,21 @@ describe('SOCI-57 · rótulos sin anclar en la web', () => {
   });
 });
 
-it('SOCI-61: el rótulo del control sale de la vista, sin 4 s fijo', () => {
-  assert.deepEqual(etiquetaDeControl({ modelo: 'happy-wan', duracionS: 3 }, undefined, { 'happy-wan': 'Happy Wan' }), { largo: 'Clip de control de 3 s · Happy Wan', corto: 'Control 3 s' });
-  assert.equal(etiquetaDeControl({ duracionS: 4 }, 'magi-2').largo, 'Clip de control de 4 s · magi-2');
+it('SOCI-61: el rótulo del control sale del vídeo real, sin 4 s fijo', () => {
+  const n = { 'magi-2': 'Magi 2', 'happy-wan': 'Happy Wan' };
+  assert.deepEqual(etiquetaDeControl({ modelo: 'happy-wan', duracionS: 3 }, undefined, n), { largo: 'Clip de control de 3 s · Happy Wan', corto: 'Control 3 s · Happy Wan' });
+  assert.deepEqual(etiquetaDeControl({ modelo: 'magi-2', duracionS: 4 }, undefined, n), { largo: 'Clip de control de 4 s · Magi 2', corto: 'Control 4 s · Magi 2' });
+  // Registro sin modelo = Magi 2; el modelo del gasto no se mezcla cuando hay vídeo.
+  assert.equal(etiquetaDeControl({ duracionS: 4 }, 'happy-wan', n).corto, 'Control 4 s · Magi 2');
+  // Sin vídeo: respaldo del gasto, o sin modelo ni número.
+  assert.equal(etiquetaDeControl(undefined, 'happy-wan', n).largo, 'Clip de control · Happy Wan');
   assert.deepEqual(etiquetaDeControl(undefined), { largo: 'Clip de control', corto: 'Control' });
+});
+
+it('SOCI-61: tras un error de la API de decidir() también se pide recolocar el foco', () => {
+  const fuente = readFileSync(new URL('../web/src/components/reel/rotulosSinAnclar.tsx', import.meta.url), 'utf8');
+  const usar = fuente.slice(fuente.indexOf('const usar ='), fuente.indexOf('};', fuente.indexOf('const usar =')));
+  assert.match(usar, /decidir\(/);
+  assert.match(usar, /then\(\(\) => setVolverA\(\{ control, rotuloId \}\)\)/, 'setVolverA no depende del resultado ok');
+  assert.doesNotMatch(usar, /if \(ok\)/);
 });

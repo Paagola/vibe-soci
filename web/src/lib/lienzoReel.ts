@@ -521,16 +521,19 @@ export function candidatosDeFoco(usado: { control: ControlDeRotulo; rotuloId: st
 /** El aviso de la decisión ya se anuncia (role=alert) en la sección de rótulos sin anclar: el aviso flotante no debe anunciarlo otra vez. */
 export const avisoEnSeccionDeRotulos = (v: Pick<VistaDeReelWeb, 'bloqueo'> | undefined): boolean => Boolean(v && rotulosSinAnclarDe(v).length);
 
-/** SOCI-61 · rótulo del clip de control con el modelo y la duración que trae la vista; sin el dato no inventa ninguno. */
+/**
+ * SOCI-61 · rótulo del clip de control. Con vídeo real, modelo y duración son los de ese vídeo (un registro sin modelo es
+ * Magi 2, como en el servidor); el modelo de la estimación solo es respaldo cuando aún no hay vídeo.
+ */
 export function etiquetaDeControl(
   video: { modelo?: string; duracionS?: number } | undefined,
   modeloDelGasto?: string,
   nombres: Record<string, string> = {},
 ): { largo: string; corto: string } {
-  const modelo = video?.modelo ?? modeloDelGasto;
+  const modelo = video ? (video.modelo ?? 'magi-2') : modeloDelGasto;
   const nombre = modelo ? (nombres[modelo] ?? modelo) : undefined;
   const dur = video?.duracionS && video.duracionS > 0 ? `${video.duracionS} s` : undefined;
   const largo = ['Clip de control', dur && `de ${dur}`, nombre && `· ${nombre}`].filter(Boolean).join(' ');
-  const corto = ['Control', dur].filter(Boolean).join(' ');
+  const corto = ['Control', dur, video && nombre && `· ${nombre}`].filter(Boolean).join(' ');
   return { largo, corto };
 }
