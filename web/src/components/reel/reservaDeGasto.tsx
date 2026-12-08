@@ -10,7 +10,7 @@
  */
 import { useEffect, useId, useRef, useState } from 'react';
 import {
-  accionDeAvance, decisionDeReserva, formatoUsdFino, importeDeCobro, reservasAbiertasDe, reservasDe, type ReservaDeGeminiWeb, type VistaDeReelWeb,
+  accionDeAvance, decisionDeReserva, repetirUsdDe, formatoUsdFino, importeDeCobro, reservasAbiertasDe, reservasDe, type ReservaDeGeminiWeb, type VistaDeReelWeb,
 } from '@/lib/lienzoReel';
 import { useReel } from './contexto';
 import { BOTON_PRINCIPAL, BOTON_SECUNDARIO, Firma } from './decisiones';
@@ -116,11 +116,20 @@ export function ReservaDeGasto({ v }: { v: VistaDeReelWeb }) {
     } else setVolverA(resultado === 'no_cobrada' ? 'comprobado' : 'cobrada');
   };
 
+  // Con trabajo en marcha, una reserva abierta es una llamada normal en vuelo: sin panel de caída ni acciones.
+  if (abiertas.length && v.trabajo.avanzando) {
+    return (
+      <section ref={seccion} aria-label="Gasto de Gemini" className="mt-3 grid gap-1.5 rounded-lg border border-tinta/15 bg-white/50 p-2 text-[11px] leading-snug" onPointerDown={(e) => e.stopPropagation()}>
+        <p className="font-semibold">En curso: hay una llamada a Gemini en marcha. Cuando termine se liquida sola.</p>
+        <GastoDeReservas v={v} titulo={titulo} />
+      </section>
+    );
+  }
   // Sin reservas abiertas solo queda el resumen del gasto, si lo hay.
   if (!abiertas.length) {
     if (!reservasDe(v).length) return null;
     const siguiente = v.paso === 'analisis' ? accionDeAvance(v) : undefined;
-    const repetir = v.gasto.gemini.reservas?.repetirUsd;
+    const repetir = repetirUsdDe(v);
     return (
       <section ref={seccion} aria-label="Gasto de Gemini" className="mt-3 grid gap-1.5 rounded-lg border border-tinta/15 bg-white/50 p-2 text-[11px] leading-snug" onPointerDown={(e) => e.stopPropagation()}>
         <GastoDeReservas v={v} titulo={titulo} />
@@ -138,8 +147,8 @@ export function ReservaDeGasto({ v }: { v: VistaDeReelWeb }) {
         {abiertas.length === 1 ? 'Una llamada de pago quedó a medias' : `${abiertas.length} llamadas de pago quedaron a medias`}
       </p>
       <p>{bloqueada ? v.bloqueo!.motivo : 'El estudio cayó justo antes de enviar la llamada: puede que no se enviara nada, pero el importe sigue contando.'}</p>
-      {(v.bloqueo?.repetirUsd ?? v.gasto.gemini.reservas?.repetirUsd) ? (
-        <p>Después de declararla, continuar volverá a pedir a Gemini la parte perdida (hasta {formatoUsdFino((v.bloqueo?.repetirUsd ?? v.gasto.gemini.reservas?.repetirUsd)!)}), solo si cabe bajo el tope.</p>
+      {repetirUsdDe(v) ? (
+        <p>Después de declararla, continuar volverá a pedir a Gemini la parte perdida (hasta {formatoUsdFino(repetirUsdDe(v)!)}), solo si cabe bajo el tope.</p>
       ) : null}
       <p><b>Qué comprobar:</b> en el panel de uso y facturación de Gemini, si la llamada se cobró y por cuánto. Decláralo aquí; el estudio no lo comprueba con el proveedor.</p>
 

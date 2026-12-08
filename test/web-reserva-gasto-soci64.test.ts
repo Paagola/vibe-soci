@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { accionDeAvance, accionRetenidaPorReserva, avisoEnSeccion, decisionDeReserva, formatoUsdFino, importeDeCobro, reservasAbiertasDe, type VistaDeReelWeb } from '../web/src/lib/lienzoReel.js';
+import { repetirUsdDe, reservasPorResolverDe, accionDeAvance, accionRetenidaPorReserva, avisoEnSeccion, decisionDeReserva, formatoUsdFino, importeDeCobro, reservasAbiertasDe, type VistaDeReelWeb } from '../web/src/lib/lienzoReel.js';
 
 const reserva = (id: string, estado: 'abierta' | 'liquidada') => ({ reservaId: id, taskId: 'referencia:detalle', estimadoUsd: 0.03, fecha: '2026-12-08T10:00:00Z', estado });
-const vista = (detalle: ReturnType<typeof reserva>[] = [], bloqueo?: object) => ({
+const vista = (detalle: ReturnType<typeof reserva>[] = [], bloqueo?: object) => ({ trabajo: { avanzando: false },
   bloqueo, gasto: { gemini: { imagenesUsd: 0, modelosUsd: 0, totalUsd: 0, ...(detalle.length ? { comprometidoUsd: 0.03, reservas: { abiertasUsd: 0.03, liquidadasUsd: 0, detalle } } : {}) } },
 }) as unknown as VistaDeReelWeb;
 
@@ -79,5 +79,22 @@ describe('SOCI-64 · resolver una reserva de gasto abierta', () => {
     const resolver = f.slice(f.indexOf('const resolver ='), f.indexOf('// Sin reservas abiertas'));
     assert.ok(resolver.indexOf('setComprobado(false)') > resolver.indexOf('await decidir'), 'tras la respuesta, ok o error, la casilla se desmarca');
     assert.match(f, /volverá a pedir a Gemini la parte que se perdió \(hasta \{formatoUsdFino\(repetir\)\}\)/, 'dice cuánto se repite, con repetirUsd del servidor');
+  });
+  it('el aviso de lo que se repite usa la suma de todo lo pendiente, no el del bloqueo (que se vacía)', () => {
+    const v = (reservas?: number, bloqueo?: number) => ({ bloqueo: bloqueo === undefined ? undefined : { repetirUsd: bloqueo }, gasto: { gemini: { reservas: reservas === undefined ? undefined : { repetirUsd: reservas } } } }) as unknown as VistaDeReelWeb;
+    assert.equal(repetirUsdDe(v(0.0521, 0.0220605)), 0.0521, 'con dos reservas: la suma, no la de una');
+    assert.equal(repetirUsdDe(v(undefined, 0.03)), 0.03, 'sin la suma, el del bloqueo');
+    assert.equal(repetirUsdDe(v()), undefined);
+  });
+  it('con trabajo en marcha una reserva abierta es una llamada en vuelo: no hay nada que resolver', () => {
+    const base = vista([reserva('a', 'abierta')]);
+    const enCurso = { ...base, trabajo: { avanzando: true } } as unknown as VistaDeReelWeb;
+    const quieto = { ...base, trabajo: { avanzando: false } } as unknown as VistaDeReelWeb;
+    assert.deepEqual(reservasPorResolverDe(enCurso), []);
+    assert.equal(reservasPorResolverDe(quieto).length, 1);
+    assert.equal(avisoEnSeccion(enCurso), false, 'sin panel, el aviso lo anuncia el lienzo');
+    assert.equal(avisoEnSeccion(quieto), true);
+    const f = readFileSync(new URL('../web/src/components/reel/reservaDeGasto.tsx', import.meta.url), 'utf8');
+    assert.match(f, /abiertas\.length && v\.trabajo\.avanzando/, 'el componente no muestra acciones con trabajo en marcha');
   });
 });

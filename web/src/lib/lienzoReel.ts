@@ -570,9 +570,15 @@ export const formatoUsdFino = (n: number) => `${n.toLocaleString('es-ES', { mini
 export const reservasDe = (v: Pick<VistaDeReelWeb, 'gasto'>): ReservaDeGeminiWeb[] => v.gasto.gemini.reservas?.detalle ?? [];
 export const reservasAbiertasDe = (v: Pick<VistaDeReelWeb, 'gasto'>): ReservaDeGeminiWeb[] => reservasDe(v).filter((r) => r.estado === 'abierta');
 
+/** Lo que continuar volverá a pedir en total: la suma de lo pendiente (`reservas.repetirUsd`); el del bloqueo solo si falta, porque se vacía al resolver. */
+export const repetirUsdDe = (v: Pick<VistaDeReelWeb, 'bloqueo' | 'gasto'>): number | undefined => v.gasto.gemini.reservas?.repetirUsd ?? v.bloqueo?.repetirUsd;
+
+/** Con trabajo en marcha una reserva abierta es una llamada normal en vuelo, no una caída: no se ofrece resolverla. */
+export const reservasPorResolverDe = (v: Pick<VistaDeReelWeb, 'gasto' | 'trabajo'>): ReservaDeGeminiWeb[] => (v.trabajo.avanzando ? [] : reservasAbiertasDe(v));
+
 /** El aviso del reel lo anuncia la sección que lo repite (rótulos o reserva), no el lienzo: así se oye una sola vez. */
-export const avisoEnSeccion = (v: Pick<VistaDeReelWeb, 'bloqueo' | 'gasto'> | undefined): boolean =>
-  Boolean(v && (rotulosSinAnclarDe(v).length || reservasAbiertasDe(v).length));
+export const avisoEnSeccion = (v: Pick<VistaDeReelWeb, 'bloqueo' | 'gasto' | 'trabajo'> | undefined): boolean =>
+  Boolean(v && (rotulosSinAnclarDe(v).length || reservasPorResolverDe(v).length));
 
 /** Importe opcional de «Cobrada»: vacío = lo reservado; si no, un número > 0 y ≤ lo reservado (coma o punto decimal). */
 export function importeDeCobro(texto: string, reservadoUsd: number): { importeUsd?: number; error?: string } {
