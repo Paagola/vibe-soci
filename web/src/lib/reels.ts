@@ -38,6 +38,7 @@ export type DecisionDeReel =
   }
   | { tipo: 'cambiar_plato'; platoId: string; cambios: Record<string, unknown> }
   | { tipo: 'cambiar_mezcla'; cambio: Record<string, unknown> }
+  | { tipo: 'resolver_reserva'; resultado: 'cobrada' | 'no_cobrada'; reservaId?: string; importeUsd?: number }
   | { tipo: 'mensaje'; texto: string };
 
 export interface OyentesDelReel {

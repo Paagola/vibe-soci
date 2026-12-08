@@ -107,6 +107,13 @@ export interface DecididoWeb {
 }
 export interface AgenteDelReel { rol: string; accion: string; desde: string; zona?: string }
 
+/** SOCI-64 · reservas de gasto de Gemini (contrato SOCI-59): una por llamada de pago; abierta hasta que se liquida. */
+export interface ReservaDeGeminiWeb {
+  reservaId: string; taskId: string; estimadoUsd: number; fecha: string; estado: 'abierta' | 'liquidada'; cargoUsd?: number;
+  decision?: { resultado: 'cobrada' | 'no_cobrada'; persona: string; via: string; fecha: string; importeUsd?: number };
+}
+export interface ReservasDeGeminiWeb { abiertasUsd: number; liquidadasUsd: number; detalle: ReservaDeGeminiWeb[] }
+
 export interface VistaDeReelWeb {
   reelId: string;
   paso: PasoDeReel;
@@ -119,10 +126,12 @@ export interface VistaDeReelWeb {
   lecturaReferencia?: LecturaReferenciaWeb;
   planificacion?: PlanificacionDelReelWeb;
   peticiones: PeticionWeb[];
-  bloqueo?: { motivo: string; peticionId?: string; parada?: ParadaDeReel; reanudarEn?: PasoDeReel; reintentable?: true; fecha: string; rotulosSinAnclar?: RotuloSinAnclarWeb[] };
+  bloqueo?: { motivo: string; peticionId?: string; parada?: ParadaDeReel; reanudarEn?: PasoDeReel; reintentable?: true; fecha: string; rotulosSinAnclar?: RotuloSinAnclarWeb[];
+    /** SOCI-64 · reservas de gasto abiertas que bloquean la comanda tras una caída (SOCI-59). */
+    reservaIds?: string[] };
   cambiosPendientes: unknown[];
   gasto: {
-    gemini: { imagenesUsd: number; modelosUsd: number; totalUsd: number };
+    gemini: { imagenesUsd: number; modelosUsd: number; totalUsd: number; comprometidoUsd?: number; reservas?: ReservasDeGeminiWeb };
     higgsfield: { magiUsd: number; totalUsd: number };
     totalUsd: number;
     estimado?: EstimacionDeGastoWeb;
@@ -536,4 +545,31 @@ export function etiquetaDeControl(
   const largo = ['Clip de control', dur && `de ${dur}`, nombre && `· ${nombre}`].filter(Boolean).join(' ');
   const corto = ['Control', dur, video && nombre && `· ${nombre}`].filter(Boolean).join(' ');
   return { largo, corto };
+}
+
+// ------------------------------------------------------------------ SOCI-64 · resolver una reserva de gasto abierta
+
+/** Importes de reservas con hasta 4 decimales (0,022 USD no se redondea a 0,02). */
+export const formatoUsdFino = (n: number) => `${n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 4 })} USD`;
+
+export const reservasDe = (v: Pick<VistaDeReelWeb, 'gasto'>): ReservaDeGeminiWeb[] => v.gasto.gemini.reservas?.detalle ?? [];
+export const reservasAbiertasDe = (v: Pick<VistaDeReelWeb, 'gasto'>): ReservaDeGeminiWeb[] => reservasDe(v).filter((r) => r.estado === 'abierta');
+
+/** El aviso del reel lo anuncia la sección que lo repite (rótulos o reserva), no el lienzo: así se oye una sola vez. */
+export const avisoEnSeccion = (v: Pick<VistaDeReelWeb, 'bloqueo' | 'gasto'> | undefined): boolean =>
+  Boolean(v && (rotulosSinAnclarDe(v).length || reservasAbiertasDe(v).length));
+
+/** Importe opcional de «Cobrada»: vacío = lo reservado; si no, un número > 0 y ≤ lo reservado (coma o punto decimal). */
+export function importeDeCobro(texto: string, reservadoUsd: number): { importeUsd?: number; error?: string } {
+  const t = texto.trim().replace(',', '.');
+  if (!t) return {};
+  if (!/^\d+(\.\d+)?$/.test(t)) return { error: 'Escribe un importe en USD, por ejemplo 0,02.' };
+  const n = Number(t);
+  if (!(n > 0)) return { error: 'El importe debe ser mayor que 0.' };
+  if (n > reservadoUsd + 1e-9) return { error: `El importe no puede superar lo reservado (${formatoUsdFino(reservadoUsd)}).` };
+  return { importeUsd: n };
+}
+
+export function decisionDeReserva(resultado: 'cobrada' | 'no_cobrada', reservaId: string, importeUsd?: number): Record<string, unknown> & { tipo: 'resolver_reserva' } {
+  return { tipo: 'resolver_reserva', resultado, reservaId, ...(resultado === 'cobrada' && importeUsd !== undefined ? { importeUsd } : {}) };
 }

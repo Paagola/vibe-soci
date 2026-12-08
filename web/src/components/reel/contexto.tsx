@@ -169,10 +169,14 @@ export function ProveedorDeReel({ children }: { children: React.ReactNode }) {
 
   const contar = useCallback(async (e: unknown) => {
     const m = e instanceof Error ? e.message : String(e);
+    const detalles = e instanceof ErrorDeReel ? e.detalles : [];
     if (e instanceof ErrorDeReel && e.code && RELEER.has(e.code)) {
-      setAviso(e.code === 'TRABAJO_EN_CURSO' ? 'El estudio está trabajando en este reel; espera a que termine el paso.' : `La parada ha cambiado: revísala y decide otra vez. (${m})`);
+      // SOCI-64 · el 409 del cerrojo trae el motivo y los archivos que hay que retirar: se muestran tal cual.
+      setAviso(e.code === 'TRABAJO_EN_CURSO'
+        ? ['El estudio está trabajando en este reel; espera a que termine el paso.', ...new Set([m, ...detalles].filter(Boolean))].join(' ')
+        : `La parada ha cambiado: revísala y decide otra vez. (${[m, ...detalles].join(' ')})`);
       await refrescar().catch(() => {});
-    } else setAviso(m);
+    } else setAviso([m, ...detalles].join(' '));
   }, [refrescar]);
 
   const avanzar = useCallback(async () => {
