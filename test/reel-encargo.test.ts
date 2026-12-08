@@ -143,6 +143,7 @@ test('SOCI-60 · la estimación con encargo varía con los planos (array `planos
   assert.ok(menos.totalUsd < completo.totalUsd, 'quitar planos baja el estimado');
   assert.ok(menos.fotogramas === 2 && completo.fotogramas === 4);
   assert.ok(completo.nota && menos.nota);
+  assert.equal(completo.tipo, 'estimado');
 });
 
 const borradorDe = (ids: string[], medio: 'video' | 'foto' = 'video') => ids.map((shotId, i) => ({

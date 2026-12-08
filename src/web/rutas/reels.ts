@@ -307,13 +307,21 @@ export function rutasDeReels(estudio: Estudio): Router {
   return rutas;
 }
 
-/** SOCI-60 · Bloqueo en la lista de reels: motivo corto (el texto completo está en la vista del reel), paso y, si procede, el del control. */
+/**
+ * SOCI-60 · Bloqueo en la lista de reels: motivo corto y saneado (el texto completo está en la vista del reel), paso y, si procede, el del control.
+ * Se quitan las rutas absolutas (el motivo puede traer el `error.message` de un agente) y se corta por grafemas, sin partir un emoji.
+ */
 const MOTIVO_CORTO = 160;
+const RUTA_ABSOLUTA = /(?:[A-Za-z]:\\[^\s"'<>|,;)]+|\/(?:[^\s"'<>|/]+\/)+[^\s"'<>|/]*|~\/[^\s"'<>|,;)]+)/g;
+export function motivoCorto(motivo: string): string {
+  const limpio = motivo.replace(RUTA_ABSOLUTA, '…').replace(/\s+/g, ' ').trim();
+  const grafemas = [...new Intl.Segmenter('es', { granularity: 'grapheme' }).segment(limpio)].map(g => g.segment);
+  return grafemas.length > MOTIVO_CORTO ? `${grafemas.slice(0, MOTIVO_CORTO - 1).join('').trimEnd()}…` : limpio;
+}
 export function resumenDeBloqueo(b: BloqueoDeComanda, paso: string) {
-  const motivo = b.motivo.length > MOTIVO_CORTO ? `${b.motivo.slice(0, MOTIVO_CORTO - 1).trimEnd()}…` : b.motivo;
   return {
-    motivo, paso, ...(b.parada ? { parada: b.parada } : {}), ...(b.reintentable ? { reintentable: true as const } : {}),
-    ...(b.control ? { control: { motivo: b.control.motivo, detalle: b.control.detalle } } : {}),
+    motivo: motivoCorto(b.motivo), paso, ...(b.parada ? { parada: b.parada } : {}), ...(b.reintentable ? { reintentable: true as const } : {}),
+    ...(b.control ? { control: { motivo: b.control.motivo, detalle: motivoCorto(b.control.detalle) } } : {}),
   };
 }
 

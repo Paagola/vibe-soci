@@ -44,8 +44,9 @@ test('los cortes rápidos limitan los brutos y una acción en el sitio sigue req
   assert.equal(gasto.totalUsd, 5.5284);
   // SOCI-60: sin encargo la estimación sale de la referencia y no de los platos; la nota lo dice y no hay `planos`.
   assert.equal(gasto.planos, undefined);
-  assert.match(gasto.nota ?? '', /no por los platos/);
-  assert.match(gasto.nota ?? '', /añadir o quitar un plato no la cambia/);
+  assert.equal(gasto.tipo, 'maximo');
+  assert.match(gasto.nota ?? '', /Máximo previsto, no una estimación/);
+  assert.match(gasto.nota ?? '', /no de los platos ni del plan, y no se afina/);
 });
 
 test('el carril compacto ajusta las fotos a la duración total y conserva los fotogramas del gesto', () => {

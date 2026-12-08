@@ -30,6 +30,8 @@ export const EstimacionDeGasto = z.strictObject({
   planos: z.array(z.strictObject({ planoId: Id, segundos: Importe, usd: Importe })).optional(),
   modelo: z.enum(['magi-2', 'happy-wan']).optional(),
   nota: Texto.optional(),
+  /** SOCI-60 · `maximo`: cota superior fija que sale de la referencia (la web la etiqueta «Hasta X USD»); `estimado`: sale de los planos del encargo. */
+  tipo: z.enum(['maximo', 'estimado']).optional(),
 });
 export type EstimacionDeGasto = z.infer<typeof EstimacionDeGasto>;
 
