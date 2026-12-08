@@ -3,7 +3,7 @@
  * Sin red: el proveedor de fuentes es falso y devuelve una fuente OFL del propio catálogo con otro nombre.
  */
 import assert from 'node:assert/strict';
-import { copyFile, mkdir, mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
@@ -118,5 +118,34 @@ describe('Punto 2 · tokens y fuentes al dar de alta un local', () => {
     assert.deepEqual(f('playfair-display/PlayfairDisplay[wght].ttf'), { ejes: { wght: [400, 900] } }, 'coincide con el archivo');
     const { familiasDelCatalogo } = await import('../src/aplicacion/reel/familiasTipograficas.js');
     assert.deepEqual((await familiasDelCatalogo(join(RAIZ, 'recursos', 'tipografias'))).find(x => x.familia === 'Playfair Display')!.pesos, [400, 500, 600, 700, 800, 900], 'el selector no cambia');
+  });
+
+  it('SOCI-63: si TITULOS se descarga y TEXTOS falla, se borran las carpetas de esta alta; las que ya existían, no; el catálogo no cambia y no hay tokens', async () => {
+    const lato = await readFile(join(RAIZ, 'recursos', 'tipografias', 'lato', 'Lato-Regular.ttf'));
+    const base = await mkdtemp(join(tmpdir(), 'estudio-marca-huerfanas-'));
+    t_limpiar.push(base);
+    const tipografias = join(base, 'recursos', 'tipografias');
+    await mkdir(tipografias, { recursive: true });
+    await copyFile(join(RAIZ, 'recursos', 'tipografias', 'catalogo.json'), join(tipografias, 'catalogo.json'));
+    // Una carpeta de fuente que ya existía antes del alta (sin entrada en el catálogo): no se toca.
+    await mkdir(join(tipografias, 'dos-roto'), { recursive: true });
+    await writeFile(join(tipografias, 'dos-roto', 'previa.txt'), 'previa');
+    const antes = await readFile(join(tipografias, 'catalogo.json'), 'utf8');
+    const datos: Record<string, [string, Buffer]> = { 'Uno Nuevo': ['UnoNuevo-Regular.ttf', lato], 'Dos Roto': ['DosRoto.ttf', Buffer.from('basura')], 'Tres Nuevo': ['TresNuevo.ttf', lato] };
+    const proveedor: ProveedorDeFuentes = {
+      nombre: 'falso',
+      buscar: async (f) => (datos[f] ? { familia: f, archivo: { nombre: datos[f][0], bytes: datos[f][1] }, licencia: Buffer.from('OFL'), url: 'https://ejemplo/ofl/x', categoria: 'SANS_SERIF' } : undefined),
+    };
+    const estado = async () => ({ carpetas: (await readdir(tipografias)).sort(), catalogo: await readFile(join(tipografias, 'catalogo.json'), 'utf8'), tokens: await stat(join(base, 'marcas', 'huerfanas', 'tokens.json')).then(() => true, () => false) });
+    const conRoles = (...r: Array<['TITULOS' | 'TEXTOS' | 'ROTULO', string]>) => marca('huerfanas', r.map(([rol, descripcion]) => ({ rol, descripcion })));
+    const previo = await estado();
+    // TEXTOS ilegible tras un TITULOS bueno.
+    await assert.rejects(prepararMarca({ raiz: base, proveedor, hoy: () => '2026-12-09' }, conRoles(['TITULOS', 'Uno Nuevo'], ['TEXTOS', 'Dos Roto'])), /No se puede leer la fuente DosRoto\.ttf/);
+    assert.deepEqual(await estado(), { ...previo, carpetas: previo.carpetas });
+    assert.equal(await readFile(join(tipografias, 'dos-roto', 'previa.txt'), 'utf8'), 'previa', 'la carpeta que ya existía sigue intacta');
+    assert.equal((await estado()).catalogo, antes, 'el catálogo no cambia byte a byte');
+    // ROTULO ilegible tras TITULOS y TEXTOS buenos: se borran las dos carpetas nuevas.
+    await assert.rejects(prepararMarca({ raiz: base, proveedor, hoy: () => '2026-12-09' }, conRoles(['TITULOS', 'Uno Nuevo'], ['TEXTOS', 'Tres Nuevo'], ['ROTULO', 'Dos Roto'])), /No se puede leer la fuente/);
+    assert.deepEqual(await estado(), previo);
   });
 });

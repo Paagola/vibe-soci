@@ -103,6 +103,9 @@ export async function prepararMarca(deps: { raiz: string; proveedor?: ProveedorD
   const rutaCatalogo = join(carpetaFuentes, 'catalogo.json');
   const catalogo = JSON.parse(await readFile(rutaCatalogo, 'utf8')) as { fuentes: EntradaCatalogo[]; [k: string]: unknown };
   const fuentes: FuenteDeMarca[] = [];
+  /** Carpetas de fuentes que ESTA alta ha creado (las que ya existían no se tocan): si algo falla después, se borran todas. */
+  const nuevas: string[] = [];
+  const quitar = (id: string) => rm(join(carpetaFuentes, id), { recursive: true, force: true });
 
   const resolver = async (rol: FuenteDeMarca['rol'], descripcion: string): Promise<FuenteDeMarca> => {
     // «Playfair Display» es un nombre entero; «Bebas Neue Sans-Serif», no: se prueba primero tal cual y después limpio.
@@ -120,6 +123,7 @@ export async function prepararMarca(deps: { raiz: string; proveedor?: ProveedorD
     }
     if (descargada) {
       const id = idDeFuente(familia);
+      if (!(await existe(join(carpetaFuentes, id)))) nuevas.push(id);
       await mkdir(join(carpetaFuentes, id), { recursive: true });
       await writeFile(join(carpetaFuentes, id, descargada.archivo.nombre), descargada.archivo.bytes);
       const archivoDescargado = join(carpetaFuentes, id, descargada.archivo.nombre);
@@ -130,7 +134,7 @@ export async function prepararMarca(deps: { raiz: string; proveedor?: ProveedorD
         if (cubre.ok) pesos = pesosDeLaFuente(archivoDescargado);
       } catch (error) {
         // Falla en cerrado: sin carpeta a medias ni entrada sin pesos.
-        await rm(join(carpetaFuentes, id), { recursive: true, force: true });
+        if (nuevas.includes(id)) await quitar(id);
         throw error instanceof Error && /pesos|tipografía válida/.test(error.message) ? error
           : new Error(`No se puede leer la fuente ${descargada.archivo.nombre} de ${familia}: ${error instanceof Error ? error.message : String(error)}.`);
       }
@@ -149,7 +153,10 @@ export async function prepararMarca(deps: { raiz: string; proveedor?: ProveedorD
         });
         return { rol, pedida: descripcion, id, estado: 'DESCARGADA', nota: `${familia}, de ${deps.proveedor!.nombre}; tiene Ñ, tildes y signos de apertura.` };
       }
-      await rm(join(carpetaFuentes, id), { recursive: true, force: true });
+      if (nuevas.includes(id)) {
+        await quitar(id);
+        nuevas.splice(nuevas.indexOf(id), 1);
+      }
       const parecida = parecidaDelCatalogo(descripcion, rol);
       return { rol, pedida: descripcion, id: parecida, estado: 'SUSTITUIDA', nota: `${familia} no tiene ${cubre.faltan.join(' ')}: se usa ${parecida}, PENDIENTE de confirmar con el local.` };
     }
@@ -158,11 +165,18 @@ export async function prepararMarca(deps: { raiz: string; proveedor?: ProveedorD
   };
 
   const porRol = (rol: FuenteDeMarca['rol']) => marca.tipografias.find((t) => t.rol === rol)?.descripcion;
-  const titulos = await resolver('TITULOS', porRol('TITULOS') ?? 'grotesca display');
-  const textos = await resolver('TEXTOS', porRol('TEXTOS') ?? 'grotesca de texto');
-  const rotulo = porRol('ROTULO') ? await resolver('ROTULO', porRol('ROTULO')!) : { ...textos, rol: 'ROTULO' as const };
-  fuentes.push(titulos, textos, ...(porRol('ROTULO') ? [rotulo] : []));
-  if (fuentes.some((f) => f.estado === 'DESCARGADA')) await writeFile(rutaCatalogo, `${JSON.stringify(catalogo, null, 2)}\n`);
+  let titulos: FuenteDeMarca, textos: FuenteDeMarca, rotulo: FuenteDeMarca;
+  try {
+    titulos = await resolver('TITULOS', porRol('TITULOS') ?? 'grotesca display');
+    textos = await resolver('TEXTOS', porRol('TEXTOS') ?? 'grotesca de texto');
+    rotulo = porRol('ROTULO') ? await resolver('ROTULO', porRol('ROTULO')!) : { ...textos, rol: 'ROTULO' as const };
+    fuentes.push(titulos, textos, ...(porRol('ROTULO') ? [rotulo] : []));
+    if (fuentes.some((f) => f.estado === 'DESCARGADA')) await writeFile(rutaCatalogo, `${JSON.stringify(catalogo, null, 2)}\n`);
+  } catch (error) {
+    // Falla en cerrado: ninguna carpeta nueva de esta alta (ni de un rol anterior) queda sin entrada en el catálogo.
+    for (const id of nuevas) await quitar(id);
+    throw error;
+  }
 
   // Colores: un token por nombre. Titular y texto en el más claro (los fondos de las piezas suelen ser oscuros o fotos);
   // el rótulo, en el de más carácter (ni el más oscuro ni el más claro).
