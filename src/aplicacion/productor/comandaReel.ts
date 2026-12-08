@@ -52,6 +52,8 @@ export interface DependenciasProductorReel {
   etapas: EtapasDelReel;
   /** Carpeta de datos: el reel trabaja en `<carpetaDatos>/reels/<reelId>`. */
   carpetaDatos: string;
+  /** Catálogo tipográfico contra el que se valida la tipografía de marca del encargo (por defecto, el del repositorio). */
+  carpetaTipografias?: string;
   ahora?: () => Date;
 }
 
@@ -440,7 +442,7 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
   return {
     async crearComanda(entrada) {
       const comanda = crearComandaDeDominio(entrada);
-      await exigirEncargoAdmisible(comanda.entrada, etapas.costeVideo, deps.carpetaDatos);
+      await exigirEncargoAdmisible(comanda.entrada, etapas.costeVideo, deps.carpetaDatos, deps.carpetaTipografias);
       const { reelId } = comanda.entrada;
       const huellaEntrada = huella(['comanda-reel', comanda.entrada]);
       await enExclusiva(() => almacen.conExpediente(reelId, async sesion => {

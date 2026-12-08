@@ -296,8 +296,8 @@ export class ProductorGeneracionReel {
         tipo: 'revision_creativa', artefactoRef: `${c.reelId}/fotogramas`,
         objetivo: `Aprueba ${c.gen.fotogramas.length} fotogramas (${dudosos} para revisar)`
           + (!riesgo.magi ? '.'
-            : conservado ? `; el control Magi de 4 s de ${riesgo.planoId} ya ${conservado.estado} y conservado, sin cargo nuevo.`
-            : ` y lanzar el control Magi de 4 s de ${riesgo.planoId}, cotizado en ${control} USD.`),
+            : conservado ? `; el ${this.controlDicho()} de ${riesgo.planoId} ya ${conservado.estado} y conservado, sin cargo nuevo.`
+            : ` y lanzar el ${this.controlDicho()} de ${riesgo.planoId}, cotizado en ${control} USD.`),
       },
     };
     await c.guardar();
@@ -386,7 +386,7 @@ export class ProductorGeneracionReel {
     if (await this.procesarMagi(c, registro) === 'espera') return;
     if (magiSinAcceso(registro)) return this.pedirAccesoMagi(c, registro);
     if (registro.estado !== 'verificado') {
-      return this.bloquear(c, `El control de 4 s de ${riesgo.planoId} quedó ${registro.estado}: ${registro.motivo ?? 'sin detalle'}`);
+      return this.bloquear(c, `El ${this.controlDicho()} de ${riesgo.planoId} quedó ${registro.estado}: ${registro.motivo ?? 'sin detalle'}`);
     }
     c.gen.solicitud = {
       parada: 'control',
@@ -394,7 +394,7 @@ export class ProductorGeneracionReel {
         ...(registro.recortes ? [registro.recortes.map(({ planoId, desde, hasta }) => [planoId, desde, hasta])] : [])]),
       peticion: {
         tipo: 'revision_creativa', artefactoRef: `${c.reelId}/control/${riesgo.planoId}`,
-        objetivo: `Revisa el control Magi de 4 s de ${riesgo.planoId} (${registro.revision?.direccion.motivo ?? ''}).`,
+        objetivo: `Revisa el ${this.controlDicho()} de ${riesgo.planoId} (${registro.revision?.direccion.motivo ?? ''}).`,
       },
     };
     await c.guardar();
@@ -440,6 +440,12 @@ export class ProductorGeneracionReel {
       },
     };
     await c.guardar();
+  }
+
+  /** El control tal como se lo dice la parada a la persona: el modelo y la duración reales («control Happy Wan de 3 s», «control Magi de 4 s»). */
+  private controlDicho(): string {
+    const perfil = this.o.video.perfil;
+    return `control ${perfil?.modelo === 'happy-wan' ? 'Happy Wan' : 'Magi'} de ${perfil?.duracionControlS ?? 4} s`;
   }
 
   private peticion(c: Contexto, plano: PlanoParaGenerar, clase: RegistroMagi['clase']): PeticionVideo {
