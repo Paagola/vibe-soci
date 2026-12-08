@@ -107,6 +107,15 @@ export interface DecididoWeb {
 }
 export interface AgenteDelReel { rol: string; accion: string; desde: string; zona?: string }
 
+/** SOCI-64 · reservas de gasto de Gemini (contrato SOCI-59): una por llamada de pago; abierta hasta que se liquida. */
+export interface ReservaDeGeminiWeb {
+  reservaId: string; taskId: string; estimadoUsd: number; fecha: string; estado: 'abierta' | 'liquidada'; cargoUsd?: number;
+  /** Lo que continuar volverá a pedir de esta reserva (abierta o resuelta por una persona y aún sin repetir). */
+  repetirUsd?: number;
+  decision?: { resultado: 'cobrada' | 'no_cobrada'; persona: string; via: string; fecha: string; importeUsd?: number };
+}
+export interface ReservasDeGeminiWeb { abiertasUsd: number; liquidadasUsd: number; detalle: ReservaDeGeminiWeb[]; /** Suma de `repetirUsd`; ausente si no hay nada pendiente de repetir. */ repetirUsd?: number }
+
 export interface VistaDeReelWeb {
   reelId: string;
   paso: PasoDeReel;
@@ -119,10 +128,14 @@ export interface VistaDeReelWeb {
   lecturaReferencia?: LecturaReferenciaWeb;
   planificacion?: PlanificacionDelReelWeb;
   peticiones: PeticionWeb[];
-  bloqueo?: { motivo: string; peticionId?: string; parada?: ParadaDeReel; reanudarEn?: PasoDeReel; reintentable?: true; fecha: string; rotulosSinAnclar?: RotuloSinAnclarWeb[] };
+  bloqueo?: { motivo: string; peticionId?: string; parada?: ParadaDeReel; reanudarEn?: PasoDeReel; reintentable?: true; fecha: string; rotulosSinAnclar?: RotuloSinAnclarWeb[];
+    /** SOCI-64 · reservas de gasto abiertas que bloquean la comanda tras una caída (SOCI-59). */
+    reservaIds?: string[];
+    /** Lo que continuar volverá a pedir al resolver las reservas del bloqueo (hasta ese importe). */
+    repetirUsd?: number };
   cambiosPendientes: unknown[];
   gasto: {
-    gemini: { imagenesUsd: number; modelosUsd: number; totalUsd: number };
+    gemini: { imagenesUsd: number; modelosUsd: number; totalUsd: number; comprometidoUsd?: number; reservas?: ReservasDeGeminiWeb };
     higgsfield: { magiUsd: number; totalUsd: number };
     totalUsd: number;
     estimado?: EstimacionDeGastoWeb;
@@ -180,12 +193,23 @@ export const ETIQUETA_DE_PASO: Record<PasoDeReel, string> = {
 };
 
 /** Qué botón ofrece el lienzo para seguir sin parada pendiente (o ninguno si no toca). */
-export function accionDeAvance(v: VistaDeReelWeb): 'Empezar' | 'Continuar' | 'Reintentar' | undefined {
+function accionSinReservas(v: VistaDeReelWeb): 'Empezar' | 'Continuar' | 'Reintentar' | undefined {
   if (v.trabajo.avanzando || v.paradaPendiente || v.paso === 'entregado') return undefined;
   if (v.paso === 'bloqueado' || v.bloqueo) return v.bloqueo?.reintentable ? 'Reintentar' : undefined;
   if (v.trabajo.error) return 'Reintentar';
   return v.paso === 'analisis' && !v.medios.analisis.length ? 'Empezar' : 'Continuar';
 }
+
+/**
+ * SOCI-64 · Con una reserva de gasto abierta no se ofrece seguir: reenviar crearía otra reserva sin resolver la anterior
+ * (posible cobro doble). Hay que declararla primero («Cobrada» / «No cobrada»).
+ */
+export const accionDeAvance = (v: VistaDeReelWeb): 'Empezar' | 'Continuar' | 'Reintentar' | undefined =>
+  reservasAbiertasDe(v).length ? undefined : accionSinReservas(v);
+
+/** La acción que se ofrecería si no hubiera reservas abiertas: el lienzo la muestra apagada con el motivo. */
+export const accionRetenidaPorReserva = (v: VistaDeReelWeb): 'Empezar' | 'Continuar' | 'Reintentar' | undefined =>
+  reservasAbiertasDe(v).length ? accionSinReservas(v) : undefined;
 
 const PASO_A_NODO: Record<Exclude<PasoDeReel, 'generacion' | 'bloqueado'>, NodoId> = {
   analisis: 'analisis', direccion: 'concepto', parada_concepto: 'concepto', parada_fotogramas: 'fotogramas',
@@ -536,4 +560,39 @@ export function etiquetaDeControl(
   const largo = ['Clip de control', dur && `de ${dur}`, nombre && `· ${nombre}`].filter(Boolean).join(' ');
   const corto = ['Control', dur, video && nombre && `· ${nombre}`].filter(Boolean).join(' ');
   return { largo, corto };
+}
+
+// ------------------------------------------------------------------ SOCI-64 · resolver una reserva de gasto abierta
+
+/** Importes de reservas sin recortar: el servidor cuenta en nanodólares (9 decimales), así que lo que se ve se puede escribir y vale. */
+export const formatoUsdFino = (n: number) => `${n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 9 })} USD`;
+
+export const reservasDe = (v: Pick<VistaDeReelWeb, 'gasto'>): ReservaDeGeminiWeb[] => v.gasto.gemini.reservas?.detalle ?? [];
+export const reservasAbiertasDe = (v: Pick<VistaDeReelWeb, 'gasto'>): ReservaDeGeminiWeb[] => reservasDe(v).filter((r) => r.estado === 'abierta');
+
+/** Lo que continuar volverá a pedir en total: la suma de lo pendiente (`reservas.repetirUsd`); el del bloqueo solo si falta, porque se vacía al resolver. */
+export const repetirUsdDe = (v: Pick<VistaDeReelWeb, 'bloqueo' | 'gasto'>): number | undefined => v.gasto.gemini.reservas?.repetirUsd ?? v.bloqueo?.repetirUsd;
+
+/** Con trabajo en marcha una reserva abierta es una llamada normal en vuelo, no una caída: no se ofrece resolverla. */
+export const reservasPorResolverDe = (v: Pick<VistaDeReelWeb, 'gasto' | 'trabajo'>): ReservaDeGeminiWeb[] => (v.trabajo.avanzando ? [] : reservasAbiertasDe(v));
+
+/** El aviso del reel lo anuncia la sección que lo repite (rótulos o reserva), no el lienzo: así se oye una sola vez. */
+export const avisoEnSeccion = (v: Pick<VistaDeReelWeb, 'bloqueo' | 'gasto' | 'trabajo'> | undefined): boolean =>
+  Boolean(v && (rotulosSinAnclarDe(v).length || reservasPorResolverDe(v).length));
+
+/** Importe opcional de «Cobrada»: vacío = lo reservado; si no, un número > 0 y ≤ lo reservado (coma o punto decimal). */
+export function importeDeCobro(texto: string, reservadoUsd: number): { importeUsd?: number; error?: string } {
+  const t = texto.trim().replace(',', '.');
+  if (!t) return {};
+  if (!/^\d+(\.\d+)?$/.test(t)) return { error: 'Escribe un importe en USD, por ejemplo 0,02.' };
+  const n = Number(t);
+  if (!(n > 0)) return { error: 'El importe debe ser mayor que 0.' };
+  // El servidor redondea a nanodólares: un importe que se queda en 0 se liquidaría «cobrada» sin cobrar nada.
+  if (Math.round(n * 1e9) < 1) return { error: 'El importe es demasiado pequeño: el mínimo es 0,000000001 USD.' };
+  if (n > reservadoUsd + 1e-9) return { error: `El importe no puede superar lo reservado (${formatoUsdFino(reservadoUsd)}).` };
+  return { importeUsd: n };
+}
+
+export function decisionDeReserva(resultado: 'cobrada' | 'no_cobrada', reservaId: string, importeUsd?: number): Record<string, unknown> & { tipo: 'resolver_reserva' } {
+  return { tipo: 'resolver_reserva', resultado, reservaId, ...(resultado === 'cobrada' && importeUsd !== undefined ? { importeUsd } : {}) };
 }

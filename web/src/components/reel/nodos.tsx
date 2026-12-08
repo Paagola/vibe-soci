@@ -25,6 +25,7 @@ import { BloqueoDelControl, ResultadoDelControl } from './controlDeEntrega';
 import { ConformidadDelEncargo } from './conformidad';
 import { NOMBRE_DE_MODELO } from '@/lib/encargoReel';
 import { RotulosSinAnclar } from './rotulosSinAnclar';
+import { ReservaDeGasto } from './reservaDeGasto';
 
 interface PropsDeNodo { v: VistaDeReelWeb; estado: EstadoDeNodo }
 
@@ -132,6 +133,7 @@ function Analisis({ v, estado }: PropsDeNodo) {
           </div>
         </div>
       ))}
+      <ReservaDeGasto v={v} />
     </div>
   );
 }
