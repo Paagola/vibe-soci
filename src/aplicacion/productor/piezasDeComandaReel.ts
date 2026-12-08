@@ -3,7 +3,9 @@
  * plan y los platos, paquete de montaje desde los brutos aprobados y la mezcla, y entradas del tablero de activos.
  * Sin estado ni E/S salvo leer las medidas de las fotos de los platos.
  */
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
+import { RAIZ } from '../../config.js';
+import { detallesDeTipografiaDeMarca, familiasDelCatalogo } from '../reel/familiasTipograficas.js';
 import { rutaDeSonidoSegura } from '../reel/rutasDeSonido.js';
 import sharp from 'sharp';
 import { MAX_REFERENCIAS_NANO, estimarUsd } from '../../adaptadores/gemini/imagenGemini.js';
@@ -164,7 +166,14 @@ export async function exigirRutasDeSonido(rutas: ReadonlyArray<string | undefine
 }
 
 /** Rechaza al crear (400) lo que se descubriría después de pagar: rutas de sonido, tipografía y un encargo que la fase A no admite. */
-export async function exigirEncargoAdmisible(entrada: ComandaDeEntrada, coste: CosteDeVideo | undefined, carpetaDatos: string): Promise<void> {
+export async function exigirEncargoAdmisible(
+  entrada: ComandaDeEntrada, coste: CosteDeVideo | undefined, carpetaDatos: string, carpetaTipografias = join(RAIZ, 'recursos', 'tipografias'),
+): Promise<void> {
+  const marca = entrada.encargo?.tipografia;
+  if (marca) {
+    const motivos = detallesDeTipografiaDeMarca(marca, await familiasDelCatalogo(carpetaTipografias));
+    if (motivos.length) throw new ErrorDeUsuario('La comanda del reel no es válida.', motivos);
+  }
   await exigirRutasDeSonido([entrada.mezcla.audio?.ruta, ...(entrada.mezcla.pistas ?? []).map(p => p.ruta)], carpetaDatos, entrada.reelId);
   const encargo = entrada.encargo;
   if (!encargo || !coste?.fase) return;

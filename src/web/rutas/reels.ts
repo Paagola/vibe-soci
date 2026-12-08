@@ -187,17 +187,6 @@ export function rutasDeReels(estudio: Estudio): Router {
 
   rutas.post('/', async (req, res) => {
     const entrada = validar(ComandaDeEntrada, completarHuellasDeInventario(req.body), 'La comanda del reel no es válida.');
-    const marca = entrada.encargo?.tipografia;
-    if (marca) {
-      const familias = await familiasDelCatalogo(join(RAIZ, 'recursos', 'tipografias'));
-      if (!familias.some(f => f.familia === marca.familia && f.archivo === marca.archivo)) {
-        throw new ErrorDeUsuario('La comanda del reel no es válida.', [`encargo.tipografia: ${marca.familia} (${marca.archivo}) no está en el catálogo tipográfico.`]);
-      }
-      const peso = familias.find(f => f.familia === marca.familia)!.pesos;
-      if (marca.peso !== undefined && peso.length && !peso.includes(marca.peso)) {
-        throw new ErrorDeUsuario('La comanda del reel no es válida.', [`encargo.tipografia.peso: ${marca.peso} no está entre los pesos de ${marca.familia} (${peso.join(', ')}).`]);
-      }
-    }
     const modo = estudio.reels();
     const existia = Boolean(await modo.almacen.leer(entrada.reelId).catch(() => undefined));
     const vista = await comoHttp(() => modo.productor.crearComanda(entrada));

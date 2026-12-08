@@ -69,7 +69,10 @@
           100
         ]
       },
-      "nota": "Revival de Alternate Gothic No. 1 (1903), de la época de los carteles de tipos de madera. Alta, estrecha y pesada."
+      "nota": "Revival de Alternate Gothic No. 1 (1903), de la época de los carteles de tipos de madera. Alta, estrecha y pesada.",
+      "pesos": [
+        400
+      ]
     },
     {
       "id": "plex-mono",
@@ -82,6 +85,9 @@
         "monoespaciada",
         "texto",
         "versalitas"
+      ],
+      "pesos": [
+        500
       ]
     },
     {
@@ -94,6 +100,9 @@
       "clasificacion": [
         "monoespaciada",
         "texto"
+      ],
+      "pesos": [
+        400
       ]
     },
     {
@@ -167,7 +176,10 @@
           72
         ]
       },
-      "nota": "Script de florituras para logotipos tipográficos (post-11 «Dishes at», 20, 21, 14)."
+      "nota": "Script de florituras para logotipos tipográficos (post-11 «Dishes at», 20, 21, 14).",
+      "pesos": [
+        400
+      ]
     },
     {
       "id": "kaushan-script",
@@ -180,7 +192,10 @@
         "script",
         "pincel"
       ],
-      "nota": "Script de pincel que cruza un palo seco (post-12 «Tasty», 24 «Paella», 30)."
+      "nota": "Script de pincel que cruza un palo seco (post-12 «Tasty», 24 «Paella», 30).",
+      "pesos": [
+        400
+      ]
     },
     {
       "id": "fraunces",
@@ -309,7 +324,10 @@
         "condensada",
         "display"
       ],
-      "nota": "Serif editorial estrecha, de contraste medio: la voz «literaria» para el nombre de un plato en caja baja."
+      "nota": "Serif editorial estrecha, de contraste medio: la voz «literaria» para el nombre de un plato en caja baja.",
+      "pesos": [
+        400
+      ]
     },
     {
       "id": "instrument-serif-italica",
@@ -324,7 +342,10 @@
         "editorial",
         "display"
       ],
-      "nota": "Itálica para la frase corta que acompaña a un titular de palo seco."
+      "nota": "Itálica para la frase corta que acompaña a un titular de palo seco.",
+      "pesos": [
+        400
+      ]
     },
     {
       "id": "sacramento",
@@ -338,7 +359,10 @@
         "monolineal",
         "manuscrita"
       ],
-      "nota": "La manuscrita monolineal que faltaba (post-11 «Dishes at»): trazo fino y uniforme, sin florituras."
+      "nota": "La manuscrita monolineal que faltaba (post-11 «Dishes at»): trazo fino y uniforme, sin florituras.",
+      "pesos": [
+        400
+      ]
     },
     {
       "id": "caveat",
@@ -374,7 +398,10 @@
         "display",
         "solo-mayusculas"
       ],
-      "nota": "Tipografía de marca de Torre de Vega (datos/locales/torre-de-vega/marca.json). Títulos. Solo tiene mayúsculas."
+      "nota": "Tipografía de marca de Torre de Vega (datos/locales/torre-de-vega/marca.json). Títulos. Solo tiene mayúsculas.",
+      "pesos": [
+        400
+      ]
     },
     {
       "id": "lora",
@@ -429,7 +456,10 @@
         "display",
         "alto-contraste"
       ],
-      "nota": "Tipografía de marca de Sushita Chinitas (sacada de la hoja de estilos de sushita.com/sushita-chinitas/). Títulos."
+      "nota": "Tipografía de marca de Sushita Chinitas (sacada de la hoja de estilos de sushita.com/sushita-chinitas/). Títulos.",
+      "pesos": [
+        400
+      ]
     },
     {
       "id": "lato",
@@ -442,7 +472,10 @@
         "humanista",
         "texto"
       ],
-      "nota": "Tipografía de marca de Sushita Chinitas (sacada de la hoja de estilos de sushita.com/sushita-chinitas/). Textos."
+      "nota": "Tipografía de marca de Sushita Chinitas (sacada de la hoja de estilos de sushita.com/sushita-chinitas/). Textos.",
+      "pesos": [
+        400
+      ]
     },
     {
       "id": "lato-negrita",
@@ -456,7 +489,10 @@
         "texto",
         "negrita"
       ],
-      "nota": "Tipografía de marca de Sushita Chinitas (sacada de la hoja de estilos de sushita.com/sushita-chinitas/). Textos (negrita)."
+      "nota": "Tipografía de marca de Sushita Chinitas (sacada de la hoja de estilos de sushita.com/sushita-chinitas/). Textos (negrita).",
+      "pesos": [
+        700
+      ]
     },
     {
       "id": "jost",
@@ -492,7 +528,10 @@
         "editorial",
         "display"
       ],
-      "nota": "Titular corto con mucho peso cuando la fotografía deja una franja estrecha."
+      "nota": "Titular corto con mucho peso cuando la fotografía deja una franja estrecha.",
+      "pesos": [
+        900
+      ]
     },
     {
       "id": "mazius-display",
@@ -508,7 +547,10 @@
         "alto-contraste",
         "display"
       ],
-      "nota": "Titular editorial con espacio libre y contraste suficiente para sus trazos finos."
+      "nota": "Titular editorial con espacio libre y contraste suficiente para sus trazos finos.",
+      "pesos": [
+        400
+      ]
     },
     {
       "id": "mattone",
@@ -524,7 +566,10 @@
         "pesada",
         "display"
       ],
-      "nota": "Una o dos palabras de cartel cuando la marca admite una voz ancha y de gran peso."
+      "nota": "Una o dos palabras de cartel cuando la marca admite una voz ancha y de gran peso.",
+      "pesos": [
+        900
+      ]
     },
     {
       "id": "ronzino",
@@ -539,7 +584,10 @@
         "texto",
         "apoyo"
       ],
-      "nota": "Texto de apoyo para acompañar un titular expresivo sin competir por la atención."
+      "nota": "Texto de apoyo para acompañar un titular expresivo sin competir por la atención.",
+      "pesos": [
+        400
+      ]
     },
     {
       "id": "playfair-display",
@@ -551,7 +599,15 @@
       "clasificacion": [
         "serif"
       ],
-      "nota": "Tipografía de marca de Asador El Sarmiento (titulos), descargada al dar de alta el local."
+      "nota": "Tipografía de marca de Asador El Sarmiento (titulos), descargada al dar de alta el local.",
+      "pesos": [
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ]
     }
   ]
 }
