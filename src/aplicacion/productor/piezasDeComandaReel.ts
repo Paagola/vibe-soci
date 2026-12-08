@@ -70,6 +70,10 @@ export function estimarGastoDeComanda(
     fotogramas, nanoPorFotogramaUsd, geminiImagenesUsd, segundosTanda, higgsfieldControlUsd, higgsfieldTandaUsd,
     modelosUsd: redondear(modelosUsd), geminiUsd, higgsfieldUsd, totalUsd: redondear(geminiUsd + higgsfieldUsd),
     tarifas: { modeloNano: MODELO_NANO, magiUsdPorSegundo: coste.usdPorSegundo },
+    tipo: 'maximo',
+    nota: 'Máximo previsto, no una estimación: sale de la referencia (celdas del análisis, sus segundos en vídeo y el límite de tomas), '
+      + 'no de los platos ni del plan, y no se afina después; el gasto real suele quedar por debajo y se registra por fotograma y por vídeo. '
+      + 'Con un encargo por planos la estimación sale de los planos pedidos (campo planos).',
   };
 }
 
@@ -91,7 +95,7 @@ function estimarGastoDelEncargo(encargo: EncargoDeReel, modelosUsd: number, cost
     fotogramas: encargo.planos.length, nanoPorFotogramaUsd, geminiImagenesUsd, segundosTanda, higgsfieldControlUsd, higgsfieldTandaUsd,
     modelosUsd: redondear(modelosUsd), geminiUsd, higgsfieldUsd, totalUsd: redondear(geminiUsd + higgsfieldUsd),
     tarifas: { modeloNano: MODELO_NANO, magiUsdPorSegundo: coste.usdPorSegundo },
-    planos, modelo: coste.modelo, nota: 'Estimación por los planos del encargo: un fotograma Nano por plano, el control y los segundos de cada plano en vídeo.',
+    planos, modelo: coste.modelo, tipo: 'estimado', nota: 'Estimación por los planos del encargo: un fotograma Nano por plano, el control y los segundos de cada plano en vídeo.',
   };
 }
 

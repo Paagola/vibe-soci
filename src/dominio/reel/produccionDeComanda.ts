@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ViaDeConfirmacion } from '../brief.js';
 import { CambioDePlato, InsumosDeHuellas, ParadaDeComanda, PasoDeComanda } from './comanda.js';
 import { EnteroNoNegativo, EnteroPositivo, Id, Sha256, Texto } from './contratos/comun.js';
+import { CriterioDeEntrega } from './entrega.js';
 import { LecturaDeReferencia } from './lecturaDeReferencia.js';
 
 // Estado de producción de la comanda del reel (Fase 9): lo que las etapas devolvieron y el Productor necesita para
@@ -29,11 +30,29 @@ export const EstimacionDeGasto = z.strictObject({
   planos: z.array(z.strictObject({ planoId: Id, segundos: Importe, usd: Importe })).optional(),
   modelo: z.enum(['magi-2', 'happy-wan']).optional(),
   nota: Texto.optional(),
+  /** SOCI-60 · `maximo`: cota superior fija que sale de la referencia (la web la etiqueta «Hasta X USD»); `estimado`: sale de los planos del encargo. */
+  tipo: z.enum(['maximo', 'estimado']).optional(),
 });
 export type EstimacionDeGasto = z.infer<typeof EstimacionDeGasto>;
 
+/** SOCI-60 · Motivo estructurado de un bloqueo del control de entrega previo a la parada 4: el criterio que falla (o no se pudo medir) y su texto. */
+export const BloqueoDelControl = z.strictObject({
+  /** Criterio principal: el primero que falla (FAIL) o, si ninguno falla, el primero sin medir (UNVERIFIED). */
+  motivo: CriterioDeEntrega,
+  /** Texto de ese criterio (el mismo que aparece en `motivo` del bloqueo). */
+  detalle: Texto,
+  /** Todos los criterios que no pasan, en el orden del texto del bloqueo. */
+  criterios: z.array(z.strictObject({
+    criterio: CriterioDeEntrega, estado: z.enum(['FAIL', 'UNVERIFIED']),
+    medido: z.union([z.number(), z.string(), z.boolean()]).nullable(), esperado: Texto, detalle: Texto,
+  })).min(1),
+});
+export type BloqueoDelControl = z.infer<typeof BloqueoDelControl>;
+
 export const BloqueoDeComanda = z.strictObject({
   motivo: Texto,
+  /** SOCI-60 · Solo si lo causa el control de entrega previo a aprobar el máster; el texto de `motivo` se mantiene. */
+  control: BloqueoDelControl.optional(),
   /** Petición de la cola que hay que resolver para seguir (si la hay). */
   peticionId: Id.optional(),
   /** Parada rechazada que lo causa (si lo causa un rechazo). */

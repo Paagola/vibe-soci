@@ -49,6 +49,8 @@ export interface EstimacionDeGastoWeb {
   planos?: number | GastoPorPlanoWeb[]; nota?: string;
   /** SOCI-58 · modelo de vídeo con el que se calcula (solo con encargo por planos). */
   modelo?: string;
+  /** SOCI-60 · `'maximo'` (sin encargo): cota superior fija por la referencia, no una estimación; ausente en servidores anteriores. */
+  tipo?: 'maximo' | 'estimado';
 }
 export interface MetricasDePlanificacionWeb {
   llamadas?: number;
@@ -115,6 +117,9 @@ export interface ReservaDeGeminiWeb {
   decision?: { resultado: 'cobrada' | 'no_cobrada'; persona: string; via: string; fecha: string; importeUsd?: number };
 }
 export interface ReservasDeGeminiWeb { abiertasUsd: number; liquidadasUsd: number; detalle: ReservaDeGeminiWeb[]; /** Suma de `repetirUsd`; ausente si no hay nada pendiente de repetir. */ repetirUsd?: number }
+/** SOCI-60 · criterios que no pasan en el control previo a aprobar el máster (FAIL primero). */
+export interface CriterioDelBloqueoWeb { criterio: string; estado: 'FAIL' | 'UNVERIFIED'; medido: number | string | boolean | null; esperado: string; detalle: string }
+export interface ControlDelBloqueoWeb { motivo: string; detalle: string; criterios: CriterioDelBloqueoWeb[] }
 
 export interface VistaDeReelWeb {
   reelId: string;
@@ -132,7 +137,9 @@ export interface VistaDeReelWeb {
     /** SOCI-64 · reservas de gasto abiertas que bloquean la comanda tras una caída (SOCI-59). */
     reservaIds?: string[];
     /** Lo que continuar volverá a pedir al resolver las reservas del bloqueo (hasta ese importe). */
-    repetirUsd?: number };
+    repetirUsd?: number;
+    /** SOCI-60 · motivo estructurado cuando lo causa el control de entrega (el texto del motivo se mantiene como respaldo). */
+    control?: ControlDelBloqueoWeb };
   cambiosPendientes: unknown[];
   gasto: {
     gemini: { imagenesUsd: number; modelosUsd: number; totalUsd: number; comprometidoUsd?: number; reservas?: ReservasDeGeminiWeb };
@@ -456,11 +463,13 @@ export function decisionDeConciliacion(p: PeticionWeb, e: EleccionDeConciliacion
 
 /** SOCI-56 · Texto del paquete: el recuento debe coincidir con lo que el manifiesto contiene. `archivos` lista solo los medios. */
 export function textoDelPaquete(e: { version: number; archivos: unknown[]; totalEntradas?: number }): string {
-  const medios = `${e.archivos.length} ${e.archivos.length === 1 ? 'medio' : 'medios'}`;
-  return e.totalEntradas !== undefined && e.totalEntradas !== e.archivos.length
-    ? `Paquete v${e.version} · ${e.totalEntradas} entradas (${medios})`
-    : `Paquete v${e.version} · ${medios}`;
+  // SOCI-60: con `totalEntradas` (las del manifiesto) es la cifra del paquete; «N medios» solo si el servidor no la trae.
+  if (e.totalEntradas !== undefined) return `Paquete v${e.version} · ${e.totalEntradas} ${e.totalEntradas === 1 ? 'entrada' : 'entradas'}`;
+  return `Paquete v${e.version} · ${e.archivos.length} ${e.archivos.length === 1 ? 'medio' : 'medios'}`;
 }
+
+/** SOCI-60 · «Hasta X USD» cuando el servidor lo declara cota máxima; si no llega `tipo`, el rótulo de siempre. */
+export const esMaximoPrevisto = (e: Pick<EstimacionDeGastoWeb, 'tipo'> | undefined): boolean => e?.tipo === 'maximo';
 
 /** SOCI-56 · Pie del estimado: sobre cuántos planos se calcula o por qué no varía con los platos. */
 export function notaDelEstimado(e: EstimacionDeGastoWeb | undefined): string | undefined {
@@ -504,14 +513,42 @@ export function controlDeEntregaDe(v: VistaDeReelWeb): CriterioDeEntregaWeb[] | 
 
 const PREFIJO_DEL_CONTROL = 'El máster no pasa el control de entrega antes de aprobarlo: ';
 
-/** Los motivos del bloqueo del control previo, uno por criterio (cada uno empieza por «QC de entrega · »). */
+const CRITERIOS_DE_DURACION = ['duracion', 'duracion_plan'];
+const TEXTO_DE_ESTADO = { FAIL: 'falla', UNVERIFIED: 'sin medir' } as const;
+
+/**
+ * Los motivos del bloqueo del control previo, uno por criterio. Con `bloqueo.control` (SOCI-60) salen de sus criterios
+ * estructurados; el texto con prefijo solo es respaldo para servidores anteriores (cada motivo empieza por «QC de entrega · »).
+ */
 export function motivosDelControl(bloqueo: VistaDeReelWeb['bloqueo']): string[] | undefined {
+  const criterios = bloqueo?.control?.criterios;
+  if (criterios?.length) {
+    return criterios.map((c) => `${c.criterio}: ${TEXTO_DE_ESTADO[c.estado]} (medido ${c.medido === null ? '—' : String(c.medido)}; esperado ${c.esperado})${c.detalle ? ` — ${c.detalle}` : ''}`);
+  }
   if (!bloqueo?.motivo.startsWith(PREFIJO_DEL_CONTROL)) return undefined;
   return bloqueo.motivo.slice(PREFIJO_DEL_CONTROL.length).split(/\s·\s(?=QC de entrega ·)/).map((m) => m.trim()).filter(Boolean);
 }
 
-/** Tras un FAIL (bloqueo con `parada: 'master'`) la salida es `cambiar_mezcla`; una medición pendiente se reintenta con «Reintentar». */
-export const puedeCambiarLaMezcla = (v: Pick<VistaDeReelWeb, 'bloqueo'>): boolean => v.bloqueo?.parada === 'master';
+/** Los criterios en FAIL del bloqueo: estructurados si el servidor los trae; si no, leídos del texto («QC de entrega · duracion: FAIL …»). */
+export function criteriosEnFallo(bloqueo: VistaDeReelWeb['bloqueo']): string[] {
+  if (bloqueo?.control?.criterios) return bloqueo.control.criterios.filter((c) => c.estado === 'FAIL').map((c) => c.criterio);
+  return (motivosDelControl(bloqueo) ?? []).flatMap((m) => /^(?:QC de entrega · )?([\w-]+): FAIL/.exec(m)?.[1] ?? []);
+}
+
+/**
+ * Qué se puede hacer tras el control de entrega. La duración del máster sale de los planos: ni el audio ni los rótulos la
+ * cambian, así que un FAIL de duración se explica en vez de ofrecer una acción que no lo arregla. `mezcla` sigue siendo
+ * la salida para el resto de criterios (p. ej. sonoridad), siempre con bloqueo de la parada del máster.
+ */
+export function salidaDelControl(bloqueo: VistaDeReelWeb['bloqueo']): { mezcla: boolean; porDuracion: boolean } {
+  const fallos = criteriosEnFallo(bloqueo);
+  const deDuracion = fallos.filter((c) => CRITERIOS_DE_DURACION.includes(c));
+  const otros = fallos.length - deDuracion.length;
+  return { mezcla: bloqueo?.parada === 'master' && (fallos.length === 0 || otros > 0), porDuracion: deDuracion.length > 0 };
+}
+
+/** Tras un FAIL (bloqueo con `parada: 'master'`) la salida es `cambiar_mezcla`, salvo que solo falle la duración; una medición pendiente se reintenta con «Reintentar». */
+export const puedeCambiarLaMezcla = (v: Pick<VistaDeReelWeb, 'bloqueo'>): boolean => salidaDelControl(v.bloqueo).mezcla;
 
 /** El plano elegido solo vale si sigue entre los libres de ese rótulo (al refrescar puede pasar a estar ocupado). */
 export const planoElegidoLibre = (r: RotuloSinAnclarWeb, planoId: string): string =>
@@ -595,4 +632,20 @@ export function importeDeCobro(texto: string, reservadoUsd: number): { importeUs
 
 export function decisionDeReserva(resultado: 'cobrada' | 'no_cobrada', reservaId: string, importeUsd?: number): Record<string, unknown> & { tipo: 'resolver_reserva' } {
   return { tipo: 'resolver_reserva', resultado, reservaId, ...(resultado === 'cobrada' && importeUsd !== undefined ? { importeUsd } : {}) };
+}
+
+// ------------------------------------------------------------------ Resumen de la lista de reels
+
+const ETIQUETA_PARADA: Record<string, string> = {
+  concepto: 'Parada 1 · concepto', fotogramas: 'Parada 2 · fotogramas',
+  control_tanda: 'Parada 3 · control y tanda', master: 'Parada 4 · máster',
+};
+
+/** Estado de un reel en la lista: un bloqueo (SOCI-60, `bloqueo` solo si lo hay) manda sobre «En curso». */
+export function estadoDeResumen(r: { paso: string; avanzando: boolean; paradaPendiente: { parada: string } | null; bloqueo?: unknown }): string {
+  if (r.paradaPendiente) return `Tu decisión · ${ETIQUETA_PARADA[r.paradaPendiente.parada] ?? r.paradaPendiente.parada}`;
+  if (r.bloqueo || r.paso === 'bloqueado') return 'Bloqueado';
+  if (r.avanzando) return 'En curso';
+  if (r.paso === 'entregado') return 'Entregado';
+  return ETIQUETA_DE_PASO[r.paso as PasoDeReel] ?? r.paso;
 }

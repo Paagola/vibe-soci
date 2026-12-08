@@ -45,9 +45,10 @@ describe('SOCI-56 · nombre de archivo', () => {
 describe('SOCI-56 · paquete y estimado', () => {
   it('el recuento coincide con el manifiesto cuando el servidor lo informa y, si no, cuenta solo medios', () => {
     const medios = Array.from({ length: 9 }, () => ({}));
-    assert.equal(textoDelPaquete({ version: 1, archivos: medios, totalEntradas: 14 }), 'Paquete v1 · 14 entradas (9 medios)');
+    assert.equal(textoDelPaquete({ version: 1, archivos: medios, totalEntradas: 14 }), 'Paquete v1 · 14 entradas');
     assert.equal(textoDelPaquete({ version: 1, archivos: medios }), 'Paquete v1 · 9 medios');
-    assert.equal(textoDelPaquete({ version: 2, archivos: medios, totalEntradas: 9 }), 'Paquete v2 · 9 medios');
+    assert.equal(textoDelPaquete({ version: 2, archivos: medios, totalEntradas: 9 }), 'Paquete v2 · 9 entradas');
+    assert.equal(textoDelPaquete({ version: 2, archivos: medios, totalEntradas: 1 }), 'Paquete v2 · 1 entrada');
     assert.equal(textoDelPaquete({ version: 1, archivos: [{}] }), 'Paquete v1 · 1 medio');
   });
 

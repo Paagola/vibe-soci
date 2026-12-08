@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { Crosshair, Maximize2, MessageSquare, Minus, Play, Plus, X } from 'lucide-react';
 import {
-  NODOS, accionDeAvance, accionRetenidaPorReserva, avisoEnSeccion, etiquetaDeEstado, curva, disposicion, estadoDeConexion, estadosDeNodos, formatoUsd, limitesDelMundo,
+  NODOS, accionDeAvance, accionRetenidaPorReserva, avisoEnSeccion, esMaximoPrevisto, etiquetaDeEstado, curva, disposicion, estadoDeConexion, estadosDeNodos, formatoUsd, limitesDelMundo,
   contenidoDe, informesDe, nodoActivo, nodoDelAgente, nodoDelPaso, type AgenteEnElLienzo, type NodoId, type VistaDeReelWeb,
 } from '@/lib/lienzoReel';
 import { CursoresDeAgentes, reducido, type PresenciaDeAgente } from '@/components/ui/cursor-agente';
@@ -308,7 +308,7 @@ function Lienzo() {
             {v ? (leyendoReferencia ? 'Parada 1 · lectura' : etiquetaDeEstado(v)) : conexion === 'cerrada' ? 'Sin conexión' : 'Conectando…'}
             {v?.trabajo.avanzando && !v.bloqueo && <span className="text-papel/60">· trabajando</span>}
           </span>
-          {v && <span className="text-xs tabular-nums text-papel/80">Gasto {formatoUsd(v.gasto.totalUsd)}{v.gasto.estimado ? <span className="text-papel/50"> / {formatoUsd(v.gasto.estimado.totalUsd)}</span> : null}<EtiquetaSimulado activa={simulado} /></span>}
+          {v && <span className="text-xs tabular-nums text-papel/80">Gasto {formatoUsd(v.gasto.totalUsd)}{v.gasto.estimado ? <span className="text-papel/50"> / {esMaximoPrevisto(v.gasto.estimado) ? 'hasta ' : ''}{formatoUsd(v.gasto.estimado.totalUsd)}</span> : null}<EtiquetaSimulado activa={simulado} /></span>}
           <div className="lr-hud__controles flex flex-wrap items-center gap-1">
             {accion && (
               <button type="button" onClick={() => void avanzar()} className="inline-flex items-center gap-1 rounded-full bg-mostaza px-3 py-1 text-xs font-semibold text-tinta">

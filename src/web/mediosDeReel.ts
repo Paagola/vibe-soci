@@ -36,7 +36,7 @@ export interface MediosDelReel {
   capas: { ref: string; texto: string; url: string }[];
   portada?: string;
   /** Paquete de entrega vigente (no obsoleto). */
-  entrega?: { version: number; manifiesto: string; archivos: { tipo: string; ruta: string; url: string }[] };
+  entrega?: { version: number; manifiesto: string; archivos: { tipo: string; ruta: string; url: string }[]; /** SOCI-60 · entradas del manifiesto (todas, también las que la web no sirve). */ totalEntradas: number };
   porRuta: Record<string, string>;
 }
 
@@ -155,7 +155,7 @@ export function mediosDelReel(exp: ExpedienteDeReel, vista: VistaDeComanda, c: C
       const urlPortada = portada && dePaquete(portada.ruta);
       return {
         ...(urlPortada ? { portada: urlPortada } : {}),
-        entrega: { version: paquete.version, manifiesto: `/api/reels/${encodeURIComponent(exp.reelId)}/entrega`, archivos },
+        entrega: { version: paquete.version, manifiesto: `/api/reels/${encodeURIComponent(exp.reelId)}/entrega`, archivos, totalEntradas: paquete.archivos.length },
       };
     })() : {}),
     porRuta,
