@@ -42,7 +42,7 @@ const encargoBase = {
     { desdeS: 0, hastaS: 6, pistaId: 'foley', descripcion: 'Fritura y roce' },
     { desdeS: 6, hastaS: 15, pistaId: 'ambiente', gananciaDb: -3 },
   ],
-  tipografia: { familia: 'Bodoni Moda', archivo: 'BodoniModa.ttf', color: '#F5E8D2' },
+  tipografia: { familia: 'Bodoni Moda', archivo: 'bodoni-moda/BodoniModa[opsz,wght].ttf', color: '#F5E8D2' },
 };
 const pistas = [
   { pistaId: 'foley', ruta: 'sonido/foley.wav', licencia: 'Producción propia de Society', usoComercial: 'si' },
@@ -167,14 +167,14 @@ test('la conformidad compara pedido y plan, con motivos en español', () => {
   assert.deepEqual(pendiente.planos[1]!.pedido.transicion, { tipo: 'coincidencia_de_forma', duracionFrames: 0, forma: 'arco de la salsa' });
   assert.equal(pendiente.planos[3]!.pedido.transicion, null, 'el último plano no lleva transición');
   const planos = aplicar(borradorDe(['macro', 'vertido', 'tres-cuartos', 'cierre']), encargo, ['foto:coliflor']);
-  const plan = { planos, rotulos: [{ spec: { familia: 'Bodoni Moda', archivo: 'BodoniModa.ttf' } }] };
+  const plan = { planos, rotulos: [{ spec: { familia: 'Bodoni Moda', archivo: 'bodoni-moda/BodoniModa[opsz,wght].ttf' } }] };
   const ok = conformidadDelEncargo(encargo, plan as never);
   // La coincidencia de forma se declara y se monta como corte, pero no se mide: nunca «cumple».
   assert.equal(ok.estado, 'declarada_sin_medir');
   assert.equal(ok.planos[1]!.estado, 'declarada_sin_medir');
   assert.match(ok.planos[1]!.motivo!, /no se mide/);
   assert.deepEqual(ok.planos.filter(p => p.estado === 'cumple').map(p => p.planoId), ['macro', 'tres-cuartos', 'cierre']);
-  assert.deepEqual(ok.tipografia.aplicada, { familia: 'Bodoni Moda', archivo: 'BodoniModa.ttf' });
+  assert.deepEqual(ok.tipografia.aplicada, { familia: 'Bodoni Moda', archivo: 'bodoni-moda/BodoniModa[opsz,wght].ttf' });
   const roto = structuredClone(plan);
   roto.planos[0]!.contrato.duration.targetFrames = 100;
   roto.planos[2]!.contrato.camera.movement = 'otra';
@@ -193,7 +193,7 @@ class HappyWanSimulado extends GeneradorVideoMagiSimulado {
   override async estimar(p: { duracion: number }) { return Number((p.duracion * 0.1).toFixed(4)); }
 }
 
-async function recorrer(productor: ProductorDeReel) {
+async function recorrer(productor: ProductorDeReel, alParar: (vista: Awaited<ReturnType<ProductorDeReel['avanzarComanda']>>) => void = () => {}) {
   const paradas: string[] = [];
   let vista = await productor.avanzarComanda(REEL);
   for (let i = 0; i < 14 && vista.paso !== 'entregado'; i++) {
@@ -201,6 +201,7 @@ async function recorrer(productor: ProductorDeReel) {
     assert.ok(p, `se detuvo sin parada en ${vista.paso}: ${vista.bloqueo?.motivo ?? ''}`);
     const fase = (p.contenido as { fase?: string }).fase;
     paradas.push(`${p.parada}${fase ? `/${fase}` : ''}`);
+    alParar(vista);
     if (p.parada === 'concepto' && fase === 'inventario') await productor.decidir(REEL, { tipo: 'confirmar_inventario', revision: p.huella, persona: 'Ana', via: 'terminal' });
     else if (p.parada === 'concepto' && fase === 'lectura') await productor.decidir(REEL, { tipo: 'confirmar_lectura', revision: vista.lecturaReferencia!.huella, conservarIds: [], persona: 'Ana', via: 'terminal' });
     else {
@@ -260,7 +261,7 @@ test('recorrido completo con encargo: 4 planos del mismo plato, 15 s, el plan re
   assert.deepEqual(paquete.manifest.audioTracks, ['foley-t0', 'ambiente-t1'], 'un tramo de sonido por entrada de la mezcla');
   const mezcla = (paquete as unknown as { audio: Record<string, { inicioFrame: number; finFrame: number; gananciaDb: number; ruta: string }> }).audio;
   assert.deepEqual(Object.values(mezcla).map(a => [a.ruta, a.inicioFrame, a.finFrame, a.gananciaDb]), [['sonido/foley.wav', 0, 150, 0], ['sonido/ambiente.wav', 150, 375, -3]]);
-  assert.deepEqual(vista.conformidad?.tipografia, { pedida: encargoBase.tipografia, aplicada: { familia: 'Bodoni Moda', archivo: 'BodoniModa.ttf' } });
+  assert.deepEqual(vista.conformidad?.tipografia, { pedida: encargoBase.tipografia, aplicada: { familia: 'Bodoni Moda', archivo: 'bodoni-moda/BodoniModa[opsz,wght].ttf' } });
   assert.deepEqual(paquete.manifest.segments.map(s => [s.shotId, s.timelineInFrame, s.transitionIn.id, s.transitionIn.durationFrames]), [
     ['macro', 0, 'cut', 0], ['vertido', 75, 'cut', 0], ['tres-cuartos', 175, 'cut', 0], ['cierre', 288, 'cut', 0],
   ]);
@@ -343,4 +344,39 @@ test('SOCI-58 revisión: la estimación usa los mismos fotogramas que el plan (e
   const e = EncargoDeReel.parse({ ...encargoBase, duracionFinalS: 12.04, planos: encargoBase.planos.map(p => ({ ...p, duracionS: 3, transicionSalida: undefined })) });
   const est = estimarGastoDeComanda(undefined as never, 0, COSTE_HAPPY_WAN_720P, e);
   assert.deepEqual(est.planos!.map(p => p.segundos), [3, 3, 3, 4], 'el último plano dura 76 fotogramas y se cobra por segundos enteros');
+});
+
+test('SOCI-62: la parada 2 dice el modelo y la duración reales del control (Happy Wan, 3 s)', async t => {
+  const tl = await taller(t);
+  await tl.productor.crearComanda(comandaCon(tl.foto, encargoBase, { pistas }) as never);
+  const textos: string[] = [];
+  await recorrer(tl.productor, v => { if (v.paradaPendiente?.parada === 'fotogramas') textos.push(JSON.stringify(v.paradaPendiente)); });
+  assert.equal(textos.length, 1);
+  assert.match(textos[0]!, /control Happy Wan de 3 s/);
+  assert.doesNotMatch(textos[0]!, /control Magi de 4 s/);
+});
+
+test('SOCI-62: una fuente sin eje wght solo admite los pesos que declara el catálogo', async () => {
+  const { familiasDelCatalogo, detallesDeTipografiaDeMarca } = await import('../src/aplicacion/reel/familiasTipograficas.js');
+  const familias = await familiasDelCatalogo(join(process.cwd(), 'recursos', 'tipografias'));
+  const prueba = (familia: string, archivo: string, peso?: number) => detallesDeTipografiaDeMarca({ familia, archivo, ...(peso !== undefined ? { peso } : {}) }, familias);
+  assert.deepEqual(prueba('Lato', 'lato/Lato-Regular.ttf', 400), []);
+  assert.deepEqual(prueba('Lato', 'lato/Lato-Bold.ttf', 700), []);
+  assert.deepEqual(prueba('Lato', 'lato/Lato-Regular.ttf'), [], 'sin peso pedido, se usa el del archivo');
+  const mal = prueba('Lato', 'lato/Lato-Regular.ttf', 700);
+  assert.match(mal[0]!, /^encargo\.tipografia\.peso: 700 no es un peso de Lato.*admite 400/);
+  assert.match(prueba('Bebas Neue', 'bebas-neue/BebasNeue-Regular.ttf', 1)[0]!, /encargo\.tipografia\.peso/);
+  assert.deepEqual(prueba('Anybody', 'anybody/Anybody[wdth,wght].ttf', 500), [], 'con eje wght, múltiplos de 100 dentro del rango');
+  assert.match(prueba('Anybody', 'anybody/Anybody[wdth,wght].ttf', 450)[0]!, /encargo\.tipografia\.peso/);
+  assert.match(prueba('Lato', 'otra/Lato.ttf')[0]!, /no está en el catálogo/);
+});
+
+test('SOCI-62: el Productor rechaza una tipografía fuera de catálogo o con un peso no admitido, por cualquier vía', async t => {
+  const tl = await taller(t);
+  const con = (tipografia: unknown) => comandaCon(tl.foto, { ...encargoBase, tipografia }, { pistas }) as never;
+  await assert.rejects(tl.productor.crearComanda(con({ familia: 'Comic Zorro', archivo: 'zorro.ttf' })), detalle(/encargo\.tipografia: Comic Zorro/));
+  await assert.rejects(tl.productor.crearComanda(con({ familia: 'Bodoni Moda', archivo: '../../etc/passwd' })), detalle(/encargo\.tipografia/));
+  await assert.rejects(tl.productor.crearComanda(con({ familia: 'Lato', archivo: 'lato/Lato-Regular.ttf', peso: 700 })), detalle(/encargo\.tipografia\.peso/));
+  await assert.rejects(tl.almacen.leer(REEL), 'no se creó ningún expediente');
+  await tl.productor.crearComanda(con({ familia: 'Lato', archivo: 'lato/Lato-Bold.ttf', peso: 700 }));
 });
