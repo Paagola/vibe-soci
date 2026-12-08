@@ -7,6 +7,7 @@ import { CatalogoTipografico } from '../src/adaptadores/compositor/tipografias.j
 import { ProveedorModeloSimulado } from '../src/adaptadores/simulado/ProveedorModeloSimulado.js';
 import { crearDirectorCreativoReel } from '../src/aplicacion/reel/directorCreativo.js';
 import { encadenarTomasCompactas } from '../src/aplicacion/reel/planDeDireccion.js';
+import { motivosDeFaseA } from '../src/dominio/reel/modelosDeVideo.js';
 import { estimarGastoDeComanda } from '../src/aplicacion/productor/piezasDeComandaReel.js';
 import { ModelRouter, PresupuestoDeModelos, type EventoDeModelo } from '../src/aplicacion/reel/modelRouter.js';
 import { leerConfig } from '../src/config.js';
@@ -486,4 +487,23 @@ test('reanuda con la escaleta validada y fotografía recibe el encargo sin adjun
   assert.deepEqual(llamadas.map(l => l.tarea.taskId), ['director:planos']);
   assert.ok(!JSON.stringify(llamadas[0]?.contexto.datos).includes('"referencia":'));
   assert.equal(llamadas[0]?.contexto.medios, undefined);
+});
+
+test('SOCI-53 fase A: el plan de 1 clip de 75 fotogramas rellena con fotos hasta 12–15 s, sin más Happy Wan', () => {
+  const [base] = crearBorrador().planos;
+  assert.ok(base);
+  const foto = { ...base, contrato: { ...base.contrato, medio: 'foto' as const, duration: { fps: 25, targetFrames: 12 } } };
+  const video = { ...base, contrato: { ...base.contrato, medio: 'video' as const, duration: { fps: 25, targetFrames: 75 } } };
+  for (const [referenciaS, esperadoFrames] of [[12, 300], [13.5, 338], [15, 375]] as const) {
+    const plan = encadenarTomasCompactas([foto, video, foto, foto], referenciaS);
+    const total = plan.reduce((s, p) => s + p.contrato.duration.targetFrames, 0);
+    assert.equal(total, esperadoFrames, `referencia de ${referenciaS} s`);
+    assert.equal(plan.filter(p => p.contrato.medio === 'video').reduce((s, p) => s + p.contrato.duration.targetFrames, 0), 75, 'el vídeo sigue en 75 fotogramas (3 s)');
+    assert.deepEqual(motivosDeFaseA(plan, 1), [], `${referenciaS} s cumple la fase A y el control de entrega 12–15 s`);
+  }
+  // Una referencia fuera de 12–15 s deja el reel fuera del control de entrega: se rechaza antes de gastar.
+  for (const referenciaS of [8, 11, 16]) {
+    const plan = encadenarTomasCompactas([foto, video, foto, foto], referenciaS);
+    assert.match(motivosDeFaseA(plan, 1).join(' '), /debe durar 12–15 s/, `referencia de ${referenciaS} s`);
+  }
 });

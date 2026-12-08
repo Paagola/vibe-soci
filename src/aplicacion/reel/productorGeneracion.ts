@@ -14,6 +14,7 @@ import { ViaDeConfirmacion } from '../../dominio/brief.js';
 import { ErrorDeComanda, MENSAJE_SIN_VIA } from '../../dominio/reel/comanda.js';
 import { Texto } from '../../dominio/reel/contratos/comun.js';
 import { gastoMagiUsd, GeneracionDeReel, magiSinAcceso, RegistroMagi, videosDeMontaje, type ParadaGeneracion } from '../../dominio/reel/generacion.js';
+import { MODELO_HAPPY_WAN } from '../../dominio/reel/modelosDeVideo.js';
 import { SEGUNDOS_MULTITOMA } from '../../dominio/reel/multitoma.js';
 import { MENSAJE_HUELLA_OBSOLETA } from '../../dominio/reel/tableroDeActivos.js';
 import type { AlmacenExpedientesReel, SesionDeExpedienteReel } from '../../puertos/AlmacenExpedientesReel.js';
@@ -63,8 +64,13 @@ export class ProductorGeneracionReel {
 
   private ahora(): Date { return this.o.ahora?.() ?? new Date(); }
 
+  /** El generador de vídeo que no es Magi 2 declara su perfil: la entrada lo lleva si no lo traía. */
+  private conPerfil(entrada: EntradaGeneracionReel): EntradaGeneracionReel {
+    return entrada.perfilVideo || !this.o.video.perfil ? entrada : { ...entrada, perfilVideo: this.o.video.perfil };
+  }
+
   async avanzar(entrada: EntradaGeneracionReel): Promise<GeneracionDeReel> {
-    const prep = await prepararGeneracion(entrada);
+    const prep = await prepararGeneracion(this.conPerfil(entrada));
     return this.o.almacen.conExpediente(entrada.plan.reelId, async sesion => {
       const c = await this.contexto(sesion, prep);
       const sinAcceso = c.gen.videos.find(magiSinAcceso);
@@ -445,11 +451,17 @@ export class ProductorGeneracionReel {
       if (!aprobado) throw new Error(`Falta el fotograma aprobado ${id} para el vídeo de ${plano.planoId}.`);
       return { ruta: aprobado.normalizado.ruta, sha256: aprobado.normalizado.sha256, etiqueta: id };
     });
+    const perfil = this.o.video.perfil;
     return PeticionVideo.parse({
-      aspecto: plano.aspecto, resolucion: '1080p', fotogramas,
+      ...(perfil ? { modelo: perfil.modelo } : {}),
+      aspecto: plano.aspecto, resolucion: perfil?.resolucion ?? '1080p', fotogramas,
       ...(secuencia
         ? { modo: 'reference-to-video', audio: false, duracion: SEGUNDOS_MULTITOMA, prompt: secuencia.prompt }
-        : { modo: magi.modo, audio: magi.audio, duracion: clase === 'control' ? 4 : magi.duracion, prompt: clase === 'control' ? c.prep.promptControl : magi.prompt }),
+        : {
+          // Happy Wan no tiene fotograma inicial: siempre reference-to-video.
+          modo: perfil ? 'reference-to-video' : magi.modo, audio: magi.audio,
+          duracion: clase === 'control' ? (perfil?.duracionControlS ?? 4) : magi.duracion, prompt: clase === 'control' ? c.prep.promptControl : magi.prompt,
+        }),
     });
   }
 
@@ -459,7 +471,7 @@ export class ProductorGeneracionReel {
     const clave = this.clave(c, plano, clase, parametros);
     c.sesion.registrar({ tipo: 'magi_estimado', clave, planoId: plano.planoId, clase, estimadoUsd } as { tipo: string });
     return RegistroMagi.parse({
-      clave, planoId: plano.planoId, clase, cuentaId: this.o.video.cuentaId, modelo: `sand/magi-2/${parametros.modo}`,
+      clave, planoId: plano.planoId, clase, cuentaId: this.o.video.cuentaId, modelo: parametros.modelo === 'happy-wan' ? MODELO_HAPPY_WAN : `sand/magi-2/${parametros.modo}`,
       parametros, estado: 'cotizado', gasto: { estimadoUsd },
     });
   }

@@ -31,6 +31,7 @@ import type { PlanDeDireccionReel } from '../../../dominio/reel/contratos/direcc
 import { AnalisisDeReferencia } from '../../../dominio/reel/contratos/referencia.js';
 import { VisualReviewReport } from '../../../dominio/reel/contratos/revision.js';
 import { huella } from '../../../dominio/reel/huella.js';
+import type { CosteDeVideo } from '../../../dominio/reel/modelosDeVideo.js';
 import { sondearMaster } from '../../video/MontadorFFmpeg.js';
 import type { InspeccionDelMaster } from '../../../dominio/reel/entrega.js';
 import { RegistroDeMontaje } from '../../../dominio/reel/registroMontaje.js';
@@ -87,6 +88,8 @@ export interface OpcionesEtapasSimuladas {
   enFoto?: readonly string[];
   /** Gasto en modelos que se estima en la parada 1 (simulado: 0). */
   modelosUsd?: number;
+  /** Tarifa, control y duración del vídeo si no es Magi 2 (piloto Happy Wan). */
+  costeVideo?: CosteDeVideo;
   /** Medidas que el verificador simulado de la entrega devuelve (por defecto, las del montaje y −15 LUFS / −1,5 dBTP). */
   entrega?: {
     sonda?: Partial<SondaDeVideo>; sonoridad?: { integradoLufs: number | null; picoDbtp: number | null };
@@ -417,5 +420,5 @@ export function crearEtapasSimuladas(o: OpcionesEtapasSimuladas): EtapasSimulada
     },
   };
 
-  return { dobles, analisis, direccion, generacion, montaje, critica, entrega, modelosUsd: o.modelosUsd ?? 0 };
+  return { dobles, analisis, direccion, generacion, montaje, critica, entrega, modelosUsd: o.modelosUsd ?? 0, ...(o.costeVideo ? { costeVideo: o.costeVideo } : {}) };
 }

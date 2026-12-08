@@ -284,7 +284,7 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
       if (e.prod.cambiosPendientes.length && paso !== 'generacion') return 'para';
       switch (paso) {
         case 'parada_concepto':
-          if (loteDe(e.prod) && e.prod.gastoEstimado?.totalUsd !== estimarGastoDeComanda(analisisDe(e.prod), etapas.modelosUsd).totalUsd) {
+          if (loteDe(e.prod) && e.prod.gastoEstimado?.totalUsd !== estimarGastoDeComanda(analisisDe(e.prod), etapas.modelosUsd, etapas.costeVideo).totalUsd) {
             return s.etapaDeConceptos(e, sesion);
           }
           return 'para';
