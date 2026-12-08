@@ -41,7 +41,11 @@ export const BloqueoDeComanda = z.strictObject({
   /** Rótulos de la mezcla que el máster no pudo anclar y los planos donde se pueden situar (`cambiar_mezcla` con `planoId`) o se retiran (`quitar_rotulo`). */
   rotulosSinAnclar: z.array(z.strictObject({
     rotuloId: Id, motivo: Texto,
-    planosPosibles: z.array(z.strictObject({ planoId: Id, tramoId: Id, bandaId: Id.optional() })),
+    planosPosibles: z.array(z.strictObject({
+      planoId: Id, tramoId: Id, bandaId: Id.optional(),
+      /** Rótulos que ya llevan ese plano en el máster (la web los marca). */
+      ocupadoPor: z.array(Id).optional(),
+    })),
   })).optional(),
   fecha: Iso,
 });

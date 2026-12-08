@@ -158,6 +158,8 @@ export function contratoDelMaster(comanda: ComandaDeEntrada): Contrato {
 // --- Tablero de activos ---
 
 const corta = (sha: string) => sha.slice(0, 12);
+/** Prefijo del `layerId` de un rótulo anclado en el montaje. */
+const PREFIJO_ROTULO = 'rotulo-';
 
 /** Foto o referencia de un plato aportada en la comanda (`idEnComanda`: `foto:<plato>` o `ref:<plato>:<i>`). */
 export async function entradaDeFuente(platoId: string, ruta: string, idEnComanda: string): Promise<EntradaDeActivo> {
@@ -268,11 +270,14 @@ export function construirPaquete(o: {
     const ref = r.typographyRef ?? r.rotuloId;
     if (r.planoId && !tipografias[ref] && herencia) tipografias[ref] = tipografias[herencia.id]!;
   }
-  const textoDe = (id: string) => mezclaDe(id)?.texto ?? plan.rotulos.find(r => r.id === id)?.texto;
+  // Un rótulo retirado no se ancla ni toma el texto del plan; uno situado no se superpone en silencio con otro en esos fotogramas.
+  const retirados = new Set(comanda.mezcla.rotulosRetirados ?? []);
+  const textoDe = (id: string) => retirados.has(id) ? undefined : mezclaDe(id)?.texto ?? plan.rotulos.find(r => r.id === id)?.texto;
   const rotulosDelPlano = (plano: PlanoDelPlan) => [...new Set([
     ...plano.contrato.capas.texto, ...plano.rotulosAlPaso,
     ...comanda.mezcla.rotulos.filter(r => r.planoId === plano.contrato.shotId).map(r => r.rotuloId),
-  ])];
+  ])].filter(id => !retirados.has(id));
+  const conflictos = new Map<string, string>();
   const ids = new Set<string>();
   const segments = plan.planos.flatMap(plano => {
     const activo = o.activos.find(a => a.planoId === plano.contrato.shotId);
@@ -285,15 +290,21 @@ export function construirPaquete(o: {
     ids.add(segmentId);
     const inicio = plano.inicioFrame;
     const fin = inicio + frames;
-    const anclados = rotulosDelPlano(plano).flatMap(id => {
+    const anclados: { layerId: string; texto: string; typographyRef: string; bandaId: string; frameIn: number; frameOut: number }[] = [];
+    for (const id of rotulosDelPlano(plano)) {
       const ref = mezclaDe(id)?.typographyRef ?? id;
       const texto = textoDe(id);
-      if (!texto || !tipografias[ref]?.posicionPorBanda.some(p => p.bandaId === banda)) return [];
+      if (!texto || !tipografias[ref]?.posicionPorBanda.some(p => p.bandaId === banda)) continue;
       const m = mezclaDe(id);
       const frameIn = Math.min(Math.max(m?.frameIn ?? inicio, inicio), fin - 1);
       const frameOut = Math.max(Math.min(m?.frameOut ?? fin, fin), frameIn + 1);
-      return [{ layerId: `rotulo-${id}`, texto, typographyRef: ref, bandaId: banda, frameIn, frameOut }];
-    });
+      const ocupante = m?.planoId ? anclados.find(a => a.frameIn < frameOut && frameIn < a.frameOut) : undefined;
+      if (ocupante) {
+        conflictos.set(id, `el plano ${plano.contrato.shotId} ya lleva el rótulo ${ocupante.layerId.slice(PREFIJO_ROTULO.length)} en esos fotogramas`);
+        continue;
+      }
+      anclados.push({ layerId: `${PREFIJO_ROTULO}${id}`, texto, typographyRef: ref, bandaId: banda, frameIn, frameOut });
+    }
     return [{
       segmentId, shotId: plano.contrato.shotId, sourceAssetId: activo.activoId,
       sourceInFrame: activo.recorte?.desde ?? 0, sourceOutFrame: activo.recorte?.hasta ?? frames,
@@ -303,17 +314,26 @@ export function construirPaquete(o: {
       approvalRef: 'parada:control_tanda',
     }];
   });
+  // Rótulos ya anclados en cada plano: el bloqueo los marca para que la persona elija un plano libre.
+  const ocupantes = (planoId: string) => segments
+    .filter(s => s.shotId === planoId).flatMap(s => s.textoAnclado.map(t => t.layerId.slice(PREFIJO_ROTULO.length)));
   const sinAnclar = comanda.mezcla.rotulos
-    .filter(r => !segments.some(s => s.textoAnclado.some(t => t.layerId === `rotulo-${r.rotuloId}`)))
+    .filter(r => !segments.some(s => s.textoAnclado.some(t => t.layerId === `${PREFIJO_ROTULO}${r.rotuloId}`)))
     .map(r => {
       const ref = r.typographyRef ?? r.rotuloId;
       const enPlano = plan.planos.some(p => rotulosDelPlano(p).includes(r.rotuloId));
       return {
         rotuloId: r.rotuloId,
-        planosPosibles: plan.planos.map(p => ({ planoId: p.contrato.shotId, tramoId: p.tramoId, ...(conBandas && p.bandaId ? { bandaId: p.bandaId } : {}) })),
-        motivo: !enPlano ? `el plan no sitúa el rótulo ${r.rotuloId} en ningún plano`
+        planosPosibles: plan.planos.map(p => {
+          const ocupado = ocupantes(p.contrato.shotId);
+          return {
+            planoId: p.contrato.shotId, tramoId: p.tramoId, ...(conBandas && p.bandaId ? { bandaId: p.bandaId } : {}),
+            ...(ocupado.length ? { ocupadoPor: ocupado } : {}),
+          };
+        }),
+        motivo: conflictos.get(r.rotuloId) ?? (!enPlano ? `el plan no sitúa el rótulo ${r.rotuloId} en ningún plano`
           : !tipografias[ref] ? `no hay TypographySpec «${ref}» para el rótulo ${r.rotuloId}`
-          : `la tipografía «${ref}» del rótulo ${r.rotuloId} no tiene posición para la banda de su plano`,
+          : `la tipografía «${ref}» del rótulo ${r.rotuloId} no tiene posición para la banda de su plano`),
       };
     });
   const efectos = Object.fromEntries(comanda.mezcla.efectos.map((e, i) => [`efecto-${i}`, e]));

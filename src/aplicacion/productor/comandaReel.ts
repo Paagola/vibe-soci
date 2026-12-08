@@ -21,6 +21,7 @@ import {
 import { Texto } from '../../dominio/reel/contratos/comun.js';
 import { ExpedienteDeReel } from '../../dominio/reel/expediente.js';
 import { gastoDeGeneracion } from '../../dominio/reel/generacion.js';
+import type { PlanDeDireccionReel } from '../../dominio/reel/contratos/direccion.js';
 import { huella } from '../../dominio/reel/huella.js';
 import { ProduccionDeReel, type BloqueoDeComanda, type EstimacionDeGasto } from '../../dominio/reel/produccionDeComanda.js';
 import type { RolDeHerramienta } from '../../dominio/reel/roles.js';
@@ -400,7 +401,8 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
           break;
         }
         case 'cambiar_mezcla': {
-          const r = aplicarCambioDeMezcla(e.comanda, decision.cambio, fecha);
+          const delPlan = (e.prod.plan?.plan as PlanDeDireccionReel | undefined)?.rotulos.map(rotulo => rotulo.id) ?? [];
+          const r = aplicarCambioDeMezcla(e.comanda, decision.cambio, fecha, undefined, delPlan);
           aplicar(e, r);
           if (r.invalidado.paradas.length) {
             e.eventos.push({ tipo: 'decision_humana', quien: 'usuario', registro: 'DECISION', ...humana, motivo: `Cambio de mezcla (${decision.cambio.tipo}).` } as { tipo: string });
