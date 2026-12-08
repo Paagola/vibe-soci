@@ -187,7 +187,7 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
         encolar(e, { id: `lote:${corta(huellaLote)}:${i}`, origen: 'orquestacion', peticion: PeticionAlProductor.parse(peticion) });
       });
     }
-    const gastoEstimado = estimarGastoDeComanda(analisisDe(e.prod), etapas.modelosUsd);
+    const gastoEstimado = estimarGastoDeComanda(analisisDe(e.prod), etapas.modelosUsd, etapas.costeVideo);
     e.prod = { ...e.prod, gastoEstimado, insumos: { ...e.prod.insumos, gastoEstimadoUsd: gastoEstimado.totalUsd } };
     const lote = loteDe(e.prod)!;
     const replan = e.prod.replan;
@@ -341,7 +341,7 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
       if (plan0 !== 'listo') return plan0;
       const fecha = ahora();
       const plan = planDe(e.prod)!;
-      const entrada = entradaDeGeneracion(plan, e.comanda.entrada, analisisDe(e.prod));
+      const entrada = entradaDeGeneracion(plan, e.comanda.entrada, analisisDe(e.prod), etapas.costeVideo);
       const prep = await prepararGeneracion(entrada);
       const gen = e.exp.generacion;
       const antes = huella(gen ?? null);
@@ -360,7 +360,7 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
           if (!autorizado(e, 'fotogramas', nanoUsd, estimado?.geminiImagenesUsd ?? 0, fecha)) return 'para';
         } else if (prep.videos.length && !aprobadas.has('control')) {
           const conservado = gen?.videos.some(v => v.clase === 'control' && v.estado !== 'cotizado');
-          const controlUsd = conservado ? 0 : 4 * (estimado?.tarifas.magiUsdPorSegundo ?? 0);
+          const controlUsd = conservado ? 0 : (etapas.costeVideo?.controlS ?? 4) * (estimado?.tarifas.magiUsdPorSegundo ?? 0);
           if (!autorizado(e, 'control', controlUsd, estimado?.higgsfieldControlUsd ?? 0, fecha)) return 'para';
         }
         return { hacer: 'avanzar', entrada, antes };
@@ -397,7 +397,7 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
         return 'para';
       }
       if (solicitud?.parada === 'control') {
-        const estimadoTandaUsd = estimadoTandaPendiente(plan, gen.videos);
+        const estimadoTandaUsd = estimadoTandaPendiente(plan, gen.videos, etapas.costeVideo);
         e.prod = { ...e.prod, insumos: { ...e.prod.insumos, solicitudControl: solicitud.huella, estimadoTandaUsd } };
         const vigente = aprobacionVigente(e.comanda, 'control_tanda', huellasDe(e));
         if (vigente) {
@@ -454,7 +454,7 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
           return 'para';
         }
         if (!a3) {
-          const estimadoTandaUsd = estimadoTandaPendiente(plan, gen.videos);
+          const estimadoTandaUsd = estimadoTandaPendiente(plan, gen.videos, etapas.costeVideo);
           e.prod = { ...e.prod, insumos: { ...e.prod.insumos, estimadoTandaUsd } };
           aplicar(e, mostrarParada(e.comanda, 'control_tanda', huellasDe(e), contenidoControl(gen, estimadoTandaUsd, plan), fecha));
           await guardar(e, sesion);

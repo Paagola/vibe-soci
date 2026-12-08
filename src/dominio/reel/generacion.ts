@@ -3,6 +3,7 @@ import { ViaDeConfirmacion } from '../brief.js';
 import { RevisionAutomatica } from '../comprobacionSalida.js';
 import { PeticionAlProductor } from './contratos/agentes.js';
 import { Id, Sha256, Texto } from './contratos/comun.js';
+import { MODELOS_DE_VIDEO, RESOLUCIONES_DE_VIDEO } from './modelosDeVideo.js';
 import { MAX_TOMAS_MULTITOMA } from './multitoma.js';
 
 const Importe = z.number().nonnegative();
@@ -61,8 +62,9 @@ export const RegistroMagi = z.object({
   cuentaId: Texto,
   modelo: Texto,
   parametros: z.object({
-    modo: z.enum(['image-to-video', 'reference-to-video']), aspecto: z.enum(['9:16', '16:9']), resolucion: z.literal('1080p'),
-    duracion: z.int().min(4).max(30), audio: z.boolean(), prompt: Texto, fotogramas: z.array(Evidencia.extend({ etiqueta: Texto })).min(1),
+    modelo: z.enum(MODELOS_DE_VIDEO).optional(),
+    modo: z.enum(['image-to-video', 'reference-to-video']), aspecto: z.enum(['9:16', '16:9']), resolucion: z.enum(RESOLUCIONES_DE_VIDEO),
+    duracion: z.int().min(2).max(45), audio: z.boolean(), prompt: Texto, fotogramas: z.array(Evidencia.extend({ etiqueta: Texto })).min(1),
   }),
   estado: z.enum(['cotizado', 'enviando', 'remoto', 'descargable', 'verificado', 'rechazado', 'fallido']),
   /** Importes por separado: lo cotizado antes de enviar, lo que el proveedor debita y lo que reembolsa. */

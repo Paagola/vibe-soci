@@ -74,6 +74,8 @@ export interface EntradaDireccionReel {
   lecturaReferencia?: LecturaDeReferencia;
   presupuesto: PresupuestoDeModelos;
   economico?: boolean;
+  /** Piloto Happy Wan, fase A: el plan lleva un único plano de vídeo de 75 fotogramas a 25 fps y sin multitoma. */
+  faseA?: boolean;
   carpetaPlanificacion?: string;
   modo?: ModoDeReel;
   tipoDeMaterial?: TipoDeMaterial;
