@@ -73,6 +73,29 @@ export function cubreElCastellano(ruta: string): { ok: boolean; faltan: string[]
   return { ok: faltan.length === 0, faltan };
 }
 
+/**
+ * Lo que el catálogo declara de los pesos de una fuente, leído del propio archivo: sus ejes de variación (`fvar`) y, si no tiene eje
+ * `wght`, su peso estático (OS/2 `usWeightClass`). Si el archivo no se puede leer o no dice su peso, falla: una entrada sin pesos
+ * dejaría al local con un 400 ante cualquier peso y sin selector.
+ */
+export function pesosDeLaFuente(ruta: string): { ejes?: Record<string, [number, number]>; pesos?: number[] } {
+  const nombre = ruta.split(/[\\/]/).pop();
+  let fuente: { variationAxes?: Record<string, { min: number; max: number }>; 'OS/2'?: { usWeightClass?: number } };
+  try {
+    fuente = openSync(ruta) as unknown as typeof fuente;
+  } catch (error) {
+    throw new Error(`No se pueden leer los pesos de la fuente ${nombre}: el archivo no es una tipografía válida (${error instanceof Error ? error.message : String(error)}).`);
+  }
+  const ejes = Object.fromEntries(Object.entries(fuente.variationAxes ?? {}).map(([eje, { min, max }]) => [eje, [min, max] as [number, number]]));
+  const conEjes = Object.keys(ejes).length ? { ejes } : {};
+  if (ejes['wght']) return conEjes;
+  const peso = fuente['OS/2']?.usWeightClass;
+  if (!Number.isInteger(peso) || peso! < 1 || peso! > 1000) {
+    throw new Error(`No se pueden declarar los pesos de la fuente ${nombre}: no tiene eje wght y su OS/2 no indica el peso (usWeightClass).`);
+  }
+  return { ...conEjes, pesos: [peso!] };
+}
+
 export async function prepararMarca(deps: { raiz: string; proveedor?: ProveedorDeFuentes; hoy: () => string }, marca: Marca): Promise<MarcaPreparada> {
   const rutaTokens = join(deps.raiz, 'marcas', marca.slug, 'tokens.json');
   if (await existe(rutaTokens)) return { tokens: rutaTokens, creados: false, fuentes: [] };
@@ -80,6 +103,9 @@ export async function prepararMarca(deps: { raiz: string; proveedor?: ProveedorD
   const rutaCatalogo = join(carpetaFuentes, 'catalogo.json');
   const catalogo = JSON.parse(await readFile(rutaCatalogo, 'utf8')) as { fuentes: EntradaCatalogo[]; [k: string]: unknown };
   const fuentes: FuenteDeMarca[] = [];
+  /** Carpetas de fuentes que ESTA alta ha creado (las que ya existían no se tocan): si algo falla después, se borran todas. */
+  const nuevas: string[] = [];
+  const quitar = (id: string) => rm(join(carpetaFuentes, id), { recursive: true, force: true });
 
   const resolver = async (rol: FuenteDeMarca['rol'], descripcion: string): Promise<FuenteDeMarca> => {
     // «Playfair Display» es un nombre entero; «Bebas Neue Sans-Serif», no: se prueba primero tal cual y después limpio.
@@ -97,9 +123,21 @@ export async function prepararMarca(deps: { raiz: string; proveedor?: ProveedorD
     }
     if (descargada) {
       const id = idDeFuente(familia);
+      if (!(await existe(join(carpetaFuentes, id)))) nuevas.push(id);
       await mkdir(join(carpetaFuentes, id), { recursive: true });
       await writeFile(join(carpetaFuentes, id, descargada.archivo.nombre), descargada.archivo.bytes);
-      const cubre = cubreElCastellano(join(carpetaFuentes, id, descargada.archivo.nombre));
+      const archivoDescargado = join(carpetaFuentes, id, descargada.archivo.nombre);
+      let cubre: ReturnType<typeof cubreElCastellano>;
+      let pesos: ReturnType<typeof pesosDeLaFuente> = {};
+      try {
+        cubre = cubreElCastellano(archivoDescargado);
+        if (cubre.ok) pesos = pesosDeLaFuente(archivoDescargado);
+      } catch (error) {
+        // Falla en cerrado: sin carpeta a medias ni entrada sin pesos.
+        if (nuevas.includes(id)) await quitar(id);
+        throw error instanceof Error && /pesos|tipografía válida/.test(error.message) ? error
+          : new Error(`No se puede leer la fuente ${descargada.archivo.nombre} de ${familia}: ${error instanceof Error ? error.message : String(error)}.`);
+      }
       if (cubre.ok) {
         await writeFile(join(carpetaFuentes, id, 'OFL.txt'), descargada.licencia);
         catalogo.fuentes.push({
@@ -110,11 +148,15 @@ export async function prepararMarca(deps: { raiz: string; proveedor?: ProveedorD
           fuente: descargada.url,
           descargada: deps.hoy(),
           clasificacion: descargada.categoria ? [descargada.categoria.toLowerCase().replace('_', '-')] : [],
+          ...pesos,
           nota: `Tipografía de marca de ${marca.nombre} (${rol.toLowerCase()}), descargada al dar de alta el local.`,
         });
         return { rol, pedida: descripcion, id, estado: 'DESCARGADA', nota: `${familia}, de ${deps.proveedor!.nombre}; tiene Ñ, tildes y signos de apertura.` };
       }
-      await rm(join(carpetaFuentes, id), { recursive: true, force: true });
+      if (nuevas.includes(id)) {
+        await quitar(id);
+        nuevas.splice(nuevas.indexOf(id), 1);
+      }
       const parecida = parecidaDelCatalogo(descripcion, rol);
       return { rol, pedida: descripcion, id: parecida, estado: 'SUSTITUIDA', nota: `${familia} no tiene ${cubre.faltan.join(' ')}: se usa ${parecida}, PENDIENTE de confirmar con el local.` };
     }
@@ -123,11 +165,18 @@ export async function prepararMarca(deps: { raiz: string; proveedor?: ProveedorD
   };
 
   const porRol = (rol: FuenteDeMarca['rol']) => marca.tipografias.find((t) => t.rol === rol)?.descripcion;
-  const titulos = await resolver('TITULOS', porRol('TITULOS') ?? 'grotesca display');
-  const textos = await resolver('TEXTOS', porRol('TEXTOS') ?? 'grotesca de texto');
-  const rotulo = porRol('ROTULO') ? await resolver('ROTULO', porRol('ROTULO')!) : { ...textos, rol: 'ROTULO' as const };
-  fuentes.push(titulos, textos, ...(porRol('ROTULO') ? [rotulo] : []));
-  if (fuentes.some((f) => f.estado === 'DESCARGADA')) await writeFile(rutaCatalogo, `${JSON.stringify(catalogo, null, 2)}\n`);
+  let titulos: FuenteDeMarca, textos: FuenteDeMarca, rotulo: FuenteDeMarca;
+  try {
+    titulos = await resolver('TITULOS', porRol('TITULOS') ?? 'grotesca display');
+    textos = await resolver('TEXTOS', porRol('TEXTOS') ?? 'grotesca de texto');
+    rotulo = porRol('ROTULO') ? await resolver('ROTULO', porRol('ROTULO')!) : { ...textos, rol: 'ROTULO' as const };
+    fuentes.push(titulos, textos, ...(porRol('ROTULO') ? [rotulo] : []));
+    if (fuentes.some((f) => f.estado === 'DESCARGADA')) await writeFile(rutaCatalogo, `${JSON.stringify(catalogo, null, 2)}\n`);
+  } catch (error) {
+    // Falla en cerrado: ninguna carpeta nueva de esta alta (ni de un rol anterior) queda sin entrada en el catálogo.
+    for (const id of nuevas) await quitar(id);
+    throw error;
+  }
 
   // Colores: un token por nombre. Titular y texto en el más claro (los fondos de las piezas suelen ser oscuros o fotos);
   // el rótulo, en el de más carácter (ni el más oscuro ni el más claro).
