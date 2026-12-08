@@ -16,7 +16,7 @@ const CeldaNativa = LecturaDeCelda.omit({ fotogramas: true }).extend(
 );
 export const PrimeraLectura = z.strictObject({
   tramos: z.array(ApunteDeReferencia),
-  celdas: z.array(CeldaNativa),
+  celdas: z.array(CeldaNativa).describe('Una ficha por cada pareja tramo × banda de esperado.celdas, sin omitir ninguna, sin repetir y sin añadir otras.'),
   dudas: z.array(DetallePendiente),
   contradicciones: ContradiccionesDeReferencia.shape.contradicciones,
 });
@@ -116,7 +116,7 @@ async function leerPrimera(router: ModelRouter, ctx: ContextoAnalista, fase: Fas
   return consultar(router, ctx, {
     ...fase, taskId: 'referencia:reparacion', medios: [],
     objetivo: 'Repara únicamente el JSON del análisis previo. Conserva los hechos observados y los tiempos. No inventes evidencia ni añadas tramos a partir de suposiciones.',
-    datos: { artefacto: registro.artefacto },
+    datos: { artefacto: registro.artefacto, esperado: (fase.datos as { esperado?: unknown }).esperado },
   }, PrimeraLectura, validar);
 }
 
@@ -157,8 +157,9 @@ export async function leerVideoNativo(o: {
   };
   const primera = await leerPrimera(router, contexto, {
     taskId: 'referencia:video',
-    objetivo: 'Lee el vídeo junto con los cortes locales. Devuelve cada tramo, una ficha central por banda y evidencia en segundos de la referencia. Distingue lo observado de inferencias e incógnitas. Señala dudas de fundido, texto u otra clase solo con intervalos concretos. Revisa las fichas contra los tramos y localiza las contradicciones en contradicciones, incluso si hay dudas pendientes. El movimiento de cámara se obtiene en local.',
-    datos: { instrucciones: o.instrucciones, lienzo: { ancho, alto }, bandas: p.bandas, tramos: puntosDeReferencia(p.tramos),
+    objetivo: 'Lee el vídeo junto con los cortes locales. Devuelve cada tramo y, en celdas, exactamente una ficha por cada pareja listada en esperado.celdas (todas, aunque se parezcan entre sí; ninguna repetida ni ajena). Cada ficha lleva evidencia en segundos de la referencia. Distingue lo observado de inferencias e incógnitas. Señala dudas de fundido, texto u otra clase solo con intervalos concretos. Revisa las fichas contra los tramos y localiza las contradicciones en contradicciones, incluso si hay dudas pendientes. El movimiento de cámara se obtiene en local.',
+    datos: { instrucciones: o.instrucciones, lienzo: { ancho, alto },
+      esperado: { tramos: p.tramos.length, celdas: p.tramos.flatMap(t => p.bandas.map(b => ({ tramoId: t.id, bandaId: b.id }))) }, bandas: p.bandas, tramos: puntosDeReferencia(p.tramos),
       cortes: p.cortes, senales, adjuntos: [{ inicio: 0, fin: duracion }, ...duracionValida], rotulos },
     medios: await vision.medios(rutaLocal, true, duracionValida),
     salidaMaxima: contexto.maxOutputTokensPorEncargo ?? Math.min(16384, 1000 + celdas.size * 1100),
