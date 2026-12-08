@@ -22,3 +22,21 @@ export const descartarBorrador = (): void => { guardado = undefined; };
 export function nombreDeArchivo(ruta: string, nombres: Record<string, string> = {}): string {
   return nombres[ruta] ?? (ruta.split(/[\\/]/).filter(Boolean).pop() ?? ruta);
 }
+
+/**
+ * SOCI-60 · El local de un borrador puede no existir ya. Con la lista de locales cargada: un local válido se deja; uno
+ * vacío se rellena con el primero; uno que ya no existe se cambia por el primero disponible y se avisa. Sin locales
+ * (aún sin cargar o ninguno) no se toca: el envío exige además un local de la lista (`localDeLaLista`).
+ */
+export function conciliarLocal(
+  actual: string, locales: readonly { slug: string; nombre: string }[],
+): { local: string; marca: string; aviso?: string } | undefined {
+  const primero = locales[0];
+  if (!primero || locales.some((l) => l.slug === actual)) return undefined;
+  return actual
+    ? { local: primero.slug, marca: primero.nombre, aviso: `El local «${actual}» de tu borrador ya no existe: se ha elegido «${primero.nombre}». Compruébalo antes de crear el reel.` }
+    : { local: primero.slug, marca: primero.nombre };
+}
+
+/** Nunca se envía un local que no esté en la lista vigente. */
+export const localDeLaLista = (local: string, locales: readonly { slug: string }[]): boolean => locales.some((l) => l.slug === local);

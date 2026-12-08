@@ -1,25 +1,23 @@
 /**
  * SOCI-56 · Marca «simulado» para las cifras de gasto. El servidor declara su modo en `GET /api/estudio`
- * (`simulado`); se lee una sola vez por página. Sin respuesta se asume modo real: nunca se etiqueta de más.
+ * (`simulado`) y puede cambiarlo en caliente (SOCI-60): el almacén lo relee mientras se muestra y la marca sigue al modo.
+ * Sin respuesta se asume modo real: nunca se etiqueta de más.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
+import { crearAlmacenDeModo, leerModoDelServidor } from '@/lib/modoSimulado';
 
-let lectura: Promise<boolean> | undefined;
+const almacen = crearAlmacenDeModo(leerModoDelServidor);
 
-export function modoSimulado(): Promise<boolean> {
-  lectura ??= fetch('/api/estudio')
-    .then((r) => (r.ok ? r.json() : {}))
-    .then((j: { simulado?: boolean }) => j.simulado === true)
-    .catch(() => false);
-  return lectura;
-}
+export const modoSimulado = (): Promise<boolean> => almacen.refrescar().then(() => almacen.obtener());
 
 export function useModoSimulado(): boolean {
-  const [simulado, setSimulado] = useState(false);
+  const simulado = useSyncExternalStore(almacen.suscribir, almacen.obtener, () => false);
+  // Al volver a la pestaña se relee ya, sin esperar al siguiente turno.
   useEffect(() => {
-    let vivo = true;
-    void modoSimulado().then((s) => { if (vivo) setSimulado(s); });
-    return () => { vivo = false; };
+    const alVolver = () => { if (document.visibilityState === 'visible') void almacen.refrescar(); };
+    document.addEventListener('visibilitychange', alVolver);
+    window.addEventListener('focus', alVolver);
+    return () => { document.removeEventListener('visibilitychange', alVolver); window.removeEventListener('focus', alVolver); };
   }, []);
   return simulado;
 }

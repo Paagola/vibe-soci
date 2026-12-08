@@ -5,7 +5,7 @@
  */
 import { useState } from 'react';
 import { CircleAlert, CircleCheck, CircleHelp } from 'lucide-react';
-import { controlDeEntregaDe, motivosDelControl, puedeCambiarLaMezcla, type CriterioDeEntregaWeb, type VistaDeReelWeb } from '@/lib/lienzoReel';
+import { controlDeEntregaDe, motivosDelControl, salidaDelControl, type CriterioDeEntregaWeb, type VistaDeReelWeb } from '@/lib/lienzoReel';
 import { useReel } from './contexto';
 import { BOTON_PRINCIPAL, BOTON_SECUNDARIO, Firma } from './decisiones';
 
@@ -42,16 +42,23 @@ export function BloqueoDelControl({ v }: { v: VistaDeReelWeb }) {
   const [texto, setTexto] = useState('');
   const motivos = motivosDelControl(v.bloqueo);
   if (!motivos) return null;
-  const salida = puedeCambiarLaMezcla(v);
+  const { mezcla: salida, porDuracion } = salidaDelControl(v.bloqueo);
   const rotulos = v.mezcla.rotulos;
   const elegido = rotulos.find((r) => r.rotuloId === (rotuloId || rotulos[0]?.rotuloId));
   return (
     <section aria-label="El máster no pasa el control de entrega" className="mt-3 grid gap-2 rounded-lg border border-[#b8321c]/40 bg-white/60 p-2 text-[11px] leading-snug" onPointerDown={(e) => e.stopPropagation()}>
       <p className="font-semibold text-[#b8321c]">El máster no pasa el control de entrega</p>
       <ul className="grid list-disc gap-0.5 pl-4">{motivos.map((m) => <li key={m}>{m.replace(/^QC de entrega · /, '')}</li>)}</ul>
+      {porDuracion && (
+        <div className="grid gap-1 rounded-md border border-tinta/15 bg-white/70 p-2" data-foco="duracion">
+          <p className="font-semibold">La duración no se arregla con el audio ni con los rótulos</p>
+          <p>La duración del máster sale de la suma de los planos del plan. Para corregirla hay que cambiar la duración de algún plano (o quitar o añadir planos) en la escaleta y volver a montar; la mezcla no la modifica.</p>
+          {!salida && <Firma />}
+        </div>
+      )}
       {salida ? (
         <div className="grid gap-2 border-t border-tinta/10 pt-2">
-          <p className="font-semibold">Cambia la mezcla para montar otro máster</p>
+          <p className="font-semibold">{porDuracion ? 'Para el resto de criterios, cambia la mezcla y monta otro máster' : 'Cambia la mezcla para montar otro máster'}</p>
           <div className="flex flex-wrap items-center gap-2">
             {v.mezcla.audio ? (
               <button type="button" className={BOTON_SECUNDARIO} disabled={ocupado} onClick={() => void decidir({ tipo: 'cambiar_mezcla', cambio: { tipo: 'audio', audio: null } })}>Quitar el audio</button>
@@ -75,7 +82,7 @@ export function BloqueoDelControl({ v }: { v: VistaDeReelWeb }) {
             </form>
           ) : null}
         </div>
-      ) : <p className="text-tinta/75">Una medición pendiente se reintenta con «Reintentar».</p>}
+      ) : porDuracion ? null : <p className="text-tinta/75">Una medición pendiente se reintenta con «Reintentar».</p>}
     </section>
   );
 }

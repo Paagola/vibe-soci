@@ -7,20 +7,9 @@ import { useEffect, useState } from 'react';
 import { Clapperboard, ChevronUp } from 'lucide-react';
 import { useReel } from './contexto';
 import { reels, type ResumenDeReel } from '@/lib/reels';
-import { ETIQUETA_DE_PASO, type PasoDeReel } from '@/lib/lienzoReel';
+import { estadoDeResumen } from '@/lib/lienzoReel';
 
-const ETIQUETA_PARADA: Record<string, string> = {
-  concepto: 'Parada 1 · concepto', fotogramas: 'Parada 2 · fotogramas',
-  control_tanda: 'Parada 3 · control y tanda', master: 'Parada 4 · máster',
-};
-
-export function estadoDe(r: ResumenDeReel): string {
-  if (r.paradaPendiente) return `Tu decisión · ${ETIQUETA_PARADA[r.paradaPendiente.parada] ?? r.paradaPendiente.parada}`;
-  if (r.avanzando) return 'En curso';
-  if (r.paso === 'entregado') return 'Entregado';
-  if (r.paso === 'bloqueado') return 'Bloqueado';
-  return ETIQUETA_DE_PASO[r.paso as PasoDeReel] ?? r.paso;
-}
+export const estadoDe = estadoDeResumen;
 
 export function useListaDeReels() {
   const activo = Boolean(useReel().reelId);
@@ -56,7 +45,7 @@ export function AccesoAReels({ lista: ordenados }: { lista?: ResumenDeReel[] }) 
           type="button"
           onClick={() => { setAbierto(false); activar(principal.reelId); }}
           className="flex min-w-0 items-center gap-2 rounded-full px-3 py-1.5 hover:bg-white/10"
-          aria-label={`Volver al reel ${principal.local || principal.reelId}: ${estadoDe(principal)}`}
+          aria-label={`Volver al reel ${principal.local || principal.reelId}: ${estadoDe(principal)}${principal.bloqueo ? `. ${principal.bloqueo.motivo}` : ''}`}
         >
           <span className="relative flex size-2.5 shrink-0">
             {atencion || principal.avanzando ? <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#f5c518] opacity-75 motion-reduce:hidden" /> : null}
@@ -88,6 +77,7 @@ export function AccesoAReels({ lista: ordenados }: { lista?: ResumenDeReel[] }) 
               >
                 <span className="font-medium">{r.local || r.reelId}</span>
                 <span className="text-xs opacity-70">{estadoDe(r)} · {new Date(r.fecha).toLocaleString('es-ES')}</span>
+                {r.bloqueo ? <span className="text-xs text-[#ffb3a3]">{r.bloqueo.motivo}</span> : null}
               </button>
             </li>
           ))}

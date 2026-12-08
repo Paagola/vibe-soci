@@ -10,7 +10,7 @@ import type { Local } from '@/lib/api';
 import { avisoDeAudio, comandaDelFormulario, type FormularioDeReel, type PlatoDelFormulario, type Privacidad, type UsoComercial } from '@/lib/formularioReel';
 import { ErrorDeReel, subirAlReel } from '@/lib/reels';
 import { EncargoPorPlanos } from './encargoPorPlanos';
-import { descartarBorrador, guardarBorrador, leerBorrador, nombreDeArchivo } from '@/lib/borradorDeReel';
+import { conciliarLocal, descartarBorrador, guardarBorrador, leerBorrador, localDeLaLista, nombreDeArchivo } from '@/lib/borradorDeReel';
 import { useReel } from '@/components/reel/contexto';
 
 const campo = 'w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:border-acento';
@@ -58,8 +58,12 @@ export function TarjetaNuevoReel({ locales, cerrar }: { locales: Local[]; cerrar
   // El borrador sobrevive al desmontaje (p. ej. al dar de alta un local); se descarta al crear o al cerrar a propósito.
   useEffect(() => { guardarBorrador({ f, nombres }); }, [f, nombres]);
   // El local de un borrador antiguo puede no existir ya (o no haberse cargado): se elige el primero disponible.
+  const [avisoDeLocal, setAvisoDeLocal] = useState<string>();
   useEffect(() => {
-    if (!f.local && locales[0]) setF((x) => ({ ...x, local: locales[0]!.slug, marca: locales[0]!.nombre }));
+    const c = conciliarLocal(f.local, locales);
+    if (!c) return;
+    setF((x) => ({ ...x, local: c.local, marca: c.marca }));
+    if (c.aviso) setAvisoDeLocal(c.aviso);
   }, [locales, f.local]);
   const recordar = (ruta: string, nombre: string) => setNombres((n) => ({ ...n, [ruta]: nombre }));
   const cerrarYDescartar = () => { descartarBorrador(); cerrar(); };
@@ -73,6 +77,7 @@ export function TarjetaNuevoReel({ locales, cerrar }: { locales: Local[]; cerrar
     e.preventDefault();
     const r = comandaDelFormulario(f);
     if (!r.ok) return setErrores(r.errores);
+    if (!localDeLaLista(f.local, locales)) return setErrores(['El local elegido ya no existe: elige otro de la lista.']);
     setErrores([]);
     setCreando(true);
     try {
@@ -120,10 +125,11 @@ export function TarjetaNuevoReel({ locales, cerrar }: { locales: Local[]; cerrar
 
       <div className="grid gap-3 sm:grid-cols-2">
         <label className={etiqueta}>Local
-          <select className={campo} value={f.local} onChange={(e) => cambiar({ local: e.target.value, marca: locales.find((l) => l.slug === e.target.value)?.nombre })}>
+          <select className={campo} value={f.local} onChange={(e) => { setAvisoDeLocal(undefined); cambiar({ local: e.target.value, marca: locales.find((l) => l.slug === e.target.value)?.nombre }); }}>
             {!locales.length && <option value="">(sin locales)</option>}
             {locales.map((l) => <option key={l.slug} value={l.slug}>{l.nombre} · {l.ciudad}</option>)}
           </select>
+          {avisoDeLocal && <span role="status" className="text-xs font-semibold text-[#b8321c]">{avisoDeLocal}</span>}
         </label>
         <label className={etiqueta}>Privacidad
           <select className={campo} value={f.privacidad} onChange={(e) => cambiar({ privacidad: e.target.value as Privacidad })}>

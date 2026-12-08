@@ -24,6 +24,8 @@ async function pedir<T>(ruta: string, init?: RequestInit): Promise<T> {
 export interface ResumenDeReel {
   reelId: string; paso: string; local: string; fecha: string; avanzando: boolean;
   paradaPendiente: { parada: ParadaDeReel; fase?: string } | null;
+  /** SOCI-60 · solo si el reel está bloqueado: motivo corto (≤ 160) y, si lo causa el control de entrega, el criterio. */
+  bloqueo?: { motivo: string; paso: string; parada?: ParadaDeReel; reintentable?: true; control?: { motivo: string; detalle: string } };
 }
 
 /** Las decisiones que manda la web (la persona va aparte; `via: 'web'` lo pone el servidor). */
