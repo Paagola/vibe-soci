@@ -47,7 +47,7 @@ export class MezcladorFFmpeg implements MezcladorDeAudio {
     const temporal = await mkdtemp(join(dirname(destino), '.mezcla-'));
     try {
       const ramas = pistas.map((pista, i) => `[${i}:a]aresample=${FRECUENCIA_DE_MUESTREO},aformat=sample_fmts=fltp:channel_layouts=stereo,`
-        + `volume=${pista.gananciaDb}dB,adelay=${pista.inicioFrame * porFotograma}S:all=1[a${i}]`);
+        + `volume=${pista.gananciaDb}dB,${pista.finFrame ? `atrim=end=${(pista.finFrame - pista.inicioFrame) / fps},asetpts=PTS-STARTPTS,` : ''}adelay=${pista.inicioFrame * porFotograma}S:all=1[a${i}]`);
       const suma = pistas.length > 1
         ? `${pistas.map((_, i) => `[a${i}]`).join('')}amix=inputs=${pistas.length}:normalize=0:duration=longest[m]`
         : '[a0]anull[m]';

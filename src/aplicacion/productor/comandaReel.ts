@@ -36,11 +36,12 @@ import { editarPlano, vistaDePlanEditable, type CambiosDePlano } from './edicion
 import { crearEtapasDeComanda } from './etapasDeComandaReel.js';
 import { decidirLectura, lecturaConfirmada, vistaDeLectura, type DecisionDeLectura } from './lecturaDeComandaReel.js';
 import { vistaDePlanificacion } from './planificacionDeComanda.js';
+import { conformidadDelEncargo, type ConformidadDelEncargo, type EncargoDeReel } from '../../dominio/reel/encargo.js';
 import { estimarGastoDeComanda } from './piezasDeComandaReel.js';
 import {
   magiEnCursoDelPlato, comoJson, corta, redondear, leerEstado, huellasDe, aplicar, aprobarEnTablero, vigentesDeTipo, encolar,
   bloquear, desbloquearSiResuelta, loteDe, existe, type Estado, type Resultado,
-  enExclusiva, obsoletarDescartados, analisisDe,
+  enExclusiva, obsoletarDescartados, analisisDe, planDe,
 } from './estadoDeComandaReel.js';
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -108,6 +109,9 @@ export interface VistaDeComanda {
   agentes: AgenteEnCurso[];
   master?: { ruta: string; sha256: string; version: number; obsoleto?: { motivo: string; fecha: string } };
   mezcla: ComandaDeReel['mezcla'];
+  /** Encargo por planos de la comanda (eco) y su conformidad con el plan vigente (SOCI-58). Ausentes sin encargo. */
+  encargo?: EncargoDeReel;
+  conformidad?: ConformidadDelEncargo;
 }
 
 export interface ProductorDeReel {
@@ -200,6 +204,7 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
     const gen = gastoDeGeneracion(exp.generacion ?? { fotogramas: [], videos: [] });
     const modelosUsd = prod.gastoModelosUsd;
     const geminiTotal = redondear(gen.geminiUsd + modelosUsd);
+    const encargo = e.comanda.entrada.encargo;
     const versionDelMaster = comanda.master
       ? exp.montajes?.find(m => m.master.ruta === comanda.master!.ruta)?.version ?? comanda.versionMaster : undefined;
     return {
@@ -222,6 +227,7 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
       agentes: [...(agentes.get(reelId) ?? [])],
       ...(comanda.master && versionDelMaster !== undefined ? { master: { ...comanda.master, version: versionDelMaster } } : {}),
       mezcla: comanda.mezcla,
+      ...(encargo ? { encargo, conformidad: conformidadDelEncargo(encargo, planDe(prod)) } : {}),
     };
   }
 
@@ -284,7 +290,7 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
       if (e.prod.cambiosPendientes.length && paso !== 'generacion') return 'para';
       switch (paso) {
         case 'parada_concepto':
-          if (loteDe(e.prod) && e.prod.gastoEstimado?.totalUsd !== estimarGastoDeComanda(analisisDe(e.prod), etapas.modelosUsd, etapas.costeVideo).totalUsd) {
+          if (loteDe(e.prod) && e.prod.gastoEstimado?.totalUsd !== estimarGastoDeComanda(analisisDe(e.prod), etapas.modelosUsd, etapas.costeVideo, e.comanda.entrada.encargo).totalUsd) {
             return s.etapaDeConceptos(e, sesion);
           }
           return 'para';

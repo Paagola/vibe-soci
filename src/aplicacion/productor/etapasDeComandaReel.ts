@@ -187,7 +187,7 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
         encolar(e, { id: `lote:${corta(huellaLote)}:${i}`, origen: 'orquestacion', peticion: PeticionAlProductor.parse(peticion) });
       });
     }
-    const gastoEstimado = estimarGastoDeComanda(analisisDe(e.prod), etapas.modelosUsd, etapas.costeVideo);
+    const gastoEstimado = estimarGastoDeComanda(analisisDe(e.prod), etapas.modelosUsd, etapas.costeVideo, e.comanda.entrada.encargo);
     e.prod = { ...e.prod, gastoEstimado, insumos: { ...e.prod.insumos, gastoEstimadoUsd: gastoEstimado.totalUsd } };
     const lote = loteDe(e.prod)!;
     const replan = e.prod.replan;
@@ -521,7 +521,11 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
       throw new ErrorDeComanda('FUERA_DE_PASO', 'El montaje necesita vigentes las paradas de fotogramas y de control y tanda.');
     }
     // §12.2: una pista sin licencia comercial verificada no entra en la ruta comercial (nunca «si» por defecto).
-    const audioNoComercial = motivoDeAudioNoComercial(e.comanda.mezcla.audio);
+    const audioNoComercial = motivoDeAudioNoComercial(e.comanda.mezcla.audio)
+      ?? (e.comanda.entrada.encargo?.sonido ?? []).map(t => (e.comanda.mezcla.pistas ?? []).find(p => p.pistaId === t.pistaId))
+        .map(p => motivoDeAudioNoComercial(p ?? null)).find(Boolean)
+      ?? (e.comanda.entrada.encargo?.sonido ?? []).filter(t => !(e.comanda.mezcla.pistas ?? []).some(p => p.pistaId === t.pistaId) && e.comanda.mezcla.audio?.pistaId !== t.pistaId)
+        .map(t => `La pista ${t.pistaId} del encargo no está en la mezcla.`)[0];
     if (audioNoComercial) {
       const peticion = encolar(e, {
         id: `mezcla:audio:${corta(huella(e.comanda.mezcla.audio))}`, origen: 'orquestacion',

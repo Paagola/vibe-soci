@@ -14,6 +14,7 @@ import type { ComandaDeEntrada, ComandaDeReel } from '../../dominio/reel/comanda
 import type { PlanDeDireccionReel } from '../../dominio/reel/contratos/direccion.js';
 import { PaqueteDeMontaje, BANDA_LIENZO } from '../../dominio/reel/contratos/paqueteMontaje.js';
 import type { AnalisisDeReferencia } from '../../dominio/reel/contratos/referencia.js';
+import { EFECTO_DE_TRANSICION, framesDe, type EncargoDeReel } from '../../dominio/reel/encargo.js';
 import { huella } from '../../dominio/reel/huella.js';
 import { admiteFoto, pautaDeTomas } from '../../dominio/reel/pautaDeTomas.js';
 import type { EstimacionDeGasto } from '../../dominio/reel/produccionDeComanda.js';
@@ -43,7 +44,10 @@ export function estimarFotogramaUsd(prompt: string, referencias: number): number
  * Cota antes del plan: fotogramas Nano, control Magi de 4 s, tanda y tope de modelos.
  * Con cortes rápidos, aplica los mismos límites que valida el plan de dirección.
  */
-export function estimarGastoDeComanda(analisis: AnalisisDeReferencia, modelosUsd: number, coste: CosteDeVideo = COSTE_MAGI): EstimacionDeGasto {
+export function estimarGastoDeComanda(
+  analisis: AnalisisDeReferencia, modelosUsd: number, coste: CosteDeVideo = COSTE_MAGI, encargo?: EncargoDeReel,
+): EstimacionDeGasto {
+  if (encargo) return estimarGastoDelEncargo(encargo, modelosUsd, coste);
   const celdas = analisis.tramos.flatMap(t => t.porBanda.map(banda => ({ tramo: t, banda })));
   const compacta = pautaDeTomas(analisis);
   const nanoPorFotogramaUsd = redondear(estimarUsd(MODELO_NANO, TOKENS_PROMPT_MAXIMOS + MAX_REFERENCIAS_NANO * TOKENS_POR_REFERENCIA, '2K'));
@@ -62,6 +66,27 @@ export function estimarGastoDeComanda(analisis: AnalisisDeReferencia, modelosUsd
     fotogramas, nanoPorFotogramaUsd, geminiImagenesUsd, segundosTanda, higgsfieldControlUsd, higgsfieldTandaUsd,
     modelosUsd: redondear(modelosUsd), geminiUsd, higgsfieldUsd, totalUsd: redondear(geminiUsd + higgsfieldUsd),
     tarifas: { modeloNano: MODELO_NANO, magiUsdPorSegundo: coste.usdPorSegundo },
+  };
+}
+
+/** Con encargo, el gasto sale de los planos pedidos y no de las celdas de la referencia: un fotograma por plano y los segundos de cada plano en vídeo. */
+function estimarGastoDelEncargo(encargo: EncargoDeReel, modelosUsd: number, coste: CosteDeVideo): EstimacionDeGasto {
+  const nanoPorFotogramaUsd = redondear(estimarUsd(MODELO_NANO, TOKENS_PROMPT_MAXIMOS + MAX_REFERENCIAS_NANO * TOKENS_POR_REFERENCIA, '2K'));
+  const planos = encargo.planos.map(p => {
+    const segundos = p.medio === 'video' ? segundosDe(coste, p.duracionS) : 0;
+    return { planoId: p.planoId, segundos, usd: redondear(segundos * coste.usdPorSegundo) };
+  });
+  const segundosTanda = planos.reduce((s, p) => s + p.segundos, 0);
+  const geminiImagenesUsd = redondear(encargo.planos.length * nanoPorFotogramaUsd);
+  const higgsfieldControlUsd = segundosTanda ? redondear(coste.controlS * coste.usdPorSegundo) : 0;
+  const higgsfieldTandaUsd = redondear(segundosTanda * coste.usdPorSegundo);
+  const geminiUsd = redondear(geminiImagenesUsd + modelosUsd);
+  const higgsfieldUsd = redondear(higgsfieldControlUsd + higgsfieldTandaUsd);
+  return {
+    fotogramas: encargo.planos.length, nanoPorFotogramaUsd, geminiImagenesUsd, segundosTanda, higgsfieldControlUsd, higgsfieldTandaUsd,
+    modelosUsd: redondear(modelosUsd), geminiUsd, higgsfieldUsd, totalUsd: redondear(geminiUsd + higgsfieldUsd),
+    tarifas: { modeloNano: MODELO_NANO, magiUsdPorSegundo: coste.usdPorSegundo },
+    planos, modelo: coste.modelo, nota: 'Estimación por los planos del encargo: un fotograma Nano por plano, el control y los segundos de cada plano en vídeo.',
   };
 }
 
@@ -144,11 +169,16 @@ export function entradaDeGeneracion(plan: PlanDeDireccionReel, comanda: ComandaD
     activos: Object.fromEntries(Object.entries(activos).map(([id, { ruta, etiqueta }]) => [id, { ruta, etiqueta }])),
     planos: plan.planos.map(plano => {
       const plato = platoDelPlano(comanda, plano);
+      // Encargo por planos con Happy Wan: todos los planos de un plato llevan primero el fotograma ancla del plato (el de su
+      // primer plano), así la identidad y la luz son las mismas en cada petición; después, el fotograma propio del plano.
+      const ancla = comanda.encargo && coste.modelo === 'happy-wan'
+        ? plan.planos.find(p => platoDelPlano(comanda, p).platoId === plato.platoId)!.contrato.shotId : undefined;
+      const fotogramas = ancla ? [...new Set([ancla, plano.contrato.shotId])] : undefined;
       if (!plato.foto) throw new Error(`Falta la foto real del plato ${plato.platoId}: la generación la necesita como referencia.`);
       return {
         planoId: plano.contrato.shotId, referenciaReal: idFotoDelPlato(plato.platoId),
         ...(plano.contrato.medio === 'video'
-          ? { magi: { modo: coste.modelo === 'happy-wan' ? 'reference-to-video' as const : 'image-to-video' as const, duracion: segundosDe(coste, duracionDelPlano(plano)), audio: false } } : {}),
+          ? { magi: { modo: coste.modelo === 'happy-wan' ? 'reference-to-video' as const : 'image-to-video' as const, duracion: segundosDe(coste, duracionDelPlano(plano)), audio: false, ...(fotogramas ? { fotogramas } : {}) } } : {}),
       };
     }),
   };
@@ -164,9 +194,26 @@ export function estimadoTandaPendiente(plan: PlanDeDireccionReel, videos: readon
   return redondear(segundos * coste.usdPorSegundo);
 }
 
+/** Tramos de sonido del encargo con la pista de la mezcla que les corresponde (`mezcla.pistas` o `mezcla.audio`). */
+export function pistasDelEncargo(comanda: Pick<ComandaDeReel, 'mezcla'> & { entrada: Pick<ComandaDeEntrada, 'encargo'> }) {
+  const disponibles = new Map([...(comanda.mezcla.pistas ?? []), ...(comanda.mezcla.audio ? [comanda.mezcla.audio] : [])].map(p => [p.pistaId, p]));
+  return (comanda.entrada.encargo?.sonido ?? []).flatMap((tramo, indice) => {
+    const pista = disponibles.get(tramo.pistaId);
+    return pista ? [{ tramo, indice, pista }] : [];
+  });
+}
+
+/** Transición de entrada de un plano: la de salida del anterior (encargo por planos) o corte. La coincidencia de forma se monta como corte. */
+function transicionDeEntrada(t: PlanoDelPlan['transicion']) {
+  if (!t) return { id: 'cut', durationFrames: 0 };
+  const efecto = EFECTO_DE_TRANSICION[t.tipo];
+  return { id: efecto.id, durationFrames: t.duracionFrames };
+}
+
 /** Contrato técnico del máster: 1080 × 1920, 25 fps, H.264/AAC y la duración de la referencia ± 1 s. */
 export function contratoDelMaster(comanda: ComandaDeEntrada): Contrato {
-  const d = comanda.referencia.duracionS;
+  // Con encargo, la duración final pedida sustituye a la de la referencia.
+  const d = comanda.encargo?.duracionFinalS ?? comanda.referencia.duracionS;
   return { ancho: 1080, alto: 1920, fps: FPS_REEL, duracionMinS: Math.max(0, d - 1), duracionMaxS: d + 1, videoCodec: 'h264', audioCodec: 'aac' };
 }
 
@@ -259,7 +306,7 @@ export interface PaqueteConstruido {
  */
 export function construirPaquete(o: {
   plan: PlanDeDireccionReel;
-  comanda: Pick<ComandaDeReel, 'mezcla'> & { entrada: Pick<ComandaDeEntrada, 'reelId' | 'local'> };
+  comanda: Pick<ComandaDeReel, 'mezcla'> & { entrada: Pick<ComandaDeEntrada, 'reelId' | 'local' | 'encargo'> };
   analisis: Pick<AnalisisDeReferencia, 'bandas'>;
   activos: readonly BrutoParaMontaje[];
   version: number;
@@ -294,7 +341,7 @@ export function construirPaquete(o: {
   ])].filter(id => !retirados.has(id));
   const conflictos = new Map<string, string>();
   const ids = new Set<string>();
-  const segments = plan.planos.flatMap(plano => {
+  const segments = plan.planos.flatMap((plano, indice) => {
     const activo = o.activos.find(a => a.planoId === plano.contrato.shotId);
     if (!activo) return [];
     const frames = Math.max(1, Math.round(duracionDelPlano(plano) * FPS_REEL));
@@ -324,7 +371,7 @@ export function construirPaquete(o: {
       segmentId, shotId: plano.contrato.shotId, sourceAssetId: activo.activoId,
       sourceInFrame: activo.recorte?.desde ?? 0, sourceOutFrame: activo.recorte?.hasta ?? frames,
       timelineInFrame: inicio, timelineOutFrame: fin, ...(bandaId ? { bandaId } : {}), speed: 1,
-      transitionIn: { id: 'cut', durationFrames: 0 },
+      transitionIn: transicionDeEntrada(plan.planos[indice - 1]?.transicion),
       layers: { fondo: activo.activoId, texto: anclados.map(t => t.layerId), sujeto: null }, textoAnclado: anclados,
       approvalRef: 'parada:control_tanda',
     }];
@@ -354,12 +401,20 @@ export function construirPaquete(o: {
   const efectos = Object.fromEntries(comanda.mezcla.efectos.map((e, i) => [`efecto-${i}`, e]));
   const pista = comanda.mezcla.audio;
   // Solo entra una pista con archivo, licencia y uso comercial declarados (motivoDeAudioNoComercial lo comprueba antes).
-  const audio = pista && !motivoDeAudioNoComercial(pista) ? {
+  const audioUnico = pista && !motivoDeAudioNoComercial(pista) ? {
     [pista.pistaId]: {
       trackId: pista.pistaId, ruta: pista.ruta!, tipo: 'musica' as const, procedencia: `comanda ${comanda.entrada.reelId}`,
       autor: comanda.entrada.local, licencia: pista.licencia!, usoComercial: pista.usoComercial!, inicioFrame: 0, gananciaDb: pista.gananciaDb ?? 0,
     },
   } : {};
+  // Sonido por tramos del encargo (SOCI-58): cada tramo es una entrada de la mezcla con su inicio, su fin y su ganancia.
+  const audio = comanda.entrada.encargo?.sonido.length ? Object.fromEntries(pistasDelEncargo(comanda).map(({ tramo, indice, pista: p }) => [
+    `${tramo.pistaId}-t${indice}`, {
+      trackId: `${tramo.pistaId}-t${indice}`, ruta: p.ruta!, tipo: 'ambiente' as const, procedencia: `comanda ${comanda.entrada.reelId}`,
+      autor: comanda.entrada.local, licencia: p.licencia!, usoComercial: p.usoComercial!,
+      inicioFrame: framesDe(tramo.desdeS), finFrame: framesDe(tramo.hastaS), gananciaDb: tramo.gananciaDb ?? ('gananciaDb' in p ? (p.gananciaDb as number | undefined) : undefined) ?? 0,
+    },
+  ])) : audioUnico;
   return {
     sinAnclar,
     paquete: PaqueteDeMontaje.parse({

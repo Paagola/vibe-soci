@@ -8,6 +8,7 @@ import { UsoComercial } from './catalogoDeHerramientas.js';
 import { PeticionAlProductor } from './contratos/agentes.js';
 import { CajaPx, EnteroNoNegativo, EnteroPositivo, Id, PrivacidadDeReel, ReelId, Sha256, Texto } from './contratos/comun.js';
 import { EffectRecipe } from './contratos/montaje.js';
+import { EncargoDeReel, incidenciasDelEncargo, PistaDeMezcla } from './encargo.js';
 import { DesviacionAceptada } from './criticaComparada.js';
 import { huella } from './huella.js';
 import { motivoDeVetoCreativo, RevisionCreativa } from './revisionCreativa.js';
@@ -54,6 +55,8 @@ export const Mezcla = z.strictObject({
   /** Rótulos del plan que la persona retira (`quitar_rotulo`). Ausente = ninguno: así los expedientes anteriores conservan su huella. */
   rotulosRetirados: z.array(Id).optional(),
   audio: AudioDeMezcla.nullable().default(null),
+  /** Varias pistas para el sonido por tramos del encargo (SOCI-58). Opcional y sin valor por defecto: no cambia la huella de lo anterior. */
+  pistas: z.array(PistaDeMezcla).optional(),
   efectos: z.array(EffectRecipe).default([]),
 }).superRefine(({ rotulos }, ctx) => {
   if (new Set(rotulos.map((r) => r.rotuloId)).size !== rotulos.length) ctx.addIssue({ code: 'custom', path: ['rotulos'], message: 'El rotuloId debe ser único.' });
@@ -82,8 +85,14 @@ export const ComandaDeEntrada = z.strictObject({
   referencia: z.strictObject({ ruta: Texto, duracionS: z.number().positive() }),
   platos: z.array(Plato).min(1),
   mezcla: Mezcla.prefault({}),
-}).superRefine(({ platos }, ctx) => {
+  /** Encargo por planos (SOCI-58): duración final, planos, transiciones, sonido por tramos y tipografía de marca. Opcional. */
+  encargo: EncargoDeReel.optional(),
+}).superRefine(({ platos, encargo, mezcla }, ctx) => {
   if (new Set(platos.map((p) => p.platoId)).size !== platos.length) ctx.addIssue({ code: 'custom', path: ['platos'], message: 'El platoId debe ser único.' });
+  if (encargo) {
+    const pistas = [...(mezcla.pistas ?? []).map((p) => p.pistaId), ...(mezcla.audio ? [mezcla.audio.pistaId] : [])];
+    for (const { path, message } of incidenciasDelEncargo(encargo, platos.map((p) => p.platoId), pistas)) ctx.addIssue({ code: 'custom', path, message });
+  }
 });
 export type ComandaDeEntrada = z.infer<typeof ComandaDeEntrada>;
 

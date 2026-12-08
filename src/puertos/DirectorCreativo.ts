@@ -2,6 +2,7 @@ import type { Concepto, DiapositivaPlan, Marca, Pieza, Plan } from '../dominio/m
 import type { GuiaCreativa } from './BibliotecaCreativa.js';
 import type { PresupuestoDeModelos } from '../aplicacion/reel/presupuestoDeModelos.js';
 import type { Inventario, ViaDeConfirmacion } from '../dominio/brief.js';
+import type { EncargoDeReel } from '../dominio/reel/encargo.js';
 import type { Tokens } from '../dominio/diseno/intencion.js';
 import type { PerfilDeMarca } from '../dominio/marca/perfil.js';
 import type { AnalisisDeReferencia, ConceptosDeReel } from '../dominio/reel/contratos/index.js';
@@ -74,6 +75,8 @@ export interface EntradaDireccionReel {
   lecturaReferencia?: LecturaDeReferencia;
   presupuesto: PresupuestoDeModelos;
   economico?: boolean;
+  /** Encargo por planos de la comanda (SOCI-58): el plan debe traer exactamente esos planos. */
+  encargo?: EncargoDeReel;
   /** Piloto Happy Wan, fase A: el plan lleva un único plano de vídeo de 75 fotogramas a 25 fps y sin multitoma. */
   faseA?: boolean;
   carpetaPlanificacion?: string;

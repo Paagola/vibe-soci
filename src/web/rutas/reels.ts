@@ -27,6 +27,7 @@ import type { DecisionDeComanda, VistaDeComanda } from '../../aplicacion/product
 import { CambiosDePlano } from '../../aplicacion/productor/edicionDePlanoReel.js';
 import { leerPaqueteDeEntrega } from '../../aplicacion/reel/entregarReel.js';
 import { RAIZ } from '../../config.js';
+import { familiasDelCatalogo } from '../tipografiasDeReel.js';
 import type { ReelDelModo } from '../../contenedorReel.js';
 import { CambioDeMezcla, CambioDePlato, ComandaDeEntrada, ErrorDeComanda, ParadaDeComanda } from '../../dominio/reel/comanda.js';
 import { Texto } from '../../dominio/reel/contratos/comun.js';
@@ -146,6 +147,11 @@ export function rutasDeReels(estudio: Estudio): Router {
   }
 
   // ------------------------------------------------------------------------------------------------- Comandas
+
+  // Familias del catálogo tipográfico para el selector del encargo por planos (antes de `/:id`).
+  rutas.get('/tipografias', async (_req, res) => {
+    res.json({ familias: await familiasDelCatalogo(join(RAIZ, 'recursos', 'tipografias')) });
+  });
 
   rutas.get('/', async (_req, res) => {
     const modo = estudio.reels();

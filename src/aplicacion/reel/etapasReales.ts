@@ -147,6 +147,7 @@ export function crearEtapaDeDireccionReel(d: DependenciasDireccion): EtapasDelRe
       inventario: inventarioDeLaComanda(e.comanda), referencia: e.analisis, presupuesto: presupuestoDe(d, contexto),
       ...(e.lecturaReferencia ? { lecturaReferencia: e.lecturaReferencia } : {}),
       ...(d.economico ? { economico: true } : {}),
+      ...(e.comanda.encargo ? { encargo: e.comanda.encargo } : {}),
       ...(d.costeVideo?.fase ? { faseA: true } : {}),
       carpetaPlanificacion: join(contexto.carpeta, 'planificacion'),
     };

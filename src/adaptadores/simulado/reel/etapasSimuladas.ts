@@ -44,7 +44,8 @@ import type {
 import { BANDA_LIENZO } from '../../../dominio/reel/contratos/paqueteMontaje.js';
 import type { ConceptoDeReel } from '../../../dominio/reel/contratos/conceptos.js';
 import { Marca } from '../../../dominio/modelos.js';
-import { cotejarDireccion } from '../../../aplicacion/reel/planDeDireccion.js';
+import { aplicarEncargo, aplicarTipografiaDeMarca, cotejarDireccion } from '../../../aplicacion/reel/planDeDireccion.js';
+import { activosDeLaComanda } from '../../../aplicacion/productor/piezasDeComandaReel.js';
 import { PresupuestoDeModelos } from '../../../aplicacion/reel/presupuestoDeModelos.js';
 import { inventarioDeLaComanda } from '../../../aplicacion/productor/piezasDeComandaReel.js';
 import type { ContextoDeEtapa } from '../../../puertos/EtapasDelReel.js';
@@ -58,6 +59,10 @@ import { RevisorVisualReelSimulado } from './RevisorVisualReelSimulado.js';
 const RAIZ = fileURLToPath(new URL('../../../../', import.meta.url));
 /** Análisis real del pin de cócteles (piloto de la Fase 3), guardado en el repositorio. */
 export const ANALISIS_DEL_PILOTO = join(RAIZ, 'diseno/reel/piloto-cocteles/referencia/analisis.json');
+/** Análisis ficticio de una referencia gastronómica (alta cocina, 12 s): fixture para probar la lectura sin cócteles. */
+export const ANALISIS_GASTRONOMICO_SIMULADO = join(RAIZ, 'diseno/reel/ejemplos/analisis-gastronomico-simulado.json');
+/** Platos de los que el piloto de cócteles sabe leer la referencia. */
+const PLATOS_DEL_PILOTO = ['old-fashioned', 'espresso-martini', 'clover-club'] as const;
 
 export interface DoblesDelReel {
   foto: GeneradorFotoReelSimulado;
@@ -78,6 +83,11 @@ export interface OpcionesEtapasSimuladas {
   /** El análisis del n-ésimo bruto Magi lanza («muerte» del proceso con el bruto ya cobrado y descargado). */
   morirAlAnalizarBruto?: number;
   rutaAnalisis?: string;
+  /**
+   * Lectura de la referencia que devuelve `analizar`. Sin ella, automática: «gastronomica» si la comanda tiene encargo o
+   * ningún plato es de los cócteles del piloto; si no, «cocteles». `rutaAnalisis`, si se da, manda sobre esto.
+   */
+  lectura?: 'cocteles' | 'gastronomica';
   /** Planos por plato del Director simulado (por defecto 1). */
   planosPorPlato?: number;
   /** El n-ésimo `planificar` del Director simulado falla (un error del modelo). */
@@ -162,10 +172,13 @@ export function crearEtapasSimuladas(o: OpcionesEtapasSimuladas): EtapasSimulada
 
   const analisis: EtapasSimuladas['analisis'] = {
     llamadas: 0,
-    async analizar() {
+    async analizar(entrada) {
       analisis.llamadas++;
       await o.antesDeAnalizar?.();
-      const leido = AnalisisDeReferencia.parse(JSON.parse(await readFile(o.rutaAnalisis ?? ANALISIS_DEL_PILOTO, 'utf8')));
+      const lectura = o.lectura ?? (entrada.encargo || !entrada.platos.some(p => (PLATOS_DEL_PILOTO as readonly string[]).includes(p.platoId))
+        ? 'gastronomica' : 'cocteles');
+      const ruta = o.rutaAnalisis ?? (lectura === 'gastronomica' ? ANALISIS_GASTRONOMICO_SIMULADO : ANALISIS_DEL_PILOTO);
+      const leido = AnalisisDeReferencia.parse(JSON.parse(await readFile(ruta, 'utf8')));
       const hoja = { rutaLocal: leido.fuente.rutaLocal, fotogramas: [], paginas: [] };
       return {
         analisis: leido, hojas: { hoja, hojaDesplazada: hoja }, fichasPorCelda: [],
@@ -226,9 +239,15 @@ export function crearEtapasSimuladas(o: OpcionesEtapasSimuladas): EtapasSimulada
       const { analisis: ref, comanda } = entrada;
       const porPlato = o.planosPorPlato ?? 1;
       const rotulosMezcla = comanda.mezcla.rotulos;
-      const planos: PlanDeDireccionReel['planos'] = comanda.platos.flatMap(plato => Array.from({ length: porPlato }, (_, k) => ({ plato, k })))
-        .map(({ plato, k }, i) => {
-        const shotId = k === 0 ? plato.platoId : `${plato.platoId}-${k + 1}`;
+      const encargoDeReel = comanda.encargo;
+      // Con encargo, el Director simulado trae exactamente los planos pedidos (shotId = planoId); sin él, uno o varios por plato.
+      const pedidos = encargoDeReel
+        ? encargoDeReel.planos.map(p => ({ plato: comanda.platos.find(x => x.platoId === p.platoId)!, shotId: p.planoId, medio: p.medio }))
+        : comanda.platos.flatMap(plato => Array.from({ length: porPlato }, (_, k) => ({
+          plato, shotId: k === 0 ? plato.platoId : `${plato.platoId}-${k + 1}`, medio: o.enFoto?.includes(plato.platoId) ? 'foto' as const : 'video' as const,
+        })));
+      const planosBase: PlanDeDireccionReel['planos'] = pedidos
+        .map(({ plato, shotId, medio }, i) => {
         const tramo = ref.tramos[i % ref.tramos.length]!;
         const banda = ref.bandas[i % ref.bandas.length]!;
         const elementos = plato.inventario.elementos.map(e => e.nombre);
@@ -238,7 +257,7 @@ export function crearEtapasSimuladas(o: OpcionesEtapasSimuladas): EtapasSimulada
           initialState: `${plato.nombre} servido en la barra`, action: `La cámara se acerca a ${plato.nombre}`, finalState: `${plato.nombre} en primer plano`,
           camera: { size: 'Plano medio', angle: 'Frontal', movement: 'Acercamiento lento' }, lighting: { source: 'Luz de la foto real', mustPreserve: true },
           continuity: [], textSafeArea: 'Tercio superior libre', exclusions: [], acceptanceCriteria: [`Conserva ${plato.nombre} de la foto real`],
-          medio: o.enFoto?.includes(plato.platoId) ? 'foto' : 'video',
+          medio,
           movimientoSujeto: { direccion: 'sin_desplazamiento', contacto: 'Sin contacto', salidaCompleta: false, prohibiciones: [] },
           magiEnIngles: {
             sujeto: `The ${plato.nombre} cocktail`, estadoInicial: 'The drink rests on the bar', gestoUnico: 'The camera slowly pushes in',
@@ -256,10 +275,13 @@ export function crearEtapasSimuladas(o: OpcionesEtapasSimuladas): EtapasSimulada
           },
         };
       });
+      // Como el compilador real: con encargo, el código fija fotogramas, cámara, fuentes y transiciones.
+      const planos = encargoDeReel ? aplicarEncargo(planosBase, encargoDeReel, Object.keys(activosDeLaComanda(comanda))) as PlanDeDireccionReel['planos'] : planosBase;
       return {
         reelId: contexto.reelId, revisionHash: contexto.revisionHash, conceptoId: eleccion.conceptoId, planos, desviaciones: [],
-        rotulos: rotulosMezcla.map(r => ({ id: r.rotuloId, texto: r.texto, spec: especificacion(ref) })),
-        riesgo: { shotId: planos[0]!.contrato.shotId, motivo: 'Primer plano del reel: marca la continuidad del resto.', duracionSegundos: 4 },
+        ...(encargoDeReel ? { montajeCompacto: true as const } : {}),
+        rotulos: aplicarTipografiaDeMarca(rotulosMezcla.map(r => ({ id: r.rotuloId, texto: r.texto, spec: especificacion(ref) })), encargoDeReel?.tipografia),
+        riesgo: { shotId: (planos.find(p => p.contrato.medio === 'video') ?? planos[0]!).contrato.shotId, motivo: 'Primer plano del reel: marca la continuidad del resto.', duracionSegundos: 4 },
       };
     },
   };

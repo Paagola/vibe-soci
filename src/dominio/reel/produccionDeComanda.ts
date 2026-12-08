@@ -25,6 +25,10 @@ export const EstimacionDeGasto = z.strictObject({
   higgsfieldUsd: Importe,
   totalUsd: Importe,
   tarifas: z.strictObject({ modeloNano: Texto, magiUsdPorSegundo: Importe }),
+  /** Solo con encargo por planos (SOCI-58): segundos y USD de cada plano en vídeo, el modelo y la nota de cómo se estimó. */
+  planos: z.array(z.strictObject({ planoId: Id, segundos: Importe, usd: Importe })).optional(),
+  modelo: z.enum(['magi-2', 'happy-wan']).optional(),
+  nota: Texto.optional(),
 });
 export type EstimacionDeGasto = z.infer<typeof EstimacionDeGasto>;
 
