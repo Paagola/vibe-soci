@@ -5,6 +5,7 @@
  * Los inventarios salen PROPUESTOS y sin `huella`: la calcula el servidor (`completarHuellasDeInventario`) con el
  * `huellaDelInventario` del dominio; el cliente no lo duplica. Todo lo demás es la comanda tal cual.
  */
+import { encargoDelFormulario, type EncargoDeComanda, type EncargoDelFormulario, type PistaDeComanda } from './encargoReel.js';
 
 export type Privacidad = 'sintetico' | 'anonimizado' | 'real_cliente';
 export type UsoComercial = 'si' | 'no' | 'pendiente';
@@ -20,6 +21,8 @@ export interface FormularioDeReel {
   platos: PlatoDelFormulario[];
   rotulos: string[];
   audio?: { ruta: string; licencia: string; usoComercial: UsoComercial | '' };
+  /** SOCI-58 · encargo por planos (opcional): sin él, la comanda es la de siempre. */
+  encargo?: EncargoDelFormulario;
 }
 
 export interface ComandaDelFormulario {
@@ -37,7 +40,9 @@ export interface ComandaDelFormulario {
     rotulos: { rotuloId: string; texto: string }[];
     audio: { pistaId: string; ruta: string; licencia: string; usoComercial: UsoComercial } | null;
     efectos: [];
+    pistas?: PistaDeComanda[];
   };
+  encargo?: EncargoDeComanda;
 }
 
 export type ResultadoDelFormulario = { ok: true; comanda: ComandaDelFormulario } | { ok: false; errores: string[] };
@@ -107,13 +112,22 @@ export function comandaDelFormulario(f: FormularioDeReel, ahora = new Date()): R
     }
   }
 
+  let encargo: EncargoDeComanda | undefined;
+  let pistas: PistaDeComanda[] | undefined;
+  if (f.encargo) {
+    const r = encargoDelFormulario(f.encargo, platos.map((p) => p.platoId));
+    if (r.ok) { encargo = r.encargo; pistas = r.pistas; } else errores.push(...r.errores);
+  }
+
   if (errores.length) return { ok: false, errores };
   const marca = f.marca?.trim();
   return {
     ok: true,
     comanda: {
       reelId: idDeReel(local, ahora), privacidad: f.privacidad, local, ...(marca ? { marca } : {}), nota: f.nota.trim(),
-      referencia: { ruta, duracionS }, platos, mezcla: { rotulos, audio, efectos: [] },
+      referencia: { ruta, duracionS }, platos,
+      mezcla: { rotulos, audio, efectos: [], ...(pistas?.length ? { pistas } : {}) },
+      ...(encargo ? { encargo } : {}),
     },
   };
 }

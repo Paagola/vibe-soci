@@ -8,7 +8,8 @@ import { useEffect, useState } from 'react';
 import { Clapperboard, Loader2, Plus, Trash2, Upload, X } from 'lucide-react';
 import type { Local } from '@/lib/api';
 import { avisoDeAudio, comandaDelFormulario, type FormularioDeReel, type PlatoDelFormulario, type Privacidad, type UsoComercial } from '@/lib/formularioReel';
-import { subirAlReel } from '@/lib/reels';
+import { ErrorDeReel, subirAlReel } from '@/lib/reels';
+import { EncargoPorPlanos } from './encargoPorPlanos';
 import { descartarBorrador, guardarBorrador, leerBorrador, nombreDeArchivo } from '@/lib/borradorDeReel';
 import { useReel } from '@/components/reel/contexto';
 
@@ -79,7 +80,9 @@ export function TarjetaNuevoReel({ locales, cerrar }: { locales: Local[]; cerrar
       descartarBorrador();
       cerrar();
     } catch (err) {
-      setErrores([(err as Error).message]);
+      // El 400 trae el motivo de cada campo (`detalles`, con su ruta): se enseñan todos, no solo el resumen.
+      const detalles = err instanceof ErrorDeReel ? err.detalles : [];
+      setErrores([(err as Error).message, ...detalles.filter((d) => d !== (err as Error).message)]);
     } finally {
       setCreando(false);
     }
@@ -160,6 +163,8 @@ export function TarjetaNuevoReel({ locales, cerrar }: { locales: Local[]; cerrar
         <button type="button" className="inline-flex items-center gap-1 justify-self-start text-sm font-semibold text-acento" onClick={() => cambiar({ platos: [...f.platos, nuevoPlato()] })}><Plus className="size-4" /> Plato</button>
         <p className="text-xs text-muted-foreground">El inventario se confirma en la parada 1, en el lienzo o en el chat.</p>
       </fieldset>
+
+      <EncargoPorPlanos f={f} cambiar={cambiar} nombres={nombres} recordar={recordar} Subida={Subida} campo={campo} etiqueta={etiqueta} />
 
       <fieldset className="grid gap-2">
         <legend className="mb-1 text-sm font-semibold">Mezcla inicial</legend>
