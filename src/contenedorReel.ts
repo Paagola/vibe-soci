@@ -91,7 +91,7 @@ export function crearEtapasRealesDelReel(config: Config, o: { marcaDelLocal: (lo
   const router = crearModelRouterGemini(config);
   const biblioteca = new BibliotecaDeReferenciasFicheros(join(RAIZ, 'conocimiento', 'referencias'), join(config.carpetaBiblioteca, 'referencias'));
   // El analista lee las familias de la biblioteca al crearse: se crea la primera vez que se analiza.
-  let analista: Promise<Pick<AnalistaDeReferencias, 'analizar'>> | undefined;
+  let analista: Promise<Pick<AnalistaDeReferencias, 'analizar'> & Pick<CacheDeAnalisisReel, 'liberarEnvio'>> | undefined;
   const crearAnalista = async () => new CacheDeAnalisisReel(join(config.carpetaDatos, 'cache-referencias-reel'),
     await crearAnalistaDeReferenciasReel({
       router, biblioteca,
@@ -109,7 +109,11 @@ export function crearEtapasRealesDelReel(config: Config, o: { marcaDelLocal: (lo
     modelosUsd: config.geminiTopeUsdReel ?? 0,
     // Referencias locales: las del repositorio (diseno/) y las subidas del estudio (bajo la carpeta de datos).
     raicesDeReferencia: [join(RAIZ, 'diseno'), config.carpetaDatos],
-    analista: { analizar: async (...a) => (await (analista ??= crearAnalista())).analizar(...a) },
+    // `liberarEnvio` retira la marca `.enviado` al resolver «no cobrada»/«cobrada» una reserva abierta (SOCI-59/64).
+    analista: {
+      analizar: async (...a) => (await (analista ??= crearAnalista())).analizar(...a),
+      liberarEnvio: async (reelId, reservaId) => (await (analista ??= crearAnalista())).liberarEnvio(reelId, reservaId),
+    },
     director: crearDirectorCreativoReel({
       router, catalogo, recetas: new BibliotecaTratamientosFicheros(join(RECURSOS, 'tratamientos')).listar(),
     }),

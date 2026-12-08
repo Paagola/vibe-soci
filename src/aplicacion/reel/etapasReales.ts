@@ -40,7 +40,7 @@ export interface DependenciasEtapasReales {
   router: ModelRouter;
   /** Tope de gasto en modelos del router para el reel: lo que la parada 1 estima para modelos. */
   modelosUsd: number;
-  analista: Pick<AnalistaDeReferencias, 'analizar'>;
+  analista: Pick<AnalistaDeReferencias, 'analizar'> & { liberarEnvio?(reelId: string, reservaId: string): Promise<boolean> };
   /** URL de procedencia de una referencia local (si no, `https://local.invalid/referencia/<sha256>.mp4`). */
   urlDeReferencia?: (entrada: ComandaDeEntrada) => string | undefined;
   /**
