@@ -362,7 +362,7 @@ function Master({ v, estado }: PropsDeNodo) {
   return (
     <>
       {revision && <ResumenDeSimilitud similitud={revision.similitud} />}
-      <div className="lr-movil mx-auto w-[190px]">
+      <div id="master-foco" tabIndex={-1} aria-label="Máster del reel" className="lr-movil mx-auto w-[190px] outline-none">
         {master ? <Bucle src={master.url} className="aspect-[9/16] w-full rounded-[1.35rem] bg-tinta object-cover" /> : <div className={cn('aspect-[9/16] w-full rounded-[1.35rem] bg-tinta/90', estado === 'en_curso' && 'fotografiando')} />}
       </div>
       {master?.obsoleto && <p className="mt-2 text-center text-[11px] font-semibold text-[#b8321c]">Máster v{master.version} obsoleto: se monta otro.</p>}

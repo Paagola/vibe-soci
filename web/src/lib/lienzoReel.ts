@@ -126,7 +126,7 @@ export interface VistaDeReelWeb {
   };
   agentes: AgenteDelReel[];
   master?: { ruta: string; version: number; obsoleto?: { motivo: string } };
-  mezcla: { rotulos: { rotuloId: string; texto: string }[]; audio?: { pistaId: string; licencia?: string; usoComercial?: string } | null; efectos?: unknown[] };
+  mezcla: { rotulos: RotuloDeMezclaWeb[]; audio?: { pistaId: string; licencia?: string; usoComercial?: string } | null; efectos?: unknown[] };
   trabajo: { avanzando: boolean; desde?: string; error?: { code: string; message: string; fecha: string } };
   /** Puede faltar en servidores anteriores a la ronda 1 de la tarea 2. */
   decidido?: DecididoWeb;
@@ -442,6 +442,10 @@ export function notaDelEstimado(e: EstimacionDeGastoWeb | undefined): string | u
 // ------------------------------------------------------------------ SOCI-55 · Control de entrega antes de aprobar el máster
 
 export interface PlanoPosibleWeb { planoId: string; tramoId: string; bandaId?: string; ocupadoPor?: string[] }
+/** Rótulo completo de la mezcla tal como lo expone el servidor: «Situar» lo sustituye entero, así que hay que reenviarlo todo. */
+export interface RotuloDeMezclaWeb {
+  rotuloId: string; texto: string; caja?: unknown; frameIn?: number; frameOut?: number; typographyRef?: string; planoId?: string;
+}
 export interface RotuloSinAnclarWeb { rotuloId: string; motivo: string; planosPosibles: PlanoPosibleWeb[] }
 
 /** SOCI-57 · Rótulos que el montaje no pudo anclar (vacío si el bloqueo es de otro tipo). */
@@ -476,3 +480,13 @@ export function motivosDelControl(bloqueo: VistaDeReelWeb['bloqueo']): string[] 
 
 /** Tras un FAIL (bloqueo con `parada: 'master'`) la salida es `cambiar_mezcla`; una medición pendiente se reintenta con «Reintentar». */
 export const puedeCambiarLaMezcla = (v: Pick<VistaDeReelWeb, 'bloqueo'>): boolean => v.bloqueo?.parada === 'master';
+
+/** El plano elegido solo vale si sigue entre los libres de ese rótulo (al refrescar puede pasar a estar ocupado). */
+export const planoElegidoLibre = (r: RotuloSinAnclarWeb, planoId: string): string =>
+  r.planosPosibles.find((p) => p.planoId === planoId && !p.ocupadoPor?.length)?.planoId
+  ?? r.planosPosibles.find((p) => !p.ocupadoPor?.length)?.planoId ?? '';
+
+/** Cuerpo de «Situar»: el rótulo actual de la mezcla completo (frames, caja, tipografía) más el plano; nunca uno reducido. */
+export function cuerpoDeSituar(r: RotuloSinAnclarWeb, actual: RotuloDeMezclaWeb | undefined, planoId: string): { tipo: 'rotulo'; rotulo: RotuloDeMezclaWeb } {
+  return { tipo: 'rotulo', rotulo: { ...(actual ?? { rotuloId: r.rotuloId, texto: r.rotuloId }), planoId } };
+}
