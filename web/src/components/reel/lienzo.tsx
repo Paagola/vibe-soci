@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { Crosshair, Maximize2, MessageSquare, Minus, Play, Plus, X } from 'lucide-react';
 import {
-  NODOS, accionDeAvance, avisoEnSeccion, etiquetaDeEstado, curva, disposicion, estadoDeConexion, estadosDeNodos, formatoUsd, limitesDelMundo,
+  NODOS, accionDeAvance, accionRetenidaPorReserva, avisoEnSeccion, etiquetaDeEstado, curva, disposicion, estadoDeConexion, estadosDeNodos, formatoUsd, limitesDelMundo,
   contenidoDe, informesDe, nodoActivo, nodoDelAgente, nodoDelPaso, type AgenteEnElLienzo, type NodoId, type VistaDeReelWeb,
 } from '@/lib/lienzoReel';
 import { CursoresDeAgentes, reducido, type PresenciaDeAgente } from '@/components/ui/cursor-agente';
@@ -243,6 +243,7 @@ function Lienzo() {
   };
 
   const accion = v ? accionDeAvance(v) : undefined;
+  const retenida = v ? accionRetenidaPorReserva(v) : undefined;
   const leyendoReferencia = v && contenidoDe(v, 'concepto')?.fase === 'lectura';
   const pendientes = v?.peticiones.filter((p) => p.estado === 'pendiente') ?? [];
   const problema = v && (v.trabajo.error?.message ?? v.bloqueo?.motivo);
@@ -313,6 +314,15 @@ function Lienzo() {
               <button type="button" onClick={() => void avanzar()} className="inline-flex items-center gap-1 rounded-full bg-mostaza px-3 py-1 text-xs font-semibold text-tinta">
                 <Play className="size-3" /> {accion}
               </button>
+            )}
+            {retenida && (
+              <span className="inline-flex flex-wrap items-center gap-1.5">
+                <button type="button" aria-disabled="true" aria-describedby="retenida-por-reserva" onClick={(e) => e.preventDefault()}
+                  className="inline-flex cursor-not-allowed items-center gap-1 rounded-full bg-mostaza/40 px-3 py-1 text-xs font-semibold text-tinta/70">
+                  <Play className="size-3" /> {retenida}
+                </button>
+                <span id="retenida-por-reserva" className="text-[11px] text-papel/80">Hay una reserva de gasto abierta: declárala antes de seguir.</span>
+              </span>
             )}
             {v && <MandosDeReferencia v={v} />}
             <MandosDePlanificacion planificacion={v?.planificacion} focoAlternativo={botonSeguir} />

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { avisoEnSeccion, decisionDeReserva, formatoUsdFino, importeDeCobro, reservasAbiertasDe, type VistaDeReelWeb } from '../web/src/lib/lienzoReel.js';
+import { accionDeAvance, accionRetenidaPorReserva, avisoEnSeccion, decisionDeReserva, formatoUsdFino, importeDeCobro, reservasAbiertasDe, type VistaDeReelWeb } from '../web/src/lib/lienzoReel.js';
 
 const reserva = (id: string, estado: 'abierta' | 'liquidada') => ({ reservaId: id, taskId: 'referencia:detalle', estimadoUsd: 0.03, fecha: '2026-12-08T10:00:00Z', estado });
 const vista = (detalle: ReturnType<typeof reserva>[] = [], bloqueo?: object) => ({
@@ -39,11 +39,45 @@ describe('SOCI-64 · resolver una reserva de gasto abierta', () => {
   });
   it('el componente exige la confirmación antes de «No cobrada» y la lleva al importe en juego', () => {
     const f = readFileSync(new URL('../web/src/components/reel/reservaDeGasto.tsx', import.meta.url), 'utf8');
-    assert.match(f, /onClick=\{\(\) => \{ setConfirmando\(true\)/, '«No cobrada» solo abre la confirmación');
+    assert.match(f, /onClick=\{\(\) => \{ if \(reserva\) setConfirmadaId\(reserva\.reservaId\)/, '«No cobrada» solo abre la confirmación de esa reserva');
     assert.match(f, /resolver\('no_cobrada'\)\}\s*>Confirmar/, 'la decisión sale del botón de confirmar');
     assert.match(f, /disabled=\{ocupado \|\| !comprobado\}/, 'confirmar exige la casilla');
     assert.match(f, /en juego/);
     assert.match(f, /contado de menos/);
     assert.doesNotMatch(f, /setTimeout/);
+  });
+  it('importes sin recortar: lo que se ve se puede escribir y vale', () => {
+    assert.equal(formatoUsdFino(0.0220605), '0,0220605 USD');
+    assert.equal(formatoUsdFino(0.0399999), '0,0399999 USD');
+    assert.equal(formatoUsdFino(0.03), '0,03 USD');
+    assert.deepEqual(importeDeCobro('0,0220605', 0.0220605), { importeUsd: 0.0220605 });
+    assert.match(importeDeCobro('0,0220606', 0.0220605).error ?? '', /no puede superar lo reservado \(0,0220605 USD\)/);
+  });
+  it('rechaza un importe que el servidor redondearía a 0', () => {
+    assert.match(importeDeCobro('0.0000000001', 0.03).error ?? '', /demasiado pequeño/);
+    assert.match(importeDeCobro('0.0000000004', 0.03).error ?? '', /demasiado pequeño/);
+    assert.deepEqual(importeDeCobro('0.000000001', 0.03), { importeUsd: 1e-9 });
+  });
+  it('con una reserva abierta no se ofrece Continuar ni Reintentar: queda retenida con su motivo', () => {
+    const base = { paso: 'analisis', trabajo: { avanzando: false }, medios: { analisis: [1] } };
+    const abierta = { ...base, gasto: vista([reserva('a', 'abierta')]).gasto } as unknown as VistaDeReelWeb;
+    assert.equal(accionDeAvance(abierta), undefined);
+    assert.equal(accionRetenidaPorReserva(abierta), 'Continuar');
+    const bloqueada = { ...abierta, paso: 'bloqueado', bloqueo: { motivo: 'm', reintentable: true, reservaIds: ['a'] } } as unknown as VistaDeReelWeb;
+    assert.equal(accionDeAvance(bloqueada), undefined);
+    assert.equal(accionRetenidaPorReserva(bloqueada), 'Reintentar');
+    const liquidada = { ...base, gasto: vista([reserva('a', 'liquidada')]).gasto } as unknown as VistaDeReelWeb;
+    assert.equal(accionDeAvance(liquidada), 'Continuar');
+    assert.equal(accionRetenidaPorReserva(liquidada), undefined);
+  });
+  it('la confirmación pertenece a una reserva, los radios se apagan y toda salida desmarca la casilla', () => {
+    const f = readFileSync(new URL('../web/src/components/reel/reservaDeGasto.tsx', import.meta.url), 'utf8');
+    assert.match(f, /confirmadaId === reserva\.reservaId/, 'la confirmación guarda la reserva');
+    assert.match(f, /confirmadaId !== reserva\?\.reservaId\) \{ setConfirmadaId\(undefined\); setComprobado\(false\)/, 'si cambia o desaparece, se cierra y se desmarca');
+    assert.match(f, /disabled=\{ocupado \|\| confirmando\}/, 'radios deshabilitados mientras se confirma');
+    assert.match(f, /confirmadaId !== reserva\.reservaId\) return;/, 'no se declara «No cobrada» sin confirmación de esa reserva');
+    const resolver = f.slice(f.indexOf('const resolver ='), f.indexOf('// Sin reservas abiertas'));
+    assert.ok(resolver.indexOf('setComprobado(false)') > resolver.indexOf('await decidir'), 'tras la respuesta, ok o error, la casilla se desmarca');
+    assert.match(f, /volverá a pedir a Gemini la parte que se perdió \(hasta \{formatoUsdFino\(repetir\)\}\)/, 'dice cuánto se repite, con repetirUsd del servidor');
   });
 });
