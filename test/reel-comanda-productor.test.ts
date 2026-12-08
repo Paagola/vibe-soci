@@ -1188,3 +1188,27 @@ test('SOCI-53 fase A: un plan con varios planos de vídeo o de otra duración se
   assert.match(rechazo?.message ?? '', /75 fotogramas a 25 fps y el plan trae 150 a 25/);
   assert.equal(video.envios.length, 0, 'ningún envío de vídeo antes de cumplir la fase A');
 });
+
+test('SOCI-57: con 1 plato y 2 rótulos, retirar el que no cabe deja la comanda en parada_master con el bloqueo de duración como único bloqueo', async t => {
+  const tl = await taller(t, {}, ['old-fashioned']);
+  const entrada = { ...tl.entrada, nota: 'Un cóctel de la carta: Old Fashioned.',
+    mezcla: { rotulos: [{ rotuloId: 'r1', texto: 'Old Fashioned' }, { rotuloId: 'r2', texto: 'Old Fashioned' }], audio: null, efectos: [] } } as typeof tl.entrada;
+  await tl.productor.crearComanda(entrada);
+  let vista: any;
+  const avanzar = async () => {
+    for (let i = 0; i < 14; i++) {
+      vista = await tl.productor.avanzarComanda(REEL);
+      if (vista.paso === 'entregado' || vista.bloqueo || !vista.paradaPendiente || vista.paradaPendiente.parada === 'master') break;
+      await aprobarPendiente(tl.productor);
+    }
+  };
+  await avanzar();
+  assert.ok(vista.bloqueo, 'r2 no cabe y el montaje se bloquea');
+  assert.deepEqual((vista.bloqueo.rotulosSinAnclar ?? []).map((r: any) => r.rotuloId), ['r2']);
+  await tl.productor.decidir(REEL, { tipo: 'cambiar_mezcla', cambio: { tipo: 'quitar_rotulo', rotuloId: 'r2' }, persona: 'Ana', via: 'web' });
+  await avanzar();
+  assert.equal(vista.paso, 'parada_master');
+  assert.ok(vista.bloqueo, 'con 1 plato el máster de 6 s no pasa el control de entrega');
+  assert.match(vista.bloqueo.motivo, /duracion/);
+  assert.equal((vista.bloqueo.rotulosSinAnclar ?? []).length, 0, 'ya no queda ningún bloqueo de rótulos');
+});
