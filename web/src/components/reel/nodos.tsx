@@ -22,6 +22,7 @@ import { ControlesDeParada } from './decisiones';
 import { ResumenDeSimilitud } from './revisionCreativa';
 import { EtiquetaSimulado, useModoSimulado } from './modo';
 import { BloqueoDelControl, ResultadoDelControl } from './controlDeEntrega';
+import { RotulosSinAnclar } from './rotulosSinAnclar';
 
 interface PropsDeNodo { v: VistaDeReelWeb; estado: EstadoDeNodo }
 
@@ -375,6 +376,7 @@ function Master({ v, estado }: PropsDeNodo) {
       )}
       <ResultadoDelControl v={v} />
       <BloqueoDelControl v={v} />
+      <RotulosSinAnclar v={v} />
       {!revision && <ControlesDeParada v={v} parada="master" aprobar="Aprobar el máster" />}
     </>
   );

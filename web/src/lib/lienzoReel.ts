@@ -116,7 +116,7 @@ export interface VistaDeReelWeb {
   lecturaReferencia?: LecturaReferenciaWeb;
   planificacion?: PlanificacionDelReelWeb;
   peticiones: PeticionWeb[];
-  bloqueo?: { motivo: string; peticionId?: string; parada?: ParadaDeReel; reanudarEn?: PasoDeReel; reintentable?: true; fecha: string };
+  bloqueo?: { motivo: string; peticionId?: string; parada?: ParadaDeReel; reanudarEn?: PasoDeReel; reintentable?: true; fecha: string; rotulosSinAnclar?: RotuloSinAnclarWeb[] };
   cambiosPendientes: unknown[];
   gasto: {
     gemini: { imagenesUsd: number; modelosUsd: number; totalUsd: number };
@@ -440,6 +440,18 @@ export function notaDelEstimado(e: EstimacionDeGastoWeb | undefined): string | u
 }
 
 // ------------------------------------------------------------------ SOCI-55 · Control de entrega antes de aprobar el máster
+
+export interface PlanoPosibleWeb { planoId: string; tramoId: string; bandaId?: string; ocupadoPor?: string[] }
+export interface RotuloSinAnclarWeb { rotuloId: string; motivo: string; planosPosibles: PlanoPosibleWeb[] }
+
+/** SOCI-57 · Rótulos que el montaje no pudo anclar (vacío si el bloqueo es de otro tipo). */
+export const rotulosSinAnclarDe = (v: Pick<VistaDeReelWeb, 'bloqueo'>): RotuloSinAnclarWeb[] => v.bloqueo?.rotulosSinAnclar ?? [];
+
+/** Etiqueta de un plano en la lista: tramo y banda, y por qué no está disponible si ya lo ocupa otro rótulo. */
+export function etiquetaDePlano(p: PlanoPosibleWeb): string {
+  const base = `${p.planoId} · ${p.tramoId}${p.bandaId ? ` · banda ${p.bandaId}` : ''}`;
+  return p.ocupadoPor?.length ? `${base} (no disponible: lo ocupa ${p.ocupadoPor.join(', ')})` : base;
+}
 
 export interface CriterioDeEntregaWeb { criterio: string; estado: 'pasa' | 'FAIL' | 'UNVERIFIED'; medido: number | string | null; esperado: string; detalle?: string }
 
