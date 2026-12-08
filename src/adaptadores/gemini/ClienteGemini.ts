@@ -105,6 +105,21 @@ export class TimeoutGemini extends ErrorDeServicio {
   }
 }
 
+/**
+ * Gemini rechazó la petición (HTTP 400, 403 o 404) antes de generar nada: no hay respuesta ni cargo.
+ * `cuerpo` es el texto del error del proveedor (recortado), p. ej. el 400 por un esquema con demasiados estados.
+ */
+export class ErrorDeRechazoGemini extends ErrorDeUsuario {
+  constructor(mensaje: string, readonly status: number, readonly cuerpo: string) {
+    super(mensaje, cuerpo ? [cuerpo] : []);
+    this.name = 'ErrorDeRechazoGemini';
+  }
+  /** El proveedor no admite el formato de respuesta pedido (esquema demasiado complejo o no válido). */
+  get esDeEsquema(): boolean {
+    return this.status === 400 && /schema|too many states|INVALID_ARGUMENT/i.test(this.cuerpo);
+  }
+}
+
 export class ErrorHttpGemini extends ErrorDeServicio {
   constructor(readonly status: number, detalle: string, reintentable: boolean) {
     super(SERVICIO, `HTTP ${status}: ${detalle}`, reintentable);
@@ -288,11 +303,10 @@ export class ClienteGemini {
       }
       if (respuesta) {
         if (respuesta.status === 400 || respuesta.status === 403) {
-          throw new ErrorDeUsuario(`Gemini rechaza la petición (HTTP ${respuesta.status}). Revisa GEMINI_API_KEY y GEMINI_MODELO.`, [
-            (await respuesta.text()).slice(0, 400),
-          ]);
+          throw new ErrorDeRechazoGemini(`Gemini rechaza la petición (HTTP ${respuesta.status}). Revisa GEMINI_API_KEY y GEMINI_MODELO.`,
+            respuesta.status, (await respuesta.text()).slice(0, 400));
         }
-        if (respuesta.status === 404) throw new ErrorDeUsuario(`Gemini no conoce el modelo «${modelo}». Cambia GEMINI_MODELO en .env.`);
+        if (respuesta.status === 404) throw new ErrorDeRechazoGemini(`Gemini no conoce el modelo «${modelo}». Cambia GEMINI_MODELO en .env.`, 404, '');
         const reintentable = respuesta.status === 429 || respuesta.status >= 500;
         if (!reintentable || intento >= pausas.length) {
           throw new ErrorHttpGemini(respuesta.status, (await respuesta.text()).replace(/\s+/g, ' ').slice(0, 200), reintentable);

@@ -14,7 +14,7 @@ export const VERSION_LECTURA_NATIVA = 'video-nativo/1' as const;
 const CeldaNativa = LecturaDeCelda.omit({ fotogramas: true }).extend(
   LecturaDeFotograma.omit({ id: true }).shape,
 );
-const PrimeraLectura = z.strictObject({
+export const PrimeraLectura = z.strictObject({
   tramos: z.array(ApunteDeReferencia),
   celdas: z.array(CeldaNativa),
   dudas: z.array(DetallePendiente),
@@ -24,7 +24,7 @@ const PrimeraGuardada = z.discriminatedUnion('estado', [
   z.strictObject({ estado: z.literal('valida'), datos: PrimeraLectura }),
   z.strictObject({ estado: z.literal('reparable'), artefacto: z.json() }),
 ]);
-const Detalle = z.strictObject({
+export const Detalle = z.strictObject({
   aclaraciones: z.array(z.strictObject({
     indice: z.int().nonnegative(), segundo: z.number().nonnegative(), observacion: z.string().min(1), resuelta: z.boolean(),
   })),
