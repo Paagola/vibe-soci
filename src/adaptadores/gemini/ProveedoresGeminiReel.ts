@@ -6,7 +6,8 @@ import { calcularCosteGemini, perfilGeminiReel, tarifaGemini, VERSION_TARIFAS_GE
 import {
   FalloDeModelo, GeneracionNoAutorizada, type ContextoDeModelo, type ProveedorDeModelos, type ResultadoDeModelo,
 } from '../../puertos/ProveedorDeModelos.js';
-import { ClienteGemini, ErrorDeFormatoGemini, ErrorDeLimiteGemini, ErrorHttpGemini, TimeoutGemini, type ParteGemini } from './ClienteGemini.js';
+import { esquemaParaGemini } from './esquemaParaGemini.js';
+import { ClienteGemini, ErrorDeFormatoGemini, ErrorDeLimiteGemini, ErrorDeRechazoGemini, ErrorHttpGemini, TimeoutGemini, type ParteGemini } from './ClienteGemini.js';
 import { registradorDeUso } from './registroUso.js';
 
 export interface OpcionesGeminiReel {
@@ -42,8 +43,8 @@ class GeminiReel implements ProveedorDeModelos {
       tarifaGemini(this.modelo, fechaTarifa);
       const contrato = RespuestaDeAgente.extend({ salida: esquema });
       const esquemaJson = z.toJSONSchema(contrato, { io: 'input', unrepresentable: 'any' });
-      // Gemini recibe solo el vocabulario de JSON Schema que admite. Zod comprueba el contrato íntegro al volver.
-      const { $schema: _dialecto, ...esquemaNativo } = esquemaJson;
+      // A Gemini solo viaja la estructura (sin patrones ni cotas, que producen un 400 por «demasiados estados»); zod comprueba el contrato íntegro al volver.
+      const esquemaNativo = esquemaParaGemini(esquemaJson);
       const instrucciones = [
         'Resuelve el encargo del agente usando los datos y medios suministrados. Devuelve solo el JSON que exige el esquema.',
         'Si se incluye una revisión, atiende al error y conserva la evidencia válida. El sistema registra el consumo y la duración.',
@@ -114,12 +115,12 @@ class GeminiReel implements ProveedorDeModelos {
       if (error instanceof GeneracionNoAutorizada) throw error;
       const codigo = error instanceof ErrorDeLimiteGemini ? 'max_tokens'
         : error instanceof TimeoutGemini ? 'timeout' : error instanceof ErrorDeFormatoGemini ? 'formato' : 'proveedor';
-      const rechazoExplicito = error instanceof ErrorDeUsuario || (error instanceof ErrorHttpGemini && error.status < 500);
+      const rechazoExplicito = error instanceof ErrorDeRechazoGemini ? error.noGeneroNada : error instanceof ErrorDeUsuario || (error instanceof ErrorHttpGemini && error.status < 500);
       throw new FalloDeModelo(error instanceof Error ? error.message : String(error), {
         uso,
         artefacto: error instanceof ErrorDeFormatoGemini ? error.artefacto : artefacto,
         incierto: generacionEnviada && !uso && !rechazoExplicito,
-        rechazadoSinGenerar: error instanceof ErrorHttpGemini && error.status >= 400 && error.status < 500 && !uso,
+        rechazadoSinGenerar: ((error instanceof ErrorHttpGemini && error.status >= 400 && error.status < 500) || (error instanceof ErrorDeRechazoGemini && error.noGeneroNada)) && !uso,
         durationMs: this.duracion(inicio),
       }, codigo, error);
     }
