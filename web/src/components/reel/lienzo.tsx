@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { Crosshair, Maximize2, MessageSquare, Minus, Play, Plus, X } from 'lucide-react';
 import {
-  NODOS, accionDeAvance, etiquetaDeEstado, curva, disposicion, estadoDeConexion, estadosDeNodos, formatoUsd, limitesDelMundo,
+  NODOS, accionDeAvance, avisoEnSeccionDeRotulos, etiquetaDeEstado, curva, disposicion, estadoDeConexion, estadosDeNodos, formatoUsd, limitesDelMundo,
   contenidoDe, informesDe, nodoActivo, nodoDelAgente, nodoDelPaso, type AgenteEnElLienzo, type NodoId, type VistaDeReelWeb,
 } from '@/lib/lienzoReel';
 import { CursoresDeAgentes, reducido, type PresenciaDeAgente } from '@/components/ui/cursor-agente';
@@ -328,7 +328,7 @@ function Lienzo() {
         </div>
 
         {aviso && (
-          <div role="status" className="lr-aviso cristal pointer-events-auto flex items-start gap-2 rounded-xl px-3.5 py-2 text-sm text-papel">
+          <div role={avisoEnSeccionDeRotulos(v) ? undefined : 'status'} className="lr-aviso cristal pointer-events-auto flex items-start gap-2 rounded-xl px-3.5 py-2 text-sm text-papel">
             <span className="min-w-0 flex-1">{aviso}</span>
             <button type="button" aria-label="Cerrar el aviso" onClick={descartarAviso} className="shrink-0 text-papel/70 hover:text-papel"><X className="size-4" /></button>
           </div>

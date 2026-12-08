@@ -141,7 +141,7 @@ export interface VistaDeReelWeb {
     platos: { platoId: string; nombre: string; foto?: string }[];
     analisis: { tramoId: string; t: number; url: string }[];
     fotogramas: { planoId: string; url: string; original?: string }[];
-    videos: { planoId: string; clase: 'control' | 'tanda'; estado: string; url: string }[];
+    videos: { planoId: string; clase: 'control' | 'tanda'; estado: string; url: string; /** SOCI-61 · modelo y duración reales del clip, si la vista los trae. */ modelo?: string; duracionS?: number }[];
     master?: { version: number; url: string; preview?: string; corteLimpio?: string; obsoleto: boolean };
     capas: { ref: string; texto: string; url: string }[];
     portada?: string;
@@ -497,4 +497,40 @@ export const planoElegidoLibre = (r: RotuloSinAnclarWeb, planoId: string): strin
 /** Cuerpo de «Situar»: el rótulo actual de la mezcla completo (frames, caja, tipografía) más el plano; nunca uno reducido. */
 export function cuerpoDeSituar(r: RotuloSinAnclarWeb, actual: RotuloDeMezclaWeb | undefined, planoId: string): { tipo: 'rotulo'; rotulo: RotuloDeMezclaWeb } {
   return { tipo: 'rotulo', rotulo: { ...(actual ?? { rotuloId: r.rotuloId, texto: r.rotuloId }), planoId } };
+}
+
+// ------------------------------------------------------------------ SOCI-61 · Foco y anuncio de los rótulos sin anclar
+
+export type ControlDeRotulo = 'plano' | 'situar' | 'quitar';
+
+/**
+ * Selectores, por orden, donde poner el foco tras decidir sobre un rótulo: el mismo control del mismo rótulo si sigue
+ * habilitado; si no, sus otros controles; si el rótulo ya no está, el mismo control del siguiente rótulo; y al final
+ * cualquier control de la sección. Si no queda ninguno, el llamante usa el máster. Cada control lleva `data-foco="control:rotuloId"`.
+ */
+export function candidatosDeFoco(usado: { control: ControlDeRotulo; rotuloId: string }): string[] {
+  const otros = (['situar', 'plano', 'quitar'] as const).filter((c) => c !== usado.control);
+  return [
+    `[data-foco="${usado.control}:${usado.rotuloId}"]`,
+    ...otros.map((c) => `[data-foco="${c}:${usado.rotuloId}"]`),
+    `[data-foco^="${usado.control}:"]`,
+    ...otros.map((c) => `[data-foco^="${c}:"]`),
+  ];
+}
+
+/** El aviso de la decisión ya se anuncia (role=alert) en la sección de rótulos sin anclar: el aviso flotante no debe anunciarlo otra vez. */
+export const avisoEnSeccionDeRotulos = (v: Pick<VistaDeReelWeb, 'bloqueo'> | undefined): boolean => Boolean(v && rotulosSinAnclarDe(v).length);
+
+/** SOCI-61 · rótulo del clip de control con el modelo y la duración que trae la vista; sin el dato no inventa ninguno. */
+export function etiquetaDeControl(
+  video: { modelo?: string; duracionS?: number } | undefined,
+  modeloDelGasto?: string,
+  nombres: Record<string, string> = {},
+): { largo: string; corto: string } {
+  const modelo = video?.modelo ?? modeloDelGasto;
+  const nombre = modelo ? (nombres[modelo] ?? modelo) : undefined;
+  const dur = video?.duracionS && video.duracionS > 0 ? `${video.duracionS} s` : undefined;
+  const largo = ['Clip de control', dur && `de ${dur}`, nombre && `· ${nombre}`].filter(Boolean).join(' ');
+  const corto = ['Control', dur].filter(Boolean).join(' ');
+  return { largo, corto };
 }

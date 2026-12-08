@@ -1,7 +1,7 @@
 /** SOCI-57 · Parte pura de la interfaz de rótulos sin anclar. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { cuerpoDeSituar, etiquetaDePlano, planoElegidoLibre, rotulosSinAnclarDe } from '../web/src/lib/lienzoReel.js';
+import { avisoEnSeccionDeRotulos, etiquetaDeControl, candidatosDeFoco, cuerpoDeSituar, etiquetaDePlano, planoElegidoLibre, rotulosSinAnclarDe } from '../web/src/lib/lienzoReel.js';
 
 describe('SOCI-57 · rótulos sin anclar en la web', () => {
   it('lee la lista del bloqueo y devuelve vacío si no hay', () => {
@@ -27,4 +27,27 @@ describe('SOCI-57 · rótulos sin anclar en la web', () => {
     assert.equal(planoElegidoLibre(r, ''), 's2');
     assert.equal(planoElegidoLibre({ ...r, planosPosibles: [r.planosPosibles[0]!] }, 's1'), '');
   });
+
+  it('SOCI-61 · el foco vuelve al mismo control del mismo rótulo y, si no, a su equivalente', () => {
+    assert.deepEqual(candidatosDeFoco({ control: 'situar', rotuloId: 'r2' }), [
+      '[data-foco="situar:r2"]', '[data-foco="plano:r2"]', '[data-foco="quitar:r2"]',
+      '[data-foco^="situar:"]', '[data-foco^="plano:"]', '[data-foco^="quitar:"]',
+    ]);
+    assert.equal(candidatosDeFoco({ control: 'quitar', rotuloId: 'r1' })[0], '[data-foco="quitar:r1"]');
+    assert.equal(candidatosDeFoco({ control: 'quitar', rotuloId: 'r1' })[3], '[data-foco^="quitar:"]');
+  });
+
+  it('SOCI-61 · el aviso flotante no se anuncia si la sección de rótulos ya lo hace', () => {
+    const r = { rotuloId: 'r2', motivo: 'x', planosPosibles: [] };
+    assert.equal(avisoEnSeccionDeRotulos({ bloqueo: { motivo: 'x', fecha: 'f', rotulosSinAnclar: [r] } }), true);
+    assert.equal(avisoEnSeccionDeRotulos({ bloqueo: { motivo: 'x', fecha: 'f', rotulosSinAnclar: [] } }), false);
+    assert.equal(avisoEnSeccionDeRotulos({}), false);
+    assert.equal(avisoEnSeccionDeRotulos(undefined), false);
+  });
+});
+
+it('SOCI-61: el rótulo del control sale de la vista, sin 4 s fijo', () => {
+  assert.deepEqual(etiquetaDeControl({ modelo: 'happy-wan', duracionS: 3 }, undefined, { 'happy-wan': 'Happy Wan' }), { largo: 'Clip de control de 3 s · Happy Wan', corto: 'Control 3 s' });
+  assert.equal(etiquetaDeControl({ duracionS: 4 }, 'magi-2').largo, 'Clip de control de 4 s · magi-2');
+  assert.deepEqual(etiquetaDeControl(undefined), { largo: 'Clip de control', corto: 'Control' });
 });
