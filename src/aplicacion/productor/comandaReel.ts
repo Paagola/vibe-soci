@@ -473,6 +473,9 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
           const reservaDeBitacora = (await almacen.eventosDePlanificacion?.(e.exp.reelId) ?? [])
             .find(ev => (ev as { tipo?: string; reservaId?: string }).tipo === 'reserva_modelo' && (ev as { reservaId?: string }).reservaId === reserva.reservaId) as
             { agente?: string; modelo?: string; intento?: number; estimadoUsd: number; taskId: string } | undefined;
+          // Primero se retira la marca y después se cierra la reserva: una caída entre las dos deja la reserva abierta sin marca
+          // (se puede volver a resolver), nunca una marca con la reserva ya cerrada y nada que resolver.
+          await etapas.analisis.liberarEnvio?.(e.exp.reelId, reserva.reservaId);
           sesion.registrar({
             tipo: 'llamada_modelo', agente: reservaDeBitacora?.agente ?? 'reference_analyst', modelo: reservaDeBitacora?.modelo ?? 'desconocido',
             taskId: reserva.taskId, reelId: e.exp.reelId, intento: reservaDeBitacora?.intento ?? 0, estimadoUsd: reserva.estimadoUsd,
@@ -480,7 +483,6 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
             error: decision.resultado === 'cobrada' ? 'resuelta por una persona: cobrada' : 'resuelta por una persona: no cobrada',
             conciliacion: { resultado: decision.resultado, ...humana, fecha, importeUsd },
           } as { tipo: string });
-          await etapas.analisis.liberarEnvio?.(e.exp.reelId, reserva.reservaId);
           e.eventos.push({
             tipo: 'reserva_resuelta', quien: 'usuario', registro: 'DECISION', ...humana, reservaId: reserva.reservaId, resultado: decision.resultado, importeUsd,
             motivo: `Reserva de ${reserva.estimadoUsd} USD de ${reserva.taskId} resuelta como ${decision.resultado === 'cobrada' ? `cobrada (${importeUsd} USD)` : 'no cobrada'}.`,

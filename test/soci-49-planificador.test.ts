@@ -489,3 +489,53 @@ async function expedienteDesde(productor: ProductorDeReel, id: string) {
   await productor.decidir(id, { ...humana, tipo: 'aprobar', parada: 'concepto', revision: conceptos.paradaPendiente!.huella, conceptoId: 'demostracion' });
   return productor.avanzarComanda(id);
 }
+
+test('SOCI-59 · caída real: el cerrojo huérfano del proceso muerto se retira solo y la reserva se resuelve sin tocar archivos', async t => {
+  const id = 'caida-real';
+  const carpetaHija = process.env.SOCI59_CARPETA_CAIDA;
+  if (carpetaHija) {
+    const o = await montar(t, true, 'caida-detalle', carpetaHija);
+    const productor = await o.crear(true);
+    await productor.crearComanda(o.entrada(id));
+    await productor.avanzarComanda(id);
+    assert.fail('El doble debía salir después del detalle');
+  }
+  const carpeta = await mkdtemp(join(tmpdir(), 'soci59-caida-'));
+  t.after(() => rm(carpeta, { recursive: true, force: true }));
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  const hijo = spawnSync(process.execPath, ['--import', 'tsx', '--test', '--test-reporter=tap',
+    '--test-name-pattern=^SOCI-59 · caída real:', fileURLToPath(import.meta.url)], {
+    env: { ...env, SOCI59_CARPETA_CAIDA: carpeta }, encoding: 'utf8', timeout: 90_000,
+  });
+  assert.match(hijo.stdout, /exitCode: 42/, [hijo.stdout, hijo.stderr, hijo.error].join('\n'));
+  const cerrojo = join(carpeta, 'reels', id, '.orquestacion.lock');
+  // Sin renombrarlo: el cerrojo con el pid del proceso muerto sigue ahí, tal como queda tras una caída real.
+  const { pid } = JSON.parse(await readFile(cerrojo, 'utf8')) as { pid: number };
+  assert.throws(() => process.kill(pid, 0), /ESRCH/, 'el dueño del cerrojo ya no existe');
+  const o = await montar(t, true, undefined, carpeta);
+  const productor = await o.crear(true, 0.05, 'cache-0.05');
+  const vista = await productor.avanzarComanda(id);
+  assert.equal(vista.paso, 'bloqueado');
+  assert.equal(vista.gasto.gemini.reservas?.abiertasUsd, 0.03);
+  const resuelta = await productor.decidir(id, { ...persona, tipo: 'resolver_reserva', resultado: 'no_cobrada' });
+  assert.equal(resuelta.bloqueo, undefined);
+  assert.equal(resuelta.gasto.gemini.reservas?.abiertasUsd, 0);
+  assert.deepEqual(o.traza, [], 'no se envió nada para llegar hasta aquí');
+});
+
+test('SOCI-59 · caída entre retirar la marca y cerrar la reserva: la reserva sigue abierta y se puede resolver otra vez', async t => {
+  const o = await bloqueadaPorReserva(t);
+  const bitacora = join(o.carpeta, 'reels', o.id, 'bitacora.jsonl');
+  const marca = () => readdirSync(join(o.carpeta, 'cache-0.05'), { recursive: true }).filter(f => String(f).endsWith('referencia-detalle.enviado')).length;
+  assert.equal(marca(), 1);
+  // La bitácora deja de aceptar escrituras justo después de retirar la marca: el proceso «cae» antes de cerrar la reserva.
+  chmodSync(bitacora, 0o400);
+  await assert.rejects(o.productor.decidir(o.id, { ...persona, tipo: 'resolver_reserva', resultado: 'cobrada', importeUsd: 0.02 }));
+  chmodSync(bitacora, 0o600);
+  assert.equal(marca(), 0, 'la marca ya se retiró');
+  assert.equal(await o.almacen.conExpediente(o.id, s => s.reservasDeModeloUsd!()), 0.03, 'la reserva sigue abierta y contada');
+  const resuelta = await o.productor.decidir(o.id, { ...persona, tipo: 'resolver_reserva', resultado: 'cobrada', importeUsd: 0.02 });
+  assert.equal(resuelta.bloqueo, undefined);
+  assert.deepEqual([resuelta.gasto.gemini.modelosUsd, resuelta.gasto.gemini.reservas?.abiertasUsd], [0.02, 0]);
+});
