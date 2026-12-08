@@ -2,7 +2,7 @@ import { appendFileSync } from 'node:fs';
 import { mkdir, open, readFile, unlink } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { z } from 'zod';
-import { redondearUsd, reservasAbiertasDeModelo } from '../../aplicacion/reel/presupuestoDeModelos.js';
+import { redondearUsd, reservasAbiertasDeModelo, reservasDeLaBitacora } from '../../aplicacion/reel/presupuestoDeModelos.js';
 import type { LlamadaDeModeloRegistrada } from '../../dominio/reel/entrega.js';
 import { ExpedienteDeReel, ReelId } from '../../dominio/reel/expediente.js';
 import { ExpedienteOcupado, type AlmacenExpedientesReel, type SesionDeExpedienteReel } from '../../puertos/AlmacenExpedientesReel.js';
@@ -59,6 +59,7 @@ export class AlmacenExpedientesReelFicheros implements AlmacenExpedientesReel {
         reservasDeModeloUsd: async () => redondearUsd(reservasAbiertasDeModelo(
           (await lineasDeLaBitacora(bitacora)).map(linea => JSON.parse(linea) as unknown),
         ).reduce((total, reserva) => total + reserva.estimadoUsd, 0)),
+        reservasDeModelo: async () => reservasDeLaBitacora((await lineasDeLaBitacora(bitacora)).map(linea => JSON.parse(linea) as unknown)),
         llamadasDeModelo: () => llamadasDeLaBitacora(bitacora),
       });
     } finally {

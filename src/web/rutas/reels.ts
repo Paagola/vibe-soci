@@ -79,6 +79,10 @@ const CuerpoDecision = z.discriminatedUnion('tipo', [
   z.strictObject({ tipo: z.literal('editar_brief'), revision: Revision, nota: Texto, ...Humana }),
   z.strictObject({ tipo: z.literal('editar_plano'), revision: Revision, shotId: z.string().min(1), cambios: CambiosDePlano, ...Humana }),
   z.strictObject({ tipo: z.literal('cambiar_mezcla'), cambio: CambioDeMezcla, ...Humana }),
+  z.strictObject({
+    tipo: z.literal('resolver_reserva'), resultado: z.enum(['cobrada', 'no_cobrada']), reservaId: z.string().min(1).optional(),
+    importeUsd: z.number().positive().max(1000).optional(), ...Humana,
+  }),
   z.strictObject({ tipo: z.literal('mensaje'), texto: z.string().trim().min(1).max(2000), ...Humana }),
 ]);
 

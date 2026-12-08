@@ -3,6 +3,7 @@ import type { ZodType } from 'zod';
 import type { AgentResult, AgentTask } from '../../dominio/reel/contratos/agentes.js';
 import { calcularCosteGemini, MODELOS_GEMINI_REEL, perfilGeminiReel, type PerfilGeminiReel } from '../../dominio/reel/tarifasGemini.js';
 import { FalloDeModelo, GeneracionNoAutorizada, type ContextoDeModelo, type ProveedorDeModelos, type ResultadoDeModelo, type RevisionDeModelo } from '../../puertos/ProveedorDeModelos.js';
+import { RespuestaDeReferenciaPendiente } from './analistaDeReferencias.js';
 import { limiteDeSalida } from './perfilesDeGeneracion.js';
 import { PresupuestoDeModelos, PresupuestoDeModeloInsuficiente, redondearUsd } from './presupuestoDeModelos.js';
 
@@ -180,9 +181,22 @@ export class ModelRouter {
       const marcarEnvio = contexto.antesDeGenerar;
       const antesDeGenerar = marcarEnvio && (async () => {
         const nuevaReserva = randomUUID();
-        await marcarEnvio(nuevaReserva);
+        // Orden (SOCI-59): primero la reserva (con flush), después la marca `.enviado`, y solo entonces sale la petición.
+        // Una caída entre las dos escrituras deja una reserva abierta SIN marca y sin petición enviada: el gasto queda
+        // contado de más (prudente, nunca de menos) y una persona la libera con `resolver_reserva`. Con el orden inverso,
+        // una caída dejaba una marca sin reserva: el importe no contaba y no había nada que resolver.
         presupuesto.registrar({ ...datosDeIntento(), tipo: 'reserva_modelo', reservaId: nuevaReserva });
         reservaId = nuevaReserva;
+        try {
+          await marcarEnvio(nuevaReserva);
+        } catch (error) {
+          // La marca ya existía (otro proceso envió esta parte): nosotros no hemos enviado nada, así que la reserva se cierra sin cargo.
+          if (error instanceof RespuestaDeReferenciaPendiente) {
+            presupuesto.registrar({ ...datosDeIntento(), tipo: 'llamada_modelo', reservaId: nuevaReserva, cargoUsd: 0, error: 'envío ya marcado por otra ejecución: esta no envió nada' });
+            reservaId = undefined;
+          }
+          throw error;
+        }
       });
       let hecho: Intento<T>;
       try {

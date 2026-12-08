@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { mkdir, open, readFile, stat, unlink } from 'node:fs/promises';
+import { mkdir, open, readdir, readFile, stat, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ZodType } from 'zod';
 import { escribirJsonAtomico } from './escribirJsonAtomico.js';
@@ -60,6 +60,30 @@ export class CacheDeAnalisisReel implements Analista {
     } finally {
       this.enCurso.delete(clave);
     }
+  }
+
+  /**
+   * Retira las marcas `.enviado` de la reserva `reservaId` (de ese reel) que una persona resolvió, para permitir un nuevo envío.
+   * La marca guarda `{ reelId, reservaId }`; solo se borra la que coincide con ambos.
+   */
+  async liberarEnvio(reelId: string, reservaId: string): Promise<boolean> {
+    let retirada = false;
+    const claves = await readdir(this.carpeta).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return [] as string[];
+      throw error;
+    });
+    for (const clave of claves) {
+      const dentro = await readdir(join(this.carpeta, clave)).catch(() => [] as string[]);
+      for (const nombre of dentro.filter(n => n.endsWith('.enviado'))) {
+        const ruta = join(this.carpeta, clave, nombre);
+        const marca = await leer<{ reelId?: string; reservaId?: string }>(ruta).catch(() => undefined);
+        if (marca?.reelId === reelId && marca.reservaId === reservaId) {
+          await unlink(ruta);
+          retirada = true;
+        }
+      }
+    }
+    return retirada;
   }
 
   private async recuperar(carpeta: string, entrada: Entrada, contexto: ContextoAnalista) {

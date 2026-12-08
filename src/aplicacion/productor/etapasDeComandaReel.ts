@@ -65,8 +65,18 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
         async () => etapas.analisis.analizar(e.comanda.entrada, await contexto(e, sesion)));
     } catch (error) {
       if (!(error instanceof RespuestaDeReferenciaPendiente)) throw error;
+      const abiertas = (await sesion.reservasDeModelo?.() ?? []).filter(r => r.estado === 'abierta');
+      const detalle = abiertas.length
+        ? ` Antes de decidir, comprueba en el panel de uso y facturación de Gemini del proyecto si alguna de estas peticiones aparece cobrada: `
+          + `${abiertas.map(r => `${r.taskId} (reservada por ${r.estimadoUsd} USD${r.fecha ? ` el ${r.fecha}` : ''})`).join('; ')}. `
+          + 'Si aparece, resuelve la reserva como «cobrada» (por el importe que figure, hasta el reservado); si no, como «no cobrada». '
+          + 'Mientras no lo decidas, ese importe sigue reservado y cuenta contra el tope.'
+        : '';
       e.comanda = { ...e.comanda, paso: 'bloqueado' };
-      bloquear(e, { motivo: error.message, reanudarEn: 'analisis', reintentable: true }, fecha);
+      bloquear(e, {
+        motivo: `${error.message}${detalle}`, reanudarEn: 'analisis', reintentable: true,
+        ...(abiertas.length ? { reservaIds: abiertas.map(r => r.reservaId) } : {}),
+      }, fecha);
       await guardar(e, sesion);
       return 'para';
     }

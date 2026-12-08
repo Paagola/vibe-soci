@@ -116,7 +116,8 @@ function presupuestoDe(d: Pick<DependenciasEtapasReales, 'router'>, contexto: Co
   return d.router.crearPresupuesto(comprometidoUsd, evento => contexto.registrar(evento));
 }
 
-type DependenciasAnalisis = Pick<DependenciasEtapasReales, 'router' | 'analista' | 'raicesDeReferencia' | 'urlDeReferencia' | 'rotulosDeReferencia'>;
+type DependenciasAnalisis = Pick<DependenciasEtapasReales, 'router' | 'raicesDeReferencia' | 'urlDeReferencia' | 'rotulosDeReferencia'>
+  & { analista: DependenciasEtapasReales['analista'] & { liberarEnvio?(reelId: string, reservaId: string): Promise<boolean> } };
 
 export function crearEtapaDeAnalisisReel(d: DependenciasAnalisis): EtapasDelReel['analisis'] {
   return {
@@ -133,6 +134,7 @@ export function crearEtapaDeAnalisisReel(d: DependenciasAnalisis): EtapasDelReel
       }
       return resultado;
     },
+    ...(d.analista.liberarEnvio ? { liberarEnvio: (reelId: string, reservaId: string) => d.analista.liberarEnvio!(reelId, reservaId) } : {}),
   };
 }
 

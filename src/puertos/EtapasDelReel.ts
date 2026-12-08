@@ -39,6 +39,11 @@ export interface ContextoDeEtapa {
 export interface EtapaDeAnalisis {
   /** Analiza la referencia de la comanda (real: `AnalistaDeReferencias`). */
   analizar(entrada: ComandaDeEntrada, contexto: ContextoDeEtapa): Promise<ResultadoDelAnalista>;
+  /**
+   * Retira la marca de envío de la reserva `reservaId` (la persona la resolvió con `resolver_reserva`), para que el siguiente avance
+   * pueda enviar esa parte otra vez bajo el tope. Devuelve si había alguna marca. Sin caché de envíos, no hay nada que retirar.
+   */
+  liberarEnvio?(reelId: string, reservaId: string): Promise<boolean>;
 }
 
 /** Entrada común del Director creativo: la comanda (con los inventarios de cada plato) y el análisis de la referencia. */
