@@ -26,8 +26,11 @@ export interface MediosDelReel {
   analisis: { tramoId: string; t: number; url: string }[];
   /** Fotogramas Nano vigentes (normalizados) de la generación. */
   fotogramas: { planoId: string; url: string; original?: string }[];
-  /** Brutos Magi descargados: el control de 4 s y la tanda. */
-  videos: { planoId: string; clase: 'control' | 'tanda'; estado: string; url: string }[];
+  /**
+   * Brutos de vídeo descargados: el control y la tanda. `modelo` y `duracionS` son los de los parámetros reales de ese vídeo
+   * (`magi-2` o `happy-wan`; un registro anterior sin modelo es Magi 2); opcionales para los expedientes antiguos.
+   */
+  videos: { planoId: string; clase: 'control' | 'tanda'; estado: string; url: string; modelo?: 'magi-2' | 'happy-wan'; duracionS?: number }[];
   master?: { version: number; url: string; preview?: string; corteLimpio?: string; obsoleto: boolean };
   /** Capas RGBA (rótulos y gráficos) que compuso el montaje del máster vigente. */
   capas: { ref: string; texto: string; url: string }[];
@@ -134,7 +137,10 @@ export function mediosDelReel(exp: ExpedienteDeReel, vista: VistaDeComanda, c: C
       const original = url(f.original.ruta);
       return { planoId: f.planoId, url: url(f.normalizado.ruta), ...(original ? { original } : {}) };
     }).filter(conUrl),
-    videos: (gen?.videos ?? []).map(v => ({ planoId: v.planoId, clase: v.clase, estado: v.estado, url: url(v.bruto?.ruta) })).filter(conUrl),
+    videos: (gen?.videos ?? []).map(v => ({
+      planoId: v.planoId, clase: v.clase, estado: v.estado, url: url(v.bruto?.ruta),
+      modelo: v.parametros.modelo ?? 'magi-2', duracionS: v.parametros.duracion,
+    })).filter(conUrl),
     ...(vista.master ? (() => {
       const master = url(vista.master.ruta);
       if (!master) return {};
