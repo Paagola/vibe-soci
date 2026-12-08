@@ -50,7 +50,10 @@ async function foto(carpeta: string, nombre: string, color: string): Promise<str
   return ruta;
 }
 
-async function taller(t: TestContext, opciones: Omit<OpcionesEtapasSimuladas, 'almacen' | 'carpetaDatos'> = {}) {
+async function taller(
+  t: TestContext, opciones: Omit<OpcionesEtapasSimuladas, 'almacen' | 'carpetaDatos'> = {},
+  platoIds: readonly string[] = PLATOS.map(p => p.platoId),
+) {
   const carpeta = await mkdtemp(join(tmpdir(), 'fase9-comanda-'));
   t.after(() => rm(carpeta, { recursive: true, force: true }));
   const almacen = new AlmacenExpedientesReelFicheros(carpeta);
@@ -62,7 +65,7 @@ async function taller(t: TestContext, opciones: Omit<OpcionesEtapasSimuladas, 'a
     return productor;
   };
   const platos = [];
-  for (const p of PLATOS) {
+  for (const p of PLATOS.filter(p => platoIds.includes(p.platoId))) {
     platos.push({
       platoId: p.platoId, nombre: p.nombre, foto: await foto(carpeta, p.platoId, p.color),
       inventario: propuesto([{ nombre: p.elemento, estado: 'servido en copa', recuento: 1, origen: 'NOTA' }]),
@@ -716,6 +719,140 @@ test('un rótulo de la mezcla que el plan no sitúa bloquea el montaje con su in
   assert.match(vista.bloqueo?.motivo ?? '', /r2/);
 });
 
+async function hastaBloqueoDeRotulo(tl: Awaited<ReturnType<typeof taller>>) {
+  await tl.productor.crearComanda(tl.entrada);
+  await hastaEntrega(tl.productor);
+  await tl.productor.decidir(REEL, {
+    tipo: 'cambiar_mezcla', cambio: { tipo: 'rotulo', rotulo: { rotuloId: 'r2', texto: 'Clover Club' } }, persona: 'Ana', via: 'web',
+  });
+  return tl.productor.avanzarComanda(REEL);
+}
+
+test('SOCI-57: el bloqueo por un rótulo sin anclar lista el rótulo y los planos donde se puede situar', async t => {
+  const tl = await taller(t);
+  const vista = await hastaBloqueoDeRotulo(tl);
+  const sin = vista.bloqueo?.rotulosSinAnclar;
+  assert.deepEqual(sin?.map(r => r.rotuloId), ['r2']);
+  assert.match(sin![0]!.motivo, /no sitúa el rótulo r2/);
+  assert.ok(sin![0]!.planosPosibles.length >= 1);
+  assert.ok(sin![0]!.planosPosibles.every(p => p.planoId && p.tramoId));
+});
+
+test('SOCI-57: situar el rótulo en un plano desbloquea y el montaje lo ancla en ese plano', async t => {
+  const tl = await taller(t);
+  const bloqueada = await hastaBloqueoDeRotulo(tl);
+  const plano = bloqueada.bloqueo!.rotulosSinAnclar![0]!.planosPosibles.at(-1)!;
+  const montajes = tl.etapas.montaje.llamadas;
+  await tl.productor.decidir(REEL, {
+    tipo: 'cambiar_mezcla', cambio: { tipo: 'rotulo', rotulo: { rotuloId: 'r2', texto: 'Clover Club', planoId: plano.planoId } }, persona: 'Ana', via: 'web',
+  });
+  const vista = await tl.productor.avanzarComanda(REEL);
+  assert.equal(vista.bloqueo, undefined, vista.bloqueo?.motivo);
+  assert.ok(tl.etapas.montaje.llamadas > montajes, 'el montaje se hace con el rótulo anclado');
+  const exp = await tl.almacen.leer(REEL);
+  const paquete = PaqueteDeMontaje.parse(JSON.parse(readFileSync(join(tl.carpeta, 'reels', REEL, exp.produccion!.montaje!.paquete.ruta.replace(/^.*\/reels\/[^/]+\//, '')), 'utf8')));
+  const anclado = paquete.manifest.segments.find(sg => sg.textoAnclado.some(x => x.layerId === 'rotulo-r2'));
+  assert.equal(anclado?.shotId, plano.planoId);
+});
+
+test('SOCI-57: retirar el rótulo desbloquea y el reel sigue sin él; retirar uno que no existe se rechaza', async t => {
+  const tl = await taller(t);
+  await hastaBloqueoDeRotulo(tl);
+  await assert.rejects(tl.productor.decidir(REEL, { tipo: 'cambiar_mezcla', cambio: { tipo: 'quitar_rotulo', rotuloId: 'no-existe' }, persona: 'Ana', via: 'web' }), { codigo: 'DATOS_NO_VALIDOS' });
+  await tl.productor.decidir(REEL, { tipo: 'cambiar_mezcla', cambio: { tipo: 'quitar_rotulo', rotuloId: 'r2' }, persona: 'Ana', via: 'web' });
+  const vista = await tl.productor.avanzarComanda(REEL);
+  assert.equal(vista.bloqueo, undefined, vista.bloqueo?.motivo);
+  assert.deepEqual(vista.mezcla.rotulos.map(r => r.rotuloId), ['r1']);
+});
+
+/** Plano de la oferta del bloqueo: con rótulos ya anclados (`ocupado`) o sin ninguno. */
+const planoDelBloqueo = (vista: VistaDeComanda, ocupado: boolean) => vista.bloqueo!.rotulosSinAnclar![0]!.planosPosibles
+  .find(p => ocupado ? Boolean(p.ocupadoPor?.length) : !p.ocupadoPor?.length);
+/** Dos rótulos del mismo plano no se pisan: en cada segmento, los fotogramas anclados no se solapan. */
+const sinSolapes = (paquete: PaqueteDeMontaje) => paquete.manifest.segments.every(sg => sg.textoAnclado.every((a, i) =>
+  sg.textoAnclado.slice(i + 1).every(b => b.frameOut <= a.frameIn || b.frameIn >= a.frameOut)));
+
+test('SOCI-57: situar un rótulo en un plano que ya lleva otro en esos fotogramas no lo superpone: sigue sin anclar y el plano lo marca', async t => {
+  const tl = await taller(t);
+  const bloqueada = await hastaBloqueoDeRotulo(tl);
+  const ocupado = planoDelBloqueo(bloqueada, true);
+  assert.ok(ocupado, 'el bloqueo marca el plano que ya lleva r1');
+  assert.deepEqual(ocupado.ocupadoPor, ['r1']);
+  await tl.productor.decidir(REEL, {
+    tipo: 'cambiar_mezcla', cambio: { tipo: 'rotulo', rotulo: { rotuloId: 'r2', texto: 'Clover Club', planoId: ocupado.planoId } }, persona: 'Ana', via: 'web',
+  });
+  const vista = await tl.productor.avanzarComanda(REEL);
+  const sin = vista.bloqueo?.rotulosSinAnclar?.[0];
+  assert.equal(sin?.rotuloId, 'r2');
+  assert.match(sin!.motivo, new RegExp(`ya lleva el rótulo r1 en esos fotogramas`));
+});
+
+test('SOCI-57 (3 platos, 2 rótulos): situar r2 en un plano libre llega a parada_master con los dos rótulos y sin solapes', async t => {
+  const tl = await taller(t);
+  const bloqueada = await hastaBloqueoDeRotulo(tl);
+  const libre = planoDelBloqueo(bloqueada, false);
+  assert.ok(libre, 'hay un plano libre donde situar r2');
+  await tl.productor.decidir(REEL, {
+    tipo: 'cambiar_mezcla', cambio: { tipo: 'rotulo', rotulo: { rotuloId: 'r2', texto: 'Clover Club', planoId: libre.planoId } }, persona: 'Ana', via: 'web',
+  });
+  const vista = await tl.productor.avanzarComanda(REEL);
+  assert.equal(vista.bloqueo, undefined, vista.bloqueo?.motivo);
+  assert.equal(vista.paso, 'parada_master');
+  const paquete = await paqueteVigente(tl.almacen);
+  assert.deepEqual(anclados(paquete).map(([capa]) => capa).sort(), ['rotulo-r1', 'rotulo-r2']);
+  assert.equal(paquete.manifest.segments.find(sg => sg.textoAnclado.some(x => x.layerId === 'rotulo-r2'))?.shotId, libre.planoId);
+  assert.ok(sinSolapes(paquete));
+});
+
+test('SOCI-57 (3 platos, 2 rótulos): retirar r2 llega a parada_master con un solo r1; retirar después r1 deja el máster sin rótulos', async t => {
+  const tl = await taller(t);
+  await hastaBloqueoDeRotulo(tl);
+  await tl.productor.decidir(REEL, { tipo: 'cambiar_mezcla', cambio: { tipo: 'quitar_rotulo', rotuloId: 'r2' }, persona: 'Ana', via: 'web' });
+  let vista = await tl.productor.avanzarComanda(REEL);
+  assert.equal(vista.bloqueo, undefined, vista.bloqueo?.motivo);
+  assert.equal(vista.paso, 'parada_master');
+  assert.deepEqual(anclados(await paqueteVigente(tl.almacen)), [['rotulo-r1', 'Old Fashioned']]);
+
+  await tl.productor.decidir(REEL, { tipo: 'cambiar_mezcla', cambio: { tipo: 'quitar_rotulo', rotuloId: 'r1' }, persona: 'Ana', via: 'web' });
+  vista = await tl.productor.avanzarComanda(REEL);
+  assert.equal(vista.paso, 'parada_master');
+  assert.deepEqual(vista.mezcla.rotulos, []);
+  assert.deepEqual(anclados(await paqueteVigente(tl.almacen)), [], 'ni el rótulo de la mezcla ni el del plan');
+});
+
+test('SOCI-57 (1 plato, 2 rótulos): el rótulo sin anclar bloquea el montaje y el único plano ya lo marca como ocupado por r1', async t => {
+  const tl = await taller(t, {}, ['old-fashioned']);
+  await tl.productor.crearComanda(tl.entrada);
+  await hastaAprobarParada3(tl.productor);
+  await tl.productor.decidir(REEL, {
+    tipo: 'cambiar_mezcla', cambio: { tipo: 'rotulo', rotulo: { rotuloId: 'r2', texto: 'Clover Club' } }, persona: 'Ana', via: 'web',
+  });
+  const bloqueada = await tl.productor.avanzarComanda(REEL);
+  const sin = bloqueada.bloqueo?.rotulosSinAnclar?.[0];
+  assert.equal(sin?.rotuloId, 'r2');
+  assert.ok(sin!.planosPosibles.length >= 1 && sin!.planosPosibles.every(p => p.ocupadoPor?.includes('r1')), 'sin plano libre: todos llevan r1');
+  const ocupado = planoDelBloqueo(bloqueada, true)!;
+  await tl.productor.decidir(REEL, {
+    tipo: 'cambiar_mezcla', cambio: { tipo: 'rotulo', rotulo: { rotuloId: 'r2', texto: 'Clover Club', planoId: ocupado.planoId } }, persona: 'Ana', via: 'web',
+  });
+  const otra = await tl.productor.avanzarComanda(REEL);
+  assert.match(otra.bloqueo?.rotulosSinAnclar?.[0]?.motivo ?? '', /ya lleva el rótulo r1/);
+  assert.equal((await tl.almacen.leer(REEL)).produccion?.montaje, undefined, 'sin montaje: r2 no se superpone en silencio');
+});
+
+test('SOCI-57: retirar el rótulo que sitúa el plan tras la parada 4 lo quita del máster; uno que no existe se rechaza', async t => {
+  const tl = await taller(t);
+  await tl.productor.crearComanda(tl.entrada);
+  await hastaEntrega(tl.productor);
+  assert.ok(anclados(await paqueteVigente(tl.almacen)).some(([capa]) => capa === 'rotulo-r1'), 'antes, r1 está en el máster');
+  await assert.rejects(tl.productor.decidir(REEL, { tipo: 'cambiar_mezcla', cambio: { tipo: 'quitar_rotulo', rotuloId: 'no-existe' }, persona: 'Ana', via: 'web' }), { codigo: 'DATOS_NO_VALIDOS' });
+  await tl.productor.decidir(REEL, { tipo: 'cambiar_mezcla', cambio: { tipo: 'quitar_rotulo', rotuloId: 'r1' }, persona: 'Ana', via: 'web' });
+  const vista = await tl.productor.avanzarComanda(REEL);
+  assert.equal(vista.paso, 'parada_master');
+  assert.deepEqual(anclados(await paqueteVigente(tl.almacen)), [], 'ni el texto de la mezcla ni el del plan vuelven al máster');
+  assert.deepEqual((await tl.almacen.leer(REEL)).comanda!.mezcla.rotulosRetirados, ['r1']);
+});
+
 test('la tanda que pide más de lo aprobado en la parada 3 vuelve a enseñarla con la cifra nueva y no envía nada', async t => {
   class MagiCaro extends GeneradorVideoMagiSimulado {
     override async estimar(peticion: Parameters<GeneradorVideoMagiSimulado['estimar']>[0]) {
@@ -1050,4 +1187,28 @@ test('SOCI-53 fase A: un plan con varios planos de vídeo o de otra duración se
   assert.match(rechazo?.message ?? '', /fase A del piloto Happy Wan exige exactamente 1 plano de vídeo y el plan trae 3/);
   assert.match(rechazo?.message ?? '', /75 fotogramas a 25 fps y el plan trae 150 a 25/);
   assert.equal(video.envios.length, 0, 'ningún envío de vídeo antes de cumplir la fase A');
+});
+
+test('SOCI-57: con 1 plato y 2 rótulos, retirar el que no cabe deja la comanda en parada_master con el bloqueo de duración como único bloqueo', async t => {
+  const tl = await taller(t, {}, ['old-fashioned']);
+  const entrada = { ...tl.entrada, nota: 'Un cóctel de la carta: Old Fashioned.',
+    mezcla: { rotulos: [{ rotuloId: 'r1', texto: 'Old Fashioned' }, { rotuloId: 'r2', texto: 'Old Fashioned' }], audio: null, efectos: [] } } as typeof tl.entrada;
+  await tl.productor.crearComanda(entrada);
+  let vista: any;
+  const avanzar = async () => {
+    for (let i = 0; i < 14; i++) {
+      vista = await tl.productor.avanzarComanda(REEL);
+      if (vista.paso === 'entregado' || vista.bloqueo || !vista.paradaPendiente || vista.paradaPendiente.parada === 'master') break;
+      await aprobarPendiente(tl.productor);
+    }
+  };
+  await avanzar();
+  assert.ok(vista.bloqueo, 'r2 no cabe y el montaje se bloquea');
+  assert.deepEqual((vista.bloqueo.rotulosSinAnclar ?? []).map((r: any) => r.rotuloId), ['r2']);
+  await tl.productor.decidir(REEL, { tipo: 'cambiar_mezcla', cambio: { tipo: 'quitar_rotulo', rotuloId: 'r2' }, persona: 'Ana', via: 'web' });
+  await avanzar();
+  assert.equal(vista.paso, 'parada_master');
+  assert.ok(vista.bloqueo, 'con 1 plato el máster de 6 s no pasa el control de entrega');
+  assert.match(vista.bloqueo.motivo, /duracion/);
+  assert.equal((vista.bloqueo.rotulosSinAnclar ?? []).length, 0, 'ya no queda ningún bloqueo de rótulos');
 });

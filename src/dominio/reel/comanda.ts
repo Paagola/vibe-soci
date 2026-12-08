@@ -37,6 +37,8 @@ export const RotuloDeMezcla = z.strictObject({
   frameIn: EnteroNoNegativo.optional(),
   frameOut: EnteroPositivo.optional(),
   typographyRef: Id.optional(),
+  /** Plano (`shotId`) donde se sitúa el rótulo; sin él, solo lo sitúa el plan. */
+  planoId: Id.optional(),
 });
 export const AudioDeMezcla = z.strictObject({
   pistaId: Id,
@@ -49,6 +51,8 @@ export const AudioDeMezcla = z.strictObject({
 });
 export const Mezcla = z.strictObject({
   rotulos: z.array(RotuloDeMezcla).default([]),
+  /** Rótulos del plan que la persona retira (`quitar_rotulo`). Ausente = ninguno: así los expedientes anteriores conservan su huella. */
+  rotulosRetirados: z.array(Id).optional(),
   audio: AudioDeMezcla.nullable().default(null),
   efectos: z.array(EffectRecipe).default([]),
 }).superRefine(({ rotulos }, ctx) => {
@@ -542,6 +546,9 @@ export function aplicarCambioDePlato(comanda: ComandaDeReel, platoId: string, ca
 
 export const CambioDeMezcla = z.discriminatedUnion('tipo', [
   z.strictObject({ tipo: z.literal('rotulo'), rotulo: RotuloDeMezcla }),
+  /** Retira un rótulo de la mezcla (p. ej. el que el plan no sitúa en ningún plano). */
+  /** Quita un rótulo de la mezcla o, si es del plan, lo retira (`rotulosRetirados`): el máster no lo ancla. */
+  z.strictObject({ tipo: z.literal('quitar_rotulo'), rotuloId: Id }),
   z.strictObject({ tipo: z.literal('audio'), audio: AudioDeMezcla.nullable() }),
   /** Sin `indice` se añade; con `indice` se sustituye ese efecto (duración, intensidad o posición). */
   z.strictObject({ tipo: z.literal('efecto'), efecto: EffectRecipe, indice: EnteroNoNegativo.optional() }),
@@ -568,19 +575,39 @@ function validarEfecto(efecto: EffectRecipe, catalogo: CatalogoDeEfectos) {
   }
 }
 
+/** La mezcla con su lista de retirados; sin ninguno, la clave no aparece (la huella de los expedientes anteriores no cambia). */
+function conRetirados(mezcla: Mezcla, ids: readonly string[]): Mezcla {
+  const { rotulosRetirados: _previos, ...resto } = mezcla;
+  const unicos = [...new Set(ids)];
+  return unicos.length ? { ...resto, rotulosRetirados: unicos } : resto;
+}
+
 /** Cambio de rótulo, audio o efecto: solo caduca el máster y su crítica; conserva fotogramas, brutos y paradas 1-3. */
 export function aplicarCambioDeMezcla(
   comanda: ComandaDeReel, cambio: CambioDeMezcla, fecha: string, catalogo: CatalogoDeEfectos = CATALOGO_DE_EFECTOS,
+  /** Rótulos que el plan vigente sitúa (un `quitar_rotulo` puede retirar uno del plan). */
+  rotulosDelPlan: readonly string[] = [],
 ): ResultadoCambioDeMezcla {
   const c = validar(CambioDeMezcla, cambio, 'Cambio de mezcla');
   Iso.parse(fecha);
+  const retirados = comanda.mezcla.rotulosRetirados ?? [];
   let mezcla: Mezcla;
   let detalle: string;
-  if (c.tipo === 'rotulo') {
+  if (c.tipo === 'quitar_rotulo') {
+    const enMezcla = comanda.mezcla.rotulos.some((r) => r.rotuloId === c.rotuloId);
+    if (!enMezcla && !rotulosDelPlan.includes(c.rotuloId)) {
+      throw new ErrorDeComanda('DATOS_NO_VALIDOS', `No hay rótulo ${c.rotuloId} en la mezcla ni en el plan.`);
+    }
+    mezcla = conRetirados({
+      ...comanda.mezcla, rotulos: comanda.mezcla.rotulos.filter((r) => r.rotuloId !== c.rotuloId),
+    }, [...retirados, c.rotuloId]);
+    detalle = `rótulo ${c.rotuloId} retirado`;
+  } else if (c.tipo === 'rotulo') {
     cotejarRotulo(comanda, c.rotulo);
     const existe = comanda.mezcla.rotulos.some((r) => r.rotuloId === c.rotulo.rotuloId);
     const rotulos = existe ? comanda.mezcla.rotulos.map((r) => (r.rotuloId === c.rotulo.rotuloId ? c.rotulo : r)) : [...comanda.mezcla.rotulos, c.rotulo];
-    mezcla = { ...comanda.mezcla, rotulos };
+    // Volver a poner un rótulo retirado lo devuelve al máster.
+    mezcla = conRetirados({ ...comanda.mezcla, rotulos }, retirados.filter((id) => id !== c.rotulo.rotuloId));
     detalle = `rótulo ${c.rotulo.rotuloId}`;
   } else if (c.tipo === 'audio') {
     mezcla = { ...comanda.mezcla, audio: c.audio };

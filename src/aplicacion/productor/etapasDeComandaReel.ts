@@ -555,7 +555,10 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
     const version = await siguienteVersion(e, carpeta);
     const { paquete, sinAnclar } = construirPaquete({ plan, comanda: e.comanda, analisis: analisisDe(e.prod), activos, version });
     if (sinAnclar.length) {
-      bloquear(e, { motivo: `Rótulos de la mezcla sin anclar en el máster: ${sinAnclar.map(r => r.motivo).join(' · ')}.`, parada: 'master' }, fecha);
+      bloquear(e, {
+        motivo: `Rótulos de la mezcla sin anclar en el máster: ${sinAnclar.map(r => r.motivo).join(' · ')}.`, parada: 'master',
+        rotulosSinAnclar: sinAnclar.map(({ rotuloId, motivo, planosPosibles }) => ({ rotuloId, motivo, planosPosibles })),
+      }, fecha);
       await guardar(e, sesion);
       return 'para';
     }
