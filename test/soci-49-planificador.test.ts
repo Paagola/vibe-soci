@@ -402,6 +402,9 @@ test('SOCI-59 · el bloqueo por reserva abierta explica qué comprobar y el gast
   assert.match(vista.bloqueo?.motivo ?? '', /referencia:detalle \(reservada por 0\.03 USD/);
   assert.match(vista.bloqueo?.motivo ?? '', /«cobrada».*«no cobrada»/);
   assert.equal(vista.bloqueo?.reservaIds?.length, 1);
+  assert.equal(vista.bloqueo?.repetirUsd, 0.03, 'SOCI-64: lo que continuar volverá a pedir (tope estimado)');
+  assert.equal(vista.gasto.gemini.reservas?.repetirUsd, 0.03);
+  assert.equal(vista.gasto.gemini.reservas?.detalle.find(r => r.taskId === 'referencia:video')?.repetirUsd, undefined, 'lo ya liquidado por el proveedor no se repite');
   assert.equal(vista.gasto.gemini.modelosUsd, 0, 'sin cargo confirmado');
   assert.deepEqual([vista.gasto.gemini.reservas?.abiertasUsd, vista.gasto.gemini.reservas?.liquidadasUsd, vista.gasto.gemini.comprometidoUsd], [0.03, 0, 0.03]);
   assert.deepEqual(vista.gasto.gemini.reservas?.detalle.map(r => [r.taskId, r.estado, r.decision]), [['referencia:video', 'liquidada', undefined], ['referencia:detalle', 'abierta', undefined]]);
@@ -415,6 +418,9 @@ test('SOCI-59 · «cobrada»: se liquida por el importe indicado, queda quién/c
   // Rechazos: el importe no puede superar lo reservado ni ser 0, y «no cobrada» no lleva importe; una reserva ajena no existe.
   await assert.rejects(productor.decidir(id, { ...persona, tipo: 'resolver_reserva', resultado: 'cobrada', importeUsd: 0.04 }), /no superar lo reservado/);
   await assert.rejects(productor.decidir(id, { ...persona, tipo: 'resolver_reserva', resultado: 'cobrada', importeUsd: 0 }), /mayor que 0/);
+  // SOCI-64: un importe que se redondea a 0 con la precisión del registro tampoco liquida «cobrada».
+  await assert.rejects(productor.decidir(id, { ...persona, tipo: 'resolver_reserva', resultado: 'cobrada', importeUsd: 0.0000000001 }),
+    (e: unknown) => (e as { codigo?: string }).codigo === 'DATOS_NO_VALIDOS' && /precisión del registro/.test((e as Error).message));
   await assert.rejects(productor.decidir(id, { ...persona, tipo: 'resolver_reserva', resultado: 'no_cobrada', importeUsd: 0.01 }), /no lleva importe/);
   await assert.rejects(productor.decidir(id, { ...persona, tipo: 'resolver_reserva', resultado: 'cobrada', reservaId: 'otra' }), /no está abierta/);
   await assert.rejects(productor.decidir(id, { persona: 'Ana', via: 'ninguna' as never, tipo: 'resolver_reserva', resultado: 'cobrada' }), /vía/i);
@@ -425,6 +431,8 @@ test('SOCI-59 · «cobrada»: se liquida por el importe indicado, queda quién/c
   assert.equal(resuelta.bloqueo, undefined);
   assert.equal(resuelta.paso, 'analisis');
   assert.equal(marcas(), 0, 'la marca de envío se retira para poder reanudar');
+  assert.equal(resuelta.gasto.gemini.reservas?.detalle.find(r => r.reservaId === reservaId)?.repetirUsd, 0.03, 'SOCI-64: la reserva resuelta indica lo que se repedirá');
+  assert.equal(resuelta.gasto.gemini.reservas?.repetirUsd, 0.03);
   assert.equal(resuelta.gasto.gemini.modelosUsd, 0.02, 'lo cobrado cuenta como gasto confirmado');
   assert.deepEqual([resuelta.gasto.gemini.reservas?.abiertasUsd, resuelta.gasto.gemini.reservas?.liquidadasUsd], [0, 0.02]);
   const decision = resuelta.gasto.gemini.reservas?.detalle.find(r => r.reservaId === reservaId)?.decision;
@@ -437,6 +445,7 @@ test('SOCI-59 · «cobrada»: se liquida por el importe indicado, queda quién/c
   assert.notEqual(siguiente.paso, 'bloqueado', siguiente.bloqueo?.motivo);
   assert.deepEqual(fasesEnviadas(o), ['referencia:detalle']);
   assert.equal(siguiente.gasto.gemini.reservas?.abiertasUsd, 0);
+  assert.equal(siguiente.gasto.gemini.reservas?.repetirUsd, undefined, 'SOCI-64: ya se repitió; nada pendiente de repetir');
   await assert.rejects(productor.decidir(id, { ...persona, tipo: 'resolver_reserva', resultado: 'cobrada' }), /ninguna reserva de gasto abierta/);
 });
 
