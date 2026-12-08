@@ -9,7 +9,16 @@ import { Hex, Id, Sha256, Texto } from './contratos/comun.js';
  * exactamente los planos pedidos (`compilarDireccion` los valida y la conformidad compara pedido y plan).
  */
 export const FPS_ENCARGO = 25;
+/** Ruta de un archivo de sonido: sin «..», sin NUL ni barras invertidas. Que sea relativa a la carpeta del reel o absoluta dentro de los datos lo comprueba el Productor. */
+export const RutaDeSonido = Texto.refine(r => !r.split('/').includes('..') && !/[\0\\]/.test(r), 'La ruta del sonido no puede salir de su carpeta («..», «\\» o NUL).');
+
 export const framesDe = (segundos: number) => Math.round(segundos * FPS_ENCARGO);
+
+/** Fotogramas de cada plano tal como los fija el planificador: el último absorbe el redondeo hasta la duración final. */
+export const framesDeLosPlanos = (e: { duracionFinalS: number; planos: ReadonlyArray<{ duracionS: number }> }): number[] => {
+  const previos = e.planos.slice(0, -1).map(p => framesDe(p.duracionS));
+  return [...previos, framesDe(e.duracionFinalS) - previos.reduce((a, b) => a + b, 0)];
+};
 
 export const TIPOS_DE_TRANSICION = ['corte', 'fundido', 'barrido', 'coincidencia_de_forma'] as const;
 export const TipoDeTransicion = z.enum(TIPOS_DE_TRANSICION);
@@ -49,7 +58,7 @@ export const PlanoPedido = z.strictObject({
   platoId: Id,
   duracionS: z.number().min(0.5).max(45),
   medio: z.enum(['video', 'foto']).default('video'),
-  accion: Texto.optional(),
+  accion: Texto.max(500, 'La acción admite hasta 500 caracteres.').optional(),
   camara: z.strictObject({ tamano: Texto, angulo: Texto, movimiento: Texto }),
   transicionSalida: TransicionPedida.optional(),
 });
@@ -72,7 +81,7 @@ export const TipografiaDeMarca = z.strictObject({
 
 export const PistaDeMezcla = z.strictObject({
   pistaId: Id,
-  ruta: Texto.optional(),
+  ruta: RutaDeSonido.optional(),
   sha256: Sha256.optional(),
   licencia: Texto.optional(),
   usoComercial: UsoComercial.optional(),
@@ -87,6 +96,9 @@ export const EncargoDeReel = z.strictObject({
   tipografia: TipografiaDeMarca.optional(),
 });
 export type EncargoDeReel = z.infer<typeof EncargoDeReel>;
+
+/** Transiciones con solape: el montaje real todavía no las renderiza, así que se rechazan al crear (SOCI-58, revisión). */
+export const TIPOS_SIN_RENDERIZAR: readonly string[] = ['fundido', 'barrido'];
 
 type Incidencia = { path: (string | number)[]; message: string };
 
@@ -119,7 +131,10 @@ export function incidenciasDelEncargo(
     if (t?.forma && t.tipo !== 'coincidencia_de_forma') {
       mal.push({ path: [...raiz, 'planos', i, 'transicionSalida', 'forma'], message: 'Solo la coincidencia de forma lleva «forma».' });
     }
-    if (t) {
+    if (t && TIPOS_SIN_RENDERIZAR.includes(t.tipo)) {
+      mal.push({ path: [...raiz, 'planos', i, 'transicionSalida', 'tipo'],
+        message: `La transición «${t.tipo}» aún no se puede montar (el montaje real no solapa segmentos): usa corte o coincidencia de forma.` });
+    } else if (t) {
       const n = transicionNormalizada(t);
       const efecto = EFECTO_DE_TRANSICION[t.tipo];
       const entrada = CATALOGO_DE_EFECTOS.buscar(efecto.id, efecto.version);
@@ -145,7 +160,7 @@ export function incidenciasDelEncargo(
 
 // --- Conformidad: pedido frente a plan ---
 
-export const EstadoDeConformidad = z.enum(['pendiente', 'cumple', 'no_cumple']);
+export const EstadoDeConformidad = z.enum(['pendiente', 'cumple', 'declarada_sin_medir', 'no_cumple']);
 export type EstadoDeConformidad = z.infer<typeof EstadoDeConformidad>;
 
 export interface ConformidadDelEncargo {
@@ -206,14 +221,21 @@ export function conformidadDelEncargo(encargo: EncargoDeReel, plan: PlanParaConf
       || entrante.transicion.duracionFrames !== pedido.transicion.duracionFrames || entrante.transicion.forma !== pedido.transicion.forma)) {
       motivos.push('La transición del plan no coincide con la pedida.');
     }
-    return { planoId: p.planoId, pedido, plan: entrante, estado: motivos.length ? 'no_cumple' as const : 'cumple' as const, ...(motivos.length ? { motivo: motivos.join(' ') } : {}) };
+    // La coincidencia de forma se declara y se monta como corte, pero no se mide: nunca figura como «cumple».
+    const sinMedir = !motivos.length && pedido.transicion?.tipo === 'coincidencia_de_forma';
+    return {
+      planoId: p.planoId, pedido, plan: entrante,
+      estado: motivos.length ? 'no_cumple' as const : sinMedir ? 'declarada_sin_medir' as const : 'cumple' as const,
+      ...(motivos.length ? { motivo: motivos.join(' ') } : sinMedir ? { motivo: 'La coincidencia de forma está declarada y montada como corte, pero no se mide.' } : {}),
+    };
   });
   const extras = plan.planos.filter(x => !encargo.planos.some(p => p.planoId === x.contrato.shotId));
   const familias = new Set(plan.rotulos.map(r => `${r.spec.familia}|${r.spec.archivo}`));
   const aplicada = plan.rotulos[0]?.spec ? { familia: plan.rotulos[0].spec.familia, archivo: plan.rotulos[0].spec.archivo } : null;
   const tipografiaOk = !pedidaTipografia || (familias.size > 0 && [...familias].every(f => f === `${pedidaTipografia.familia}|${pedidaTipografia.archivo}`));
-  const cumple = planos.every(p => p.estado === 'cumple') && extras.length === 0 && tipografiaOk;
-  return { estado: cumple ? 'cumple' : 'no_cumple', planos, sonido, tipografia: { pedida: pedidaTipografia, aplicada } };
+  const sinFallos = planos.every(p => p.estado === 'cumple' || p.estado === 'declarada_sin_medir') && extras.length === 0 && tipografiaOk;
+  const estado: EstadoDeConformidad = !sinFallos ? 'no_cumple' : planos.some(p => p.estado === 'declarada_sin_medir') ? 'declarada_sin_medir' : 'cumple';
+  return { estado, planos, sonido, tipografia: { pedida: pedidaTipografia, aplicada } };
 }
 
 function huecosDeSonido(encargo: EncargoDeReel) {

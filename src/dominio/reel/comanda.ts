@@ -8,7 +8,7 @@ import { UsoComercial } from './catalogoDeHerramientas.js';
 import { PeticionAlProductor } from './contratos/agentes.js';
 import { CajaPx, EnteroNoNegativo, EnteroPositivo, Id, PrivacidadDeReel, ReelId, Sha256, Texto } from './contratos/comun.js';
 import { EffectRecipe } from './contratos/montaje.js';
-import { EncargoDeReel, incidenciasDelEncargo, PistaDeMezcla } from './encargo.js';
+import { EncargoDeReel, incidenciasDelEncargo, PistaDeMezcla, RutaDeSonido } from './encargo.js';
 import { DesviacionAceptada } from './criticaComparada.js';
 import { huella } from './huella.js';
 import { motivoDeVetoCreativo, RevisionCreativa } from './revisionCreativa.js';
@@ -43,7 +43,7 @@ export const RotuloDeMezcla = z.strictObject({
 });
 export const AudioDeMezcla = z.strictObject({
   pistaId: Id,
-  ruta: Texto.optional(),
+  ruta: RutaDeSonido.optional(),
   sha256: Sha256.optional(),
   gananciaDb: z.number().min(-60).max(12).optional(),
   /** Licencia de la pista y uso comercial (vocabulario del catálogo): sin `usoComercial: 'si'` y licencia no se monta. */

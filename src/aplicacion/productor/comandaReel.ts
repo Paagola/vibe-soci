@@ -37,7 +37,7 @@ import { crearEtapasDeComanda } from './etapasDeComandaReel.js';
 import { decidirLectura, lecturaConfirmada, vistaDeLectura, type DecisionDeLectura } from './lecturaDeComandaReel.js';
 import { vistaDePlanificacion } from './planificacionDeComanda.js';
 import { conformidadDelEncargo, type ConformidadDelEncargo, type EncargoDeReel } from '../../dominio/reel/encargo.js';
-import { estimarGastoDeComanda } from './piezasDeComandaReel.js';
+import { estimarGastoDeComanda, exigirEncargoAdmisible, exigirRutasDeSonido } from './piezasDeComandaReel.js';
 import {
   magiEnCursoDelPlato, comoJson, corta, redondear, leerEstado, huellasDe, aplicar, aprobarEnTablero, vigentesDeTipo, encolar,
   bloquear, desbloquearSiResuelta, loteDe, existe, type Estado, type Resultado,
@@ -407,6 +407,7 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
           break;
         }
         case 'cambiar_mezcla': {
+          if (decision.cambio.tipo === 'audio') exigirRutasDeSonido([decision.cambio.audio?.ruta], deps.carpetaDatos);
           const delPlan = (e.prod.plan?.plan as PlanDeDireccionReel | undefined)?.rotulos.map(rotulo => rotulo.id) ?? [];
           const r = aplicarCambioDeMezcla(e.comanda, decision.cambio, fecha, undefined, delPlan);
           aplicar(e, r);
@@ -439,6 +440,7 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
   return {
     async crearComanda(entrada) {
       const comanda = crearComandaDeDominio(entrada);
+      exigirEncargoAdmisible(comanda.entrada, etapas.costeVideo, deps.carpetaDatos);
       const { reelId } = comanda.entrada;
       const huellaEntrada = huella(['comanda-reel', comanda.entrada]);
       await enExclusiva(() => almacen.conExpediente(reelId, async sesion => {

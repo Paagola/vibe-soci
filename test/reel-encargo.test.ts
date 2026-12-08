@@ -21,7 +21,9 @@ import { ComandaDeEntrada } from '../src/dominio/reel/comanda.js';
 import { conformidadDelEncargo, EncargoDeReel, incidenciasDelEncargo } from '../src/dominio/reel/encargo.js';
 import { huella } from '../src/dominio/reel/huella.js';
 import type { PlanDeDireccionReel } from '../src/dominio/reel/contratos/direccion.js';
-import { COSTE_HAPPY_WAN_720P } from '../src/dominio/reel/modelosDeVideo.js';
+import { PaqueteDeMontaje } from '../src/dominio/reel/contratos/paqueteMontaje.js';
+import { planificarMontaje } from '../src/dominio/reel/planDeMontaje.js';
+import { COSTE_HAPPY_WAN_720P, COSTE_HAPPY_WAN_720P_FASE_A } from '../src/dominio/reel/modelosDeVideo.js';
 
 const REEL = 'reel-encargo';
 const camara = (movimiento: string) => ({ tamano: 'Primer plano', angulo: 'Cenital', movimiento });
@@ -32,7 +34,7 @@ const encargoBase = {
     { planoId: 'vertido', platoId: 'coliflor', duracionS: 4, camara: camara('Desplazamiento a la derecha'),
       transicionSalida: { tipo: 'coincidencia_de_forma', forma: 'arco de la salsa' } },
     { planoId: 'tres-cuartos', platoId: 'coliflor', duracionS: 4.5, camara: { tamano: 'Plano medio', angulo: 'Tres cuartos', movimiento: 'Fija' },
-      transicionSalida: { tipo: 'fundido', duracionFrames: 10 } },
+      transicionSalida: { tipo: 'corte' } },
     { planoId: 'cierre', platoId: 'coliflor', duracionS: 3.5, camara: { tamano: 'Plano general', angulo: 'Frontal', movimiento: 'Fija' } },
   ],
   sonido: [
@@ -74,7 +76,15 @@ test('el encargo válido se normaliza y exige coherencia: suma, plato, forma, so
   assert.match(mal(e => { delete (e.planos[1]!.transicionSalida as { forma?: string }).forma; return e; }).map(i => i.message).join(), /qué forma se conserva/);
   assert.match(mal(e => { (e.planos[0]!.transicionSalida as { forma?: string }).forma = 'x'; return e; }).map(i => i.message).join(), /Solo la coincidencia de forma/);
   assert.match(mal(e => { (e.planos[3] as { transicionSalida?: unknown }).transicionSalida = { tipo: 'corte' }; return e; }).map(i => i.message).join(), /último plano/);
-  assert.match(mal(e => { (e.planos[2]!.transicionSalida as { duracionFrames: number }).duracionFrames = 99; return e; }).map(i => i.message).join(), /admite de 3 a 25/);
+  // Fundido y barrido solapan segmentos y el montaje real aún no los renderiza: se rechazan al crear, con su campo.
+  for (const tipo of ['fundido', 'barrido']) {
+    const incidencias = mal(e => { (e.planos[2] as { transicionSalida?: unknown }).transicionSalida = { tipo, duracionFrames: 10 }; return e; });
+    assert.match(incidencias.map(i => i.message).join(), /aún no se puede montar/);
+    assert.deepEqual(incidencias[0]!.path, ['encargo', 'planos', 2, 'transicionSalida', 'tipo']);
+  }
+  assert.equal(EncargoDeReel.safeParse({ ...encargoBase, planos: [{ ...encargoBase.planos[0]!, accion: 'x'.repeat(501) }, ...encargoBase.planos.slice(1)] }).success, false, 'accion tiene tope');
+  assert.equal(ComandaDeEntrada.safeParse(comandaCon('/f.png', encargoBase, { pistas: [{ pistaId: 'foley', ruta: '../../etc/passwd' }] })).success, false, 'pistas[].ruta no sale de su carpeta');
+  assert.equal(ComandaDeEntrada.safeParse(comandaCon('/f.png', undefined, { audio: { pistaId: 'foley', ruta: 'sonido/../../x.wav' } })).success, false, 'audio.ruta tampoco');
   assert.match(mal(e => { e.sonido[1]!.desdeS = 5; return e; }).map(i => i.message).join(), /no pueden solaparse/);
   assert.match(mal(e => e, ['coliflor'], ['foley']).map(i => i.message).join(), /La pista ambiente no está en la mezcla/);
   assert.match(mal(e => { e.sonido[1]!.hastaS = 20; return e; }).map(i => i.message).join(), /sobrepasa la duración final/);
@@ -139,7 +149,7 @@ test('aplicarEncargo fija fotogramas, cámara, fuentes y transición, y devuelve
   assert.deepEqual(planos.map(p => p.contrato.sourceAssets), Array(4).fill(['foto:coliflor', 'ref:coliflor:0']), 'las mismas referencias en todos los planos del plato');
   assert.deepEqual(planos.map(p => p.transicion), [
     { tipo: 'corte', duracionFrames: 0 }, { tipo: 'coincidencia_de_forma', duracionFrames: 0, forma: 'arco de la salsa' },
-    { tipo: 'fundido', duracionFrames: 10 }, undefined,
+    { tipo: 'corte', duracionFrames: 0 }, undefined,
   ]);
   assert.throws(() => aplicarEncargo(borradorDe(['macro', 'vertido', 'tres-cuartos']), encargo, activos), /Falta el plano cierre/);
   assert.throws(() => aplicarEncargo(borradorDe(['macro', 'vertido', 'tres-cuartos', 'cierre', 'extra']), encargo, activos), /extra no está en el encargo/);
@@ -158,7 +168,11 @@ test('la conformidad compara pedido y plan, con motivos en español', () => {
   const planos = aplicar(borradorDe(['macro', 'vertido', 'tres-cuartos', 'cierre']), encargo, ['foto:coliflor']);
   const plan = { planos, rotulos: [{ spec: { familia: 'Bodoni Moda', archivo: 'BodoniModa.ttf' } }] };
   const ok = conformidadDelEncargo(encargo, plan as never);
-  assert.equal(ok.estado, 'cumple');
+  // La coincidencia de forma se declara y se monta como corte, pero no se mide: nunca «cumple».
+  assert.equal(ok.estado, 'declarada_sin_medir');
+  assert.equal(ok.planos[1]!.estado, 'declarada_sin_medir');
+  assert.match(ok.planos[1]!.motivo!, /no se mide/);
+  assert.deepEqual(ok.planos.filter(p => p.estado === 'cumple').map(p => p.planoId), ['macro', 'tres-cuartos', 'cierre']);
   assert.deepEqual(ok.tipografia.aplicada, { familia: 'Bodoni Moda', archivo: 'BodoniModa.ttf' });
   const roto = structuredClone(plan);
   roto.planos[0]!.contrato.duration.targetFrames = 100;
@@ -168,7 +182,7 @@ test('la conformidad compara pedido y plan, con motivos en español', () => {
   assert.equal(r.estado, 'no_cumple');
   assert.match(r.planos[0]!.motivo!, /Dura 4 s y se pidieron 3 s/);
   assert.match(r.planos[2]!.motivo!, /cámara del plan no coincide/);
-  assert.equal(r.planos[1]!.estado, 'cumple');
+  assert.equal(r.planos[1]!.estado, 'declarada_sin_medir');
   const huecos = conformidadDelEncargo(EncargoDeReel.parse({ ...encargoBase, sonido: [{ desdeS: 2, hastaS: 5, pistaId: 'foley' }] }), undefined).sonido;
   assert.deepEqual(huecos, { cubiertoS: 3, huecos: [{ desdeS: 0, hastaS: 2 }, { desdeS: 5, hastaS: 15 }] });
 });
@@ -219,7 +233,8 @@ test('recorrido completo con encargo: 4 planos del mismo plato, 15 s, el plan re
   const { vista, paradas } = await recorrer(tl.productor);
   assert.equal(vista.paso, 'entregado');
   assert.deepEqual(paradas, ['concepto/inventario', 'concepto/lectura', 'concepto/conceptos', 'fotogramas', 'control_tanda', 'master']);
-  assert.equal(vista.conformidad?.estado, 'cumple', JSON.stringify(vista.conformidad?.planos.filter(p => p.estado !== 'cumple')));
+  assert.equal(vista.conformidad?.estado, 'declarada_sin_medir', JSON.stringify(vista.conformidad?.planos.filter(p => p.estado !== 'cumple')));
+  assert.deepEqual(vista.conformidad?.planos.filter(p => p.estado !== 'cumple').map(p => p.planoId), ['vertido']);
   assert.deepEqual(vista.conformidad!.planos.map(p => p.plan?.frames), [75, 100, 113, 87]);
   assert.equal(vista.gasto.estimado?.planos?.length, 4);
   assert.equal(vista.gasto.estimado?.modelo, 'happy-wan');
@@ -243,8 +258,11 @@ test('recorrido completo con encargo: 4 planos del mismo plato, 15 s, el plan re
   assert.deepEqual(Object.values(mezcla).map(a => [a.ruta, a.inicioFrame, a.finFrame, a.gananciaDb]), [['sonido/foley.wav', 0, 150, 0], ['sonido/ambiente.wav', 150, 375, -3]]);
   assert.deepEqual(vista.conformidad?.tipografia, { pedida: encargoBase.tipografia, aplicada: { familia: 'Bodoni Moda', archivo: 'BodoniModa.ttf' } });
   assert.deepEqual(paquete.manifest.segments.map(s => [s.shotId, s.timelineInFrame, s.transitionIn.id, s.transitionIn.durationFrames]), [
-    ['macro', 0, 'cut', 0], ['vertido', 75, 'cut', 0], ['tres-cuartos', 175, 'cut', 0], ['cierre', 288, 'xfade', 10],
+    ['macro', 0, 'cut', 0], ['vertido', 75, 'cut', 0], ['tres-cuartos', 175, 'cut', 0], ['cierre', 288, 'cut', 0],
   ]);
+  // El paquete que sale del Productor pasa por el planificador de montaje real (sin huecos ni solapes).
+  const planificado = planificarMontaje(PaqueteDeMontaje.parse(paquete));
+  assert.deepEqual(planificado.bandas[0]!.segmentos.map(s => [s.destino.desde, s.destino.hasta]), [[0, 75], [75, 175], [175, 288], [288, 375]]);
 });
 
 test('el selector de tipografía ofrece las familias del catálogo con sus pesos', async () => {
@@ -262,4 +280,33 @@ test('cambiar el encargo tras crear la comanda es otra comanda: no reutiliza el 
   const tl = await taller(t);
   await tl.productor.crearComanda(comandaCon(tl.foto, encargoBase, { pistas }) as never);
   await assert.rejects(tl.productor.crearComanda(comandaCon(tl.foto, { ...encargoBase, duracionFinalS: 15, sonido: [] }, { pistas }) as never));
+});
+
+test('SOCI-58 revisión: al crear se rechaza lo que se descubriría después de pagar (fase A, rutas de sonido)', async t => {
+  const tl = await taller(t);
+  const { exigirEncargoAdmisible } = await import('../src/aplicacion/productor/piezasDeComandaReel.js');
+  const entrada = ComandaDeEntrada.parse(comandaCon(tl.foto, encargoBase, { pistas }));
+  assert.doesNotThrow(() => exigirEncargoAdmisible(entrada, COSTE_HAPPY_WAN_720P, tl.carpeta));
+  // Fase A: un único vídeo de 3 s; 4 vídeos se rechazan con los motivos de la fase.
+  assert.throws(() => exigirEncargoAdmisible(entrada, COSTE_HAPPY_WAN_720P_FASE_A, tl.carpeta), /fase A/);
+  const faseA = ComandaDeEntrada.parse(comandaCon(tl.foto, {
+    ...encargoBase, planos: encargoBase.planos.map((p, i) => ({ ...p, medio: i === 0 ? 'video' : 'foto', duracionS: i === 0 ? 3 : 4 })),
+  }, { pistas }));
+  assert.doesNotThrow(() => exigirEncargoAdmisible(faseA, COSTE_HAPPY_WAN_720P_FASE_A, tl.carpeta));
+  // Rutas de sonido absolutas: solo dentro de la carpeta de datos.
+  const fuera = ComandaDeEntrada.parse(comandaCon(tl.foto, encargoBase, { pistas: pistas.map(p => ({ ...p, ruta: '/etc/passwd' })) }));
+  assert.throws(() => exigirEncargoAdmisible(fuera, COSTE_HAPPY_WAN_720P, tl.carpeta), /fuera de la carpeta de datos/);
+  const dentro = ComandaDeEntrada.parse(comandaCon(tl.foto, encargoBase, { pistas: pistas.map(p => ({ ...p, ruta: join(tl.carpeta, 'subidas-reel', 'a.wav') })) }));
+  assert.doesNotThrow(() => exigirEncargoAdmisible(dentro, COSTE_HAPPY_WAN_720P, tl.carpeta));
+  // Por la API del Productor la comanda con 4 vídeos y fase A tampoco se crea.
+  const fase = crearEtapasSimuladas({ almacen: tl.almacen, carpetaDatos: tl.carpeta, costeVideo: COSTE_HAPPY_WAN_720P_FASE_A });
+  const p = crearProductorDeReel({ almacen: tl.almacen, etapas: fase, carpetaDatos: tl.carpeta });
+  await assert.rejects(p.crearComanda(entrada as never), /fase A/);
+});
+
+test('SOCI-58 revisión: la estimación usa los mismos fotogramas que el plan (el último plano absorbe el redondeo)', async () => {
+  const { estimarGastoDeComanda } = await import('../src/aplicacion/productor/piezasDeComandaReel.js');
+  const e = EncargoDeReel.parse({ ...encargoBase, duracionFinalS: 12.04, planos: encargoBase.planos.map(p => ({ ...p, duracionS: 3, transicionSalida: undefined })) });
+  const est = estimarGastoDeComanda(undefined as never, 0, COSTE_HAPPY_WAN_720P, e);
+  assert.deepEqual(est.planos!.map(p => p.segundos), [3, 3, 3, 4], 'el último plano dura 76 fotogramas y se cobra por segundos enteros');
 });

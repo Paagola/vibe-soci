@@ -3,6 +3,7 @@
  * plan y los platos, paquete de montaje desde los brutos aprobados y la mezcla, y entradas del tablero de activos.
  * Sin estado ni E/S salvo leer las medidas de las fotos de los platos.
  */
+import { isAbsolute, resolve, sep } from 'node:path';
 import sharp from 'sharp';
 import { MAX_REFERENCIAS_NANO, estimarUsd } from '../../adaptadores/gemini/imagenGemini.js';
 import { TARIFA_MAGI_USD_POR_SEGUNDO } from '../../adaptadores/higgsfield/GeneradorVideoMagi.js';
@@ -14,7 +15,7 @@ import type { ComandaDeEntrada, ComandaDeReel } from '../../dominio/reel/comanda
 import type { PlanDeDireccionReel } from '../../dominio/reel/contratos/direccion.js';
 import { PaqueteDeMontaje, BANDA_LIENZO } from '../../dominio/reel/contratos/paqueteMontaje.js';
 import type { AnalisisDeReferencia } from '../../dominio/reel/contratos/referencia.js';
-import { EFECTO_DE_TRANSICION, framesDe, type EncargoDeReel } from '../../dominio/reel/encargo.js';
+import { EFECTO_DE_TRANSICION, framesDe, framesDeLosPlanos, type EncargoDeReel } from '../../dominio/reel/encargo.js';
 import { huella } from '../../dominio/reel/huella.js';
 import { admiteFoto, pautaDeTomas } from '../../dominio/reel/pautaDeTomas.js';
 import type { EstimacionDeGasto } from '../../dominio/reel/produccionDeComanda.js';
@@ -72,8 +73,9 @@ export function estimarGastoDeComanda(
 /** Con encargo, el gasto sale de los planos pedidos y no de las celdas de la referencia: un fotograma por plano y los segundos de cada plano en vídeo. */
 function estimarGastoDelEncargo(encargo: EncargoDeReel, modelosUsd: number, coste: CosteDeVideo): EstimacionDeGasto {
   const nanoPorFotogramaUsd = redondear(estimarUsd(MODELO_NANO, TOKENS_PROMPT_MAXIMOS + MAX_REFERENCIAS_NANO * TOKENS_POR_REFERENCIA, '2K'));
-  const planos = encargo.planos.map(p => {
-    const segundos = p.medio === 'video' ? segundosDe(coste, p.duracionS) : 0;
+  const frames = framesDeLosPlanos(encargo);
+  const planos = encargo.planos.map((p, i) => {
+    const segundos = p.medio === 'video' ? segundosDe(coste, frames[i]! / FPS_REEL) : 0;
     return { planoId: p.planoId, segundos, usd: redondear(segundos * coste.usdPorSegundo) };
   });
   const segundosTanda = planos.reduce((s, p) => s + p.segundos, 0);
@@ -152,6 +154,27 @@ export function exigirFaseA(plan: PlanDeDireccionReel, coste: CosteDeVideo): voi
   if (!coste.fase) return;
   const motivos = motivosDeFaseA(plan.planos, agruparPlanosMagi(plan.planos, plan.montajeCompacto).length);
   if (motivos.length) throw new ErrorDeUsuario(motivos.join(' '));
+}
+
+/** Un archivo de sonido absoluto solo puede estar dentro de la carpeta de datos (subidas y reels); uno relativo se resuelve en la carpeta del reel. */
+export function exigirRutasDeSonido(rutas: ReadonlyArray<string | undefined>, carpetaDatos: string): void {
+  const raiz = resolve(carpetaDatos) + sep;
+  for (const ruta of rutas) {
+    if (ruta && isAbsolute(ruta) && !(resolve(ruta) + sep).startsWith(raiz)) {
+      throw new ErrorDeUsuario('La ruta del sonido está fuera de la carpeta de datos.', [`mezcla: la ruta ${ruta} no está dentro de la carpeta de datos.`]);
+    }
+  }
+}
+
+/** Rechaza al crear (400) lo que se descubriría después de pagar: rutas de sonido, tipografía y un encargo que la fase A no admite. */
+export function exigirEncargoAdmisible(entrada: ComandaDeEntrada, coste: CosteDeVideo | undefined, carpetaDatos: string): void {
+  exigirRutasDeSonido([entrada.mezcla.audio?.ruta, ...(entrada.mezcla.pistas ?? []).map(p => p.ruta)], carpetaDatos);
+  const encargo = entrada.encargo;
+  if (!encargo || !coste?.fase) return;
+  const planos = encargo.planos.map(p => ({ contrato: { medio: p.medio, duration: { targetFrames: framesDe(p.duracionS), fps: FPS_REEL } } }));
+  const videos = planos.filter(p => p.contrato.medio === 'video').length;
+  const motivos = motivosDeFaseA(planos, videos);
+  if (motivos.length) throw new ErrorDeUsuario('El encargo no cabe en la fase A del piloto.', motivos.map(m => `encargo.planos: ${m}`));
 }
 
 export function entradaDeGeneracion(plan: PlanDeDireccionReel, comanda: ComandaDeEntrada, analisis: AnalisisDeReferencia, coste: CosteDeVideo = COSTE_MAGI): EntradaGeneracionReel {
