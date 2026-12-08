@@ -13,7 +13,7 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { Download, Film, Package } from 'lucide-react';
 import {
-  ANCLA_Y, ETIQUETA_DE_ESTADO, conceptosDe, contenidoDe, formatoUsd, gastoEstimadoDe, notaDelEstimado, textoDelPaquete, informesDe, inventariosDe, revisionCreativaDe, revisionDelMaster,
+  ANCLA_Y, ETIQUETA_DE_ESTADO, etiquetaDeControl, conceptosDe, contenidoDe, formatoUsd, gastoEstimadoDe, notaDelEstimado, textoDelPaquete, informesDe, inventariosDe, revisionCreativaDe, revisionDelMaster,
   tramosDelAnalisis, type EstadoDeNodo, type InformeDeCritica, type InventarioDePlato, type NodoId, type Posicion, type VistaDeReelWeb,
 } from '@/lib/lienzoReel';
 import { reducido } from '@/components/ui/cursor-agente';
@@ -264,13 +264,14 @@ function Control({ v, estado }: PropsDeNodo) {
   const tanda = v.medios.videos.filter((x) => x.clase === 'tanda');
   const total = 1 + Math.max(v.medios.platos.length, tanda.length);
   const hechos = (control ? 1 : 0) + tanda.length;
+  const etiqueta = etiquetaDeControl(control, gastoEstimadoDe(v)?.modelo, NOMBRE_DE_MODELO);
   const magi = useCifra(v.gasto.higgsfield.totalUsd);
   const simulado = useModoSimulado();
   return (
     <>
       <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-tinta">
-        {control ? <Bucle src={(tanda[0] ?? control).url} className="h-full w-full object-cover" /> : <Vacio activo={estado === 'en_curso'}>Clip de control de 4 s</Vacio>}
-        {control && <span className="absolute left-2 top-2 rounded-full bg-tinta/80 px-2 py-0.5 text-[10px] font-semibold text-papel">{tanda.length ? 'Tanda' : 'Control 4 s'}</span>}
+        {control ? <Bucle src={(tanda[0] ?? control).url} className="h-full w-full object-cover" /> : <Vacio activo={estado === 'en_curso'}>{etiqueta.largo}</Vacio>}
+        {control && <span className="absolute left-2 top-2 rounded-full bg-tinta/80 px-2 py-0.5 text-[10px] font-semibold text-papel">{tanda.length ? `Tanda · ${NOMBRE_DE_MODELO[tanda[0]!.modelo ?? 'magi-2'] ?? tanda[0]!.modelo}` : etiqueta.corto}</span>}
       </div>
       <div className="mt-2.5" aria-label={`Cola Magi: ${hechos} de ${total}`}>
         <div className="flex gap-1">
