@@ -9,15 +9,15 @@ import type { DecisionDeLectura, EventoDeAgente, ParadaDeReel, VistaDeReelWeb } 
 export type { VistaDeReelWeb } from './lienzoReel';
 
 export class ErrorDeReel extends Error {
-  constructor(message: string, readonly status: number, readonly code?: string, readonly retryable?: boolean) {
+  constructor(message: string, readonly status: number, readonly code?: string, readonly retryable?: boolean, readonly detalles: string[] = []) {
     super(message);
   }
 }
 
 async function pedir<T>(ruta: string, init?: RequestInit): Promise<T> {
   const r = await fetch(ruta, { ...init, headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) } });
-  const cuerpo = (await r.json().catch(() => ({}))) as { error?: { code?: string; message?: string; retryable?: boolean } };
-  if (!r.ok) throw new ErrorDeReel(cuerpo.error?.message ?? `Error ${r.status}`, r.status, cuerpo.error?.code, cuerpo.error?.retryable);
+  const cuerpo = (await r.json().catch(() => ({}))) as { error?: { code?: string; message?: string; retryable?: boolean; detalles?: string[] } };
+  if (!r.ok) throw new ErrorDeReel(cuerpo.error?.message ?? `Error ${r.status}`, r.status, cuerpo.error?.code, cuerpo.error?.retryable, cuerpo.error?.detalles);
   return cuerpo as T;
 }
 
@@ -74,11 +74,15 @@ export function subirAlReel(archivo: File, progreso?: (p: number) => void): Prom
 
 const base = (id: string) => `/api/reels/${encodeURIComponent(id)}`;
 
+export interface FamiliaTipografica { familia: string; archivo: string; pesos: number[]; clasificacion: string[]; licencia: string }
+
 export const reels = {
   listar: () => pedir<{ reels: ResumenDeReel[]; simulado: boolean }>('/api/reels'),
   /** Crea la comanda (o la reanuda si es la misma) y devuelve su vista. */
   crear: (entrada: Record<string, unknown>) =>
     pedir<{ reelId: string; vista: VistaDeReelWeb }>('/api/reels', { method: 'POST', body: JSON.stringify(entrada) }),
+  /** Familias del catálogo tipográfico para el selector del encargo (SOCI-58). */
+  tipografias: () => pedir<{ familias: FamiliaTipografica[] }>('/api/reels/tipografias').then((r) => r.familias),
   leer: (id: string) => pedir<{ vista: VistaDeReelWeb }>(base(id)).then((r) => r.vista),
   /** Lanza el avance en segundo plano (202); el progreso llega por el SSE. */
   avanzar: (id: string, unPaso = false) =>

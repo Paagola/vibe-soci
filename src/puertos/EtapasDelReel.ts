@@ -71,6 +71,8 @@ export interface OpcionesDeMontaje {
   salida: string;
   /** Base de las rutas relativas del paquete. */
   raiz: string;
+  /** Carpetas bajo las que debe caer (con realpath) cada archivo de sonido; sin ellas no se comprueba. */
+  raicesDeSonido?: readonly string[];
 }
 
 export interface EtapaDeMontaje {

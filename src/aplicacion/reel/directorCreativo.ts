@@ -39,6 +39,12 @@ const objetivoPlan = [
   'Identifica el plano más difícil para el control de 4 segundos. El código asigna los rótulos medidos a las celdas.',
 ].join(' ');
 
+const objetivoEncargo = [
+  'ENCARGO POR PLANOS: la persona pidió planos concretos (datos.encargo). Produce exactamente esos planos y ninguno más, en ese orden, con shotId igual al planoId y el medio pedido.',
+  'La duración, la cámara, las fuentes y las transiciones las fija el código desde el encargo: tú aportas la acción, los estados inicial y final, la continuidad y el rótulo.',
+  'Varios planos pueden compartir el mismo plato y sus fotos: mantén idéntica su identidad y su luz. No hace falta cubrir cada tramo de la referencia; úsala como estilo y ritmo.',
+].join(' ');
+
 const objetivoPlanos = [
   'Completa los contratos de plano de la escaleta. Usa los activos exactos permitidos.',
   'Describe estados, contacto, trayectoria, salida y continuidad. Para los rótulos al paso incluye fondo, sujeto y máscara.',
@@ -68,9 +74,10 @@ function validarEntrada(entrada: EntradaDireccionReel): EntradaDireccionReel {
 /** Huella del lote para una entrada concreta (la comprueba `planificar`). */
 export function huellaDelLote(entrada: EntradaDireccionReel, conceptos: ConceptosDeReel['conceptos'],
   peticionesAlProductor: PeticionAlProductor[] = []): string {
-  const { reelId, revisionHash, brief, inventario, referencia, lecturaReferencia } = entrada;
+  const { reelId, revisionHash, brief, inventario, referencia, lecturaReferencia, encargo } = entrada;
   const serializado = JSON.stringify({ reelId, revisionHash, brief, inventario, referencia, conceptos,
     ...(lecturaReferencia ? { lecturaReferencia } : {}),
+    ...(encargo ? { encargo } : {}),
     ...(peticionesAlProductor.length ? { peticionesAlProductor } : {}) }, (_, valor) =>
     valor && typeof valor === 'object' && !Array.isArray(valor)
       ? Object.fromEntries(Object.entries(valor).sort(([a], [b]) => a.localeCompare(b)))
@@ -83,7 +90,8 @@ export function crearDirectorCreativoReel(dependencias: DependenciasDeDireccion)
 
   async function ejecutar<T>(entrada: EntradaDireccionReel, etapa: keyof typeof rolPorEtapa,
     objetivo: string, esquema: ZodType<T>, contextoAdicional: object = {}, validarSalida?: (salida: T) => void): Promise<T> {
-    const { reelId, revisionHash, brief, inventario, referencia, presupuesto, privacidad, lecturaReferencia } = entrada;
+    const { reelId, revisionHash, brief, inventario, referencia, presupuesto, privacidad, lecturaReferencia, encargo } = entrada;
+    if (encargo) objetivo = `${objetivo} ${objetivoEncargo}`;
     const { fichas: _fichas, ...lectura } = lecturaReferencia ?? {};
     const agentRole = rolPorEtapa[etapa];
     const compacta = pautaDeTomas(referencia);
@@ -124,7 +132,7 @@ export function crearDirectorCreativoReel(dependencias: DependenciasDeDireccion)
     });
     const resultado = await router.ejecutar(tarea, {
       privacidad,
-      datos: { brief, inventario, ...(material ? { referencia: material } : {}), ...(lecturaReferencia ? { lecturaReferencia: lectura } : {}),
+      datos: { brief, inventario, ...(encargo ? { encargo } : {}), ...(material ? { referencia: material } : {}), ...(lecturaReferencia ? { lecturaReferencia: lectura } : {}),
         skills, restanteUsd: presupuesto.restanteUsd, ...contextoAdicional },
     }, esquema, presupuesto, {
       tipoTarea: 'direccion_creativa', validarSalida,
@@ -187,7 +195,7 @@ export function crearDirectorCreativoReel(dependencias: DependenciasDeDireccion)
       const contexto = { concepto, respuestasAlProductor: respuestas.map(r => ({ ...peticiones[r.peticion], respuesta: r.respuesta })) };
       const esquemaEscaleta = esquemaDeEscaleta(obligaciones);
       const validarGuion = (salida: z.infer<typeof esquemaEscaleta>) => {
-        validarEscaleta(salida, obligaciones);
+        validarEscaleta(salida, obligaciones, entrada.encargo);
         for (const plano of salida.planos) {
           if (entrada.referencia.lecturaTemporal) {
             const adaptacion = plano.adaptacionDeReferencia;

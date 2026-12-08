@@ -3,6 +3,7 @@ import { normalizarTexto } from '../../dominio/inventario.js';
 import { luzSolicitada, pautaDeLuz } from '../../dominio/luzFotografica.js';
 import { hechosDelInventarioParaPrompt, textoDeMarca } from '../../dominio/promptFiel.js';
 import type { BorradorDeDireccionReel, PlanDeDireccionReel } from '../../dominio/reel/contratos/direccion.js';
+import { camaraDelContrato, FPS_ENCARGO, framesDe, transicionNormalizada, type EncargoDeReel } from '../../dominio/reel/encargo.js';
 import { motivosDeFaseA } from '../../dominio/reel/modelosDeVideo.js';
 import { agruparPlanosMagi } from '../../dominio/reel/multitoma.js';
 import { ShotContract } from '../../dominio/reel/contratos/index.js';
@@ -90,14 +91,74 @@ export function encadenarTomasCompactas(planos: BorradorDeDireccionReel['planos'
   });
 }
 
+/** La tipografía de marca del encargo sustituye la fuente de todos los rótulos y conserva su cuerpo, posición, aparición y salida. */
+export function aplicarTipografiaDeMarca<R extends { spec: PlanDeDireccionReel['rotulos'][number]['spec'] }>(
+  rotulos: readonly R[], tipografia: EncargoDeReel['tipografia'],
+): R[] {
+  if (!tipografia) return [...rotulos];
+  return rotulos.map(r => ({
+    ...r,
+    spec: { ...r.spec, familia: tipografia.familia, archivo: tipografia.archivo,
+      ...(tipografia.peso !== undefined ? { peso: tipografia.peso } : {}), ...(tipografia.color ? { color: tipografia.color } : {}) },
+  }));
+}
+
+/**
+ * Con encargo (SOCI-58) el código es dueño de la línea de tiempo: el Director aporta el contenido de cada plano (acción,
+ * estados, prompts) y aquí se fijan los fotogramas, la cámara, las fuentes y la transición pedidos. Un plan que no trae
+ * exactamente los planos pedidos, o con otro medio, se devuelve al Director con el motivo.
+ */
+export function aplicarEncargo<T extends BorradorDeDireccionReel['planos'][number]>(
+  planos: readonly T[], encargo: EncargoDeReel, activos: readonly string[],
+): Array<T & { transicion?: ReturnType<typeof transicionNormalizada> }> {
+  const errores: string[] = [];
+  const porId = new Map(planos.map(p => [p.contrato.shotId, p]));
+  const pedidos = new Set(encargo.planos.map(p => p.planoId));
+  for (const p of planos) {
+    if (!pedidos.has(p.contrato.shotId)) errores.push(`El plano ${p.contrato.shotId} no está en el encargo: usa como shotId el planoId pedido.`);
+  }
+  if (planos.length !== porId.size) errores.push('Hay planos con el mismo shotId.');
+  let inicioFrame = 0;
+  const resultado = encargo.planos.map((pedido, i) => {
+    const plano = porId.get(pedido.planoId);
+    if (!plano) {
+      errores.push(`Falta el plano ${pedido.planoId} del encargo (shotId igual al planoId).`);
+      return undefined;
+    }
+    if (plano.contrato.medio !== pedido.medio) {
+      errores.push(`${pedido.planoId}.medio: el encargo pide ${pedido.medio === 'video' ? 'vídeo' : 'foto'}.`);
+    }
+    const sourceAssets = activos.filter(a => a === `foto:${pedido.platoId}` || a.startsWith(`ref:${pedido.platoId}:`));
+    if (!sourceAssets.length) errores.push(`${pedido.planoId}.platoId: el plato ${pedido.platoId} no tiene foto en la comanda.`);
+    // El último plano absorbe el redondeo: la suma exacta es la duración final pedida (el control de entrega es de 12 a 15 s).
+    const ultimo = i === encargo.planos.length - 1;
+    const targetFrames = ultimo ? framesDe(encargo.duracionFinalS) - inicioFrame : framesDe(pedido.duracionS);
+    const siguiente = i < encargo.planos.length - 1;
+    const transicion = siguiente ? transicionNormalizada(pedido.transicionSalida) : undefined;
+    const { contrato } = plano;
+    const nuevo = {
+      ...plano, inicioFrame,
+      contrato: { ...contrato, duration: { targetFrames, fps: FPS_ENCARGO }, camera: camaraDelContrato(pedido.camara), sourceAssets, subjectIdentity: pedido.platoId },
+      ...(transicion ? { transicion } : {}),
+    };
+    inicioFrame += targetFrames;
+    return nuevo;
+  });
+  if (errores.length) throw new Error(errores.join('\n'));
+  return resultado as Array<T & { transicion?: ReturnType<typeof transicionNormalizada> }>;
+}
+
 export function compilarDireccion(
   entrada: EntradaDireccionReel, conceptoId: string, borrador: BorradorDeDireccionReel, biblioteca: BibliotecaTipograficaReel,
   obligaciones = precompilarDireccion(entrada),
 ): PlanDeDireccionReel {
   const { rotulos, riesgo, desviaciones } = borrador;
-  const compacta = obligaciones.produccionCompacta;
-  const planos = compacta ? encadenarTomasCompactas(borrador.planos, entrada.referencia.fuente.duracion) : borrador.planos;
-  const brutos = agruparPlanosMagi(planos, Boolean(compacta));
+  const { encargo } = entrada;
+  // Con encargo, los planos los fija el encargo y el montaje es de lienzo único: no rigen los máximos de la producción compacta.
+  const compacta = encargo ? undefined : obligaciones.produccionCompacta;
+  const planos = encargo ? aplicarEncargo(borrador.planos, encargo, entrada.brief.activos ?? [])
+    : compacta ? encadenarTomasCompactas(borrador.planos, entrada.referencia.fuente.duracion) : borrador.planos;
+  const brutos = agruparPlanosMagi(planos, Boolean(compacta) || Boolean(encargo));
   const tramos = new Map(entrada.referencia.tramos.map(t => [t.id, t]));
   const idsPlano = idsUnicos(planos.map(p => p.contrato.shotId), 'plano');
   const idsRotulo = idsUnicos(rotulos.map(r => r.id), 'rótulo');
@@ -120,7 +181,7 @@ export function compilarDireccion(
     const motivos = motivosDeFaseA(planos, brutos.length);
     if (motivos.length) throw new Error(motivos.join(' '));
   }
-  for (const celda of celdas.values()) {
+  for (const celda of encargo ? [] : celdas.values()) {
     if (!representados.has(claveDeCelda(celda)) && !desviaciones.some(d =>
       d.tipo === 'omision_tramo' && d.tramoId === celda.tramoId && (d.bandaId === undefined || d.bandaId === celda.bandaId))) {
       throw new Error(`${celda.tramoId}/${celda.bandaId} necesita un plano o una desviación anotada.`);
@@ -163,7 +224,13 @@ export function compilarDireccion(
   }
   if (errores.length) throw new Error(errores.join('\n'));
   cotejarDireccion(entrada, rotulos.map(r => r.texto), []);
-  const rotulosCompilados = resolverRotulos(entrada, borrador, biblioteca);
+  if (encargo?.tipografia) {
+    const { familia, archivo } = encargo.tipografia;
+    if (!biblioteca.catalogo.listar().some(f => f.familia === familia && f.archivo === archivo)) {
+      throw new Error(`La tipografía de marca ${familia} (${archivo}) no está en el catálogo tipográfico.`);
+    }
+  }
+  const rotulosCompilados = aplicarTipografiaDeMarca(resolverRotulos(entrada, borrador, biblioteca), encargo?.tipografia);
   const aparicionesNuevas = new Set(rotulosCompilados
     .filter(r => r.spec.aparicion.tipo === 'al_paso_de' && !r.medidaOriginal?.apareceAlPasoDe)
     .map(r => r.id));
@@ -183,7 +250,7 @@ export function compilarDireccion(
     }
     cotejarDireccion(entrada, [
       contrato.storyFunction, contrato.subjectIdentity, contrato.initialState, contrato.action, contrato.finalState,
-      ...Object.values(contrato.camera), ...contrato.continuity, contrato.textSafeArea, ...contrato.exclusions,
+      ...(encargo ? [] : Object.values(contrato.camera)), ...contrato.continuity, contrato.textSafeArea, ...contrato.exclusions,
       contrato.movimientoSujeto.contacto, ...contrato.movimientoSujeto.prohibiciones, ...contrato.acceptanceCriteria,
       ...Object.values(contrato.magiEnIngles ?? {}).flat(),
     ], plano.elementos);
@@ -199,7 +266,7 @@ export function compilarDireccion(
     return { ...plano, rotulosAlPaso, elementos: elementos.map(e => e.nombre), contrato: completo,
       pautaDeLuz: { modo, lectura, pauta }, prompts: construirPrompts(completo, hechos, pauta) };
   });
-  return { reelId: entrada.reelId, revisionHash: entrada.revisionHash, conceptoId, ...(compacta ? { montajeCompacto: true } : {}),
+  return { reelId: entrada.reelId, revisionHash: entrada.revisionHash, conceptoId, ...(compacta || encargo ? { montajeCompacto: true } : {}),
     planos: resultado.sort((a, b) => a.inicioFrame - b.inicioFrame),
     rotulos: rotulosCompilados, desviaciones, riesgo: { ...riesgo, duracionSegundos: 4 } };
 }

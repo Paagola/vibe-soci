@@ -1,0 +1,373 @@
+{
+  "fuente": {
+    "url": "https://example.com/referencias/umbral-de-sal-52-simulado",
+    "rutaLocal": "diseno/reel/ejemplos/referencia-gastronomica-simulada.mp4",
+    "sha256": "95695c07cd726f3a7c3cd6cfcab486cb19b10622a3e9df5287c2ddf6135c1577",
+    "ancho": 1080,
+    "alto": 1920,
+    "fps": 25,
+    "duracion": 12
+  },
+  "cortes": [
+    {
+      "t": 4.6,
+      "metodo": "Ficticio: corte de plano al pasar de la macro al plano a tres cuartos (fixture simulado)."
+    },
+    {
+      "t": 8.8,
+      "metodo": "Ficticio: corte al cierre con mano y mesa (fixture simulado)."
+    }
+  ],
+  "bandas": [
+    {
+      "id": "lienzo",
+      "x": 0,
+      "y": 0,
+      "ancho": 1080,
+      "alto": 1920
+    }
+  ],
+  "tramos": [
+    {
+      "id": "macro-salsa",
+      "tIn": 0,
+      "tOut": 4.6,
+      "fotogramas": [
+        {
+          "t": 0,
+          "rutaLocal": "diseno/reel/ejemplos/evidencia-gastronomica-simulada/tramo-1-fotograma-01.jpg"
+        },
+        {
+          "t": 2.3,
+          "rutaLocal": "diseno/reel/ejemplos/evidencia-gastronomica-simulada/tramo-1-fotograma-02.jpg"
+        },
+        {
+          "t": 4.5,
+          "rutaLocal": "diseno/reel/ejemplos/evidencia-gastronomica-simulada/tramo-1-fotograma-03.jpg"
+        }
+      ],
+      "porBanda": [
+        {
+          "bandaId": "lienzo",
+          "queSeVe": "Macro de una cuchara de salsa de miso que cae sobre una coliflor dorada. La superficie brillante ocupa casi todo el lienzo y el borde del plato apenas se intuye.",
+          "queHaceElSujeto": {
+            "verbo": "Empuja la cuchara hacia el centro y deja caer la salsa sobre la coliflor",
+            "direccion": "hacia_camara",
+            "saleDeCuadro": false
+          },
+          "queHaceElTexto": {
+            "estado": "aparece",
+            "como": "No aparece todavía; la palabra espera bajo la salsa."
+          },
+          "fondo": "Plato oscuro y desenfocado con reflejos cálidos en la mantequilla.",
+          "ficha": {
+            "esquema": "referencia/ficha@1",
+            "titulo": "Umbral de Sal 52 · Cuchara de miso (simulado)",
+            "familia": "F1",
+            "mecanismos": [
+              "ACCION_CON_MANO",
+              "PALABRA_DETRAS"
+            ],
+            "capas": [
+              "Plato oscuro desenfocado",
+              "Coliflor asada",
+              "Salsa de miso brillante"
+            ],
+            "reticula": "Una banda vertical a sangre. La salsa ocupa el centro y el rótulo queda en la parte inferior.",
+            "tipografia": [
+              {
+                "rol": "TITULAR",
+                "clasificacion": "Serif didona de contraste alto",
+                "escala": 1.6
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#2B1D14",
+                "rol": "fondo oscuro"
+              },
+              {
+                "hex": "#F5E8D2",
+                "rol": "rótulo marfil"
+              },
+              {
+                "hex": "#C9A46A",
+                "rol": "mantequilla dorada"
+              }
+            ],
+            "foto": "Coliflor asada con mantequilla de miso",
+            "lecturaFotografica": {
+              "camara": "Primer plano casi cenital, con la cuchara entrando desde arriba.",
+              "distancia": "La cuchara ocupa el primer plano y la coliflor queda enfocada detrás.",
+              "luz": "Luz cálida y lateral sobre la salsa, con un brillo ancho en la mantequilla.",
+              "gesto": "La cuchara se inclina y suelta la salsa sobre la coliflor.",
+              "materiales": "La salsa tiene un brillo húmedo y la coliflor una costra mate.",
+              "sensacion": "La textura se lee antes que el sabor.",
+              "traslado": "Separar salsa, coliflor y rótulo para que el nombre aparezca tras el gesto."
+            },
+            "lectura": [
+              "Salsa brillante",
+              "Coliflor dorada",
+              "Cuchara en el centro"
+            ],
+            "tratamiento": [
+              "FOTOGRAFICO_LIMPIO"
+            ],
+            "porQueFunciona": "La macro concentra la mirada en la textura antes de que aparezca el nombre.",
+            "analizadaPor": "ESTUDIO_A_MANO",
+            "analizadaEn": "2026-12-07"
+          },
+          "aptitud": {
+            "tipo": "POST",
+            "problemas": [],
+            "tarjetaFinal": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "tres-cuartos",
+      "tIn": 4.6,
+      "tOut": 8.8,
+      "fotogramas": [
+        {
+          "t": 4.6,
+          "rutaLocal": "diseno/reel/ejemplos/evidencia-gastronomica-simulada/tramo-2-fotograma-01.jpg"
+        },
+        {
+          "t": 6.7,
+          "rutaLocal": "diseno/reel/ejemplos/evidencia-gastronomica-simulada/tramo-2-fotograma-02.jpg"
+        },
+        {
+          "t": 8.7,
+          "rutaLocal": "diseno/reel/ejemplos/evidencia-gastronomica-simulada/tramo-2-fotograma-03.jpg"
+        }
+      ],
+      "porBanda": [
+        {
+          "bandaId": "lienzo",
+          "queSeVe": "Plato a tres cuartos sobre una mesa oscura. La coliflor reposa entera, con la salsa escurriéndose por un lado y el fondo de encimera sin rótulo visible todavía.",
+          "queHaceElSujeto": {
+            "verbo": "Desplaza la cámara hacia la derecha mientras el plato queda quieto",
+            "direccion": "derecha",
+            "saleDeCuadro": false
+          },
+          "queHaceElTexto": {
+            "estado": "se_mantiene",
+            "como": "El rótulo aún no aparece; el espacio libre queda sobre la encimera."
+          },
+          "fondo": "Encimera oscura con un reflejo cálido en el borde derecho.",
+          "ficha": {
+            "esquema": "referencia/ficha@1",
+            "titulo": "Umbral de Sal 52 · Plato a tres cuartos (simulado)",
+            "familia": "F1",
+            "mecanismos": [
+              "ACCION_CON_MANO",
+              "PALABRA_DETRAS"
+            ],
+            "capas": [
+              "Encimera oscura",
+              "Coliflor entera",
+              "Salsa escurriéndose"
+            ],
+            "reticula": "Plano medio a tres cuartos. El plato ocupa el centro y el espacio libre queda a la derecha.",
+            "tipografia": [
+              {
+                "rol": "TITULAR",
+                "clasificacion": "Serif didona de contraste alto",
+                "escala": 1.6
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#2B1D14",
+                "rol": "fondo oscuro"
+              },
+              {
+                "hex": "#F5E8D2",
+                "rol": "rótulo marfil"
+              },
+              {
+                "hex": "#C9A46A",
+                "rol": "mantequilla dorada"
+              }
+            ],
+            "foto": "Coliflor asada en su plato",
+            "lecturaFotografica": {
+              "camara": "Plano medio a tres cuartos, casi a la altura de la mesa.",
+              "distancia": "El plato ocupa el centro y el fondo queda desenfocado.",
+              "luz": "Luz cálida desde la derecha, con sombra suave bajo el plato.",
+              "gesto": "El plato permanece quieto mientras la cámara se desplaza.",
+              "materiales": "Cerámica mate y una encimera de piedra oscura.",
+              "sensacion": "La quietud del plato contrasta con el movimiento de cámara.",
+              "traslado": "Dejar libre el hueco de la derecha para que el rótulo entre después."
+            },
+            "lectura": [
+              "Plato entero",
+              "Encimera oscura",
+              "Espacio libre"
+            ],
+            "tratamiento": [
+              "FOTOGRAFICO_LIMPIO"
+            ],
+            "porQueFunciona": "El espacio libre sobre la encimera prepara la aparición del rótulo al final.",
+            "analizadaPor": "ESTUDIO_A_MANO",
+            "analizadaEn": "2026-12-07"
+          },
+          "aptitud": {
+            "tipo": "POST",
+            "problemas": [],
+            "tarjetaFinal": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "cierre-mano-mesa",
+      "tIn": 8.8,
+      "tOut": 12,
+      "fotogramas": [
+        {
+          "t": 8.8,
+          "rutaLocal": "diseno/reel/ejemplos/evidencia-gastronomica-simulada/tramo-3-fotograma-01.jpg"
+        },
+        {
+          "t": 10.4,
+          "rutaLocal": "diseno/reel/ejemplos/evidencia-gastronomica-simulada/tramo-3-fotograma-02.jpg"
+        },
+        {
+          "t": 11.9,
+          "rutaLocal": "diseno/reel/ejemplos/evidencia-gastronomica-simulada/tramo-3-fotograma-03.jpg"
+        }
+      ],
+      "porBanda": [
+        {
+          "bandaId": "lienzo",
+          "queSeVe": "Una mano baja el plato a la mesa y retira la cuchara. El rótulo de una línea aparece en el hueco libre de la derecha, sobre la encimera.",
+          "queHaceElSujeto": {
+            "verbo": "Baja el plato a la mesa y deja el rótulo al descubierto",
+            "direccion": "abajo",
+            "saleDeCuadro": true
+          },
+          "queHaceElTexto": {
+            "estado": "aparece",
+            "como": "La palabra aparece en una línea sobre la encimera, de derecha a izquierda, y queda quieta al final."
+          },
+          "fondo": "Mesa oscura con el plato ya asentado.",
+          "ficha": {
+            "esquema": "referencia/ficha@1",
+            "titulo": "Umbral de Sal 52 · Cierre con mano y mesa (simulado)",
+            "familia": "F1",
+            "mecanismos": [
+              "ACCION_CON_MANO",
+              "PALABRA_DETRAS"
+            ],
+            "capas": [
+              "Mesa oscura",
+              "Plato asentado",
+              "Mano y cuchara",
+              "Rótulo marfil de una línea"
+            ],
+            "reticula": "Cierre a sangre. El rótulo ocupa la franja inferior a la derecha, en una sola línea.",
+            "tipografia": [
+              {
+                "rol": "TITULAR",
+                "clasificacion": "Serif didona de contraste alto",
+                "escala": 1.6
+              }
+            ],
+            "paleta": [
+              {
+                "hex": "#2B1D14",
+                "rol": "fondo oscuro"
+              },
+              {
+                "hex": "#F5E8D2",
+                "rol": "rótulo marfil"
+              },
+              {
+                "hex": "#C9A46A",
+                "rol": "mantequilla dorada"
+              }
+            ],
+            "foto": "Plato servido sobre la mesa",
+            "lecturaFotografica": {
+              "camara": "Plano general frontal, casi a la altura de la mesa.",
+              "distancia": "El plato queda en el centro y la mano entra desde arriba.",
+              "luz": "Luz cálida y baja, con el rótulo bien separado del plato.",
+              "gesto": "La mano baja el plato y se retira fuera de cuadro.",
+              "materiales": "Mesa mate, cerámica y el brillo de la mantequilla.",
+              "sensacion": "El cierre resuelve el gesto y deja el nombre como firma.",
+              "traslado": "Reservar el hueco de la derecha para el rótulo de una línea."
+            },
+            "lectura": [
+              "Mano baja el plato",
+              "Rótulo descubierto",
+              "Nombre en una línea"
+            ],
+            "tratamiento": [
+              "FOTOGRAFICO_LIMPIO"
+            ],
+            "porQueFunciona": "El nombre llega al final, cuando el plato ya está en la mesa y la lectura es clara.",
+            "analizadaPor": "ESTUDIO_A_MANO",
+            "analizadaEn": "2026-12-07"
+          },
+          "aptitud": {
+            "tipo": "POST",
+            "problemas": [],
+            "tarjetaFinal": false
+          }
+        }
+      ]
+    }
+  ],
+  "tipografia": [
+    {
+      "texto": "Sal, humo y tiempo",
+      "cajaDeTinta": {
+        "x": 140,
+        "y": 1480,
+        "ancho": 800,
+        "alto": 96
+      },
+      "alturaVersalPx": 64,
+      "xInicio": 140,
+      "lineaDeBase": 1560,
+      "color": "#F5E8D2",
+      "efectos": [],
+      "fuenteCandidata": {
+        "familia": "Bodoni Moda",
+        "archivo": "BodoniModa.ttf",
+        "peso": 400,
+        "cuerpoPx": 88,
+        "errorDeAnchoPct": 0.5
+      },
+      "apareceAlPasoDe": "La mano baja el plato y el nombre queda en la mesa, de derecha a izquierda.",
+      "tMedicion": 10.4,
+      "bandaId": "lienzo"
+    }
+  ],
+  "decisiones": [
+    {
+      "accion": "conservar",
+      "elemento": "Macro de la salsa sobre la coliflor",
+      "motivo": "La textura se lee antes que el nombre.",
+      "tramoId": "macro-salsa",
+      "bandaId": "lienzo"
+    },
+    {
+      "accion": "adaptar",
+      "elemento": "Plano a tres cuartos con hueco libre",
+      "motivo": "El hueco de la derecha prepara el rótulo final.",
+      "tramoId": "tres-cuartos",
+      "bandaId": "lienzo"
+    },
+    {
+      "accion": "conservar",
+      "elemento": "Rótulo de una línea en el cierre",
+      "motivo": "El nombre aparece cuando el plato ya está en la mesa.",
+      "tramoId": "cierre-mano-mesa",
+      "bandaId": "lienzo"
+    }
+  ]
+}

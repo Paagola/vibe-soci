@@ -187,7 +187,7 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
         encolar(e, { id: `lote:${corta(huellaLote)}:${i}`, origen: 'orquestacion', peticion: PeticionAlProductor.parse(peticion) });
       });
     }
-    const gastoEstimado = estimarGastoDeComanda(analisisDe(e.prod), etapas.modelosUsd, etapas.costeVideo);
+    const gastoEstimado = estimarGastoDeComanda(analisisDe(e.prod), etapas.modelosUsd, etapas.costeVideo, e.comanda.entrada.encargo);
     e.prod = { ...e.prod, gastoEstimado, insumos: { ...e.prod.insumos, gastoEstimadoUsd: gastoEstimado.totalUsd } };
     const lote = loteDe(e.prod)!;
     const replan = e.prod.replan;
@@ -506,7 +506,7 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
     const carpeta = join(carpetaDe(e.exp.reelId), 'montaje');
     const ctx = await contexto(e, sesion);
     const registro = await conAgente(e.exp.reelId, 'editor', `Monta la versión ${version} del máster`, 'montaje',
-      () => etapas.montaje.montar(paquete, { version, salida: join(carpeta, `v${version}`), raiz: carpetaDe(e.exp.reelId) }, ctx));
+      () => etapas.montaje.montar(paquete, { version, salida: join(carpeta, `v${version}`), raiz: carpetaDe(e.exp.reelId), raicesDeSonido: [resolve(carpetaDe(e.exp.reelId), '..', '..')] }, ctx));
     const r = RegistroDeMontaje.parse(registro);
     e.exp = { ...e.exp, montajes: [...(e.exp.montajes ?? []), r] };
     e.eventos.push({ tipo: 'montaje', quien: 'codigo', registro: 'INFORME', version, cumple: r.cumple, motivo: `Máster v${version}${r.cumple ? '' : `: ${r.incidencias.join(' · ')}`}.` } as { tipo: string });
@@ -521,7 +521,11 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
       throw new ErrorDeComanda('FUERA_DE_PASO', 'El montaje necesita vigentes las paradas de fotogramas y de control y tanda.');
     }
     // §12.2: una pista sin licencia comercial verificada no entra en la ruta comercial (nunca «si» por defecto).
-    const audioNoComercial = motivoDeAudioNoComercial(e.comanda.mezcla.audio);
+    const audioNoComercial = motivoDeAudioNoComercial(e.comanda.mezcla.audio)
+      ?? (e.comanda.entrada.encargo?.sonido ?? []).map(t => (e.comanda.mezcla.pistas ?? []).find(p => p.pistaId === t.pistaId))
+        .map(p => motivoDeAudioNoComercial(p ?? null)).find(Boolean)
+      ?? (e.comanda.entrada.encargo?.sonido ?? []).filter(t => !(e.comanda.mezcla.pistas ?? []).some(p => p.pistaId === t.pistaId) && e.comanda.mezcla.audio?.pistaId !== t.pistaId)
+        .map(t => `La pista ${t.pistaId} del encargo no está en la mezcla.`)[0];
     if (audioNoComercial) {
       const peticion = encolar(e, {
         id: `mezcla:audio:${corta(huella(e.comanda.mezcla.audio))}`, origen: 'orquestacion',

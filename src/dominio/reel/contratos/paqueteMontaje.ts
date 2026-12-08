@@ -16,6 +16,8 @@ export const PistaDeAudio = z.strictObject({
   licencia: Texto,
   usoComercial: UsoComercial,
   inicioFrame: EnteroNoNegativo,
+  /** Fotograma (excluido) donde la pista acaba: el tramo de sonido del encargo la corta ahí. Sin él, suena entera. */
+  finFrame: EnteroPositivo.optional(),
   gananciaDb: z.number().min(-60).max(12),
 }).refine(({ usoComercial }) => usoComercial === 'si', {
   path: ['usoComercial'], message: 'Pista sin uso comercial autorizado: no entra en la mezcla.',

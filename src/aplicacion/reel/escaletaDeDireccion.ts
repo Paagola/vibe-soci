@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { normalizarTexto } from '../../dominio/inventario.js';
+import type { EncargoDeReel } from '../../dominio/reel/encargo.js';
 import {
   EscaletaDeDireccion, FotografiaDeDireccion, type BorradorDeDireccionReel,
 } from '../../dominio/reel/contratos/direccion.js';
@@ -36,14 +37,14 @@ export function esquemaDeEscaleta(obligaciones: ObligacionesDeDireccion) {
   });
 }
 
-export function validarEscaleta(escaleta: EscaletaDeDireccion, obligaciones: ObligacionesDeDireccion) {
+export function validarEscaleta(escaleta: EscaletaDeDireccion, obligaciones: ObligacionesDeDireccion, encargo?: EncargoDeReel) {
   const { planos, rotulos, desviaciones } = escaleta;
   const celdas = new Map(obligaciones.celdas.map(c => [claveDeCelda(c), c]));
   const cubiertas = new Set(planos.map(claveDeCelda));
   const elementos = new Set(obligaciones.elementos.map(normalizarTexto));
   const ids = new Set<string>();
   const errores: string[] = [];
-  const compacta = obligaciones.produccionCompacta;
+  const compacta = encargo ? undefined : obligaciones.produccionCompacta;
   const brutos = new Set(planos.filter(p => p.medio === 'video').map(p => p.grupoMagi ? `grupo:${p.grupoMagi}` : `plano:${p.shotId}`));
   if (compacta && (planos.length > compacta.planos || brutos.size > compacta.videos)) {
     errores.push(`Producción compacta: máximo ${compacta.planos} planos y ${compacta.videos} brutos de vídeo.`);
@@ -67,7 +68,18 @@ export function validarEscaleta(escaleta: EscaletaDeDireccion, obligaciones: Obl
       }
     }
   }
-  for (const celda of obligaciones.celdas) {
+  if (encargo) {
+    const ids = planos.map(p => p.shotId);
+    const pedidos = encargo.planos.map(p => p.planoId);
+    if (ids.length !== pedidos.length || ids.some((id, i) => id !== pedidos[i])) {
+      errores.push(`La escaleta debe traer exactamente los planos del encargo, en este orden: ${pedidos.join(', ')}.`);
+    }
+    planos.forEach(p => {
+      const pedido = encargo.planos.find(x => x.planoId === p.shotId);
+      if (pedido && pedido.medio !== p.medio) errores.push(`${p.shotId}.medio: el encargo pide ${pedido.medio === 'video' ? 'vídeo' : 'foto'}.`);
+    });
+  }
+  for (const celda of encargo ? [] : obligaciones.celdas) {
     if (!cubiertas.has(claveDeCelda(celda)) && !desviaciones.some(d =>
       d.tipo === 'omision_tramo' && d.tramoId === celda.tramoId && (d.bandaId === undefined || d.bandaId === celda.bandaId))) {
       errores.push(`${celda.tramoId}/${celda.bandaId} necesita un plano o una desviación omision_tramo.`);

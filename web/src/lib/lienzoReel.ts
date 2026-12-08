@@ -1,8 +1,9 @@
 /**
  * El lienzo del reel, sin DOM: qué nodos hay, en qué estado está cada uno según la vista del Productor, dónde se dibujan,
  * cómo se unen y qué agentes se ven encima. Todo sale de la vista que manda el servidor (`VistaDeReelWeb`); aquí no se
- * inventa ningún estado. Sin importaciones para que las pruebas (`tsx --test`) lo carguen tal cual.
+ * inventa ningún estado. Sin importaciones (salvo tipos, que se borran) para que las pruebas (`tsx --test`) lo carguen tal cual.
  */
+import type { ConformidadWeb, EncargoWeb, GastoPorPlanoWeb } from './encargoReel.js';
 
 // ------------------------------------------------------------------ La vista que llega del servidor (lo que se usa)
 
@@ -45,7 +46,9 @@ export interface EstimacionDeGastoWeb {
   fotogramas?: number; geminiUsd?: number; higgsfieldControlUsd?: number; higgsfieldTandaUsd?: number;
   higgsfieldUsd?: number; totalUsd: number;
   /** SOCI-56 (contrato con Backend, opcional): planos sobre los que se calcula y motivo si no varía con los platos. */
-  planos?: number; nota?: string;
+  planos?: number | GastoPorPlanoWeb[]; nota?: string;
+  /** SOCI-58 · modelo de vídeo con el que se calcula (solo con encargo por planos). */
+  modelo?: string;
 }
 export interface MetricasDePlanificacionWeb {
   llamadas?: number;
@@ -124,6 +127,9 @@ export interface VistaDeReelWeb {
     totalUsd: number;
     estimado?: EstimacionDeGastoWeb;
   };
+  /** SOCI-58 · eco del encargo por planos y su conformidad con el plan; ausentes sin encargo. */
+  encargo?: EncargoWeb;
+  conformidad?: ConformidadWeb;
   agentes: AgenteDelReel[];
   master?: { ruta: string; version: number; obsoleto?: { motivo: string } };
   mezcla: { rotulos: RotuloDeMezclaWeb[]; audio?: { pistaId: string; licencia?: string; usoComercial?: string } | null; efectos?: unknown[] };
@@ -435,7 +441,9 @@ export function textoDelPaquete(e: { version: number; archivos: unknown[]; total
 /** SOCI-56 · Pie del estimado: sobre cuántos planos se calcula o por qué no varía con los platos. */
 export function notaDelEstimado(e: EstimacionDeGastoWeb | undefined): string | undefined {
   if (!e) return undefined;
-  const base = e.planos !== undefined ? `Para ${e.planos} ${e.planos === 1 ? 'plano' : 'planos'}.` : undefined;
+  // `planos` es un número (SOCI-56) o, con encargo por planos (SOCI-58), la lista de planos estimados.
+  const n = Array.isArray(e.planos) ? e.planos.length : e.planos;
+  const base = n !== undefined ? `Para ${n} ${n === 1 ? 'plano' : 'planos'}.` : undefined;
   return [base, e.nota].filter(Boolean).join(' ') || undefined;
 }
 

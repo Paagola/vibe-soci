@@ -22,6 +22,8 @@ import { ControlesDeParada } from './decisiones';
 import { ResumenDeSimilitud } from './revisionCreativa';
 import { EtiquetaSimulado, useModoSimulado } from './modo';
 import { BloqueoDelControl, ResultadoDelControl } from './controlDeEntrega';
+import { ConformidadDelEncargo } from './conformidad';
+import { NOMBRE_DE_MODELO } from '@/lib/encargoReel';
 import { RotulosSinAnclar } from './rotulosSinAnclar';
 
 interface PropsDeNodo { v: VistaDeReelWeb; estado: EstadoDeNodo }
@@ -157,6 +159,14 @@ function NotaDeInventario({ inventarios, gasto }: { inventarios?: InventarioDePl
           {gasto.geminiUsd !== undefined && <span className="text-tinta/70"> · Nano {formatoUsd(gasto.geminiUsd)} · Magi {formatoUsd(gasto.higgsfieldUsd ?? 0)}</span>}
         </p>
       )}
+      {Array.isArray(gasto?.planos) && gasto.planos.length > 0 && (
+        <div className="mt-1 text-[11px]">
+          <p className="font-semibold">Por planos{gasto.modelo ? ` · ${NOMBRE_DE_MODELO[gasto.modelo] ?? gasto.modelo}` : ''}</p>
+          <ul className="grid gap-0.5">
+            {gasto.planos.map((p) => <li key={p.planoId} className="tabular-nums">Plano {p.planoId} · {p.segundos} s · {formatoUsd(p.usd)}</li>)}
+          </ul>
+        </div>
+      )}
       {notaDelEstimado(gasto) && (
         <p className="text-[10px] text-tinta/70">{notaDelEstimado(gasto)}</p>
       )}
@@ -205,6 +215,7 @@ function Concepto({ v, estado }: PropsDeNodo) {
           : estado === 'en_curso' ? 'Proponiendo tres conceptos…' : 'Tres conceptos en abanico'}</Vacio>
       )}
       <NotaDeInventario inventarios={inventariosDe(v)} gasto={gastoEstimadoDe(v)} />
+      <ConformidadDelEncargo v={v} />
       {(!leeReferencia || c?.fase === 'inventario') && <ControlesDeParada
         v={v} parada="concepto" {...(marcado ? { conceptoId: marcado } : {})} aprobar="Aprobar concepto" />}
     </>

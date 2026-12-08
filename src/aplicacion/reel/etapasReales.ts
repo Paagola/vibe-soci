@@ -147,6 +147,7 @@ export function crearEtapaDeDireccionReel(d: DependenciasDireccion): EtapasDelRe
       inventario: inventarioDeLaComanda(e.comanda), referencia: e.analisis, presupuesto: presupuestoDe(d, contexto),
       ...(e.lecturaReferencia ? { lecturaReferencia: e.lecturaReferencia } : {}),
       ...(d.economico ? { economico: true } : {}),
+      ...(e.comanda.encargo ? { encargo: e.comanda.encargo } : {}),
       ...(d.costeVideo?.fase ? { faseA: true } : {}),
       carpetaPlanificacion: join(contexto.carpeta, 'planificacion'),
     };
@@ -182,7 +183,7 @@ export function crearEtapasReales(d: DependenciasEtapasReales): EtapasDelReel {
     direccion: crearEtapaDeDireccionReel(d),
     generacion: d.generacion,
     montaje: {
-      montar: (paquete, { version, salida, raiz }) => montarReel(paquete, { raiz, salida, version }, d.montaje),
+      montar: (paquete, { version, salida, raiz, raicesDeSonido }) => montarReel(paquete, { raiz, salida, version, ...(raicesDeSonido ? { raicesDeSonido } : {}) }, d.montaje),
     },
     entrega: d.entrega,
     critica: {

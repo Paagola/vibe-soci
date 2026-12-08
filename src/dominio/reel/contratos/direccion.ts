@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { ModoDeLuz } from '../../luzFotografica.js';
 import { EnteroNoNegativo, Id, Texto } from './comun.js';
+import type { TransicionDelPlan } from '../encargo.js';
 import { Capas, ShotContract } from './plano.js';
 import { TypographySpec, type TextoMedido } from './tipografia.js';
 
@@ -77,6 +78,8 @@ export interface PlanDeDireccionReel {
   planos: Array<Omit<z.infer<typeof PlanoPropuesto>, 'contrato'> & {
     contrato: ShotContract;
     rotulosAlPaso: string[];
+    /** Transición hacia el plano siguiente (solo con encargo por planos; sin ella, corte). */
+    transicion?: TransicionDelPlan;
     pautaDeLuz: { modo: ModoDeLuz; lectura: string; pauta: string };
     prompts: { fotograma: string; movimiento?: string };
   }>;

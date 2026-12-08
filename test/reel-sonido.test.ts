@@ -56,6 +56,20 @@ test('la mezcla alinea al fotograma, normaliza en dos pasadas y registra la proc
   await assert.rejects(mezclador.mezclar({ pistas: [], fps: 25, durationFrames: 50, objetivo: { integradoLufs: -15, picoMaxDbtp: -1.5 }, destino: join(carpeta, 'x.wav') }), /al menos una pista/);
 });
 
+test('SOCI-58: finFrame corta la pista en su tramo de sonido: el resto de la mezcla queda en silencio', async () => {
+  const mezclador = new MezcladorFFmpeg();
+  const destino = join(carpeta, 'tramo.wav');
+  const informe = await mezclador.mezclar({
+    pistas: [pista('musica', join(carpeta, 'musica.wav'), { finFrame: 25 })],
+    fps: 25, durationFrames: 50, objetivo: { integradoLufs: -15, picoMaxDbtp: -1.5 }, destino,
+  });
+  assert.ok(Math.abs(informe.duracionSegundos - 2) <= 0.04, `${informe.duracionSegundos} s`);
+  const silencios = await mezclador.detectarSilencios(destino, -50, 0.5);
+  assert.equal(silencios.length, 1, JSON.stringify(silencios));
+  assert.ok(Math.abs(silencios[0]!.inicioSegundos - 1) < 0.1, `el silencio empieza en ${silencios[0]!.inicioSegundos} s`);
+  assert.equal(PistaDeAudio.safeParse({ ...pista('a', 'a.wav'), finFrame: 0 }).success, false);
+});
+
 test('detecta el silencio de una pista con un hueco', async () => {
   const silencios = await new MezcladorFFmpeg().detectarSilencios(join(carpeta, 'hueco.wav'), -50, 0.5);
   assert.equal(silencios.length, 1);
