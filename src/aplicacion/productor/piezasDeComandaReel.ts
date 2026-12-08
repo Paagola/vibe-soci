@@ -3,7 +3,8 @@
  * plan y los platos, paquete de montaje desde los brutos aprobados y la mezcla, y entradas del tablero de activos.
  * Sin estado ni E/S salvo leer las medidas de las fotos de los platos.
  */
-import { isAbsolute, resolve, sep } from 'node:path';
+import { resolve } from 'node:path';
+import { rutaDeSonidoSegura } from '../reel/rutasDeSonido.js';
 import sharp from 'sharp';
 import { MAX_REFERENCIAS_NANO, estimarUsd } from '../../adaptadores/gemini/imagenGemini.js';
 import { TARIFA_MAGI_USD_POR_SEGUNDO } from '../../adaptadores/higgsfield/GeneradorVideoMagi.js';
@@ -156,22 +157,19 @@ export function exigirFaseA(plan: PlanDeDireccionReel, coste: CosteDeVideo): voi
   if (motivos.length) throw new ErrorDeUsuario(motivos.join(' '));
 }
 
-/** Un archivo de sonido absoluto solo puede estar dentro de la carpeta de datos (subidas y reels); uno relativo se resuelve en la carpeta del reel. */
-export function exigirRutasDeSonido(rutas: ReadonlyArray<string | undefined>, carpetaDatos: string): void {
-  const raiz = resolve(carpetaDatos) + sep;
-  for (const ruta of rutas) {
-    if (ruta && isAbsolute(ruta) && !(resolve(ruta) + sep).startsWith(raiz)) {
-      throw new ErrorDeUsuario('La ruta del sonido está fuera de la carpeta de datos.', [`mezcla: la ruta ${ruta} no está dentro de la carpeta de datos.`]);
-    }
-  }
+/** Cada archivo de sonido debe existir y, con realpath, caer bajo la carpeta de datos (relativos: bajo la carpeta del reel). */
+export async function exigirRutasDeSonido(rutas: ReadonlyArray<string | undefined>, carpetaDatos: string, reelId: string): Promise<void> {
+  const base = resolve(carpetaDatos, 'reels', reelId);
+  for (const ruta of rutas) if (ruta) await rutaDeSonidoSegura(ruta, base, [carpetaDatos]);
 }
 
 /** Rechaza al crear (400) lo que se descubriría después de pagar: rutas de sonido, tipografía y un encargo que la fase A no admite. */
-export function exigirEncargoAdmisible(entrada: ComandaDeEntrada, coste: CosteDeVideo | undefined, carpetaDatos: string): void {
-  exigirRutasDeSonido([entrada.mezcla.audio?.ruta, ...(entrada.mezcla.pistas ?? []).map(p => p.ruta)], carpetaDatos);
+export async function exigirEncargoAdmisible(entrada: ComandaDeEntrada, coste: CosteDeVideo | undefined, carpetaDatos: string): Promise<void> {
+  await exigirRutasDeSonido([entrada.mezcla.audio?.ruta, ...(entrada.mezcla.pistas ?? []).map(p => p.ruta)], carpetaDatos, entrada.reelId);
   const encargo = entrada.encargo;
   if (!encargo || !coste?.fase) return;
-  const planos = encargo.planos.map(p => ({ contrato: { medio: p.medio, duration: { targetFrames: framesDe(p.duracionS), fps: FPS_REEL } } }));
+  const frames = framesDeLosPlanos(encargo);
+  const planos = encargo.planos.map((p, i) => ({ contrato: { medio: p.medio, duration: { targetFrames: frames[i]!, fps: FPS_REEL } } }));
   const videos = planos.filter(p => p.contrato.medio === 'video').length;
   const motivos = motivosDeFaseA(planos, videos);
   if (motivos.length) throw new ErrorDeUsuario('El encargo no cabe en la fase A del piloto.', motivos.map(m => `encargo.planos: ${m}`));

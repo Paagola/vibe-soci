@@ -3,7 +3,7 @@
  * transición que el montaje no renderiza y ruta de sonido que sale de su carpeta dan 400 con el campo concreto.
  */
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -83,6 +83,21 @@ describe('API web · validación del encargo al crear', () => {
     assert.equal(sonido.status, 400, sonido.texto);
     const absoluta = await crear('enc-s2', encargo({ sonido: [{ desdeS: 0, hastaS: 12, pistaId: 'p' }] }), { pistas: [{ pistaId: 'p', ruta: '/etc/passwd', licencia: 'Propia', usoComercial: 'si' }] });
     assert.equal(absoluta.status, 400, absoluta.texto);
+    // Enlace simbólico dentro de los datos que apunta fuera: 400, y un archivo inexistente también.
+    const externa = await mkdtemp(join(tmpdir(), 'externa-web-'));
+    await writeFile(join(externa, 's.wav'), 'RIFF');
+    const subidas = join(carpeta, 'datos-simulado', 'subidas-reel');
+    await mkdir(subidas, { recursive: true });
+    await symlink(externa, join(subidas, 'enlace'));
+    const pista = (ruta: string) => ({ pistas: [{ pistaId: 'p', ruta, licencia: 'Propia', usoComercial: 'si' }] });
+    const tramo = { sonido: [{ desdeS: 0, hastaS: 12, pistaId: 'p' }] };
+    const enlace = await crear('enc-e', encargo(tramo), pista(join(subidas, 'enlace', 's.wav')));
+    assert.equal(enlace.status, 400, enlace.texto);
+    assert.match(enlace.texto, /fuera de la carpeta de datos/);
+    const noExiste = await crear('enc-n', encargo(tramo), pista(join(subidas, 'no-existe.wav')));
+    assert.equal(noExiste.status, 400, noExiste.texto);
+    assert.match(noExiste.texto, /no existe el archivo de sonido/);
+    await rm(externa, { recursive: true, force: true });
     const accion = await crear('enc-a', encargo({}, [{ accion: 'x'.repeat(5000) }]));
     assert.equal(accion.status, 400, accion.texto);
   });

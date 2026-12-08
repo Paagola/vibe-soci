@@ -506,7 +506,7 @@ export function crearEtapasDeComanda(t: TallerDeComanda) {
     const carpeta = join(carpetaDe(e.exp.reelId), 'montaje');
     const ctx = await contexto(e, sesion);
     const registro = await conAgente(e.exp.reelId, 'editor', `Monta la versión ${version} del máster`, 'montaje',
-      () => etapas.montaje.montar(paquete, { version, salida: join(carpeta, `v${version}`), raiz: carpetaDe(e.exp.reelId) }, ctx));
+      () => etapas.montaje.montar(paquete, { version, salida: join(carpeta, `v${version}`), raiz: carpetaDe(e.exp.reelId), raicesDeSonido: [resolve(carpetaDe(e.exp.reelId), '..', '..')] }, ctx));
     const r = RegistroDeMontaje.parse(registro);
     e.exp = { ...e.exp, montajes: [...(e.exp.montajes ?? []), r] };
     e.eventos.push({ tipo: 'montaje', quien: 'codigo', registro: 'INFORME', version, cumple: r.cumple, motivo: `Máster v${version}${r.cumple ? '' : `: ${r.incidencias.join(' · ')}`}.` } as { tipo: string });

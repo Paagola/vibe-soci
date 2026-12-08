@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
+import { rutaDeSonidoSegura } from './rutasDeSonido.js';
 import { PaqueteDeMontaje } from '../../dominio/reel/contratos/paqueteMontaje.js';
 import { elegirPeorFotograma } from '../../dominio/reel/legibilidad.js';
 import { planificarMontaje, type PlanDeMontaje } from '../../dominio/reel/planDeMontaje.js';
@@ -50,6 +51,8 @@ export interface OpcionesMontarReel {
   /** Carpeta de salida de esta versión (se crea; nada existente se sobrescribe). */
   readonly salida: string;
   readonly version: number;
+  /** Si se indica, cada archivo de sonido debe existir y caer (con realpath) bajo alguna de estas carpetas. */
+  readonly raicesDeSonido?: readonly string[];
 }
 
 const MUESTRAS_POR_ROTULO = 8;
@@ -167,8 +170,12 @@ export async function montarReel(datos: PaqueteDeMontaje, opciones: OpcionesMont
   try {
     let audio: InformeDeMezcla | undefined;
     if (plan.audio.length) {
+      const raices = opciones.raicesDeSonido;
+      const pistas = await Promise.all(plan.audio.map(async pista => ({
+        ...pista, ruta: raices ? await rutaDeSonidoSegura(pista.ruta, opciones.raiz, raices) : resolve(opciones.raiz, pista.ruta),
+      })));
       audio = await deps.mezclador.mezclar({
-        pistas: plan.audio.map(pista => ({ ...pista, ruta: resolve(opciones.raiz, pista.ruta) })),
+        pistas,
         fps: plan.formato.fps, durationFrames: plan.formato.durationFrames, objetivo: plan.sonoridad, destino: join(opciones.salida, `audio-${v}.wav`),
       });
     } else incidencias.push('El montaje no tiene pistas de audio con procedencia registrada.');

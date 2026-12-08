@@ -183,7 +183,7 @@ export function crearEtapasReales(d: DependenciasEtapasReales): EtapasDelReel {
     direccion: crearEtapaDeDireccionReel(d),
     generacion: d.generacion,
     montaje: {
-      montar: (paquete, { version, salida, raiz }) => montarReel(paquete, { raiz, salida, version }, d.montaje),
+      montar: (paquete, { version, salida, raiz, raicesDeSonido }) => montarReel(paquete, { raiz, salida, version, ...(raicesDeSonido ? { raicesDeSonido } : {}) }, d.montaje),
     },
     entrega: d.entrega,
     critica: {

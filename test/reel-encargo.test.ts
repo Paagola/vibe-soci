@@ -3,7 +3,7 @@
  * conformidad y recorrido completo con el Productor simulado. Sin red ni gasto.
  */
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
@@ -21,6 +21,7 @@ import { ComandaDeEntrada } from '../src/dominio/reel/comanda.js';
 import { conformidadDelEncargo, EncargoDeReel, incidenciasDelEncargo } from '../src/dominio/reel/encargo.js';
 import { huella } from '../src/dominio/reel/huella.js';
 import type { PlanDeDireccionReel } from '../src/dominio/reel/contratos/direccion.js';
+import { montarReel } from '../src/aplicacion/reel/montarReel.js';
 import { PaqueteDeMontaje } from '../src/dominio/reel/contratos/paqueteMontaje.js';
 import { planificarMontaje } from '../src/dominio/reel/planDeMontaje.js';
 import { COSTE_HAPPY_WAN_720P, COSTE_HAPPY_WAN_720P_FASE_A } from '../src/dominio/reel/modelosDeVideo.js';
@@ -221,6 +222,9 @@ async function taller(t: TestContext) {
     dobles: { foto: new GeneradorFotoReelSimulado({ costeUsd: 0.13 }), video, revisor: new RevisorVisualReelSimulado() },
   });
   const productor = crearProductorDeReel({ almacen, etapas, carpetaDatos: carpeta, ahora: () => new Date('2026-12-09T10:00:00.000Z') });
+  // Los archivos de sonido deben existir al crear: relativos a la carpeta del reel.
+  await mkdir(join(carpeta, 'reels', REEL, 'sonido'), { recursive: true });
+  for (const n of ['foley', 'ambiente']) await writeFile(join(carpeta, 'reels', REEL, 'sonido', `${n}.wav`), 'RIFF');
   return { carpeta, almacen, etapas, video, productor, foto: await fotoDe(carpeta, 'coliflor') };
 }
 
@@ -263,6 +267,16 @@ test('recorrido completo con encargo: 4 planos del mismo plato, 15 s, el plan re
   // El paquete que sale del Productor pasa por el planificador de montaje real (sin huecos ni solapes).
   const planificado = planificarMontaje(PaqueteDeMontaje.parse(paquete));
   assert.deepEqual(planificado.bandas[0]!.segmentos.map(s => [s.destino.desde, s.destino.hasta]), [[0, 75], [75, 175], [175, 288], [288, 375]]);
+  // El montaje también comprueba el destino real de cada sonido: un enlace a una carpeta externa no llega a la mezcla.
+  const externa = await mkdtemp(join(tmpdir(), 'externa-montaje-'));
+  t.after(() => rm(externa, { recursive: true, force: true }));
+  await writeFile(join(externa, 'secreto.wav'), 'RIFF');
+  await symlink(externa, join(tl.carpeta, 'reels', REEL, 'sonido', 'enlace'));
+  const conEnlace = structuredClone(paquete) as unknown as { audio: Record<string, { ruta: string }> };
+  for (const a of Object.values(conEnlace.audio)) a.ruta = 'sonido/enlace/secreto.wav';
+  await assert.rejects(montarReel(PaqueteDeMontaje.parse(conEnlace), {
+    raiz: join(tl.carpeta, 'reels', REEL), salida: join(tl.carpeta, 'montaje-enlace'), version: 1, raicesDeSonido: [tl.carpeta],
+  }, {} as never), /fuera de la carpeta de datos/);
 });
 
 test('el selector de tipografía ofrece las familias del catálogo con sus pesos', async () => {
@@ -282,26 +296,46 @@ test('cambiar el encargo tras crear la comanda es otra comanda: no reutiliza el 
   await assert.rejects(tl.productor.crearComanda(comandaCon(tl.foto, { ...encargoBase, duracionFinalS: 15, sonido: [] }, { pistas }) as never));
 });
 
+const detalle = (re: RegExp) => (e: unknown) => re.test([(e as Error).message, ...((e as { detalles?: string[] }).detalles ?? [])].join(' '));
+
 test('SOCI-58 revisión: al crear se rechaza lo que se descubriría después de pagar (fase A, rutas de sonido)', async t => {
   const tl = await taller(t);
   const { exigirEncargoAdmisible } = await import('../src/aplicacion/productor/piezasDeComandaReel.js');
   const entrada = ComandaDeEntrada.parse(comandaCon(tl.foto, encargoBase, { pistas }));
-  assert.doesNotThrow(() => exigirEncargoAdmisible(entrada, COSTE_HAPPY_WAN_720P, tl.carpeta));
+  await exigirEncargoAdmisible(entrada, COSTE_HAPPY_WAN_720P, tl.carpeta);
   // Fase A: un único vídeo de 3 s; 4 vídeos se rechazan con los motivos de la fase.
-  assert.throws(() => exigirEncargoAdmisible(entrada, COSTE_HAPPY_WAN_720P_FASE_A, tl.carpeta), /fase A/);
-  const faseA = ComandaDeEntrada.parse(comandaCon(tl.foto, {
-    ...encargoBase, planos: encargoBase.planos.map((p, i) => ({ ...p, medio: i === 0 ? 'video' : 'foto', duracionS: i === 0 ? 3 : 4 })),
+  await assert.rejects(exigirEncargoAdmisible(entrada, COSTE_HAPPY_WAN_720P_FASE_A, tl.carpeta), detalle(/fase A/));
+  const fotosMenosUno = (duracionFinalS: number, d: number[]) => ComandaDeEntrada.parse(comandaCon(tl.foto, {
+    ...encargoBase, duracionFinalS, sonido: [], planos: encargoBase.planos.map((p, i) => ({ ...p, medio: i === 3 ? 'video' : 'foto', duracionS: d[i], transicionSalida: undefined })),
   }, { pistas }));
-  assert.doesNotThrow(() => exigirEncargoAdmisible(faseA, COSTE_HAPPY_WAN_720P_FASE_A, tl.carpeta));
-  // Rutas de sonido absolutas: solo dentro de la carpeta de datos.
-  const fuera = ComandaDeEntrada.parse(comandaCon(tl.foto, encargoBase, { pistas: pistas.map(p => ({ ...p, ruta: '/etc/passwd' })) }));
-  assert.throws(() => exigirEncargoAdmisible(fuera, COSTE_HAPPY_WAN_720P, tl.carpeta), /fuera de la carpeta de datos/);
-  const dentro = ComandaDeEntrada.parse(comandaCon(tl.foto, encargoBase, { pistas: pistas.map(p => ({ ...p, ruta: join(tl.carpeta, 'subidas-reel', 'a.wav') })) }));
-  assert.doesNotThrow(() => exigirEncargoAdmisible(dentro, COSTE_HAPPY_WAN_720P, tl.carpeta));
-  // Por la API del Productor la comanda con 4 vídeos y fase A tampoco se crea.
+  await exigirEncargoAdmisible(fotosMenosUno(12, [3, 3, 3, 3]), COSTE_HAPPY_WAN_720P_FASE_A, tl.carpeta);
+  // 12,04 s con el vídeo en el último plano: ese plano absorbe el redondeo (76 fotogramas) y la fase A lo rechaza al crear, con su campo.
+  await assert.rejects(exigirEncargoAdmisible(fotosMenosUno(12.04, [3, 3, 3, 3.04]), COSTE_HAPPY_WAN_720P_FASE_A, tl.carpeta), detalle(/encargo\.planos: .*75 fotogramas.*76/));
+  await assert.rejects(exigirEncargoAdmisible(fotosMenosUno(12.04, [3, 3, 3, 3]), COSTE_HAPPY_WAN_720P_FASE_A, tl.carpeta), detalle(/encargo\.planos: .*76/));
+  // Rutas de sonido: existentes, y con realpath dentro de la carpeta de datos.
+  const con = (ruta: string) => ComandaDeEntrada.parse(comandaCon(tl.foto, encargoBase, { pistas: pistas.map(p => ({ ...p, ruta })) }));
+  await assert.rejects(exigirEncargoAdmisible(con('/etc/hosts'), COSTE_HAPPY_WAN_720P, tl.carpeta), detalle(/fuera de la carpeta de datos/));
+  await assert.rejects(exigirEncargoAdmisible(con('sonido/no-existe.wav'), COSTE_HAPPY_WAN_720P, tl.carpeta), detalle(/no existe el archivo de sonido/));
+  await mkdir(join(tl.carpeta, 'subidas-reel'), { recursive: true });
+  await writeFile(join(tl.carpeta, 'subidas-reel', 'a.wav'), 'RIFF');
+  await exigirEncargoAdmisible(con(join(tl.carpeta, 'subidas-reel', 'a.wav')), COSTE_HAPPY_WAN_720P, tl.carpeta);
+  // Un enlace simbólico dentro de los datos que apunta fuera no vale, ni absoluto ni relativo.
+  const externa = await mkdtemp(join(tmpdir(), 'externa-'));
+  t.after(() => rm(externa, { recursive: true, force: true }));
+  await writeFile(join(externa, 'secreto.wav'), 'RIFF');
+  await symlink(externa, join(tl.carpeta, 'subidas-reel', 'enlace'));
+  await symlink(externa, join(tl.carpeta, 'reels', REEL, 'sonido', 'enlace'));
+  await assert.rejects(exigirEncargoAdmisible(con(join(tl.carpeta, 'subidas-reel', 'enlace', 'secreto.wav')), COSTE_HAPPY_WAN_720P, tl.carpeta), detalle(/fuera de la carpeta de datos/));
+  await assert.rejects(exigirEncargoAdmisible(con('sonido/enlace/secreto.wav'), COSTE_HAPPY_WAN_720P, tl.carpeta), detalle(/fuera de la carpeta de datos/));
+  // Por la API del Productor la comanda con 4 vídeos y fase A tampoco se crea, ni se cambia la mezcla a un enlace externo.
   const fase = crearEtapasSimuladas({ almacen: tl.almacen, carpetaDatos: tl.carpeta, costeVideo: COSTE_HAPPY_WAN_720P_FASE_A });
   const p = crearProductorDeReel({ almacen: tl.almacen, etapas: fase, carpetaDatos: tl.carpeta });
-  await assert.rejects(p.crearComanda(entrada as never), /fase A/);
+  await assert.rejects(p.crearComanda(entrada as never), detalle(/fase A/));
+  await tl.productor.crearComanda(comandaCon(tl.foto, encargoBase, { pistas }) as never);
+  await assert.rejects(tl.productor.decidir(REEL, {
+    tipo: 'cambiar_mezcla', via: 'web', persona: 'Ana',
+    cambio: { tipo: 'audio', audio: { pistaId: 'x', ruta: join(tl.carpeta, 'subidas-reel', 'enlace', 'secreto.wav'), licencia: 'Propia', usoComercial: 'si' } },
+  } as never), /fuera de la carpeta de datos/);
 });
 
 test('SOCI-58 revisión: la estimación usa los mismos fotogramas que el plan (el último plano absorbe el redondeo)', async () => {

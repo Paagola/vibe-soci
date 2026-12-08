@@ -407,7 +407,7 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
           break;
         }
         case 'cambiar_mezcla': {
-          if (decision.cambio.tipo === 'audio') exigirRutasDeSonido([decision.cambio.audio?.ruta], deps.carpetaDatos);
+          if (decision.cambio.tipo === 'audio') await exigirRutasDeSonido([decision.cambio.audio?.ruta], deps.carpetaDatos, e.comanda.entrada.reelId);
           const delPlan = (e.prod.plan?.plan as PlanDeDireccionReel | undefined)?.rotulos.map(rotulo => rotulo.id) ?? [];
           const r = aplicarCambioDeMezcla(e.comanda, decision.cambio, fecha, undefined, delPlan);
           aplicar(e, r);
@@ -440,7 +440,7 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
   return {
     async crearComanda(entrada) {
       const comanda = crearComandaDeDominio(entrada);
-      exigirEncargoAdmisible(comanda.entrada, etapas.costeVideo, deps.carpetaDatos);
+      await exigirEncargoAdmisible(comanda.entrada, etapas.costeVideo, deps.carpetaDatos);
       const { reelId } = comanda.entrada;
       const huellaEntrada = huella(['comanda-reel', comanda.entrada]);
       await enExclusiva(() => almacen.conExpediente(reelId, async sesion => {
