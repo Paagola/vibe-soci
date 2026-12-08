@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { conciliarLocal, localDeLaLista } from '../web/src/lib/borradorDeReel.js';
-import { criteriosEnFallo, estadoDeResumen as estadoDe, motivosDelControl, puedeCambiarLaMezcla, salidaDelControl, type VistaDeReelWeb } from '../web/src/lib/lienzoReel.js';
+import { criteriosEnFallo, esMaximoPrevisto, estadoDeResumen as estadoDe, motivosDelControl, puedeCambiarLaMezcla, salidaDelControl, type VistaDeReelWeb } from '../web/src/lib/lienzoReel.js';
 import { crearAlmacenDeModo } from '../web/src/lib/modoSimulado.js';
 
 type Bloqueo = NonNullable<VistaDeReelWeb['bloqueo']>;
@@ -62,6 +62,19 @@ describe('SOCI-60 · etiqueta «simulado» en caliente', () => {
     assert.equal(parado, 1, 'sin oyentes deja de leer');
     assert.ok(leidas >= 4);
   });
+  it('con la pestaña oculta el sondeo no lee; al volver sí', async () => {
+    let oculta = true;
+    let leidas = 0;
+    let tic: (() => void) | undefined;
+    const almacen = crearAlmacenDeModo(async () => { leidas++; return false; }, (t) => { tic = t; return () => {}; }, 10_000, () => !oculta);
+    almacen.suscribir(() => {});
+    await almacen.refrescar(); // la lectura inicial de la suscripción y la explícita
+    const antes = leidas;
+    tic!(); tic!(); await Promise.resolve();
+    assert.equal(leidas, antes, 'oculta: ningún turno lee');
+    oculta = false; tic!(); await almacen.refrescar();
+    assert.ok(leidas > antes);
+  });
   it('si la lectura falla conserva el último modo y asume real al principio', async () => {
     const almacen = crearAlmacenDeModo(async () => { throw new Error('caído'); }, () => () => {});
     await almacen.refrescar();
@@ -71,14 +84,17 @@ describe('SOCI-60 · etiqueta «simulado» en caliente', () => {
 
 describe('SOCI-60 · local del borrador', () => {
   const locales = [{ slug: 'umbral', nombre: 'Umbral de Sal' }, { slug: 'albor', nombre: 'Café Albor' }];
-  it('un local válido se deja; uno vacío se rellena sin aviso', () => {
+  it('un local válido se deja; uno vacío se rellena sin aviso solo en un formulario nuevo', () => {
     assert.equal(conciliarLocal('albor', locales), undefined);
     assert.deepEqual(conciliarLocal('', locales), { local: 'umbral', marca: 'Umbral de Sal' });
+    assert.equal(conciliarLocal('', locales, false), undefined, 'con el aviso en pantalla no se rellena');
   });
-  it('un local que ya no existe se cambia por el primero y se avisa', () => {
+  it('un local que ya no existe se vacía y se avisa: nunca se elige otro por la persona', () => {
     const c = conciliarLocal('borrado', locales)!;
-    assert.deepEqual([c.local, c.marca], ['umbral', 'Umbral de Sal']);
-    assert.match(c.aviso!, /«borrado».*ya no existe.*«Umbral de Sal»/);
+    assert.equal(c.local, '');
+    assert.equal(c.marca, undefined);
+    assert.match(c.aviso!, /«borrado».*ya no existe.*Elige otro/);
+    assert.equal(localDeLaLista(c.local, locales), false, 'sin elección explícita no se puede enviar');
   });
   it('sin locales cargados no se toca el borrador, pero no se envía un local fuera de la lista', () => {
     assert.equal(conciliarLocal('borrado', []), undefined);
@@ -89,6 +105,15 @@ describe('SOCI-60 · local del borrador', () => {
   it('el formulario valida el local contra la lista antes de enviar', () => {
     const f = readFileSync(new URL('../web/src/components/chat/nuevo-reel.tsx', import.meta.url), 'utf8');
     assert.match(f, /localDeLaLista\(f\.local, locales\)/);
+  });
+});
+
+describe('SOCI-60 · estimado «Hasta»', () => {
+  it('solo con tipo «maximo»; sin el campo, como hasta ahora', () => {
+    assert.equal(esMaximoPrevisto({ tipo: 'maximo' }), true);
+    assert.equal(esMaximoPrevisto({ tipo: 'estimado' }), false);
+    assert.equal(esMaximoPrevisto({}), false);
+    assert.equal(esMaximoPrevisto(undefined), false);
   });
 });
 

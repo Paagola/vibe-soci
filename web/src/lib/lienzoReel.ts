@@ -49,6 +49,8 @@ export interface EstimacionDeGastoWeb {
   planos?: number | GastoPorPlanoWeb[]; nota?: string;
   /** SOCI-58 · modelo de vídeo con el que se calcula (solo con encargo por planos). */
   modelo?: string;
+  /** SOCI-60 · `'maximo'` (sin encargo): cota superior fija por la referencia, no una estimación; ausente en servidores anteriores. */
+  tipo?: 'maximo' | 'estimado';
 }
 export interface MetricasDePlanificacionWeb {
   llamadas?: number;
@@ -442,6 +444,9 @@ export function textoDelPaquete(e: { version: number; archivos: unknown[]; total
   if (e.totalEntradas !== undefined) return `Paquete v${e.version} · ${e.totalEntradas} ${e.totalEntradas === 1 ? 'entrada' : 'entradas'}`;
   return `Paquete v${e.version} · ${e.archivos.length} ${e.archivos.length === 1 ? 'medio' : 'medios'}`;
 }
+
+/** SOCI-60 · «Hasta X USD» cuando el servidor lo declara cota máxima; si no llega `tipo`, el rótulo de siempre. */
+export const esMaximoPrevisto = (e: Pick<EstimacionDeGastoWeb, 'tipo'> | undefined): boolean => e?.tipo === 'maximo';
 
 /** SOCI-56 · Pie del estimado: sobre cuántos planos se calcula o por qué no varía con los platos. */
 export function notaDelEstimado(e: EstimacionDeGastoWeb | undefined): string | undefined {

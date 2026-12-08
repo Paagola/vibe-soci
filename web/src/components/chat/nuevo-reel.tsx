@@ -60,11 +60,12 @@ export function TarjetaNuevoReel({ locales, cerrar }: { locales: Local[]; cerrar
   // El local de un borrador antiguo puede no existir ya (o no haberse cargado): se elige el primero disponible.
   const [avisoDeLocal, setAvisoDeLocal] = useState<string>();
   useEffect(() => {
-    const c = conciliarLocal(f.local, locales);
+    // Con el aviso en pantalla el local queda vacío hasta que la persona elija: no se rellena con el primero.
+    const c = conciliarLocal(f.local, locales, !avisoDeLocal);
     if (!c) return;
     setF((x) => ({ ...x, local: c.local, marca: c.marca }));
     if (c.aviso) setAvisoDeLocal(c.aviso);
-  }, [locales, f.local]);
+  }, [locales, f.local, avisoDeLocal]);
   const recordar = (ruta: string, nombre: string) => setNombres((n) => ({ ...n, [ruta]: nombre }));
   const cerrarYDescartar = () => { descartarBorrador(); cerrar(); };
   const [errores, setErrores] = useState<string[]>([]);
@@ -127,6 +128,7 @@ export function TarjetaNuevoReel({ locales, cerrar }: { locales: Local[]; cerrar
         <label className={etiqueta}>Local
           <select className={campo} value={f.local} onChange={(e) => { setAvisoDeLocal(undefined); cambiar({ local: e.target.value, marca: locales.find((l) => l.slug === e.target.value)?.nombre }); }}>
             {!locales.length && <option value="">(sin locales)</option>}
+            {locales.length > 0 && !f.local && <option value="">Elige un local…</option>}
             {locales.map((l) => <option key={l.slug} value={l.slug}>{l.nombre} · {l.ciudad}</option>)}
           </select>
           {avisoDeLocal && <span role="status" className="text-xs font-semibold text-[#b8321c]">{avisoDeLocal}</span>}

@@ -13,7 +13,7 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { Download, Film, Package } from 'lucide-react';
 import {
-  ANCLA_Y, ETIQUETA_DE_ESTADO, etiquetaDeControl, conceptosDe, contenidoDe, formatoUsd, gastoEstimadoDe, notaDelEstimado, textoDelPaquete, informesDe, inventariosDe, revisionCreativaDe, revisionDelMaster,
+  ANCLA_Y, ETIQUETA_DE_ESTADO, esMaximoPrevisto, etiquetaDeControl, conceptosDe, contenidoDe, formatoUsd, gastoEstimadoDe, notaDelEstimado, textoDelPaquete, informesDe, inventariosDe, revisionCreativaDe, revisionDelMaster,
   tramosDelAnalisis, type EstadoDeNodo, type InformeDeCritica, type InventarioDePlato, type NodoId, type Posicion, type VistaDeReelWeb,
 } from '@/lib/lienzoReel';
 import { reducido } from '@/components/ui/cursor-agente';
@@ -155,7 +155,7 @@ function NotaDeInventario({ inventarios, gasto }: { inventarios?: InventarioDePl
       ) : null}
       {gasto && (
         <p className="mt-1.5 text-[11px]">
-          Gasto estimado <b>{formatoUsd(gasto.totalUsd)}</b><EtiquetaSimulado activa={simulado} className="text-tinta" />
+          {esMaximoPrevisto(gasto) ? 'Hasta' : 'Gasto estimado'} <b>{formatoUsd(gasto.totalUsd)}</b><EtiquetaSimulado activa={simulado} className="text-tinta" />
           {gasto.geminiUsd !== undefined && <span className="text-tinta/70"> · Nano {formatoUsd(gasto.geminiUsd)} · Magi {formatoUsd(gasto.higgsfieldUsd ?? 0)}</span>}
         </p>
       )}
