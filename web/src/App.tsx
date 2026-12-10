@@ -28,6 +28,7 @@ import { AgenteTrabajando } from '@/components/chat/society';
 import { MascotaSociety } from '@/components/chat/mascota';
 import { MesaDeEdicion } from '@/components/chat/mesa';
 import { TarjetaNuevoReel } from '@/components/chat/nuevo-reel';
+import { ReelEnChat } from '@/components/chat/reel-en-chat';
 import { TarjetaHechos, TarjetaPlan, TarjetaProgreso, VisorPieza } from '@/components/chat/tarjetas';
 import { aBase64, api, type Bloque, type Conversacion, type Esfuerzo, type Formato, type Herramienta, type Local, type Mensaje, type ResumenConversacion } from '@/lib/api';
 import { cn } from '@/lib/utils';
@@ -313,6 +314,7 @@ export default function App() {
                   .map((p) => (
                     <MesaDeEdicion key={`edicion-${p.id}`} conversacion={conversacion} pieza={p} />
                   ))}
+                {conversacion && <ReelEnChat conversacionId={conversacion.id} />}
                 <div ref={fin} />
               </div>
             </main>
