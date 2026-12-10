@@ -8,13 +8,25 @@ import { RevisionAutomatica } from './comprobacionSalida.js';
 
 const RectPx = z.object({ x: z.number().int(), y: z.number().int(), w: z.number().int().positive(), h: z.number().int().positive() });
 
+export const IdDeActivo = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+export const HuellaDeActivo = z.string().regex(/^[0-9a-f]{64}$/);
+
+export const FichaDeElementoDeReel = z.strictObject({
+  nombre: z.string().trim().min(1).max(160),
+  funcion: z.enum(['PERSONAJE', 'ENTORNO', 'PLATO']),
+  vigencia: z.enum(['VIGENTE', 'RETIRADO']),
+  // Versión aprobada expresamente para reutilización.
+  sha256: HuellaDeActivo,
+});
+
 export const Activo = z.object({
-  id: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
+  id: IdDeActivo,
   localSlug: z.string(),
   tipo: z.enum(['REAL', 'GENERADO']),
   /** Solo los activos PUBLICABLE pueden ir en una pieza comercial. */
   uso: z.enum(['PUBLICABLE', 'SOLO_PRUEBA_COMPOSICION']),
   descripcion: z.string(),
+  elementoDeReel: FichaDeElementoDeReel.optional(),
   /** Copia de trabajo dentro de la carpeta del activo; el original no se toca. */
   archivo: z.string(),
   ancho: z.number().int().positive(),

@@ -16,6 +16,7 @@ import { rutasDeArchivos } from './rutas/archivos.js';
 import { rutasDelChat, type HerramientasDeLaWeb } from './rutas/chat.js';
 import { rutasDeEncargos } from './rutas/encargos.js';
 import { rutasDelPanel } from './rutas/panel.js';
+import { rutasDeElementosDeReel } from './rutas/elementosDeReel.js';
 import { rutasDelEstudio } from './rutas/estudio.js';
 import { rutasDePiezas } from './rutas/piezas.js';
 import { rutasDeProcesos } from './rutas/procesos.js';
@@ -39,6 +40,7 @@ export function crearApp(
 
   app.use('/api/agencia', rutasDeAgencia(agencia));
   app.use('/api', rutasDelEstudio(estudio));
+  app.use('/api', rutasDeElementosDeReel(estudio));
   app.use('/api/piezas', rutasDePiezas(estudio));
   app.use('/api/encargos', rutasDeEncargos(estudio));
   app.use('/api/procesos', rutasDeProcesos(estudio));

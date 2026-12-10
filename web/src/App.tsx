@@ -314,7 +314,7 @@ export default function App() {
                   .map((p) => (
                     <MesaDeEdicion key={`edicion-${p.id}`} conversacion={conversacion} pieza={p} />
                   ))}
-                {conversacion && <ReelEnChat conversacionId={conversacion.id} />}
+                {conversacion && <ReelEnChat conversacionId={conversacion.id} locales={locales} localInicial={conversacion.hechos?.local} />}
                 <div ref={fin} />
               </div>
             </main>

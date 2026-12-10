@@ -1,6 +1,6 @@
-import { mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
-import { Activo } from '../../dominio/activos.js';
+import { mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { basename, dirname, join } from 'node:path';
+import { Activo, IdDeActivo } from '../../dominio/activos.js';
 import { RevisionAutomatica } from '../../dominio/comprobacionSalida.js';
 import { ErrorDeUsuario } from '../../dominio/errores.js';
 import type { AlmacenActivos } from '../../puertos/AlmacenActivos.js';
@@ -23,6 +23,45 @@ export class AlmacenActivosFicheros implements AlmacenActivos {
       ruta: join(carpeta, activo.archivo),
       rutaMascara: activo.mascara ? join(carpeta, activo.mascara.archivo) : undefined,
     };
+  }
+
+  async listarIds(localSlug: string): Promise<string[]> {
+    const entradas = await readdir(join(this.carpetaLocales, localSlug, 'activos'), { withFileTypes: true })
+      .catch((error: NodeJS.ErrnoException) => {
+        if (error.code === 'ENOENT') return [];
+        throw error;
+      });
+    return entradas.filter(entrada => entrada.isDirectory() && IdDeActivo.safeParse(entrada.name).success)
+      .map(entrada => entrada.name).sort();
+  }
+
+  async obtenerElemento(localSlug: string, id: string): Promise<ActivoDisponible | undefined> {
+    IdDeActivo.parse(localSlug);
+    IdDeActivo.parse(id);
+    const raiz = await realpath(this.carpetaLocales);
+    const carpeta = join(raiz, localSlug, 'activos', id);
+    const metadatos = join(carpeta, 'activo.json');
+    if (!await this.esArchivoDelElemento(metadatos)) return;
+    const disponible = await this.obtener(localSlug, id);
+    const { activo } = disponible;
+    if (activo.localSlug !== localSlug || activo.id !== id || !activo.elementoDeReel) return;
+    return disponible;
+  }
+
+  async rutaDeElemento(localSlug: string, activo: Activo): Promise<string | undefined> {
+    if (basename(activo.archivo) !== activo.archivo || !activo.archivo) return;
+    const raiz = await realpath(this.carpetaLocales);
+    const ruta = join(raiz, localSlug, 'activos', activo.id, activo.archivo);
+    if (await this.esArchivoDelElemento(ruta)) return ruta;
+  }
+
+  private async esArchivoDelElemento(ruta: string): Promise<boolean> {
+    try {
+      return await realpath(ruta) === ruta && (await stat(ruta)).isFile();
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
+      throw error;
+    }
   }
 
   async existe(localSlug: string, id: string): Promise<boolean> {

@@ -5,6 +5,8 @@ import {
   reelEnChat, requiereGuia3D, requierePermisoDeReferencia, type ReelChat,
 } from '@/lib/reelEnChat';
 import { Guia3DDelReel } from './guia-3d-del-reel';
+import type { Local } from '@/lib/api';
+import { BibliotecaDeElementos } from './biblioteca-de-elementos';
 import { LimiteDeEtapa, PresupuestoDeEtapa, importeReelChat } from './presupuesto-reel-chat';
 
 const boton = 'min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-disabled:opacity-60 aria-busy:opacity-60';
@@ -22,12 +24,12 @@ type Aviso = { texto: string; campo?: DestinoFoco };
 const avisoDePermiso = 'Confirma que tienes permiso para usar el vídeo de referencia.';
 const mensajeDe = (e: unknown) => e instanceof Error ? e.message : 'El estudio no pudo completar la operación.';
 
-export function ReelEnChat({ conversacionId }: { conversacionId: string }) {
+export function ReelEnChat({ conversacionId, locales, localInicial }: { conversacionId: string; locales: Local[]; localInicial?: string }) {
   const simulado = useModoSimulado();
-  return <TarjetaReel key={conversacionId} id={conversacionId} simulado={simulado} />;
+  return <TarjetaReel key={conversacionId} id={conversacionId} simulado={simulado} locales={locales} localInicial={localInicial} />;
 }
 
-function TarjetaReel({ id, simulado }: { id: string; simulado: boolean }) {
+function TarjetaReel({ id, simulado, locales, localInicial }: { id: string; simulado: boolean; locales: Local[]; localInicial?: string }) {
   const identificador = useId();
   const [reel, setReel] = useState<ReelChat | null>();
   const [pilotoDisponible, setPilotoDisponible] = useState(false);
@@ -329,6 +331,8 @@ function TarjetaReel({ id, simulado }: { id: string; simulado: boolean }) {
           <button type="submit" className={boton} aria-disabled={bloqueado || !puedeEnviar}>Enviar referencia</button>
         </form>
       )}
+
+      {(reel === null || reel?.estado === 'propuesta') && <BibliotecaDeElementos locales={locales} localInicial={localInicial} />}
 
       {reel?.estado === 'entregado' && reel.entrega && (
         <div className="space-y-3">
