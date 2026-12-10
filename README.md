@@ -11,14 +11,21 @@ En **El pase**, el productor organiza la foto original, la referencia, el invent
 
 ## Puesta en marcha
 
+Usa Node.js 24 o posterior. Las pruebas y recorridos de vídeo usan FFmpeg y FFprobe locales. En una copia sin `.env` ni credenciales de proveedores:
+
 ```bash
-npm install
+npm ci
+npm run web:build
 npm run estudio:simulado
 ```
 
-Abre [El pase](http://localhost:4321). Si el puerto está ocupado, usa `ESTUDIO_PUERTO=4322 npm run estudio:simulado` y abre el puerto 4322. El modo simulado guarda sus encargos en `datos-simulado/` y funciona sin claves ni gasto. El enlace **Estudio** abre las herramientas anteriores en `/index.html`.
+Abre [El pase](http://localhost:4321). El servidor escucha en `127.0.0.1`. Si el puerto está ocupado, usa `ESTUDIO_PUERTO=4322 npm run estudio:simulado`. El comando fija `ESTUDIO_SIMULAR=1` y sirve la web compilada.
 
-En un clon nuevo, pulsa **Nuevo encargo → Usar el local de ejemplo** y sube una foto de `plantillas/fotos/`. Para trabajar con el proveedor real, configura `.env` a partir de `.env.ejemplo` y arranca con `npm run estudio`. `npm test` ejecuta las pruebas en local.
+Desde una instalación vacía, escribe y envía un texto de prueba desde la portada para crear una conversación. El director puede avisar de que falta una clave. Abre esa conversación y pega `https://referencias.society.test/bruma.mp4` en el campo de referencia para reel. El servidor resuelve la URL localmente y abre una propuesta con un vídeo ficticio. Para probar un post con material de ejemplo, usa **Nuevo encargo → Usar el local de ejemplo** y una foto de `plantillas/fotos/`.
+
+Los dos comandos de arranque cargan `.env` si existe. El modo simulado guarda los expedientes de reel en `ESTUDIO_DATOS_SIMULADO`. El chat general guarda sus conversaciones en `ESTUDIO_DATOS/chat` y activa su director Gemini si recibe una clave. Para un ensayo aislado, deja las credenciales ausentes y apunta `ESTUDIO_DATOS`, `ESTUDIO_DATOS_SIMULADO` y `ESTUDIO_BIBLIOTECA` a carpetas de prueba distintas. `npm run estudio` compila la web y arranca el estudio. Las integraciones reales se configuran a partir de `.env.ejemplo` según el flujo y el gasto autorizado.
+
+Verificación local con `npm run typecheck`, `npm run web:typecheck` y `npm test`.
 
 ## Un encargo en El pase
 
@@ -193,7 +200,7 @@ Decide el código. El resultado va al activo (`revisionAutomatica`), y tu veredi
 ## Gasto y seguridad del flujo
 
 - Antes de generar por la API, un modal dice cuántas imágenes va a pedir, con qué modelo y cuántas llevas hoy. Sin confirmar no se genera nada.
-- Hay un límite diario de imágenes por la API (`LIMITE_IMAGENES_DIA`, 40 por defecto). El día se cuenta en la hora de España (`ESTUDIO_ZONA_HORARIA`), no en UTC.
+- El flujo de generación y corrección de diapositivas tiene un cupo diario de imágenes (`LIMITE_IMAGENES_DIA`, 40 por defecto). La zona del estudio (`ESTUDIO_ZONA_HORARIA`, Europe/Madrid por defecto) marca el cambio de día. La generación directa del chat Gemini usa su tope mensual de imagen.
 - Un voto o una importación hechos mientras corre un trabajo ya no se pierden: cada cambio se aplica sobre lo último guardado.
 - Si una foto no se puede subir a Higgsfield, el siguiente intento la vuelve a subir. Antes había que reiniciar el servidor.
 - Cada envío lleva una `Idempotency-Key` y el `requestId` se guarda antes de esperar. Si se corta, «Generar» retoma la espera en lugar de pagar otra imagen.
@@ -202,23 +209,49 @@ Decide el código. El resultado va al activo (`revisionAutomatica`), y tu veredi
 
 ## Configuración (.env)
 
+Los valores de esta sección describen lo que ejecuta la base publicada. Un ensayo sin credenciales usa el reel simulado del chat, orígenes externos vacíos y carpetas separadas.
+
+### Imagen, texto y vídeo
+
 | Variable | Por defecto | Para qué |
 |---|---|---|
-| `GEMINI_API_KEY` | — | Director creativo |
-| `GEMINI_MODELO` / `GEMINI_MODELO_RESPALDO` | `gemini-3.8-flash` / `gemini-3.5-flash` | Modelo principal y modelo de respaldo |
-| `GEMINI_MODELO_PRODUCTOR` | `gemini-4-hydrogen` | Modelo de texto y visión de los encargos editoriales |
-| `GEMINI_MODELO_PRODUCTOR_RESPALDO` | — | Respaldo opcional de los encargos editoriales |
-| `GEMINI_FACTURACION` | `no` | `si` **solo** cuando la clave tenga la facturación de Google activada. Es la vía de generación del producto (09/11/2026). Con `no`, la orden única no genera por la API |
-| `GEMINI_TOPE_USD` | `1` | Tope **mensual** de gasto en imágenes de Gemini (cuenta lo enviado en el mes natural en curso), que el código comprueba **antes** de cada envío (un presupuesto de Google Cloud solo avisa) |
-| `GEMINI_MODELO_IMAGEN` | `gemini-3-pro-image` | Modelo de imagen de la vía de producción |
-| `HF_KEY` | — | Higgsfield, con el formato `KEY_ID:KEY_SECRET` |
-| `HF_MODELO` | `marketing-studio/image` | También `ideogram/v4.0` o `xai/grok-imagine-image-2.0` |
-| `HF_RESOLUCION` | `4k` | `1k`, `2k` o `4k` |
-| `LIMITE_IMAGENES_DIA` | `40` | Tope de imágenes por la API al día |
-| `ESTUDIO_PUERTO` | `4321` | Puerto de la web (solo escucha en 127.0.0.1) |
-| `ESTUDIO_SIMULAR` | — | `1` para arrancar en modo simulado |
-| `ESTUDIO_DATOS_SIMULADO` | `datos-simulado` | Carpeta del modo simulado |
-| `ESTUDIO_ZONA_HORARIA` | `Europe/Madrid` | Zona horaria IANA con la que se cuenta el límite diario |
+| `GEMINI_API_KEY` | Ausente | Clave de Gemini |
+| `GEMINI_MODELO` / `GEMINI_MODELO_RESPALDO` | `gemini-3.8-flash` / `gemini-3.5-flash` | Modelo principal y respaldo |
+| `GEMINI_MODELO_PRODUCTOR` / `GEMINI_MODELO_PRODUCTOR_RESPALDO` | `gemini-4-hydrogen` / Ausente | Modelo y respaldo de la orden editorial |
+| `GEMINI_MODELO_ESTRATEGIA` / `GEMINI_MODELO_REDACCION` | `gemini-4-argon` / `gemini-4-hydrogen` | Estrategia y redacción de campañas |
+| `GEMINI_MODELO_ARTE` | `gemini-4-hydrogen` | Primera opción de texto y visión del chat de arte |
+| `GEMINI_FACTURACION` | `no` | Permiso de configuración para generar imágenes con Gemini. Con `no`, la orden única no genera por esa API |
+| `GEMINI_TOPE_USD` | `1` | Tope de **imagen Gemini en USD por mes natural**. Se exige un valor positivo y se comprueba antes del envío |
+| `GEMINI_MODELO_IMAGEN` | `gemini-3-pro-image` | Nano Banana Pro para foto principal y fotogramas del reel. Nano Banana 3 sigue en evaluación |
+| `ARTE_MODELO_RECURSOS` | `gemini-3.1-flash-image` | Nano Banana 2 para recursos secundarios del chat. Comparte el tope mensual de imagen Gemini |
+| `GEMINI_MODELO_DIRECTOR` / `GEMINI_MODELO_ESCALADO` | `gemini-4-neon` / `gemini-4-argon` | Perfiles de dirección y escalado del reel |
+| `GEMINI_TOPE_USD_REEL` | `0` | Tope en USD por reel para el **enrutador Gemini de texto y visión**. Con cero, solo intenta el perfil gratuito Hydrogen. La comprobación de salida usa un cliente Gemini separado que queda fuera de este tope |
+| `GEMINI_REEL_PASADAS_DETALLE` / `GEMINI_REEL_TOPE_DETALLE_USD` | `1` / `0.05` | Máximo de pasadas de detalle (0 o 1) y máximo en USD para esa tarea, dentro del tope del reel |
+| `HF_KEY` | Ausente | Clave de Higgsfield con formato `KEY_ID:KEY_SECRET` |
+| `HF_MODELO` / `HF_RESOLUCION` | `marketing-studio/image` / `4k` | Modelo y resolución para imágenes de Higgsfield |
+| `LIMITE_IMAGENES_DIA` | `40` | Cupo diario de generación y corrección de imágenes del flujo de diapositivas |
+| `OPENAI_API_KEY` / `OPENAI_TALLER_ENVIOS` | Ausente / `0` | Clave y cupo acumulado de envíos del cartel integrado |
+| `VIDEO_PROVEEDOR` | `magi-2` | Magi 2 por defecto en la comanda real. `happy-wan` selecciona la vía HTTP del piloto |
+| `HAPPY_WAN_TOPE_USD` | `4.5` | Tope de **vídeo acumulado del piloto en USD**, compartido entre expedientes. El código acepta de 0 a 4,50. Las reservas inciertas siguen contando |
+| `HAPPY_WAN_FASE` | Vacío | `A` exige 12–15 s totales, con un único clip de 3 s (75 fotogramas a 25 fps) y fotos para completar |
+
+El adaptador del piloto Happy Wan usa `alibaba/happy-wan/reference-to-video` por HTTP, con 720p, 9:16 y sin audio. La estimación local del código para ese formato es 0,10 USD/s. El tope de Happy Wan se aplica a esa vía. Magi 2 conserva la aprobación de importe de la comanda. El objetivo del Sprint 1 es preparar Happy Wan para el chat real en tres acciones: compartir la referencia, aprobar la propuesta con su presupuesto de preparación y autorizar el vídeo de esa versión. En la base publicada el reel del chat funciona en simulado.
+
+### Arranque y datos
+
+| Variable | Por defecto | Para qué |
+|---|---|---|
+| `ESTUDIO_PUERTO` | `4321` | Puerto de la web local |
+| `ESTUDIO_SIMULAR` | Ausente | El valor `1` arranca el estudio en modo simulado |
+| `ESTUDIO_DATOS` | `datos` | Datos reales y conversaciones del chat general |
+| `ESTUDIO_DATOS_SIMULADO` | `datos-simulado` | Datos del modo simulado, incluidos los expedientes de reel |
+| `ESTUDIO_BIBLIOTECA` | `biblioteca` | Raíz de la biblioteca de trabajo |
+| `ESTUDIO_PRODUCTOR` | `no` | `si` activa el Productor editorial de la orden única |
+| `ESTUDIO_REEL_CHAT_ORIGENES_MP4` | Vacío | Orígenes HTTPS exactos separados por coma para enlaces MP4 directos del chat simulado. Vacío mantiene disponibles Bruma y el adjunto |
+| `ESTUDIO_ZONA_HORARIA` | `Europe/Madrid` | Zona horaria IANA para el límite diario |
+| `CHAT_SIN_REFERENCIAS` | Ausente | `1` desactiva la búsqueda de referencias estéticas de piezas del chat general |
+
+`ESTUDIO_PUERTO`, `ESTUDIO_SIMULAR`, `GEMINI_MODELO_ARTE`, `ARTE_MODELO_RECURSOS` y `CHAT_SIN_REFERENCIAS` se leen directamente del entorno del servidor. Las demás variables de las tablas pasan por el esquema de configuración. Las rutas relativas se resuelven desde la raíz del proyecto.
 
 ## Estructura
 
