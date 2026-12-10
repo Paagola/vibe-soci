@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { EtiquetaSimulado, useModoSimulado } from '@/components/reel/modo';
-import { ReelChatError, reelEnChat, type ReelChat } from '@/lib/reelEnChat';
+import { ReelChatError, reelEnChat, requierePermisoDeReferencia, type ReelChat } from '@/lib/reelEnChat';
 
-const boton = 'min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-disabled:opacity-60';
+const boton = 'min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-disabled:opacity-60 aria-busy:opacity-60';
 const campo = 'min-h-11 w-full min-w-0 rounded-xl border border-border bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 const usd = new Intl.NumberFormat('es-ES', { maximumSignificantDigits: 17 });
 const titulos: Record<ReelChat['estado'], string> = {
@@ -13,8 +13,9 @@ const titulos: Record<ReelChat['estado'], string> = {
   bloqueado: 'Reel bloqueado',
 };
 
-type DestinoFoco = 'titulo' | 'aviso' | 'enlace' | 'archivo' | 'idea';
+type DestinoFoco = 'titulo' | 'aviso' | 'enlace' | 'permiso' | 'archivo' | 'idea';
 type Aviso = { texto: string; campo?: DestinoFoco };
+const avisoDePermiso = 'Confirma que tienes permiso para usar el vídeo de referencia.';
 const mensajeDe = (e: unknown) => e instanceof Error ? e.message : 'El estudio no pudo completar la operación.';
 
 export function ReelEnChat({ conversacionId }: { conversacionId: string }) {
@@ -27,6 +28,7 @@ function TarjetaReel({ id }: { id: string }) {
   const [reel, setReel] = useState<ReelChat | null>();
   const [inaccesible, setInaccesible] = useState(false);
   const [url, setUrl] = useState('');
+  const [permisoUso, setPermisoUso] = useState(false);
   const [archivo, setArchivo] = useState<File>();
   const [borrador, setBorrador] = useState<{ revision: string; idea: string }>();
   const [aviso, setAviso] = useState<Aviso>();
@@ -39,6 +41,7 @@ function TarjetaReel({ id }: { id: string }) {
   const titulo = useRef<HTMLHeadingElement>(null);
   const avisoRef = useRef<HTMLParagraphElement>(null);
   const enlaceRef = useRef<HTMLInputElement>(null);
+  const permisoRef = useRef<HTMLInputElement>(null);
   const archivoRef = useRef<HTMLInputElement>(null);
   const ideaRef = useRef<HTMLTextAreaElement>(null);
   const destino = useRef<DestinoFoco>(null);
@@ -51,7 +54,7 @@ function TarjetaReel({ id }: { id: string }) {
     destino.current = null;
     if (!objetivo || !focoDentro.current) return;
     if (document.activeElement !== document.body && document.activeElement !== focoDentro.current) return;
-    ({ titulo, aviso: avisoRef, enlace: enlaceRef, archivo: archivoRef, idea: ideaRef })[objetivo].current?.focus();
+    ({ titulo, aviso: avisoRef, enlace: enlaceRef, permiso: permisoRef, archivo: archivoRef, idea: ideaRef })[objetivo].current?.focus();
     focoDentro.current = null;
   });
 
@@ -130,12 +133,18 @@ function TarjetaReel({ id }: { id: string }) {
           setLecturaPendiente(true);
         }
       }
-      const campo = e instanceof ReelChatError && (e.status === 400 || e.status === 422) ? campoError : undefined;
+      const faltaPermiso = campoError === 'enlace' && e instanceof ReelChatError && e.code === 'PERMISO_REFERENCIA_REQUERIDO';
+      const campo = faltaPermiso ? 'permiso' : e instanceof ReelChatError && [400, 413, 422].includes(e.status) ? campoError : undefined;
       destino.current = campo ?? 'aviso';
       if (e instanceof ReelChatError && e.code === 'REVISION_OBSOLETA') {
         setBorrador(undefined);
         setAviso({ texto: 'La revisión ha cambiado. Revisa los datos vigentes antes de confirmar de nuevo.' });
-      } else if (e instanceof ReelChatError && e.code === 'REFERENCIA_INACCESIBLE') {
+      } else if (faltaPermiso) {
+        setPermisoUso(false);
+        setAviso({ texto: avisoDePermiso, campo });
+      } else if (e instanceof ReelChatError && e.code === 'REFERENCIA_DEMASIADO_GRANDE' && campo === 'enlace') {
+        setAviso({ texto: 'El vídeo supera 256 MiB. Corrige el enlace o elige un MP4 más pequeño.', campo });
+      } else if (e instanceof ReelChatError && e.code === 'REFERENCIA_INACCESIBLE' && campo === 'enlace') {
         setAviso({ texto: 'No se pudo abrir el enlace. Corrígelo o elige un MP4.', campo });
       } else {
         setAviso({ texto: mensajeDe(e), campo });
@@ -155,7 +164,13 @@ function TarjetaReel({ id }: { id: string }) {
       enlaceRef.current?.focus();
       return;
     }
-    void actuar(() => reelEnChat.referencia(id, origen), archivo ? 'archivo' : 'enlace');
+    if (typeof origen === 'string' && requierePermisoDeReferencia(origen) && !permisoUso) {
+      focoDentro.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      destino.current = 'permiso';
+      setAviso({ texto: avisoDePermiso, campo: 'permiso' });
+      return;
+    }
+    void actuar(() => reelEnChat.referencia(id, origen, permisoUso), archivo ? 'archivo' : 'enlace');
   }
 
   if (inaccesible) return null;
@@ -190,16 +205,31 @@ function TarjetaReel({ id }: { id: string }) {
       {reel === null && (
         <form className="space-y-3" onSubmit={enviarReferencia}>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="grid content-start gap-1">
-              Enlace de referencia
-              <input ref={enlaceRef} type="url" className={campo} value={url} readOnly={bloqueado}
-                aria-invalid={Boolean(descrito('enlace'))} aria-describedby={descrito('enlace')} onChange={(e) => {
-                  setUrl(e.target.value);
-                  if (archivoRef.current) archivoRef.current.value = '';
-                  setArchivo(undefined);
-                  setAviso(undefined);
-                }} />
-            </label>
+            <div className="min-w-0 space-y-2">
+              <label className="grid gap-1">
+                Enlace de referencia
+                <input ref={enlaceRef} type="url" className={campo} value={url} readOnly={bloqueado}
+                  aria-invalid={Boolean(descrito('enlace'))} aria-describedby={descrito('enlace')} onChange={(e) => {
+                    setUrl(e.target.value);
+                    setPermisoUso(false);
+                    if (archivoRef.current) archivoRef.current.value = '';
+                    setArchivo(undefined);
+                    setAviso(undefined);
+                  }} />
+              </label>
+              {requierePermisoDeReferencia(url) && (
+                <label className="flex min-h-11 items-center gap-2">
+                  <input ref={permisoRef} type="checkbox" checked={permisoUso} disabled={bloqueado}
+                    className="size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    aria-invalid={Boolean(descrito('permiso'))} aria-describedby={descrito('permiso')}
+                    onChange={(e) => {
+                      setPermisoUso(e.target.checked);
+                      if (aviso?.campo === 'permiso') setAviso(undefined);
+                    }} />
+                  Confirmo que tengo permiso para usar este vídeo.
+                </label>
+              )}
+            </div>
             <label className="grid min-w-0 content-start gap-1">
               Archivo MP4
               <input ref={archivoRef} type="file" accept="video/mp4,.mp4" className={campo}
@@ -207,7 +237,10 @@ function TarjetaReel({ id }: { id: string }) {
                 onChange={(e) => {
                   const elegido = e.target.files?.[0];
                   setArchivo(elegido);
-                  if (elegido) setUrl('');
+                  if (elegido) {
+                    setUrl('');
+                    setPermisoUso(false);
+                  }
                   setAviso(undefined);
                 }} />
             </label>
@@ -230,7 +263,7 @@ function TarjetaReel({ id }: { id: string }) {
                 setAviso(undefined);
               }} />
           </label>
-          <button type="submit" className={boton} aria-disabled={bloqueado}>Aprobar propuesta</button>
+          <button type="submit" className={boton} aria-disabled={lecturaPendiente} aria-busy={ocupado}>Aprobar propuesta</button>
         </form>
       )}
 
@@ -239,7 +272,7 @@ function TarjetaReel({ id }: { id: string }) {
           <p className="whitespace-pre-wrap wrap-anywhere">{reel.propuesta.idea}</p>
           <p>Importe simulado · <strong>{usd.format(autorizar.importeUsd)} USD</strong>. Gasto real · 0 USD.</p>
           <p className="wrap-anywhere text-muted-foreground">Revisión · {autorizar.revision}</p>
-          <button type="button" className={boton} aria-disabled={bloqueado}
+          <button type="button" className={boton} aria-disabled={lecturaPendiente} aria-busy={ocupado}
             onClick={() => void actuar(() => reelEnChat.autorizar(id, autorizar))}>Autorizar generación simulada</button>
         </>
       )}

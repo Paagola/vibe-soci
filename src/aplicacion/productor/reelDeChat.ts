@@ -20,6 +20,38 @@ export interface ReferenciaParaReelChat {
   nombre: string;
   ruta: string;
   duracionS: number;
+  permisoEnlace?: ExpedienteDeReelChat['referencia']['permisoEnlace'];
+}
+
+export class ErrorDeFotogramaDeReferencia extends ErrorDeComanda {
+  constructor(readonly tipoDeReferencia: ReferenciaParaReelChat['tipo']) {
+    super('DATOS_NO_VALIDOS', 'No se pudo leer un fotograma del vídeo de referencia.');
+  }
+}
+
+async function extraerFotogramaDeReferencia(entrada: ReferenciaParaReelChat, destino: string, signal?: AbortSignal): Promise<void> {
+  const extraer = async (segundo?: number): Promise<boolean> => {
+    signal?.throwIfAborted();
+    try {
+      await ejecutarFFmpeg(entrada.ruta, ['-map', '0:v:0', '-frames:v', '1',
+        '-vf', 'scale=540:960:force_original_aspect_ratio=decrease', '-y', destino], {
+        antesEntrada: segundo === undefined ? [] : ['-ss', String(segundo)],
+        signal,
+      });
+    } catch {
+      signal?.throwIfAborted();
+      return false;
+    }
+    const archivo = await lstat(destino).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return undefined;
+      throw error;
+    });
+    return Boolean(archivo?.isFile() && archivo.size > 0);
+  };
+  // Un vídeo muy corto puede tener su único fotograma antes del desplazamiento.
+  if (await extraer(Math.min(1, entrada.duracionS / 3))) return;
+  await rm(destino, { force: true });
+  if (!await extraer()) throw new ErrorDeFotogramaDeReferencia(entrada.tipo);
 }
 
 const IDEA = 'Abrir con el encuadre de la referencia, acercarse al motivo principal y sostenerlo en el cierre.';
@@ -52,14 +84,17 @@ export class ProductorReelDeChat {
     return reel;
   }
 
-  private async guardar(e: ExpedienteDeReelChat): Promise<void> {
+  private async guardar(e: ExpedienteDeReelChat, signal?: AbortSignal): Promise<void> {
     const ruta = join(this.carpeta(e.conversacionId), DATOS);
     const temporal = `${ruta}.${randomUUID()}.tmp`;
     try {
-      await writeFile(temporal, JSON.stringify(ExpedienteDeReelChat.parse(e)), { flag: 'wx' });
+      signal?.throwIfAborted();
+      await writeFile(temporal, JSON.stringify(ExpedienteDeReelChat.parse(e)), { flag: 'wx', signal });
+      signal?.throwIfAborted();
       await rename(temporal, ruta);
-    } finally {
+    } catch (error) {
       await rm(temporal, { force: true });
+      throw error;
     }
   }
 
@@ -80,37 +115,41 @@ export class ProductorReelDeChat {
     return e;
   }
 
-  async abrir(id: string, traer: (carpeta: string) => Promise<ReferenciaParaReelChat>): Promise<ExpedienteDeReelChat> {
+  async abrir(
+    id: string, traer: (carpeta: string) => Promise<ReferenciaParaReelChat>, signal?: AbortSignal,
+  ): Promise<ExpedienteDeReelChat> {
     return this.conCerrojo(id, async carpeta => {
+      signal?.throwIfAborted();
       if (await this.leer(id)) throw new ErrorDeComanda('FUERA_DE_PASO', 'Ya hay un reel en esta conversación.');
       const entrada = await traer(carpeta);
       const fotograma = join(carpeta, FOTOGRAMA);
       const temporal = join(carpeta, `.${randomUUID()}.png`);
+      let movido = false;
+      let guardado = false;
       try {
-        await ejecutarFFmpeg(entrada.ruta, ['-map', '0:v:0', '-frames:v', '1',
-          '-vf', 'scale=540:960:force_original_aspect_ratio=decrease', '-y', temporal], {
-          antesEntrada: ['-ss', String(Math.min(1, entrada.duracionS / 3))],
-        });
+        await extraerFotogramaDeReferencia(entrada, temporal, signal);
+        const base = {
+          conversacionId: id, reelId: randomUUID(), referencia: {
+            tipo: entrada.tipo, nombre: entrada.nombre, archivo: basename(entrada.ruta),
+            sha256: (await identidadDeArchivo(entrada.ruta)).sha256,
+            ...(entrada.permisoEnlace && { permisoEnlace: entrada.permisoEnlace }),
+          },
+          fotogramaSha256: (await identidadDeArchivo(temporal)).sha256,
+        };
+        const duracionS = Math.max(4, Math.min(8, Math.round(entrada.duracionS)));
+        const e: ExpedienteDeReelChat = {
+          ...base, estado: 'propuesta',
+          propuesta: { idea: IDEA, duracionS, revision: revisionDePropuesta(base, IDEA, duracionS) },
+        };
+        signal?.throwIfAborted();
         await rename(temporal, fotograma);
-      } catch {
-        throw new ErrorDeComanda('DATOS_NO_VALIDOS', 'No se pudo leer un fotograma del vídeo de referencia.');
+        movido = true;
+        await this.guardar(e, signal);
+        guardado = true;
+        return e;
       } finally {
-        await rm(temporal, { force: true });
+        if (!guardado) await rm(movido ? fotograma : temporal, { force: true });
       }
-      const base = {
-        conversacionId: id, reelId: randomUUID(), referencia: {
-          tipo: entrada.tipo, nombre: entrada.nombre, archivo: basename(entrada.ruta),
-          sha256: (await identidadDeArchivo(entrada.ruta)).sha256,
-        },
-        fotogramaSha256: (await identidadDeArchivo(fotograma)).sha256,
-      };
-      const duracionS = Math.max(4, Math.min(8, Math.round(entrada.duracionS)));
-      const e: ExpedienteDeReelChat = {
-        ...base, estado: 'propuesta',
-        propuesta: { idea: IDEA, duracionS, revision: revisionDePropuesta(base, IDEA, duracionS) },
-      };
-      await this.guardar(e);
-      return e;
     });
   }
 

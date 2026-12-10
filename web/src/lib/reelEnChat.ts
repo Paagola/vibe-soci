@@ -34,10 +34,17 @@ function json(body: object): RequestInit {
   return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
 }
 
+const enlaceDeBruma = 'https://referencias.society.test/bruma.mp4';
+
+export function requierePermisoDeReferencia(url: string): boolean {
+  const enlace = url.trim();
+  return enlace !== '' && enlace !== enlaceDeBruma;
+}
+
 export const reelEnChat = {
   leer: (id: string, signal?: AbortSignal) => pedir(id, '', { signal, cache: 'no-store' }),
-  referencia: (id: string, origen: string | File) => pedir(id, '/referencia', typeof origen === 'string'
-    ? json({ url: origen })
+  referencia: (id: string, origen: string | File, permisoUso = false) => pedir(id, '/referencia', typeof origen === 'string'
+    ? json(permisoUso && requierePermisoDeReferencia(origen) ? { url: origen, permisoUso: true } : { url: origen })
     : {
         method: 'POST',
         headers: { 'Content-Type': 'video/mp4', 'X-Nombre-Archivo': encodeURIComponent(origen.name) },
