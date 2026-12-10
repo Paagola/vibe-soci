@@ -9,10 +9,12 @@ import { z } from 'zod';
 import { EntradaDescargarReferencia, SalidaDescargarReferencia } from './esquemasHerramientasReel.js';
 import { ejecutarFFmpeg, limpiarTemporal, prepararDestino, sondearVideo } from './procesosVideo.js';
 import { elegirVarianteMp4, enlaceMp4 } from './variantesMp4.js';
+import { pedirMp4Directo, type DependenciasMp4Directo, type RespuestaMp4 } from './transporteMp4Directo.js';
 
 const ejecutar = promisify(execFile);
 const MAX_VIDEO = 256 * 1024 * 1024;
 const MAX_METADATA = 4 * 1024 * 1024;
+const PLAZO_MP4_DIRECTO_MS = 45_000;
 const AGENTE = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36';
 
 interface DependenciasDescarga {
@@ -39,10 +41,10 @@ async function ejecutarYtDlp(argumentos: string[], directorio: string): Promise<
   await ejecutar('yt-dlp', argumentos, { cwd: directorio, timeout: 180_000, maxBuffer: 2 * 1024 * 1024 });
 }
 
-async function verificarMp4(ruta: string, duracionesDeclaradas: readonly number[]) {
+async function verificarMp4(ruta: string, duracionesDeclaradas: readonly number[], signal?: AbortSignal) {
   const tamano = (await stat(ruta)).size;
   if (tamano === 0 || tamano > MAX_VIDEO) throw new Error('El tamaño del vídeo está fuera de los límites');
-  const video = await sondearVideo(ruta);
+  const video = await sondearVideo(ruta, signal);
   if (!video.esMp4) throw new Error('La referencia descargada no es un MP4');
   const tolerancia = Math.min(0.15, Math.max(0.1, 1 / video.metadata.fps));
   for (const declarada of duracionesDeclaradas) {
@@ -55,30 +57,63 @@ async function verificarMp4(ruta: string, duracionesDeclaradas: readonly number[
   }
   const { stdout } = await ejecutarFFmpeg(video.archivo, [
     '-loglevel', 'error', '-progress', 'pipe:1', '-map', `0:${video.indiceVideo}`, '-map', '0:a:0?', '-f', 'null', '-',
-  ], { antesEntrada: ['-err_detect', 'explode'] });
+  ], { antesEntrada: ['-err_detect', 'explode'], signal });
   if (!/^frame=[1-9]\d*\s*$/m.test(stdout)) throw new Error('El MP4 no contiene fotogramas decodificables');
   return video.metadata;
 }
 
-async function* cuerpoLimitado(respuesta: Response, maximo: number) {
+export class ReferenciaDemasiadoGrande extends Error {}
+
+async function* cuerpoLimitado(respuesta: RespuestaMp4, maximo: number, signal?: AbortSignal) {
   const declarado = Number(respuesta.headers.get('content-length'));
   if (respuesta.status !== 200 || declarado > maximo || !respuesta.body) {
-    await respuesta.body?.cancel();
-    throw new Error(`Respuesta HTTP inválida para la referencia (HTTP ${respuesta.status})`);
+    await respuesta.body?.cancel().catch(() => undefined);
+    const mensaje = `Respuesta HTTP inválida para la referencia (HTTP ${respuesta.status})`;
+    if (respuesta.status === 200 && declarado > maximo) throw new ReferenciaDemasiadoGrande(mensaje);
+    throw new Error(mensaje);
   }
   const lector = respuesta.body.getReader();
+  const cancelar = () => { void lector.cancel().catch(() => undefined); };
+  signal?.addEventListener('abort', cancelar, { once: true });
   let total = 0;
   try {
     for (;;) {
+      signal?.throwIfAborted();
       const { done, value } = await lector.read();
+      signal?.throwIfAborted();
       if (done) break;
       total += value.byteLength;
-      if (total > maximo) throw new Error('La referencia excede el tamaño máximo');
+      if (total > maximo) throw new ReferenciaDemasiadoGrande('La referencia excede el tamaño máximo');
       yield value;
     }
   } finally {
+    signal?.removeEventListener('abort', cancelar);
     await lector.cancel().catch(() => undefined);
     lector.releaseLock();
+  }
+}
+
+/** Adquisición para el chat, con destinos comprobados y sin extractores ni redirecciones. */
+export async function descargarMp4Directo(
+  entrada: { url: string; rutaSalida: string; origenes: readonly string[]; signal?: AbortSignal },
+  deps: DependenciasMp4Directo = {},
+) {
+  const { url, rutaSalida } = EntradaDescargarReferencia.parse({ url: entrada.url, rutaSalida: entrada.rutaSalida });
+  if (!enlaceMp4(url)) throw new Error('El enlace debe apuntar directamente a un archivo MP4.');
+  const plazo = AbortSignal.timeout(PLAZO_MP4_DIRECTO_MS);
+  const signal = entrada.signal ? AbortSignal.any([plazo, entrada.signal]) : plazo;
+  const { destino, temporal } = await prepararDestino(rutaSalida);
+  try {
+    const archivo = join(temporal, 'origen.mp4');
+    const respuesta = await pedirMp4Directo(new URL(url), entrada.origenes, signal, deps);
+    await pipeline(cuerpoLimitado(respuesta, MAX_VIDEO, signal), createWriteStream(archivo, { flags: 'wx' }), { signal });
+    const metadata = await verificarMp4(archivo, [], signal);
+    const resultado = SalidaDescargarReferencia.parse({ ...metadata, rutaSalida });
+    signal.throwIfAborted();
+    await link(archivo, destino);
+    return resultado;
+  } finally {
+    await limpiarTemporal(temporal);
   }
 }
 

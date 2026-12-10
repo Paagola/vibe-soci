@@ -13,6 +13,15 @@ const vacioComoAusente = (valor: unknown) => (typeof valor === 'string' && valor
 /** Una variable vacía en .env cuenta como no puesta: así se aplica el valor por defecto. */
 const opcional = <T extends z.ZodType>(esquema: T) => z.preprocess(vacioComoAusente, esquema.optional());
 
+const OrigenMp4DeChat = z.url().transform((valor, ctx) => {
+  const url = new URL(valor);
+  if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
+    ctx.addIssue({ code: 'custom', message: 'Declara solo el origen HTTPS, sin ruta, credenciales ni consulta.' });
+    return z.NEVER;
+  }
+  return url.origin;
+});
+
 const Entorno = z.object({
   OPENAI_API_KEY: opcional(z.string().trim()),
   OPENAI_TALLER_ENVIOS: opcional(z.coerce.number().int().min(0).max(10000)),
@@ -45,6 +54,8 @@ const Entorno = z.object({
   LIMITE_IMAGENES_DIA: opcional(z.coerce.number().int().min(1)),
   ESTUDIO_DATOS: opcional(z.string()),
   ESTUDIO_DATOS_SIMULADO: opcional(z.string()),
+  ESTUDIO_REEL_CHAT_ORIGENES_MP4: opcional(z.string().transform(v => v.split(',').map(o => o.trim()))
+    .pipe(z.array(OrigenMp4DeChat))),
   ESTUDIO_BIBLIOTECA: opcional(z.string()),
   ESTUDIO_PRODUCTOR: opcional(z.enum(['si', 'no'])),
   ESTUDIO_ZONA_HORARIA: opcional(z.string().trim().refine(esZonaHoraria, 'tiene que ser una zona horaria IANA, p. ej. Europe/Madrid')),
@@ -95,6 +106,8 @@ export interface Config {
   carpetaDatos: string;
   /** Lo que se hace en modo simulado vive aquí y nunca se mezcla con lo real. */
   carpetaDatosSimulado: string;
+  /** Orígenes HTTPS exactos admitidos para referencias MP4 directas del chat simulado. Vacío por defecto. */
+  reelChatOrigenesMp4?: readonly string[];
   carpetaBiblioteca: string;
   /** Para saber qué es «hoy» en el límite diario. */
   zonaHoraria: string;
@@ -131,6 +144,7 @@ export function leerConfig(entorno: NodeJS.ProcessEnv = process.env): Config {
     limiteImagenesDia: e.LIMITE_IMAGENES_DIA ?? 40,
     carpetaDatos: ruta(e.ESTUDIO_DATOS ?? 'datos'),
     carpetaDatosSimulado: ruta(e.ESTUDIO_DATOS_SIMULADO ?? 'datos-simulado'),
+    reelChatOrigenesMp4: [...new Set(e.ESTUDIO_REEL_CHAT_ORIGENES_MP4)],
     carpetaBiblioteca: ruta(e.ESTUDIO_BIBLIOTECA ?? 'biblioteca'),
     zonaHoraria: e.ESTUDIO_ZONA_HORARIA ?? 'Europe/Madrid',
     productor: e.ESTUDIO_PRODUCTOR === 'si',

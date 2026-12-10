@@ -1,10 +1,14 @@
+import { randomUUID } from 'node:crypto';
+import { rm } from 'node:fs/promises';
+import { join } from 'node:path';
 import express, { type Request } from 'express';
 import { z } from 'zod';
 import {
   crearProductorReelDeChatSimulado, ENLACE_DE_REEL_CHAT, referenciaDeReelChatSimulada,
 } from '../../adaptadores/simulado/reel/reelDeChatSimulado.js';
+import { descargarMp4Directo, ReferenciaDemasiadoGrande } from '../../adaptadores/video/descargarReferencia.js';
 import type { ServicioChat } from '../../aplicacion/chat/servicioChat.js';
-import type { ProductorReelDeChat } from '../../aplicacion/productor/reelDeChat.js';
+import { ErrorDeFotogramaDeReferencia, type ProductorReelDeChat } from '../../aplicacion/productor/reelDeChat.js';
 import { ErrorDeUsuario } from '../../dominio/errores.js';
 import { ErrorDeComanda } from '../../dominio/reel/comanda.js';
 import { AutorizacionDeReelChat, PropuestaDeReelChat, vistaDeReelChat } from '../../dominio/reel/reelDeChat.js';
@@ -13,8 +17,9 @@ import { ErrorHttp } from '../errores.js';
 import type { Estudio } from '../estudio.js';
 import { claseDeSubidaDeReel, guardarSubidaDeReel } from '../subidasDeReel.js';
 
-const EnlaceDeReferencia = z.strictObject({ url: z.string().max(2048).pipe(z.url()) });
+const EnlaceDeReferencia = z.strictObject({ url: z.string().max(2048).pipe(z.url()), permisoUso: z.boolean().optional() });
 const noEncontrado = () => new ErrorHttp(404, 'NO_ENCONTRADO', 'Ese recurso del chat no está disponible.');
+const enlaceInaccesible = () => new ErrorHttp(422, 'REFERENCIA_INACCESIBLE', 'No se pudo abrir el enlace autorizado. Puedes adjuntar un MP4.');
 
 function validar<T>(esquema: z.ZodType<T>, datos: unknown): T {
   const validacion = esquema.safeParse(datos);
@@ -31,7 +36,7 @@ function nombreDeAdjunto(req: Request): string {
   return nombre;
 }
 
-export function rutasDeReelDeChat(estudio: Estudio, chat: ServicioChat): express.Router {
+export function rutasDeReelDeChat(estudio: Estudio, chat: ServicioChat, descargar = descargarMp4Directo): express.Router {
   const rutas = express.Router();
   let simulado: ProductorReelDeChat | undefined;
   const productor = () => simulado ??= crearProductorReelDeChatSimulado(estudio.config.carpetaDatosSimulado);
@@ -50,18 +55,48 @@ export function rutasDeReelDeChat(estudio: Estudio, chat: ServicioChat): express
   });
 
   rutas.post('/:id/reel/referencia', async (req, res) => {
-    const e = await productor().abrir(req.params.id, async carpeta => {
-      if (req.is('application/json')) {
-        const { url } = validar(EnlaceDeReferencia, req.body);
-        if (url !== ENLACE_DE_REEL_CHAT) throw new ErrorHttp(422, 'REFERENCIA_INACCESIBLE', 'No se pudo abrir ese enlace de ensayo.');
-        return referenciaDeReelChatSimulada(carpeta);
-      }
-      if (!req.is('video/mp4')) throw new ErrorHttp(400, 'SUBIDA_NO_VALIDA', 'Comparte un vídeo MP4 o un enlace de ensayo.');
-      const longitud = req.get('content-length');
-      const archivo = await guardarSubidaDeReel(carpeta, nombreDeAdjunto(req), req, longitud ? Number(longitud) : undefined);
-      return { tipo: 'adjunto', nombre: archivo.nombre, ruta: archivo.ruta, duracionS: archivo.duracionS! };
-    });
-    res.status(201).json({ reel: vistaDeReelChat(e) });
+    const cancelacion = new AbortController();
+    const cancelar = () => cancelacion.abort();
+    res.once('close', cancelar);
+    if (res.destroyed) cancelar();
+    let archivoAdquirido: string | undefined;
+    try {
+      const e = await productor().abrir(req.params.id, async carpeta => {
+        if (req.is('application/json')) {
+          const { url, permisoUso } = validar(EnlaceDeReferencia, req.body);
+          if (url === ENLACE_DE_REEL_CHAT) return referenciaDeReelChatSimulada(carpeta);
+          if (permisoUso !== true) {
+            throw new ErrorHttp(400, 'PERMISO_REFERENCIA_REQUERIDO', 'Confirma que tienes permiso para usar el vídeo de referencia.');
+          }
+          const permisoEnlace = { origen: new URL(url).origin, confirmadoEn: new Date().toISOString() };
+          const ruta = join(carpeta, `${randomUUID()}.mp4`);
+          try {
+            const metadata = await descargar({
+              url, rutaSalida: ruta, origenes: estudio.config.reelChatOrigenesMp4 ?? [], signal: cancelacion.signal,
+            });
+            archivoAdquirido = ruta;
+            return { tipo: 'enlace', nombre: 'Referencia MP4', ruta, duracionS: metadata.duracionSegundos, permisoEnlace };
+          } catch (error) {
+            if (error instanceof ReferenciaDemasiadoGrande) {
+              throw new ErrorHttp(413, 'REFERENCIA_DEMASIADO_GRANDE', 'El vídeo supera 256 MiB.');
+            }
+            throw enlaceInaccesible();
+          }
+        }
+        if (!req.is('video/mp4')) throw new ErrorHttp(400, 'SUBIDA_NO_VALIDA', 'Comparte un vídeo MP4 o un enlace MP4 autorizado.');
+        const longitud = req.get('content-length');
+        const archivo = await guardarSubidaDeReel(carpeta, nombreDeAdjunto(req), req, longitud ? Number(longitud) : undefined);
+        archivoAdquirido = archivo.ruta;
+        return { tipo: 'adjunto', nombre: archivo.nombre, ruta: archivo.ruta, duracionS: archivo.duracionS! };
+      }, cancelacion.signal);
+      archivoAdquirido = undefined;
+      if (!res.destroyed) res.status(201).json({ reel: vistaDeReelChat(e) });
+    } catch (error) {
+      if (!cancelacion.signal.aborted) throw error;
+    } finally {
+      res.off('close', cancelar);
+      if (archivoAdquirido) await rm(archivoAdquirido, { force: true });
+    }
   });
 
   rutas.post('/:id/reel/propuesta', async (req, res) => {
@@ -88,6 +123,7 @@ export function rutasDeReelDeChat(estudio: Estudio, chat: ServicioChat): express
 
   const errores: express.ErrorRequestHandler = (error, _req, _res, next) => {
     if (error instanceof ExpedienteOcupado) return next(new ErrorHttp(409, error.codigo, 'Hay otra operación sobre este reel. Consulta su estado.'));
+    if (error instanceof ErrorDeFotogramaDeReferencia && error.tipoDeReferencia === 'enlace') return next(enlaceInaccesible());
     if (error instanceof ErrorDeComanda) return next(new ErrorHttp(error.codigo === 'DATOS_NO_VALIDOS' ? 400 : 409, error.codigo, error.message));
     next(error);
   };

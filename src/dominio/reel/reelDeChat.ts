@@ -21,6 +21,10 @@ export const ExpedienteDeReelChat = z.strictObject({
     nombre: z.string(),
     archivo: z.string().regex(/^[a-z0-9][a-z0-9-]*\.mp4$/i),
     sha256: Sha256,
+    permisoEnlace: z.strictObject({
+      origen: z.url(),
+      confirmadoEn: z.iso.datetime(),
+    }).optional(),
   }),
   fotogramaSha256: Sha256,
   propuesta: z.strictObject({ idea: z.string(), duracionS: z.int(), revision: Sha256 }),

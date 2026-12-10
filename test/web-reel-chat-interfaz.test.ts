@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ReelChatError, reelEnChat, type ReelChat } from '../web/src/lib/reelEnChat.js';
+import { ReelChatError, reelEnChat, requierePermisoDeReferencia, type ReelChat } from '../web/src/lib/reelEnChat.js';
 
 const reel: ReelChat = {
   reelId: 'bruma',
@@ -62,4 +62,32 @@ test('conserva los errores de referencia inaccesible y revisión obsoleta', asyn
     Response.json({ error: { code: 'REVISION_OBSOLETA', message: 'La revisión ha cambiado' } }, { status: 409 }));
   await assert.rejects(reelEnChat.autorizar('chat', { revision: 'obsoleta', importeUsd: 0.05 }),
     (e) => e instanceof ReelChatError && e.status === 409 && e.code === 'REVISION_OBSOLETA');
+});
+
+test('pide permiso solo para enlaces distintos del fixture exacto de Bruma', () => {
+  assert.equal(requierePermisoDeReferencia(' https://referencias.society.test/bruma.mp4 '), false);
+  assert.equal(requierePermisoDeReferencia('https://referencias.society.test/bruma.mp4?ejemplo=1'), true);
+  assert.equal(requierePermisoDeReferencia('https://medio.example.test/bruma.mp4'), true);
+  assert.equal(requierePermisoDeReferencia('  '), false);
+});
+
+test('la referencia externa envía el permiso afirmativo junto a la URL, sin alterar Bruma', async (t) => {
+  const request = t.mock.method(globalThis, 'fetch', async (..._args: Parameters<typeof fetch>) => Response.json({ reel }));
+  const url = 'https://medio.example.test/bruma.mp4?fixture=1';
+  await reelEnChat.referencia('chat', url, true);
+  await reelEnChat.referencia('chat', 'https://referencias.society.test/bruma.mp4');
+  assert.deepEqual(JSON.parse(String(request.mock.calls[0]?.arguments[1]?.body)), { url, permisoUso: true });
+  assert.deepEqual(JSON.parse(String(request.mock.calls[1]?.arguments[1]?.body)), { url: 'https://referencias.society.test/bruma.mp4' });
+});
+
+test('conserva los códigos de permiso y de tamaño para que se pueda corregir la referencia', async (t) => {
+  const request = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ error: { code: 'PERMISO_REFERENCIA_REQUERIDO', message: 'Confirma el permiso.' } }, { status: 400 }));
+  const url = 'https://medio.example.test/bruma.mp4';
+  await assert.rejects(reelEnChat.referencia('chat', url),
+    (e) => e instanceof ReelChatError && e.code === 'PERMISO_REFERENCIA_REQUERIDO' && e.status === 400);
+  request.mock.mockImplementation(async () =>
+    Response.json({ error: { code: 'REFERENCIA_DEMASIADO_GRANDE', message: 'El vídeo supera 256 MiB.' } }, { status: 413 }));
+  await assert.rejects(reelEnChat.referencia('chat', url, true),
+    (e) => e instanceof ReelChatError && e.code === 'REFERENCIA_DEMASIADO_GRANDE' && e.status === 413);
 });

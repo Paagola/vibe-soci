@@ -12,10 +12,20 @@ const entradaLocal = [
   'mov,matroska,webm,avi,mpegts,mpeg,mpegvideo,flv,ogg,mp3,aac,wav,flac,aiff,asf,mxf',
 ];
 
-export function ejecutarFFmpeg(ruta: string, salida: string[], opciones: { antesEntrada?: string[]; cwd?: string } = {}) {
-  return ejecutar('ffmpeg', [
+export function ejecutarFFmpeg(ruta: string, salida: string[], opciones: { antesEntrada?: string[]; cwd?: string; signal?: AbortSignal } = {}) {
+  const proceso = ejecutar('ffmpeg', [
     '-hide_banner', '-nostdin', '-xerror', ...entradaLocal, ...(opciones.antesEntrada ?? []), '-i', ruta, ...salida,
-  ], { timeout: 120_000, maxBuffer: 8 * 1024 * 1024, cwd: opciones.cwd });
+  ], {
+    timeout: 120_000, maxBuffer: 8 * 1024 * 1024, cwd: opciones.cwd, signal: opciones.signal,
+    ...(opciones.signal && { killSignal: 'SIGKILL' }),
+  });
+  if (!opciones.signal) return proceso;
+  const cierre = new Promise<void>(resolve => proceso.child.once('close', resolve));
+  return proceso.catch(async error => {
+    // execFile puede rechazar al abortar antes de que el hijo deje de escribir en su destino.
+    await cierre;
+    throw error;
+  });
 }
 
 /** Ejecuta `tarea` sobre cada elemento con como máximo `limite` en vuelo; conserva el orden y deja de lanzar tras el primer error. */
@@ -67,8 +77,8 @@ function tasa(valor: string | undefined): number | undefined {
   return Number(partes[1]) / Number(partes[2]);
 }
 
-async function ejecutarFFprobe(argumentos: string[]) {
-  const proceso = ejecutar('ffprobe', argumentos, { maxBuffer: 2 * 1024 * 1024 });
+async function ejecutarFFprobe(argumentos: string[], signal?: AbortSignal) {
+  const proceso = ejecutar('ffprobe', argumentos, { maxBuffer: 2 * 1024 * 1024, signal });
   const { child } = proceso;
   let escalada: NodeJS.Timeout | undefined;
   // El timeout de execFile cierra las tuberías y puede perder datos de un proceso que ya terminó.
@@ -86,16 +96,16 @@ async function ejecutarFFprobe(argumentos: string[]) {
   }
 }
 
-export async function sondearVideo(ruta: string) {
+export async function sondearVideo(ruta: string, signal?: AbortSignal) {
   const archivo = await rutaDeFichero(ruta);
   const argumentos = [
     '-v', 'error', ...entradaLocal,
     '-show_entries', 'format=duration,start_time,format_name:format_tags=major_brand:stream=index,codec_type,codec_name,width,height,avg_frame_rate,r_frame_rate,duration,start_time:stream_disposition=attached_pic',
     '-of', 'json', '-i', archivo,
   ];
-  let { stdout, stderr } = await ejecutarFFprobe(argumentos);
+  let { stdout, stderr } = await ejecutarFFprobe(argumentos, signal);
   const reintento = !stdout.trim() && !stderr.trim();
-  if (reintento) ({ stdout, stderr } = await ejecutarFFprobe(argumentos));
+  if (reintento) ({ stdout, stderr } = await ejecutarFFprobe(argumentos, signal));
 
   const diagnostico = () => {
     const errores = stderr.trim();

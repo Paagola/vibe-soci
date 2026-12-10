@@ -73,7 +73,7 @@ test('SOCI-69 API: referencia de ensayo, idea editable y un solo envío con entr
   const ruta = rutaDe(await crearChat());
   const ajena = rutaDe(await crearChat());
   assert.deepEqual(await api.json(ruta), { status: 200, cuerpo: { reel: null } });
-  const inaccesible = await api.json(`${ruta}/referencia`, { url: 'https://referencias.society.test/ausente.mp4' });
+  const inaccesible = await api.json(`${ruta}/referencia`, { url: 'https://referencias.society.test/ausente.mp4', permisoUso: true });
   assert.equal(inaccesible.status, 422);
   assert.equal(inaccesible.cuerpo.error.code, 'REFERENCIA_INACCESIBLE');
   assert.equal((await api.json(ruta)).cuerpo.reel, null);
