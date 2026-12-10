@@ -18,6 +18,7 @@ import { rutasDelPanel } from './rutas/panel.js';
 import { rutasDelEstudio } from './rutas/estudio.js';
 import { rutasDePiezas } from './rutas/piezas.js';
 import { rutasDeProcesos } from './rutas/procesos.js';
+import { rutasDeReelDeChat } from './rutas/reelDeChat.js';
 import { rutasDeReels } from './rutas/reels.js';
 
 /** La interfaz del chat, compilada (npm run web:build). */
@@ -26,7 +27,10 @@ const CARPETA_WEB = join(RAIZ, 'web', 'dist');
 export function crearApp(estudio: Estudio, chat?: ServicioChat, herramientas?: HerramientasDeLaWeb, agencia = crearAgenciaWeb(estudio, chat)): express.Express {
   const app = express();
   // El chat lleva su propio límite (las fotos van dentro del JSON): va antes del lector general.
-  if (chat) app.use('/api/chat', rutasDelChat(chat, herramientas));
+  if (chat) {
+    app.use('/api/chat', rutasDeReelDeChat(estudio, chat));
+    app.use('/api/chat', rutasDelChat(chat, herramientas));
+  }
   app.use(express.json({ limit: '1mb' }));
 
   app.use('/api/agencia', rutasDeAgencia(agencia));

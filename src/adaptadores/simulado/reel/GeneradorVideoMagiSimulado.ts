@@ -4,12 +4,13 @@
  * por su clave de idempotencia y devuelve como bruto unos bytes deterministas por trabajo. La verificación del
  * bruto se simula con `analizadorBrutoSimulado` (no hace falta un MP4 de verdad para el Productor de generación).
  */
-import { mkdir } from 'node:fs/promises';
+import { createHash, randomUUID } from 'node:crypto';
+import { link, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { TARIFA_MAGI_USD_POR_SEGUNDO } from '../../higgsfield/GeneradorVideoMagi.js';
 import type { AnalizadorBruto } from '../../../aplicacion/reel/envioMagi.js';
-import type { EstadoVideo, GeneradorVideo, PeticionVideo, TrabajoVideo } from '../../../puertos/GeneradorVideo.js';
+import { PeticionVideo, type EstadoVideo, type GeneradorVideo, type TrabajoVideo } from '../../../puertos/GeneradorVideo.js';
 
 export interface OpcionesMagiSimulado {
   cuentaId?: string;
@@ -25,6 +26,8 @@ export interface OpcionesMagiSimulado {
   alConsultar?: (trabajo: TrabajoVideo) => Promise<void> | void;
   /** Bytes del bruto descargado (modo simulado del servidor: un MP4 de demostración); por defecto, bytes deterministas. */
   bruto?: (peticion: PeticionVideo) => Promise<Buffer>;
+  /** Conserva el trabajo simulado entre arranques del servidor, solo en datos del modo simulado. */
+  carpetaTrabajos?: string;
 }
 
 export interface LlamadasMagiSimulado { estimar: number; enviar: number; recuperar: number; consultar: number; descargar: number }
@@ -36,6 +39,7 @@ const perdida = () => new DOMException('Respuesta perdida (simulada)', 'TimeoutE
 const tarifaMagi = (peticion: PeticionVideo) => Number((peticion.duracion * TARIFA_MAGI_USD_POR_SEGUNDO).toFixed(4));
 
 export const URL_BRUTO_SIMULADO = 'https://cdn.simulado.test/magi/';
+const idDeClave = (clave: string) => createHash('sha256').update(clave).digest('hex');
 
 export class GeneradorVideoMagiSimulado implements GeneradorVideo {
   readonly cuentaId: string;
@@ -57,8 +61,19 @@ export class GeneradorVideoMagiSimulado implements GeneradorVideo {
   async enviar(peticion: PeticionVideo, clave: string): Promise<TrabajoVideo> {
     this.llamadas.enviar++;
     if (this.trabajos.has(clave)) throw new Error(`Magi simulado: la clave ${clave.slice(0, 12)}… ya se envió; no se reenvía.`);
-    const requestId = String(this.trabajos.size + 1);
+    const requestId = this.o.carpetaTrabajos ? idDeClave(clave) : String(this.trabajos.size + 1);
     const trabajo = { requestId, urlEstado: `https://api.higgsfield.ai/requests/${requestId}/status` };
+    if (this.o.carpetaTrabajos) {
+      await mkdir(this.o.carpetaTrabajos, { recursive: true });
+      const ruta = join(this.o.carpetaTrabajos, `${requestId}.json`);
+      const temporal = `${ruta}.${randomUUID()}.tmp`;
+      try {
+        await writeFile(temporal, JSON.stringify({ trabajo, peticion: PeticionVideo.parse(peticion) }), { flag: 'wx' });
+        await link(temporal, ruta);
+      } finally {
+        await rm(temporal, { force: true });
+      }
+    }
     this.trabajos.set(clave, trabajo);
     this.envios.push({ clave, peticion, requestId });
     if (this.llamadas.enviar === enesima(this.o.perderEnvio)) throw perdida();
@@ -67,7 +82,19 @@ export class GeneradorVideoMagiSimulado implements GeneradorVideo {
 
   async recuperar(clave: string): Promise<TrabajoVideo | undefined> {
     this.llamadas.recuperar++;
-    return this.trabajos.get(clave);
+    return this.trabajos.get(clave) ?? (await this.leerTrabajo(idDeClave(clave)))?.trabajo;
+  }
+
+  private async leerTrabajo(requestId: string): Promise<{ trabajo: TrabajoVideo; peticion: PeticionVideo } | undefined> {
+    if (!this.o.carpetaTrabajos || !/^[a-f0-9]{64}$/.test(requestId)) return;
+    const texto = await readFile(join(this.o.carpetaTrabajos, `${requestId}.json`), 'utf8').catch((e: NodeJS.ErrnoException) => {
+      if (e.code === 'ENOENT') return undefined;
+      throw e;
+    });
+    if (texto === undefined) return;
+    const { peticion, trabajo } = JSON.parse(texto);
+    if (trabajo?.requestId !== requestId || typeof trabajo.urlEstado !== 'string') throw new Error('Trabajo simulado inválido.');
+    return { trabajo, peticion: PeticionVideo.parse(peticion) };
   }
 
   async consultar(trabajo: TrabajoVideo): Promise<EstadoVideo> {
@@ -75,7 +102,7 @@ export class GeneradorVideoMagiSimulado implements GeneradorVideo {
     await this.o.alConsultar?.(trabajo);
     if (this.llamadas.consultar === enesima(this.o.perderConsulta)) throw perdida();
     if (this.o.esperar) return { estado: 'pendiente' };
-    const envio = this.envios.find(e => e.requestId === trabajo.requestId);
+    const envio = this.envios.find(e => e.requestId === trabajo.requestId) ?? await this.leerTrabajo(trabajo.requestId);
     if (!envio) throw new Error(`Magi simulado: trabajo desconocido ${trabajo.requestId}.`);
     const debitadoUsd = tarifaMagi(envio.peticion);
     const fallidos = typeof this.o.fallar === 'string' ? [this.o.fallar] : this.o.fallar ?? [];
@@ -88,8 +115,12 @@ export class GeneradorVideoMagiSimulado implements GeneradorVideo {
   /** Bytes deterministas por URL: el SHA-256 del bruto distingue cada trabajo (o el MP4 de demostración, si se pide). */
   async descargar(urlVideo: string): Promise<Buffer> {
     this.llamadas.descargar++;
-    const envio = this.o.bruto ? this.envios.find(e => urlVideo === `${URL_BRUTO_SIMULADO}${e.requestId}.mp4`) : undefined;
-    if (envio && this.o.bruto) return this.o.bruto(envio.peticion);
+    if (this.o.bruto) {
+      const requestId = urlVideo.startsWith(URL_BRUTO_SIMULADO) && urlVideo.endsWith('.mp4')
+        ? urlVideo.slice(URL_BRUTO_SIMULADO.length, -4) : '';
+      const envio = this.envios.find(e => e.requestId === requestId) ?? await this.leerTrabajo(requestId);
+      if (envio) return this.o.bruto(envio.peticion);
+    }
     return Buffer.from(`bruto Magi simulado ${urlVideo}`);
   }
 }
