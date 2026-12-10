@@ -28,6 +28,8 @@ export interface OpcionesMagiSimulado {
   bruto?: (peticion: PeticionVideo) => Promise<Buffer>;
   /** Conserva el trabajo simulado entre arranques del servidor, solo en datos del modo simulado. */
   carpetaTrabajos?: string;
+  tarifa?: (peticion: PeticionVideo) => number;
+  alEnviar?: (envio: { clave: string; peticion: PeticionVideo; requestId: string }) => void | Promise<void>;
 }
 
 export interface LlamadasMagiSimulado { estimar: number; enviar: number; recuperar: number; consultar: number; descargar: number }
@@ -55,7 +57,7 @@ export class GeneradorVideoMagiSimulado implements GeneradorVideo {
 
   async estimar(peticion: PeticionVideo): Promise<number> {
     this.llamadas.estimar++;
-    return tarifaMagi(peticion);
+    return (this.o.tarifa ?? tarifaMagi)(peticion);
   }
 
   async enviar(peticion: PeticionVideo, clave: string): Promise<TrabajoVideo> {
@@ -75,7 +77,9 @@ export class GeneradorVideoMagiSimulado implements GeneradorVideo {
       }
     }
     this.trabajos.set(clave, trabajo);
-    this.envios.push({ clave, peticion, requestId });
+    const envio = { clave, peticion, requestId };
+    this.envios.push(envio);
+    if (this.o.alEnviar) await this.o.alEnviar(envio);
     if (this.llamadas.enviar === enesima(this.o.perderEnvio)) throw perdida();
     return trabajo;
   }
@@ -104,7 +108,7 @@ export class GeneradorVideoMagiSimulado implements GeneradorVideo {
     if (this.o.esperar) return { estado: 'pendiente' };
     const envio = this.envios.find(e => e.requestId === trabajo.requestId) ?? await this.leerTrabajo(trabajo.requestId);
     if (!envio) throw new Error(`Magi simulado: trabajo desconocido ${trabajo.requestId}.`);
-    const debitadoUsd = tarifaMagi(envio.peticion);
+    const debitadoUsd = (this.o.tarifa ?? tarifaMagi)(envio.peticion);
     const fallidos = typeof this.o.fallar === 'string' ? [this.o.fallar] : this.o.fallar ?? [];
     if (fallidos.includes(trabajo.requestId)) {
       return { estado: 'fallido', motivo: 'Fallo remoto (simulado)', debitadoUsd, reembolsadoUsd: debitadoUsd };

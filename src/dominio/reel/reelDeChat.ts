@@ -3,9 +3,29 @@ import { Sha256 } from './contratos/comun.js';
 import { ErrorDeComanda } from './comanda.js';
 import { huella } from './huella.js';
 
+export const ImporteReelChat = z.number().nonnegative().refine(usd =>
+  Number.isSafeInteger(Math.round(usd * 1e9)) && Math.round(usd * 1e9) / 1e9 === usd,
+);
+const AutorizacionPreparacion = z.strictObject({ revision: Sha256, maximoUsd: ImporteReelChat });
+const PresupuestoEtapa = z.strictObject({
+  revision: Sha256, estimadoUsd: ImporteReelChat.optional(), maximoUsd: ImporteReelChat.optional(),
+  reservadoUsd: ImporteReelChat, cargoUsd: ImporteReelChat.optional(),
+  estado: z.enum(['cotizando', 'por_autorizar', 'reservado', 'en_curso', 'liquidado', 'liberado', 'incierto']),
+  partidas: z.array(z.strictObject({ id: z.string(), concepto: z.string(), estimadoUsd: ImporteReelChat })),
+});
+export type PresupuestoEtapa = z.infer<typeof PresupuestoEtapa>;
+const BloqueoPresupuesto = z.strictObject({
+  etapa: z.enum(['preparacion', 'video']), motivo: z.enum(['saldo', 'tope', 'incertidumbre']),
+  solicitadoUsd: ImporteReelChat.optional(), disponibleUsd: ImporteReelChat.optional(), topeUsd: ImporteReelChat.optional(),
+});
+const Consentimiento = AutorizacionPreparacion.extend({
+  persona: z.literal('usuario-local'), via: z.literal('web'), fecha: z.iso.datetime(),
+});
+
 export const PropuestaDeReelChat = z.strictObject({
   revision: Sha256,
   idea: z.string().trim().min(1).max(400).optional(),
+  autorizacionPreparacion: AutorizacionPreparacion.optional(),
 });
 
 export const AutorizacionDeReelChat = z.strictObject({
@@ -31,10 +51,24 @@ export const ExpedienteDeReelChat = z.strictObject({
   estado: z.enum(['propuesta', 'por_autorizar', 'generando', 'entregado', 'bloqueado']),
   autorizacion: AutorizacionDeReelChat.optional(),
   importeAutorizadoUsd: z.number().positive().optional(),
+  presupuesto: z.strictObject({ preparacion: PresupuestoEtapa, video: PresupuestoEtapa.optional() }).optional(),
+  consentimientoPreparacion: Consentimiento.optional(),
+  consentimientoVideo: Consentimiento.optional(),
+  trabajoVideo: z.strictObject({ requestId: z.string(), urlEstado: z.string() }).optional(),
   entrega: z.strictObject({ nombre: z.literal('reel.mp4'), sha256: Sha256 }).optional(),
-  bloqueo: z.strictObject({ codigo: z.string(), mensaje: z.string(), reintentable: z.boolean() }).optional(),
+  bloqueo: z.strictObject({
+    codigo: z.string(), mensaje: z.string(), reintentable: z.boolean(), presupuesto: BloqueoPresupuesto.optional(),
+  }).optional(),
 });
 export type ExpedienteDeReelChat = z.infer<typeof ExpedienteDeReelChat>;
+
+export class ErrorDePresupuestoReelChat extends Error {
+  constructor(
+    readonly codigo: 'REVISION_OBSOLETA' | 'AUTORIZACION_INSUFICIENTE' | 'TOPE_INSUFICIENTE' | 'SALDO_INSUFICIENTE' | 'ENVIO_INCIERTO',
+    readonly reel: ExpedienteDeReelChat,
+    mensaje: string,
+  ) { super(mensaje); }
+}
 
 export function revisionDePropuesta(reel: Pick<ExpedienteDeReelChat, 'reelId' | 'conversacionId' | 'referencia'>, idea: string, segundos: number): string {
   return huella(['propuesta-reel-chat', reel.conversacionId, reel.reelId, reel.referencia.sha256, idea, segundos]);
@@ -45,6 +79,12 @@ export function exigirRevisionDeReelChat(revision: string, vigente: string): voi
 }
 
 export function vistaDeReelChat(e: ExpedienteDeReelChat) {
+  const incierto = e.presupuesto?.preparacion.estado === 'incierto' || e.presupuesto?.video?.estado === 'incierto';
+  const sinIntento = e.presupuesto?.preparacion.estado === 'reservado' || e.presupuesto?.video?.estado === 'reservado'
+    || Boolean(e.consentimientoPreparacion && !e.presupuesto?.video && (e.presupuesto?.preparacion.estado === 'liquidado'
+      || (e.consentimientoPreparacion.maximoUsd === 0 && e.presupuesto?.preparacion.estado === 'en_curso')))
+    || Boolean(e.consentimientoVideo && e.presupuesto?.video?.estado === 'por_autorizar');
+  const activo = e.estado !== 'entregado' && (!e.bloqueo || e.bloqueo.reintentable);
   return {
     reelId: e.reelId,
     estado: e.estado,
@@ -52,6 +92,11 @@ export function vistaDeReelChat(e: ExpedienteDeReelChat) {
     propuesta: e.propuesta,
     autorizacion: e.autorizacion,
     bloqueo: e.bloqueo,
+    presupuesto: e.presupuesto,
+    reanudacion: e.presupuesto && (incierto
+      ? { permitida: false, motivo: 'requiere_conciliacion' as const }
+      : { permitida: activo && (sinIntento || Boolean(e.trabajoVideo)),
+        ...(activo && (e.trabajoVideo ? { motivo: 'ya_enviado' as const } : sinIntento ? { motivo: 'sin_intento' as const } : {})) }),
     entrega: e.entrega && {
       nombre: e.entrega.nombre,
       url: `/api/chat/${encodeURIComponent(e.conversacionId)}/reel/entrega`,

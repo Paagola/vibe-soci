@@ -28,7 +28,7 @@ test('envía el enlace como JSON y el MP4 crudo solo a la conversación', async 
   const [url, enlace] = primera.arguments;
   const [urlMp4, adjunto] = segunda.arguments;
   assert.ok(enlace && adjunto);
-  assert.equal(url, '/api/chat/chat/reel/referencia');
+  assert.equal(url, '/api/chat/chat/reel/referencia?presupuesto=etapas');
   assert.equal(urlMp4, url);
   assert.deepEqual(JSON.parse(String(enlace.body)), { url: 'https://referencias.society.test/bruma.mp4' });
   assert.equal(adjunto.body, mp4);

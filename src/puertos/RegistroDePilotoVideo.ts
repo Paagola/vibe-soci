@@ -22,8 +22,8 @@ export type ResultadoDeReserva =
   | { ok: false; comprometidoUsd: number; topeUsd: number };
 
 export interface RegistroDePilotoVideo {
-  /** Reserva `estimadoUsd` si la suma comprometida más esta no supera `topeUsd`. Idempotente por clave: repetirla no suma. */
-  reservar(entrada: Pick<EntradaDePiloto, 'clave' | 'estimadoUsd' | 'referencias' | 'prompt'>, topeUsd: number): Promise<ResultadoDeReserva>;
+  /** Reserva `estimadoUsd` si la suma comprometida más esta no supera `topeUsd`. Ejecuta validarNueva bajo el cerrojo, solo si hace falta una nueva reserva. */
+  reservar(entrada: Pick<EntradaDePiloto, 'clave' | 'estimadoUsd' | 'referencias' | 'prompt'>, topeUsd: number, validarNueva?: () => void): Promise<ResultadoDeReserva>;
   guardarUrls(clave: string, urls: string[]): Promise<void>;
   marcarEnviado(clave: string, requestId: string): Promise<void>;
   /** Libera la reserva: solo con prueba de que no hay cargo. */

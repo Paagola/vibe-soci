@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { EtiquetaSimulado, useModoSimulado } from '@/components/reel/modo';
-import { ReelChatError, reelEnChat, requierePermisoDeReferencia, type ReelChat } from '@/lib/reelEnChat';
+import {
+  ReelChatError, autorizacionDeVideo, envioIncierto, maximoAutorizable, permiteAprobarIdea, permiteReanudar,
+  reelEnChat, requierePermisoDeReferencia, type ReelChat,
+} from '@/lib/reelEnChat';
+import { LimiteDeEtapa, PresupuestoDeEtapa, importeReelChat } from './presupuesto-reel-chat';
 
 const boton = 'min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-disabled:opacity-60 aria-busy:opacity-60';
 const campo = 'min-h-11 w-full min-w-0 rounded-xl border border-border bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
-const usd = new Intl.NumberFormat('es-ES', { maximumSignificantDigits: 17 });
 const titulos: Record<ReelChat['estado'], string> = {
   propuesta: 'Propuesta de reel',
   por_autorizar: 'Autorizar reel',
@@ -34,10 +37,11 @@ function TarjetaReel({ id }: { id: string }) {
   const [aviso, setAviso] = useState<Aviso>();
   const [ocupado, setOcupado] = useState(false);
   const [lecturaPendiente, setLecturaPendiente] = useState(false);
-  const [reanudable, setReanudable] = useState(false);
+  const [expedienteRecuperado, setExpedienteRecuperado] = useState<string>();
   const vida = useRef<AbortController>(null);
   const escritura = useRef(false);
   const lectura = useRef<AbortController>(null);
+  const tarjeta = useRef<HTMLElement>(null);
   const titulo = useRef<HTMLHeadingElement>(null);
   const avisoRef = useRef<HTMLParagraphElement>(null);
   const enlaceRef = useRef<HTMLInputElement>(null);
@@ -46,30 +50,42 @@ function TarjetaReel({ id }: { id: string }) {
   const ideaRef = useRef<HTMLTextAreaElement>(null);
   const destino = useRef<DestinoFoco>(null);
   const focoDentro = useRef<HTMLElement | null>(null);
+  const focoSiRetirado = useRef<HTMLElement | null>(null);
   const tituloId = `${identificador}-titulo`;
   const avisoId = `${identificador}-aviso`;
+  const motivoId = `${identificador}-motivo-presupuesto`;
 
   useLayoutEffect(() => {
+    const anterior = focoSiRetirado.current;
     const objetivo = destino.current;
+    focoSiRetirado.current = null;
     destino.current = null;
-    if (!objetivo || !focoDentro.current) return;
-    if (document.activeElement !== document.body && document.activeElement !== focoDentro.current) return;
-    ({ titulo, aviso: avisoRef, enlace: enlaceRef, permiso: permisoRef, archivo: archivoRef, idea: ideaRef })[objetivo].current?.focus();
-    focoDentro.current = null;
+    if (objetivo) {
+      const origen = focoDentro.current;
+      focoDentro.current = null;
+      if (origen && (document.activeElement === document.body || document.activeElement === origen)) {
+        ({ titulo, aviso: avisoRef, enlace: enlaceRef, permiso: permisoRef, archivo: archivoRef, idea: ideaRef })[objetivo].current?.focus();
+      }
+    } else if (anterior && !anterior.isConnected && document.activeElement === document.body) {
+      titulo.current?.focus();
+    }
   });
 
-  const leer = useCallback(async (recuperar = false, enfocar = false) => {
+  const leer = useCallback(async (recuperar = false) => {
     if (escritura.current || lectura.current) return;
     const consulta = new AbortController();
     lectura.current = consulta;
     try {
       const actual = await reelEnChat.leer(id, consulta.signal);
       if (consulta.signal.aborted) return;
-      if (enfocar) destino.current = 'titulo';
+      const enfocado = document.activeElement;
+      if (enfocado instanceof HTMLElement && tarjeta.current?.contains(enfocado)) focoSiRetirado.current = enfocado;
       setReel(actual);
-      if (recuperar && actual?.estado === 'generando') setReanudable(true);
       setInaccesible(false);
-      if (recuperar) setAviso(undefined);
+      if (recuperar) {
+        if (actual?.estado === 'generando') setExpedienteRecuperado(actual.reelId);
+        setAviso(undefined);
+      }
       setLecturaPendiente(false);
     } catch (e) {
       if (consulta.signal.aborted) return;
@@ -98,11 +114,18 @@ function TarjetaReel({ id }: { id: string }) {
     };
   }, [leer]);
 
+  const incierto = envioIncierto(reel);
+  const estadoPreparacion = reel?.presupuesto?.preparacion?.estado;
+  const estadoVideo = reel?.presupuesto?.video?.estado;
+  const preparando = estadoPreparacion === 'reservado' || estadoPreparacion === 'en_curso';
+  const enCurso = !incierto && (preparando || reel?.estado === 'generando'
+    || estadoPreparacion === 'cotizando' || estadoVideo === 'cotizando');
+
   useEffect(() => {
-    if (reel?.estado !== 'generando') return;
+    if (!enCurso) return;
     const intervalo = window.setInterval(() => { if (!document.hidden) void leer(); }, 1800);
     return () => window.clearInterval(intervalo);
-  }, [leer, reel?.estado]);
+  }, [leer, enCurso]);
 
   async function actuar(operacion: () => Promise<ReelChat | null>, campoError?: DestinoFoco) {
     if (escritura.current || lecturaPendiente) return;
@@ -117,28 +140,39 @@ function TarjetaReel({ id }: { id: string }) {
       const actual = await operacion();
       if (turno?.signal.aborted) return;
       if (actual?.estado !== reel?.estado) destino.current = 'titulo';
+      if (document.activeElement === focoDentro.current) focoSiRetirado.current = focoDentro.current;
       setReel(actual);
     } catch (e) {
       if (turno?.signal.aborted) return;
       const conflicto = e instanceof ReelChatError && e.status === 409;
       const resultadoIncierto = !(e instanceof ReelChatError) || e.status >= 500;
-      if (conflicto || resultadoIncierto) {
+      let actual = e instanceof ReelChatError ? e.reel : undefined;
+      if (actual === undefined && (conflicto || resultadoIncierto)) {
         try {
-          const actual = await reelEnChat.leer(id, turno?.signal);
+          actual = await reelEnChat.leer(id, turno?.signal);
           if (turno?.signal.aborted) return;
-          setReel(actual);
-          if (actual?.estado === 'generando') setReanudable(true);
+          if (actual?.estado === 'generando') setExpedienteRecuperado(actual.reelId);
         } catch {
           if (turno?.signal.aborted) return;
           setLecturaPendiente(true);
         }
       }
+      if (actual !== undefined) setReel(actual);
+      if (envioIncierto(actual) || (actual?.bloqueo?.presupuesto && conflicto)) {
+        destino.current = 'titulo';
+        return;
+      }
+      if (e instanceof ReelChatError && e.code === 'ENVIO_INCIERTO') setLecturaPendiente(true);
       const faltaPermiso = campoError === 'enlace' && e instanceof ReelChatError && e.code === 'PERMISO_REFERENCIA_REQUERIDO';
       const campo = faltaPermiso ? 'permiso' : e instanceof ReelChatError && [400, 413, 422].includes(e.status) ? campoError : undefined;
       destino.current = campo ?? 'aviso';
       if (e instanceof ReelChatError && e.code === 'REVISION_OBSOLETA') {
-        setBorrador(undefined);
-        setAviso({ texto: 'La revisión ha cambiado. Revisa los datos vigentes antes de confirmar de nuevo.' });
+        if (actual) setBorrador(undefined);
+        const anterior = reel?.estado === 'propuesta' ? reel.presupuesto?.preparacion?.maximoUsd : reel?.presupuesto?.video?.maximoUsd;
+        const vigente = reel?.estado === 'propuesta' ? actual?.presupuesto?.preparacion?.maximoUsd : actual?.presupuesto?.video?.maximoUsd;
+        const cambio = anterior !== undefined && vigente !== undefined && anterior !== vigente
+          ? ` El máximo pasó de ${importeReelChat(anterior)} a ${importeReelChat(vigente)}.` : '';
+        setAviso({ texto: `La revisión ha cambiado.${cambio} Revisa los datos vigentes antes de confirmar de nuevo.` });
       } else if (faltaPermiso) {
         setPermisoUso(false);
         setAviso({ texto: avisoDePermiso, campo });
@@ -176,31 +210,38 @@ function TarjetaReel({ id }: { id: string }) {
   if (inaccesible) return null;
   const bloqueado = ocupado || lecturaPendiente;
   const idea = borrador && borrador.revision === reel?.propuesta.revision ? borrador.idea : reel?.propuesta.idea ?? '';
-  const autorizar = reel?.autorizacion;
-  const puedeReanudar = (reel?.estado === 'generando' && reanudable)
-    || (reel?.estado === 'bloqueado' && autorizar && reel.bloqueo?.reintentable);
+  const preparacion = reel?.presupuesto?.preparacion;
+  const video = reel?.presupuesto?.video;
+  const limite = reel?.bloqueo?.presupuesto;
+  const consentimiento = maximoAutorizable(preparacion);
+  const puedeReanudar = permiteReanudar(reel, expedienteRecuperado === reel?.reelId);
+  const puedeAprobar = permiteAprobarIdea(reel);
+  const autorizar = autorizacionDeVideo(reel);
+  const tituloActual = preparando ? 'Preparando el reel' : reel ? titulos[reel.estado] : 'Referencia para reel';
+  const estadoVisible = incierto ? 'El envío puede haberse cobrado. Pendiente de conciliación.'
+    : ocupado ? 'Enviando al estudio…'
+    : reel === undefined && !lecturaPendiente ? 'Consultando el estado del reel…'
+    : puedeReanudar && reel?.reanudacion?.motivo === 'sin_intento' ? 'Hay una operación autorizada que se puede reanudar.'
+    : preparando ? 'El estudio está preparando los insumos.'
+    : estadoPreparacion === 'cotizando' || estadoVideo === 'cotizando' ? 'Calculando presupuesto…'
+    : reel?.estado === 'generando' ? 'El estudio está preparando el MP4.'
+    : reel?.estado === 'entregado' ? 'El MP4 está listo.' : '';
+  const faltaCotizacion = (reel?.estado === 'propuesta' && !preparando && estadoPreparacion !== 'cotizando' && !puedeAprobar && !puedeReanudar)
+    || (reel?.estado === 'por_autorizar' && estadoVideo !== 'cotizando' && !autorizar && !puedeReanudar);
+  const consultar = lecturaPendiente || Boolean(limite) || incierto || faltaCotizacion;
   const descrito = (destinoCampo: DestinoFoco) => aviso?.campo === destinoCampo ? avisoId : undefined;
 
   return (
-    <section aria-labelledby={tituloId} className="hoja w-full min-w-0 space-y-3 rounded-2xl border border-border px-4 py-3 text-sm text-foreground">
+    <section ref={tarjeta} aria-labelledby={tituloId} className="hoja w-full min-w-0 space-y-3 rounded-2xl border border-border px-4 py-3 text-sm text-foreground">
       <div className="flex flex-wrap items-baseline gap-2">
-        <h2 id={tituloId} ref={titulo} tabIndex={-1} className="text-base font-semibold">
-          {reel ? titulos[reel.estado] : 'Referencia para reel'}
+        <h2 id={tituloId} ref={titulo} tabIndex={-1} aria-describedby={limite && limite.motivo !== 'incertidumbre' ? motivoId : undefined} className="text-base font-semibold">
+          {tituloActual}
         </h2>
         <EtiquetaSimulado activa />
       </div>
       {reel && <p className="wrap-anywhere text-muted-foreground">Referencia · {reel.referencia.nombre}</p>}
-      <p role="status" className={ocupado || reel === undefined || reel?.estado === 'generando' ? 'text-muted-foreground' : 'sr-only'}>
-        {ocupado ? 'Enviando al estudio…' : reel === undefined && !lecturaPendiente ? 'Consultando el estado del reel…'
-          : reel?.estado === 'generando' ? 'El estudio está preparando el MP4.' : reel?.estado === 'entregado' ? 'El MP4 está listo.' : ''}
-      </p>
+      <p role="status" className={estadoVisible ? 'text-muted-foreground' : 'sr-only'}>{estadoVisible}</p>
       {aviso && <p id={avisoId} ref={avisoRef} tabIndex={-1} role={aviso.campo ? undefined : 'alert'} className="wrap-anywhere text-destructive">{aviso.texto}</p>}
-      {lecturaPendiente && (
-        <button type="button" className={boton} onClick={(e) => {
-          focoDentro.current = e.currentTarget;
-          void leer(true, true);
-        }}>Volver a cargar el estado</button>
-      )}
 
       {reel === null && (
         <form className="space-y-3" onSubmit={enviarReferencia}>
@@ -249,39 +290,6 @@ function TarjetaReel({ id }: { id: string }) {
         </form>
       )}
 
-      {reel?.estado === 'propuesta' && (
-        <form className="space-y-3" onSubmit={(e) => {
-          e.preventDefault();
-          void actuar(() => reelEnChat.propuesta(id, reel.propuesta.revision, idea === reel.propuesta.idea ? undefined : idea), 'idea');
-        }}>
-          <p>Duración prevista · {reel.propuesta.duracionS} s</p>
-          <label className="grid gap-1">
-            Idea del reel
-            <textarea ref={ideaRef} className={campo} rows={3} value={idea} required readOnly={bloqueado}
-              aria-invalid={Boolean(descrito('idea'))} aria-describedby={descrito('idea')} onChange={(e) => {
-                setBorrador({ revision: reel.propuesta.revision, idea: e.target.value });
-                setAviso(undefined);
-              }} />
-          </label>
-          <button type="submit" className={boton} aria-disabled={lecturaPendiente} aria-busy={ocupado}>Aprobar propuesta</button>
-        </form>
-      )}
-
-      {reel?.estado === 'por_autorizar' && autorizar && (
-        <>
-          <p className="whitespace-pre-wrap wrap-anywhere">{reel.propuesta.idea}</p>
-          <p>Importe simulado · <strong>{usd.format(autorizar.importeUsd)} USD</strong>. Gasto real · 0 USD.</p>
-          <p className="wrap-anywhere text-muted-foreground">Revisión · {autorizar.revision}</p>
-          <button type="button" className={boton} aria-disabled={lecturaPendiente} aria-busy={ocupado}
-            onClick={() => void actuar(() => reelEnChat.autorizar(id, autorizar))}>Autorizar generación simulada</button>
-        </>
-      )}
-
-      {reel?.estado === 'bloqueado' && <p className="wrap-anywhere">{reel.bloqueo?.mensaje ?? 'El estudio no pudo completar el reel.'}</p>}
-      {puedeReanudar && (
-        <button type="button" className={boton} aria-disabled={bloqueado}
-          onClick={() => void actuar(() => reelEnChat.reanudar(id))}>Reanudar generación</button>
-      )}
       {reel?.estado === 'entregado' && reel.entrega && (
         <div className="space-y-3">
           <video aria-label="Reel entregado" className="aspect-[9/16] max-h-[45vh] max-w-full rounded-xl bg-black"
@@ -290,6 +298,76 @@ function TarjetaReel({ id }: { id: string }) {
             href={reel.entrega.url} download={reel.entrega.nombre}>Descargar MP4</a>
         </div>
       )}
+      {reel?.presupuesto && <p className="text-muted-foreground">Gasto real · 0 USD.</p>}
+      {preparacion && !video && <PresupuestoDeEtapa etapa="Preparación" presupuesto={preparacion} />}
+      {video && (
+        <>
+          <p>Happy Wan (HTTP) · {reel?.propuesta.duracionS} s</p>
+          <PresupuestoDeEtapa etapa="Vídeo" presupuesto={video} />
+        </>
+      )}
+      {limite && <LimiteDeEtapa bloqueo={limite} motivoId={motivoId} />}
+      {faltaCotizacion && !limite && !incierto && (
+        <p className="text-muted-foreground">El estudio todavía no ha facilitado un presupuesto para este paso.</p>
+      )}
+
+      {reel?.estado === 'propuesta' && !preparando && (
+        <form className="space-y-3" onSubmit={(e) => {
+          e.preventDefault();
+          if (!puedeAprobar) return;
+          void actuar(() => reelEnChat.propuesta(id, reel.propuesta.revision, idea === reel.propuesta.idea ? undefined : idea, consentimiento), 'idea');
+        }}>
+          <p>Duración prevista · {reel.propuesta.duracionS} s</p>
+          <label className="grid gap-1">
+            Idea del reel
+            <textarea ref={ideaRef} className={campo} rows={3} value={idea} required readOnly={bloqueado || incierto || puedeReanudar}
+              aria-invalid={Boolean(descrito('idea'))} aria-describedby={descrito('idea')} onChange={(e) => {
+                setBorrador({ revision: reel.propuesta.revision, idea: e.target.value });
+                setAviso(undefined);
+              }} />
+          </label>
+          {puedeAprobar && (
+            <button type="submit" className={boton} aria-disabled={lecturaPendiente} aria-busy={ocupado}>
+              {!consentimiento ? 'Aprobar propuesta' : consentimiento.maximoUsd === 0 ? 'Aprobar idea'
+                : `Aprobar idea y autorizar preparación hasta ${importeReelChat(consentimiento.maximoUsd)}`}
+            </button>
+          )}
+        </form>
+      )}
+
+      {reel?.estado === 'por_autorizar' && (
+        <p className="whitespace-pre-wrap wrap-anywhere">{reel.propuesta.idea}</p>
+      )}
+      {autorizar && (
+        <>
+          {!video && (
+            <>
+              <p>Importe simulado · <strong>{importeReelChat(autorizar.importeUsd)}</strong>. Gasto real · 0 USD.</p>
+              <p className="wrap-anywhere text-muted-foreground">Revisión · {autorizar.revision}</p>
+            </>
+          )}
+          <button type="button" className={boton} aria-disabled={lecturaPendiente} aria-busy={ocupado}
+            onClick={() => void actuar(() => reelEnChat.autorizar(id, autorizar))}>
+            {video ? `Autorizar vídeo hasta ${importeReelChat(autorizar.importeUsd)}` : 'Autorizar generación simulada'}
+          </button>
+        </>
+      )}
+
+      {reel?.estado === 'bloqueado' && !limite && !incierto && (
+        <p className="wrap-anywhere">{reel.bloqueo?.mensaje ?? 'El estudio no pudo completar el reel.'}</p>
+      )}
+      {puedeReanudar && (
+        <button type="button" className={boton} aria-disabled={lecturaPendiente} aria-busy={ocupado}
+          onClick={() => void actuar(() => reelEnChat.reanudar(id))}>
+          {preparacion && !video ? 'Reanudar preparación' : 'Reanudar generación'}
+        </button>
+      )}
+      {consultar && (
+        <button type="button" className={boton} aria-disabled={ocupado} onClick={() => void leer(true)}>
+          {lecturaPendiente ? 'Volver a cargar el estado' : 'Consultar estado'}
+        </button>
+      )}
+      {preparacion && video && <PresupuestoDeEtapa etapa="Preparación" presupuesto={preparacion} />}
     </section>
   );
 }

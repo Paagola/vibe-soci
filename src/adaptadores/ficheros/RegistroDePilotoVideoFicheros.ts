@@ -121,11 +121,12 @@ export class RegistroDePilotoVideoFicheros implements RegistroDePilotoVideo {
     return redondear(Object.values(entradas).filter(e => e.estado !== 'liberado' && e.clave !== salvo).reduce((s, e) => s + e.estimadoUsd, 0));
   }
 
-  reservar(entrada: Pick<EntradaDePiloto, 'clave' | 'estimadoUsd' | 'referencias' | 'prompt'>, topeUsd: number): Promise<ResultadoDeReserva> {
+  reservar(entrada: Pick<EntradaDePiloto, 'clave' | 'estimadoUsd' | 'referencias' | 'prompt'>, topeUsd: number, validarNueva?: () => void): Promise<ResultadoDeReserva> {
     return this.serializar(async () => {
       const entradas = await this.leer();
       const previa = entradas[entrada.clave];
       if (previa && previa.estado !== 'liberado') return { ok: true, entrada: previa, repetida: true } as const;
+      validarNueva?.();
       const comprometido = this.suma(entradas, entrada.clave);
       // Falla en cerrado: un tope no finito o negativo bloquea todo.
       if (!Number.isFinite(topeUsd) || topeUsd < 0 || redondear(comprometido + entrada.estimadoUsd) > topeUsd + 1e-9) {
@@ -143,7 +144,9 @@ export class RegistroDePilotoVideoFicheros implements RegistroDePilotoVideo {
       const entradas = await this.leer();
       const actual = entradas[clave];
       if (!actual) throw new Error(`El registro del piloto no conoce la clave ${clave}.`);
-      entradas[clave] = cambio(actual);
+      const actualizada = cambio(actual);
+      if (actualizada === actual) return;
+      entradas[clave] = actualizada;
       await this.escribir(entradas);
     });
   }
@@ -153,7 +156,10 @@ export class RegistroDePilotoVideoFicheros implements RegistroDePilotoVideo {
   }
 
   marcarEnviado(clave: string, requestId: string): Promise<void> {
-    return this.cambiar(clave, e => ({ ...e, estado: 'enviado', requestId }));
+    return this.cambiar(clave, e => {
+      if (e.requestId && e.requestId !== requestId) throw new Error('El registro ya tiene otro identificador para este envío.');
+      return e.estado === 'reservado' ? { ...e, estado: 'enviado', requestId } : e;
+    });
   }
 
   liberar(clave: string, motivo: string): Promise<void> {

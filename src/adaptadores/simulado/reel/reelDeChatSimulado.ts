@@ -2,7 +2,10 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import sharp from 'sharp';
 import { ProductorReelDeChat, type ReferenciaParaReelChat } from '../../../aplicacion/productor/reelDeChat.js';
-import { GeneradorVideoMagiSimulado } from './GeneradorVideoMagiSimulado.js';
+import type { EtapasDeReelChat } from '../../../aplicacion/productor/presupuestoReelChat.js';
+import { RegistroDePilotoVideoFicheros } from '../../ficheros/RegistroDePilotoVideoFicheros.js';
+import { estimarHappyWan, TOPE_PILOTO_HAPPY_WAN_USD } from '../../higgsfield/GeneradorVideoHappyWan.js';
+import { GeneradorVideoMagiSimulado, type OpcionesMagiSimulado } from './GeneradorVideoMagiSimulado.js';
 import { crearMediosDeDemostracion } from './mediosDeDemostracion.js';
 
 export const ENLACE_DE_REEL_CHAT = 'https://referencias.society.test/bruma.mp4';
@@ -21,11 +24,24 @@ export async function referenciaDeReelChatSimulada(carpeta: string): Promise<Ref
   return { tipo: 'enlace', nombre: 'bruma.mp4', ruta, duracionS };
 }
 
-export function crearProductorReelDeChatSimulado(carpetaDatosSimulado: string): ProductorReelDeChat {
+export function crearProductorReelDeChatSimulado(
+  carpetaDatosSimulado: string,
+  o: Partial<Omit<EtapasDeReelChat, 'video'>> & { doble?: Pick<OpcionesMagiSimulado, 'perderEnvio' | 'perderConsulta' | 'alEnviar' | 'tarifa'> } = {},
+): ProductorReelDeChat {
   const raiz = join(carpetaDatosSimulado, 'reel-chat');
-  return new ProductorReelDeChat(raiz, new GeneradorVideoMagiSimulado({
-    carpetaTrabajos: join(raiz, 'envios'),
-    bruto: ({ fotogramas: [fotograma], duracion }) =>
-      crearMediosDeDemostracion(join(dirname(fotograma!.ruta), 'clip-cache')).clip(fotograma!.ruta, duracion),
-  }));
+  const bruto: NonNullable<OpcionesMagiSimulado['bruto']> = ({ fotogramas: [fotograma], duracion }) =>
+    crearMediosDeDemostracion(join(dirname(fotograma!.ruta), 'clip-cache')).clip(fotograma!.ruta, duracion);
+  const anterior = new GeneradorVideoMagiSimulado({ carpetaTrabajos: join(raiz, 'envios'), bruto });
+  const video = new GeneradorVideoMagiSimulado({
+    carpetaTrabajos: join(raiz, 'envios-happy-wan'), cuentaId: 'happy-wan:simulado',
+    bruto, tarifa: estimarHappyWan, ...o.doble,
+  });
+  return new ProductorReelDeChat(raiz, anterior, {
+    video,
+    registro: o.registro ?? new RegistroDePilotoVideoFicheros(join(raiz, 'gasto', 'happy-wan-simulado.json')),
+    saldo: o.saldo ?? (() => undefined),
+    estimarPreparacion: o.estimarPreparacion ?? (() => 0),
+    preparar: o.preparar ?? (async () => 0),
+    topeUsd: o.topeUsd ?? TOPE_PILOTO_HAPPY_WAN_USD,
+  });
 }
