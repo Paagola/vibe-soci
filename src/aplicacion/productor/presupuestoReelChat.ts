@@ -1,4 +1,4 @@
-import { ErrorDePresupuestoReelChat, type ExpedienteDeReelChat, type PresupuestoEtapa } from '../../dominio/reel/reelDeChat.js';
+import { ErrorDePresupuestoReelChat, type ExpedienteDeReelChat, type MaterialDeGuia3D, type PresupuestoEtapa } from '../../dominio/reel/reelDeChat.js';
 import { huella } from '../../dominio/reel/huella.js';
 import type { GeneradorVideo, PeticionVideo } from '../../puertos/GeneradorVideo.js';
 import type { RegistroDePilotoVideo } from '../../puertos/RegistroDePilotoVideo.js';
@@ -13,10 +13,18 @@ export interface EtapasDeReelChat {
   topeUsd: number;
 }
 
+export interface PilotoHappyWanDeReelChat extends EtapasDeReelChat {
+  historicoConciliadoUsd?: number;
+  identidadPresupuesto?: string;
+  enviarReservado(peticion: PeticionVideo, clave: string, antesDelPost: () => Promise<void>): ReturnType<GeneradorVideo['enviar']>;
+  revisionEscena(e: ExpedienteDeReelChat): string | undefined;
+  prepararGuia(e: ExpedienteDeReelChat): Promise<MaterialDeGuia3D | undefined> | MaterialDeGuia3D | undefined;
+}
+
 export function presupuestoPreparacion(e: ExpedienteDeReelChat, importe?: number): PresupuestoEtapa {
   const usd = importe === undefined ? undefined : redondearUsd(importe);
   return {
-    revision: huella(['preparacion-reel-chat', e.propuesta.revision, e.fotogramaSha256, 'preparacion-simulada-v1', usd ?? null]),
+    revision: huella(['preparacion-reel-chat', e.propuesta.revision, e.fotogramaSha256, e.guia3D?.estado === 'vigente' ? e.guia3D.revision : (e.identidadPiloto ?? 'preparacion-simulada-v1'), usd ?? null]),
     estimadoUsd: usd, maximoUsd: usd, reservadoUsd: 0,
     estado: usd === undefined ? 'cotizando' : 'por_autorizar',
     partidas: usd === undefined ? [] : [{ id: 'preparacion', concepto: 'Preparación de la toma', estimadoUsd: usd }],
@@ -27,7 +35,9 @@ export function cotizacionVideo(e: ExpedienteDeReelChat, p: PeticionVideo, impor
   const estimadoUsd = redondearUsd(importe);
   const maximoUsd = Math.ceil(Math.round(estimadoUsd * 1e9) / 1e5) / 1e4;
   const identidad = { ...p, estimadoMaximoUsd: undefined, fotogramas: p.fotogramas.map(({ ruta: _ruta, ...f }) => f) };
-  const revision = huella(['video-reel-chat', e.propuesta.revision, identidad, estimadoUsd, maximoUsd]);
+  const guia = e.guia3D?.estado === 'vigente' ? e.guia3D : undefined;
+  const revision = huella(['video-reel-chat', e.propuesta.revision, identidad, estimadoUsd, maximoUsd, ...(guia ? [guia.revision] : [])]);
+  if (guia) guia.revisionVideo = revision;
   e.presupuesto!.video = {
     revision, estimadoUsd, maximoUsd, reservadoUsd: 0, estado: 'por_autorizar',
     partidas: [{ id: 'happy-wan', concepto: `Happy Wan HTTP, ${p.duracion} s`, estimadoUsd }],

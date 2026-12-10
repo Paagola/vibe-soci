@@ -2,7 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import sharp from 'sharp';
 import { ProductorReelDeChat, type ReferenciaParaReelChat } from '../../../aplicacion/productor/reelDeChat.js';
-import type { EtapasDeReelChat } from '../../../aplicacion/productor/presupuestoReelChat.js';
+import type { EtapasDeReelChat, PilotoHappyWanDeReelChat } from '../../../aplicacion/productor/presupuestoReelChat.js';
 import { RegistroDePilotoVideoFicheros } from '../../ficheros/RegistroDePilotoVideoFicheros.js';
 import { estimarHappyWan, TOPE_PILOTO_HAPPY_WAN_USD } from '../../higgsfield/GeneradorVideoHappyWan.js';
 import { GeneradorVideoMagiSimulado, type OpcionesMagiSimulado } from './GeneradorVideoMagiSimulado.js';
@@ -26,7 +26,7 @@ export async function referenciaDeReelChatSimulada(carpeta: string): Promise<Ref
 
 export function crearProductorReelDeChatSimulado(
   carpetaDatosSimulado: string,
-  o: Partial<Omit<EtapasDeReelChat, 'video'>> & { doble?: Pick<OpcionesMagiSimulado, 'perderEnvio' | 'perderConsulta' | 'alEnviar' | 'tarifa'> } = {},
+  o: Partial<Omit<EtapasDeReelChat, 'video'>> & { piloto?: PilotoHappyWanDeReelChat; doble?: Pick<OpcionesMagiSimulado, 'perderEnvio' | 'perderConsulta' | 'alEnviar' | 'tarifa'> } = {},
 ): ProductorReelDeChat {
   const raiz = join(carpetaDatosSimulado, 'reel-chat');
   const bruto: NonNullable<OpcionesMagiSimulado['bruto']> = ({ fotogramas: [fotograma], duracion }) =>
@@ -43,5 +43,5 @@ export function crearProductorReelDeChatSimulado(
     estimarPreparacion: o.estimarPreparacion ?? (() => 0),
     preparar: o.preparar ?? (async () => 0),
     topeUsd: o.topeUsd ?? TOPE_PILOTO_HAPPY_WAN_USD,
-  });
+  }, o.piloto);
 }

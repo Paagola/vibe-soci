@@ -4,6 +4,7 @@
  *   envío    POST /<modelo> con Idempotency-Key → { request_id, status_url }
  *   estado   GET status_url hasta completed | failed | nsfw | canceled (2 s × 1,5, máx. 10 s)
  */
+import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { ErrorDeServicio, ErrorDeUsuario } from '../../dominio/errores.js';
 import type { TrabajoEnviado } from '../../puertos/GeneradorImagen.js';
@@ -58,6 +59,12 @@ export interface OpcionesCliente {
   esperaMaximaMs?: number;
 }
 
+/** Identidad derivada del KEY_ID, sin exponer la credencial. */
+export function cuentaDeHiggsfield(credencial: string): string {
+  const keyId = credencial.split(':')[0] ?? '';
+  return 'higgsfield:' + createHash('sha256').update(keyId).digest('hex').slice(0, 16);
+}
+
 export class ClienteHiggsfield {
   private readonly fetch: typeof fetch;
   private readonly dormir: (ms: number) => Promise<void>;
@@ -70,6 +77,10 @@ export class ClienteHiggsfield {
     this.fetch = opciones.fetch ?? fetch;
     this.dormir = opciones.dormir ?? ((ms) => new Promise((resolver) => setTimeout(resolver, ms)));
     this.esperaMaximaMs = opciones.esperaMaximaMs ?? 15 * 60_000;
+  }
+
+  get cuentaId(): string {
+    return cuentaDeHiggsfield(this.credencial);
   }
 
   /** Sube un archivo y devuelve su URL pública para usarla como referencia. */
@@ -109,6 +120,10 @@ export class ClienteHiggsfield {
   ): Promise<TrabajoEnviado> {
     const envio = await this.pedirJson('POST', `${BASE}/${modelo}`, RespuestaEnvio, cuerpo, { 'Idempotency-Key': claveIdempotencia }, reintentar);
     return { requestId: envio.request_id, urlEstado: envio.status_url ?? `${BASE}/requests/${envio.request_id}/status` };
+  }
+
+  trabajoPorId(requestId: string): TrabajoEnviado {
+    return { requestId, urlEstado: `${BASE}/requests/${encodeURIComponent(requestId)}/status` };
   }
 
   /** Consulta el estado hasta que termina y devuelve la URL de la imagen. */

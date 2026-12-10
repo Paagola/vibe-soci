@@ -9,13 +9,15 @@ import {
   ErrorDePresupuestoReelChat, ExpedienteDeReelChat, exigirRevisionDeReelChat, revisionDePropuesta,
   type AutorizacionDeReelChat, type PropuestaDeReelChat,
 } from '../../dominio/reel/reelDeChat.js';
+import { exigirGuia3D, instruccionesDeGuia3D, prepararGuia3D, vigenciaDeGuia3D } from './guia3DDeReelChat.js';
 import { huella } from '../../dominio/reel/huella.js';
+import { HistorialDePilotoNoConciliado } from '../../puertos/RegistroDePilotoVideo.js';
 import { ExpedienteOcupado } from '../../puertos/AlmacenExpedientesReel.js';
 import { EnvioRechazado, PeticionVideo, type GeneradorVideo, type TrabajoVideo } from '../../puertos/GeneradorVideo.js';
 import { redondearUsd } from '../reel/presupuestoDeModelos.js';
 import { identidadDeArchivo } from '../reel/prepararGeneracion.js';
 import { claveDeVideo, cotizacionVideo, marcarIncierto, nuevoConsentimiento, presupuestoPreparacion, revisarConsentimiento,
-  type EtapasDeReelChat } from './presupuestoReelChat.js';
+  type EtapasDeReelChat, type PilotoHappyWanDeReelChat } from './presupuestoReelChat.js';
 
 export interface ReferenciaParaReelChat {
   tipo: 'adjunto' | 'enlace';
@@ -56,6 +58,12 @@ async function extraerFotogramaDeReferencia(entrada: ReferenciaParaReelChat, des
   if (!await extraer()) throw new ErrorDeFotogramaDeReferencia(entrada.tipo);
 }
 
+export class PilotoDeReelChatNoDisponible extends Error {
+  constructor() {
+    super('El piloto Happy Wan HTTP no está disponible para esta conversación.');
+  }
+}
+
 const IDEA = 'Abrir con el encuadre de la referencia, acercarse al motivo principal y sostenerlo en el cierre.';
 const DATOS = 'expediente.json';
 const FOTOGRAMA = 'fotograma.png';
@@ -69,6 +77,7 @@ export class ProductorReelDeChat {
     private readonly raiz: string,
     private readonly video: GeneradorVideo & Required<Pick<GeneradorVideo, 'recuperar'>>,
     private readonly etapas?: EtapasDeReelChat,
+    private readonly piloto?: PilotoHappyWanDeReelChat,
   ) {}
 
   private carpeta(id: string): string {
@@ -87,9 +96,22 @@ export class ProductorReelDeChat {
     return reel;
   }
 
+  private identidadPiloto(e: PilotoHappyWanDeReelChat): string {
+    return huella(['happy-wan-http', e.video.cuentaId, e.identidadPresupuesto ?? null]);
+  }
+
+  private pilotoVigente(e: ExpedienteDeReelChat): PilotoHappyWanDeReelChat | undefined {
+    return e.piloto && this.piloto && e.identidadPiloto === this.identidadPiloto(this.piloto) ? this.piloto : undefined;
+  }
+
   async leerParaVista(id: string): Promise<ExpedienteDeReelChat | undefined> {
     let e = await this.leer(id);
-    if (!e?.presupuesto) return e;
+    if (!e?.presupuesto || (e.piloto && !this.pilotoVigente(e))) return e;
+    const piloto = this.pilotoVigente(e);
+    if (piloto && !e.trabajoVideo && e.presupuesto.video?.estado !== 'incierto') {
+      e.guia3D = vigenciaDeGuia3D(e, piloto, Boolean(e.presupuesto.video));
+    }
+    if (piloto && e.trabajoVideo && e.estado === 'generando') this.iniciar(id);
     const preparacion = e.presupuesto.preparacion.estado;
     if (preparacion !== 'en_curso' && preparacion !== 'incierto' && !this.videoSinIdentificador(e)) return e;
     const cerrojo = await readFile(join(this.carpeta(id), '.orquestacion.lock'), 'utf8').catch((error: NodeJS.ErrnoException) => {
@@ -130,7 +152,7 @@ export class ProductorReelDeChat {
   private async buscarVideo(e: ExpedienteDeReelChat): Promise<TrabajoVideo | undefined> {
     if (!e.consentimientoVideo) return;
     try {
-      return await this.exigirEtapas().video.recuperar?.(claveDeVideo(e));
+      return await this.exigirEtapas(e).video.recuperar?.(claveDeVideo(e));
     } catch {
       // Una consulta fallida tampoco prueba que se pueda volver a enviar.
       return undefined;
@@ -165,15 +187,18 @@ export class ProductorReelDeChat {
   private async exigirExpediente(id: string): Promise<ExpedienteDeReelChat> {
     const e = await this.leer(id);
     if (!e) throw new ErrorDeComanda('FUERA_DE_PASO', 'Comparte primero una referencia en esta conversación.');
+    if (e.piloto && !this.pilotoVigente(e)) throw new PilotoDeReelChatNoDisponible();
     return e;
   }
 
   async abrir(
-    id: string, traer: (carpeta: string) => Promise<ReferenciaParaReelChat>, signal?: AbortSignal, porEtapas = false,
+    id: string, traer: (carpeta: string) => Promise<ReferenciaParaReelChat>, signal?: AbortSignal, porEtapas = false, solicitarPiloto = false,
   ): Promise<ExpedienteDeReelChat> {
     return this.conCerrojo(id, async carpeta => {
       signal?.throwIfAborted();
       if (await this.leer(id)) throw new ErrorDeComanda('FUERA_DE_PASO', 'Ya hay un reel en esta conversación.');
+      const piloto = solicitarPiloto ? this.piloto : undefined;
+      if (solicitarPiloto && !piloto) throw new PilotoDeReelChatNoDisponible();
       const entrada = await traer(carpeta);
       const fotograma = join(carpeta, FOTOGRAMA);
       const temporal = join(carpeta, `.${randomUUID()}.png`);
@@ -191,10 +216,15 @@ export class ProductorReelDeChat {
         };
         const duracionS = Math.max(4, Math.min(8, Math.round(entrada.duracionS)));
         const e: ExpedienteDeReelChat = {
-          ...base, estado: 'propuesta',
+          ...base, ...(piloto && { piloto: 'happy-wan' as const, identidadPiloto: this.identidadPiloto(piloto) }), estado: 'propuesta',
           propuesta: { idea: IDEA, duracionS, revision: revisionDePropuesta(base, IDEA, duracionS) },
         };
-        if (porEtapas && this.etapas) e.presupuesto = { preparacion: presupuestoPreparacion(e, this.etapas.estimarPreparacion(e)) };
+        if (piloto) {
+          e.guia3D = await prepararGuia3D(e, piloto);
+          e.guia3D = vigenciaDeGuia3D(e, piloto);
+        }
+        const etapas = piloto ?? this.etapas;
+        if ((porEtapas || piloto) && etapas) e.presupuesto = { preparacion: presupuestoPreparacion(e, etapas.estimarPreparacion(e)) };
         signal?.throwIfAborted();
         await rename(temporal, fotograma);
         movido = true;
@@ -208,18 +238,28 @@ export class ProductorReelDeChat {
   }
 
   private peticion(e: ExpedienteDeReelChat): PeticionVideo {
+    const guia = e.guia3D?.estado === 'vigente' ? e.guia3D : undefined;
     return PeticionVideo.parse({
       ...(e.presupuesto
         ? { modelo: 'happy-wan', modo: 'reference-to-video', resolucion: '720p' }
         : { modo: 'image-to-video', resolucion: '1080p' }),
       aspecto: '9:16', duracion: e.propuesta.duracionS, audio: false,
-      prompt: e.propuesta.idea,
-      fotogramas: [{ ruta: join(this.carpeta(e.conversacionId), FOTOGRAMA), sha256: e.fotogramaSha256, etiqueta: 'Referencia de la conversación' }],
+      prompt: guia ? `${e.propuesta.idea}
+
+${instruccionesDeGuia3D(guia)}` : e.propuesta.idea,
+      fotogramas: e.piloto ? guia?.fotogramas : [
+        { ruta: join(this.carpeta(e.conversacionId), FOTOGRAMA), sha256: e.fotogramaSha256, etiqueta: 'Referencia de la conversación' },
+      ],
       estimadoMaximoUsd: e.importeAutorizadoUsd,
     });
   }
 
-  private exigirEtapas(): EtapasDeReelChat {
+  private exigirEtapas(e: ExpedienteDeReelChat): EtapasDeReelChat {
+    if (e.piloto) {
+      const piloto = this.pilotoVigente(e);
+      if (!piloto) throw new PilotoDeReelChatNoDisponible();
+      return piloto;
+    }
     if (!this.etapas) throw new ErrorDeComanda('FUERA_DE_PASO', 'El presupuesto por etapas no está disponible.');
     return this.etapas;
   }
@@ -240,7 +280,7 @@ export class ProductorReelDeChat {
       await this.guardar(e);
       throw this.errorIncierto(e);
     }
-    const etapas = this.exigirEtapas();
+    const etapas = this.exigirEtapas(e);
     if (prep.estado === 'reservado') {
       try {
         prep.estado = 'en_curso';
@@ -267,21 +307,27 @@ export class ProductorReelDeChat {
 
   private async aprobarPorEtapas(e: ExpedienteDeReelChat, d: z.infer<typeof PropuestaDeReelChat>): Promise<ExpedienteDeReelChat> {
     const etapa = e.presupuesto!.preparacion;
+    const piloto = this.pilotoVigente(e);
     if (etapa.estado === 'incierto' && e.consentimientoPreparacion?.maximoUsd !== 0) throw this.errorIncierto(e);
     if (d.revision !== e.propuesta.revision) {
       throw new ErrorDePresupuestoReelChat('REVISION_OBSOLETA', e, 'Revisa la propuesta vigente.');
     }
     if (e.estado !== 'propuesta' && etapa.estado !== 'incierto') return e;
+    if (piloto && (d.idea === undefined || d.idea === e.propuesta.idea)) await this.comprobarGuia(e, piloto);
     if (e.consentimientoPreparacion) {
       revisarConsentimiento(e, d.autorizacionPreparacion?.revision, d.autorizacionPreparacion?.maximoUsd);
       return this.terminarPreparacion(e);
     }
     const idea = d.idea ?? e.propuesta.idea;
     const revision = revisionDePropuesta(e, idea, e.propuesta.duracionS);
+    const cambioDeIdea = revision !== e.propuesta.revision;
     e.propuesta = { ...e.propuesta, idea, revision };
-    const vigente = presupuestoPreparacion(e, this.exigirEtapas().estimarPreparacion(e));
+    if (piloto && cambioDeIdea) e.guia3D = await prepararGuia3D(e, piloto);
+    const vigente = presupuestoPreparacion(e, this.exigirEtapas(e).estimarPreparacion(e));
     if (vigente.revision !== etapa.revision) {
       e.presupuesto!.preparacion = vigente;
+      if (piloto) await this.comprobarGuia(e, piloto);
+      delete e.bloqueo;
       await this.guardar(e);
       throw new ErrorDePresupuestoReelChat('REVISION_OBSOLETA', e, 'La idea se guardó. Revisa el presupuesto actualizado.');
     }
@@ -310,13 +356,24 @@ export class ProductorReelDeChat {
     });
   }
 
+  private async comprobarGuia(e: ExpedienteDeReelChat, piloto: PilotoHappyWanDeReelChat, video = false): Promise<void> {
+    try {
+      await exigirGuia3D(e, piloto, video);
+    } catch (error) {
+      if (error instanceof ErrorDePresupuestoReelChat) await this.guardar(e);
+      throw error;
+    }
+  }
+
   private async autorizarPorEtapas(id: string, d: z.infer<typeof AutorizacionDeReelChat>): Promise<ExpedienteDeReelChat> {
     const autorizada = await this.conCerrojo(id, async () => {
       const e = await this.exigirExpediente(id);
       let etapa = e.presupuesto!.video;
       if (!etapa) throw new ErrorDeComanda('FUERA_DE_PASO', 'Aprueba primero la preparación del reel.');
       if (etapa.estado === 'incierto') throw this.errorIncierto(e);
-      const etapas = this.exigirEtapas();
+      const etapas = this.exigirEtapas(e);
+      const piloto = this.pilotoVigente(e);
+      if (piloto && !e.trabajoVideo) await this.comprobarGuia(e, piloto, true);
       const peticion = this.peticion(e);
       if (!e.consentimientoVideo) {
         const anterior = etapa.revision;
@@ -347,10 +404,15 @@ export class ProductorReelDeChat {
         const reserva = await etapas.registro.reservar({
           clave: claveDeVideo(e), estimadoUsd: d.importeUsd, prompt: peticion.prompt,
           referencias: peticion.fotogramas.map(({ etiqueta, sha256 }) => ({ etiqueta, sha256 })),
-        }, etapas.topeUsd, () => {
+        }, etapas.topeUsd, comprometidoUsd => {
           const saldo = etapas.saldo();
-          if (saldo !== undefined && (!Number.isFinite(saldo) || saldo < d.importeUsd)) {
-            throw bloqueoDePresupuesto('saldo', Number.isFinite(saldo) ? Math.max(0, redondearUsd(saldo)) : undefined);
+          // En HTTP el saldo debe estar conciliado y cubrir también las reservas ya comprometidas.
+          const compromisosNuevos = piloto ? Math.max(0, comprometidoUsd - (piloto.historicoConciliadoUsd ?? 0)) : 0;
+          const disponible = saldo === undefined ? undefined : saldo - compromisosNuevos;
+          if ((e.piloto && disponible === undefined) || (disponible !== undefined
+            && (!Number.isFinite(disponible) || redondearUsd(disponible) < d.importeUsd))) {
+            throw bloqueoDePresupuesto('saldo', disponible !== undefined && Number.isFinite(disponible)
+              ? Math.max(0, redondearUsd(disponible)) : undefined);
           }
         });
         if (!reserva.ok) throw bloqueoDePresupuesto('tope', Math.max(0, redondearUsd(reserva.topeUsd - reserva.comprometidoUsd)));
@@ -360,6 +422,12 @@ export class ProductorReelDeChat {
           throw this.errorIncierto(e);
         }
       } catch (error) {
+        if (error instanceof HistorialDePilotoNoConciliado) {
+          e.bloqueo = { codigo: 'HISTORIAL_NO_CONCILIADO', mensaje: error.message, reintentable: false };
+          delete e.consentimientoVideo;
+          await this.guardar(e);
+          throw new ErrorDePresupuestoReelChat('HISTORIAL_NO_CONCILIADO', e, error.message);
+        }
         if (error instanceof ErrorDePresupuestoReelChat) await this.guardar(e);
         throw error;
       }
@@ -453,8 +521,17 @@ export class ProductorReelDeChat {
     return e;
   }
 
+  private async cancelarPorGuia(
+    e: ExpedienteDeReelChat, piloto: PilotoHappyWanDeReelChat, error: ErrorDePresupuestoReelChat,
+  ): Promise<void> {
+    await piloto.registro.liberar(claveDeVideo(e), error.message);
+    Object.assign(e.presupuesto!.video!, { estado: 'liberado', reservadoUsd: 0, cargoUsd: 0 });
+    e.estado = 'bloqueado';
+    await this.guardar(e);
+  }
+
   private async trabajoPorEtapas(e: ExpedienteDeReelChat, peticion: PeticionVideo): Promise<TrabajoVideo | undefined> {
-    const etapas = this.exigirEtapas();
+    const etapas = this.exigirEtapas(e);
     const video = e.presupuesto!.video!;
     const clave = claveDeVideo(e);
     if (e.trabajoVideo) {
@@ -478,10 +555,17 @@ export class ProductorReelDeChat {
     }
     video.estado = 'en_curso';
     await this.guardar(e);
+    const piloto = this.pilotoVigente(e);
     let trabajo: TrabajoVideo;
     try {
-      trabajo = await etapas.video.enviar(peticion, clave);
+      trabajo = piloto ? await piloto.enviarReservado(peticion, clave, async () => {
+        await exigirGuia3D(e, piloto, true);
+      }) : await etapas.video.enviar(peticion, clave);
     } catch (error) {
+      if (piloto && error instanceof ErrorDePresupuestoReelChat) {
+        await this.cancelarPorGuia(e, piloto, error);
+        return;
+      }
       if (error instanceof EnvioRechazado) {
         await etapas.registro.liberar(clave, 'El generador rechazó la petición sin cargo.');
         video.estado = 'liberado';
@@ -507,10 +591,20 @@ export class ProductorReelDeChat {
       const e = await this.exigirExpediente(id);
       if (e.estado !== 'generando' || !e.autorizacion || e.importeAutorizadoUsd === undefined) return;
       try {
+        const piloto = this.pilotoVigente(e);
+        if (piloto && !e.trabajoVideo && e.presupuesto?.video?.estado === 'reservado') {
+          try {
+            await exigirGuia3D(e, piloto, true);
+          } catch (error) {
+            if (!(error instanceof ErrorDePresupuestoReelChat)) throw error;
+            await this.cancelarPorGuia(e, piloto, error);
+            return;
+          }
+        }
         const peticion = this.peticion(e);
         const fotograma = await identidadDeArchivo(join(carpeta, FOTOGRAMA));
         if (fotograma.sha256 !== e.fotogramaSha256) throw new Error('El fotograma de referencia cambió.');
-        const generador = e.presupuesto ? this.exigirEtapas().video : this.video;
+        const generador = e.presupuesto ? this.exigirEtapas(e).video : this.video;
         let trabajo: TrabajoVideo | undefined;
         if (e.presupuesto) {
           trabajo = await this.trabajoPorEtapas(e, peticion);
@@ -530,16 +624,22 @@ export class ProductorReelDeChat {
         }
         const resultado = await generador.consultar(trabajo);
         if (e.presupuesto && resultado.estado === 'fallido' && resultado.debitadoUsd === 0) {
-          await this.exigirEtapas().registro.resolverTrabajo(trabajo.requestId, 'liberado', 'Trabajo sin débito.');
+          await this.exigirEtapas(e).registro.resolverTrabajo(trabajo.requestId, 'liberado', 'Trabajo sin débito.');
           Object.assign(e.presupuesto.video!, { estado: 'liberado', reservadoUsd: 0, cargoUsd: 0 });
           e.estado = 'bloqueado';
           e.bloqueo = { codigo: 'ENVIO_RECHAZADO', mensaje: 'La petición terminó sin cargo.', reintentable: false };
           await this.guardar(e);
           return;
         }
-        if (resultado.estado !== 'completado') throw new Error('El trabajo simulado aún no ha entregado vídeo.');
+        if (e.piloto && resultado.estado === 'pendiente') return;
+        if (e.piloto && resultado.estado === 'fallido') {
+          marcarIncierto(e, 'video');
+          await this.guardar(e);
+          return;
+        }
+        if (resultado.estado !== 'completado') throw new Error('El trabajo aún no ha entregado vídeo.');
         if (e.presupuesto) {
-          await this.exigirEtapas().registro.resolverTrabajo(trabajo.requestId, 'completado');
+          await this.exigirEtapas(e).registro.resolverTrabajo(trabajo.requestId, 'completado');
           const p = e.presupuesto.video!;
           p.estado = 'liquidado';
           p.cargoUsd = resultado.debitadoUsd;
@@ -552,7 +652,7 @@ export class ProductorReelDeChat {
           if (!sonda.esMp4 || sonda.metadata.codecVideo !== 'h264'
             || sonda.metadata.ancho * 16 !== sonda.metadata.alto * 9
             || Math.abs(sonda.metadata.duracionSegundos - peticion.duracion) > 0.1) {
-            throw new Error('La salida simulada no cumple el formato vertical, la duración o el códec del reel.');
+            throw new Error('La salida no cumple el formato vertical, la duración o el códec del reel.');
           }
           const { sha256 } = await identidadDeArchivo(temporal);
           await rename(temporal, join(carpeta, VIDEO));
@@ -563,7 +663,7 @@ export class ProductorReelDeChat {
         }
       } catch {
         e.estado = 'bloqueado';
-        e.bloqueo = { codigo: 'GENERACION_INTERRUMPIDA', mensaje: 'La generación simulada se interrumpió. Puedes reanudarla.', reintentable: true };
+        e.bloqueo = { codigo: 'GENERACION_INTERRUMPIDA', mensaje: 'La generación se interrumpió. Puedes reanudarla.', reintentable: true };
       }
       await this.guardar(e);
     }).catch(error => {

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { EtiquetaSimulado, useModoSimulado } from '@/components/reel/modo';
 import {
-  ReelChatError, autorizacionDeVideo, envioIncierto, maximoAutorizable, permiteAprobarIdea, permiteReanudar,
-  reelEnChat, requierePermisoDeReferencia, type ReelChat,
+  ReelChatError, autorizacionDeVideo, envioIncierto, guia3DVigente, maximoAutorizable, permiteAprobarIdea, permiteReanudar,
+  reelEnChat, requiereGuia3D, requierePermisoDeReferencia, type ReelChat,
 } from '@/lib/reelEnChat';
+import { Guia3DDelReel } from './guia-3d-del-reel';
 import { LimiteDeEtapa, PresupuestoDeEtapa, importeReelChat } from './presupuesto-reel-chat';
 
 const boton = 'min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-disabled:opacity-60 aria-busy:opacity-60';
@@ -16,19 +17,21 @@ const titulos: Record<ReelChat['estado'], string> = {
   bloqueado: 'Reel bloqueado',
 };
 
-type DestinoFoco = 'titulo' | 'aviso' | 'enlace' | 'permiso' | 'archivo' | 'idea';
+type DestinoFoco = 'titulo' | 'aviso' | 'enlace' | 'permiso' | 'archivo' | 'idea' | 'guia';
 type Aviso = { texto: string; campo?: DestinoFoco };
 const avisoDePermiso = 'Confirma que tienes permiso para usar el vídeo de referencia.';
 const mensajeDe = (e: unknown) => e instanceof Error ? e.message : 'El estudio no pudo completar la operación.';
 
 export function ReelEnChat({ conversacionId }: { conversacionId: string }) {
   const simulado = useModoSimulado();
-  return simulado ? <TarjetaReel key={conversacionId} id={conversacionId} /> : null;
+  return <TarjetaReel key={conversacionId} id={conversacionId} simulado={simulado} />;
 }
 
-function TarjetaReel({ id }: { id: string }) {
+function TarjetaReel({ id, simulado }: { id: string; simulado: boolean }) {
   const identificador = useId();
   const [reel, setReel] = useState<ReelChat | null>();
+  const [pilotoDisponible, setPilotoDisponible] = useState(false);
+  const [pilotoElegido, setPilotoElegido] = useState(false);
   const [inaccesible, setInaccesible] = useState(false);
   const [url, setUrl] = useState('');
   const [permisoUso, setPermisoUso] = useState(false);
@@ -48,11 +51,13 @@ function TarjetaReel({ id }: { id: string }) {
   const permisoRef = useRef<HTMLInputElement>(null);
   const archivoRef = useRef<HTMLInputElement>(null);
   const ideaRef = useRef<HTMLTextAreaElement>(null);
+  const guiaRef = useRef<HTMLHeadingElement>(null);
   const destino = useRef<DestinoFoco>(null);
   const focoDentro = useRef<HTMLElement | null>(null);
   const focoSiRetirado = useRef<HTMLElement | null>(null);
   const tituloId = `${identificador}-titulo`;
   const avisoId = `${identificador}-aviso`;
+  const pilotoAyudaId = `${identificador}-piloto`;
   const motivoId = `${identificador}-motivo-presupuesto`;
 
   useLayoutEffect(() => {
@@ -64,7 +69,7 @@ function TarjetaReel({ id }: { id: string }) {
       const origen = focoDentro.current;
       focoDentro.current = null;
       if (origen && (document.activeElement === document.body || document.activeElement === origen)) {
-        ({ titulo, aviso: avisoRef, enlace: enlaceRef, permiso: permisoRef, archivo: archivoRef, idea: ideaRef })[objetivo].current?.focus();
+        ({ titulo, aviso: avisoRef, enlace: enlaceRef, permiso: permisoRef, archivo: archivoRef, idea: ideaRef, guia: guiaRef })[objetivo].current?.focus();
       }
     } else if (anterior && !anterior.isConnected && document.activeElement === document.body) {
       titulo.current?.focus();
@@ -76,11 +81,12 @@ function TarjetaReel({ id }: { id: string }) {
     const consulta = new AbortController();
     lectura.current = consulta;
     try {
-      const actual = await reelEnChat.leer(id, consulta.signal);
+      const { reel: actual, happyWanHttp } = await reelEnChat.leerVista(id, consulta.signal);
       if (consulta.signal.aborted) return;
       const enfocado = document.activeElement;
       if (enfocado instanceof HTMLElement && tarjeta.current?.contains(enfocado)) focoSiRetirado.current = enfocado;
       setReel(actual);
+      setPilotoDisponible(happyWanHttp);
       setInaccesible(false);
       if (recuperar) {
         if (actual?.estado === 'generando') setExpedienteRecuperado(actual.reelId);
@@ -114,11 +120,19 @@ function TarjetaReel({ id }: { id: string }) {
     };
   }, [leer]);
 
+  const piloto = Boolean(reel && requiereGuia3D(reel));
+  const preparandoGuia = piloto && reel?.guia3D?.estado === 'preparando';
+  const etapaGuia = reel?.presupuesto?.video ? 'video' : 'propuesta';
+  const faltaGuia = Boolean(piloto && reel && reel.estado !== 'entregado'
+    && reel.reanudacion?.motivo !== 'ya_enviado' && !guia3DVigente(reel, etapaGuia));
+  const pilotoInterrumpido = piloto && !pilotoDisponible;
+  const pilotoNoDisponible = 'El piloto Happy Wan no está disponible. Consulta el estado para comprobar si vuelve a estar habilitado.';
+  const puedeEnviar = pilotoElegido ? pilotoDisponible : simulado;
   const incierto = envioIncierto(reel);
   const estadoPreparacion = reel?.presupuesto?.preparacion?.estado;
   const estadoVideo = reel?.presupuesto?.video?.estado;
   const preparando = estadoPreparacion === 'reservado' || estadoPreparacion === 'en_curso';
-  const enCurso = !incierto && (preparando || reel?.estado === 'generando'
+  const enCurso = !incierto && (preparandoGuia || preparando || reel?.estado === 'generando'
     || estadoPreparacion === 'cotizando' || estadoVideo === 'cotizando');
 
   useEffect(() => {
@@ -128,7 +142,7 @@ function TarjetaReel({ id }: { id: string }) {
   }, [leer, enCurso]);
 
   async function actuar(operacion: () => Promise<ReelChat | null>, campoError?: DestinoFoco) {
-    if (escritura.current || lecturaPendiente) return;
+    if (escritura.current || lecturaPendiente || pilotoInterrumpido) return;
     const turno = vida.current;
     escritura.current = true;
     lectura.current?.abort();
@@ -149,8 +163,10 @@ function TarjetaReel({ id }: { id: string }) {
       let actual = e instanceof ReelChatError ? e.reel : undefined;
       if (actual === undefined && (conflicto || resultadoIncierto)) {
         try {
-          actual = await reelEnChat.leer(id, turno?.signal);
+          const vista = await reelEnChat.leerVista(id, turno?.signal);
           if (turno?.signal.aborted) return;
+          actual = vista.reel;
+          setPilotoDisponible(vista.happyWanHttp);
           if (actual?.estado === 'generando') setExpedienteRecuperado(actual.reelId);
         } catch {
           if (turno?.signal.aborted) return;
@@ -166,7 +182,13 @@ function TarjetaReel({ id }: { id: string }) {
       const faltaPermiso = campoError === 'enlace' && e instanceof ReelChatError && e.code === 'PERMISO_REFERENCIA_REQUERIDO';
       const campo = faltaPermiso ? 'permiso' : e instanceof ReelChatError && [400, 413, 422].includes(e.status) ? campoError : undefined;
       destino.current = campo ?? 'aviso';
-      if (e instanceof ReelChatError && e.code === 'REVISION_OBSOLETA') {
+      if (e instanceof ReelChatError && e.code === 'PILOTO_NO_DISPONIBLE') {
+        setPilotoDisponible(false);
+        setAviso({ texto: pilotoNoDisponible });
+      } else if (e instanceof ReelChatError && (e.code === 'GUIA_3D_NO_DISPONIBLE' || e.code === 'GUIA_3D_OBSOLETA')) {
+        destino.current = actual ? 'guia' : 'aviso';
+        if (!actual) setAviso({ texto: mensajeDe(e) });
+      } else if (e instanceof ReelChatError && e.code === 'REVISION_OBSOLETA') {
         if (actual) setBorrador(undefined);
         const anterior = reel?.estado === 'propuesta' ? reel.presupuesto?.preparacion?.maximoUsd : reel?.presupuesto?.video?.maximoUsd;
         const vigente = reel?.estado === 'propuesta' ? actual?.presupuesto?.preparacion?.maximoUsd : actual?.presupuesto?.video?.maximoUsd;
@@ -192,7 +214,7 @@ function TarjetaReel({ id }: { id: string }) {
   function enviarReferencia(e: FormEvent) {
     e.preventDefault();
     const origen = archivo ?? url.trim();
-    if (escritura.current || lecturaPendiente) return;
+    if (escritura.current || lecturaPendiente || !puedeEnviar) return;
     if (!origen) {
       setAviso({ texto: 'Pega un enlace o elige un archivo MP4.', campo: 'enlace' });
       enlaceRef.current?.focus();
@@ -204,21 +226,22 @@ function TarjetaReel({ id }: { id: string }) {
       setAviso({ texto: avisoDePermiso, campo: 'permiso' });
       return;
     }
-    void actuar(() => reelEnChat.referencia(id, origen, permisoUso), archivo ? 'archivo' : 'enlace');
+    void actuar(() => reelEnChat.referencia(id, origen, permisoUso, pilotoElegido), archivo ? 'archivo' : 'enlace');
   }
 
-  if (inaccesible) return null;
+  if (inaccesible || !(simulado || pilotoDisponible || piloto || pilotoElegido)) return null;
   const bloqueado = ocupado || lecturaPendiente;
   const idea = borrador && borrador.revision === reel?.propuesta.revision ? borrador.idea : reel?.propuesta.idea ?? '';
   const preparacion = reel?.presupuesto?.preparacion;
   const video = reel?.presupuesto?.video;
   const limite = reel?.bloqueo?.presupuesto;
   const consentimiento = maximoAutorizable(preparacion);
-  const puedeReanudar = permiteReanudar(reel, expedienteRecuperado === reel?.reelId);
-  const puedeAprobar = permiteAprobarIdea(reel);
-  const autorizar = autorizacionDeVideo(reel);
+  const puedeReanudar = !pilotoInterrumpido && permiteReanudar(reel, expedienteRecuperado === reel?.reelId);
+  const puedeAprobar = !pilotoInterrumpido && permiteAprobarIdea(reel);
+  const autorizar = pilotoInterrumpido ? undefined : autorizacionDeVideo(reel);
   const tituloActual = preparando ? 'Preparando el reel' : reel ? titulos[reel.estado] : 'Referencia para reel';
   const estadoVisible = incierto ? 'El envío puede haberse cobrado. Pendiente de conciliación.'
+    : pilotoInterrumpido && !aviso && reel?.estado !== 'entregado' ? pilotoNoDisponible
     : ocupado ? 'Enviando al estudio…'
     : reel === undefined && !lecturaPendiente ? 'Consultando el estado del reel…'
     : puedeReanudar && reel?.reanudacion?.motivo === 'sin_intento' ? 'Hay una operación autorizada que se puede reanudar.'
@@ -226,9 +249,10 @@ function TarjetaReel({ id }: { id: string }) {
     : estadoPreparacion === 'cotizando' || estadoVideo === 'cotizando' ? 'Calculando presupuesto…'
     : reel?.estado === 'generando' ? 'El estudio está preparando el MP4.'
     : reel?.estado === 'entregado' ? 'El MP4 está listo.' : '';
-  const faltaCotizacion = (reel?.estado === 'propuesta' && !preparando && estadoPreparacion !== 'cotizando' && !puedeAprobar && !puedeReanudar)
-    || (reel?.estado === 'por_autorizar' && estadoVideo !== 'cotizando' && !autorizar && !puedeReanudar);
-  const consultar = lecturaPendiente || Boolean(limite) || incierto || faltaCotizacion;
+  const faltaCotizacion = !pilotoInterrumpido && !faltaGuia && ((reel?.estado === 'propuesta' && !preparando && estadoPreparacion !== 'cotizando' && !puedeAprobar && !puedeReanudar)
+    || (reel?.estado === 'por_autorizar' && estadoVideo !== 'cotizando' && !autorizar && !puedeReanudar));
+  const consultar = (pilotoInterrumpido && reel?.estado !== 'entregado')
+    || (faltaGuia && !preparandoGuia) || (pilotoElegido && !pilotoDisponible && reel === null) || lecturaPendiente || Boolean(limite) || incierto || faltaCotizacion;
   const descrito = (destinoCampo: DestinoFoco) => aviso?.campo === destinoCampo ? avisoId : undefined;
 
   return (
@@ -237,7 +261,8 @@ function TarjetaReel({ id }: { id: string }) {
         <h2 id={tituloId} ref={titulo} tabIndex={-1} aria-describedby={limite && limite.motivo !== 'incertidumbre' ? motivoId : undefined} className="text-base font-semibold">
           {tituloActual}
         </h2>
-        <EtiquetaSimulado activa />
+        <EtiquetaSimulado activa={reel?.simulado ?? (simulado && !pilotoElegido)} />
+        {piloto && <span className="font-semibold">Piloto Happy Wan</span>}
       </div>
       {reel && <p className="wrap-anywhere text-muted-foreground">Referencia · {reel.referencia.nombre}</p>}
       <p role="status" className={estadoVisible ? 'text-muted-foreground' : 'sr-only'}>{estadoVisible}</p>
@@ -286,7 +311,22 @@ function TarjetaReel({ id }: { id: string }) {
                 }} />
             </label>
           </div>
-          <button type="submit" className={boton} aria-disabled={bloqueado}>Enviar referencia</button>
+          {(pilotoDisponible || pilotoElegido) && <div className="space-y-1">
+            <label className="flex min-h-11 items-center gap-2 font-semibold">
+              <input type="checkbox" checked={pilotoElegido} aria-disabled={bloqueado} aria-describedby={pilotoAyudaId}
+                className="size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                onChange={(e) => {
+                  if (escritura.current || bloqueado) return;
+                  setPilotoElegido(e.target.checked);
+                  setAviso(undefined);
+                }} />
+              Usar piloto Happy Wan
+            </label>
+            <p id={pilotoAyudaId} className="text-muted-foreground">
+              Si autorizas el importe, Happy Wan recibirá las imágenes aprobadas y las restricciones de la guía 3D. El MP4 de inspiración queda en el estudio.
+            </p>
+          </div>}
+          <button type="submit" className={boton} aria-disabled={bloqueado || !puedeEnviar}>Enviar referencia</button>
         </form>
       )}
 
@@ -298,14 +338,15 @@ function TarjetaReel({ id }: { id: string }) {
             href={reel.entrega.url} download={reel.entrega.nombre}>Descargar MP4</a>
         </div>
       )}
-      {reel?.presupuesto && <p className="text-muted-foreground">Gasto real · 0 USD.</p>}
+      {reel?.simulado && reel.presupuesto && <p className="text-muted-foreground">Gasto real · 0 USD.</p>}
       {preparacion && !video && <PresupuestoDeEtapa etapa="Preparación" presupuesto={preparacion} />}
       {video && (
         <>
-          <p>Happy Wan (HTTP) · {reel?.propuesta.duracionS} s</p>
+          <p>Happy Wan (HTTP) · {reel?.propuesta.duracionS} s{piloto ? ' · 720p · Sin audio' : ''}</p>
           <PresupuestoDeEtapa etapa="Vídeo" presupuesto={video} />
         </>
       )}
+      {piloto && reel && <Guia3DDelReel reel={reel} etapa={etapaGuia} titulo={guiaRef} />}
       {limite && <LimiteDeEtapa bloqueo={limite} motivoId={motivoId} />}
       {faltaCotizacion && !limite && !incierto && (
         <p className="text-muted-foreground">El estudio todavía no ha facilitado un presupuesto para este paso.</p>
@@ -320,7 +361,7 @@ function TarjetaReel({ id }: { id: string }) {
           <p>Duración prevista · {reel.propuesta.duracionS} s</p>
           <label className="grid gap-1">
             Idea del reel
-            <textarea ref={ideaRef} className={campo} rows={3} value={idea} required readOnly={bloqueado || incierto || puedeReanudar}
+            <textarea ref={ideaRef} className={campo} rows={3} value={idea} required readOnly={bloqueado || incierto || puedeReanudar || pilotoInterrumpido}
               aria-invalid={Boolean(descrito('idea'))} aria-describedby={descrito('idea')} onChange={(e) => {
                 setBorrador({ revision: reel.propuesta.revision, idea: e.target.value });
                 setAviso(undefined);
@@ -348,7 +389,7 @@ function TarjetaReel({ id }: { id: string }) {
           )}
           <button type="button" className={boton} aria-disabled={lecturaPendiente} aria-busy={ocupado}
             onClick={() => void actuar(() => reelEnChat.autorizar(id, autorizar))}>
-            {video ? `Autorizar vídeo hasta ${importeReelChat(autorizar.importeUsd)}` : 'Autorizar generación simulada'}
+            {video ? `Autorizar ${piloto ? 'vídeo de Happy Wan' : 'vídeo'} hasta ${importeReelChat(autorizar.importeUsd)}` : 'Autorizar generación simulada'}
           </button>
         </>
       )}

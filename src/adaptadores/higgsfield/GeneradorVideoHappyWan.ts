@@ -17,8 +17,8 @@ import { MODELO_HAPPY_WAN, TARIFA_HAPPY_WAN_USD_POR_SEGUNDO } from '../../domini
 import {
   EnvioRechazado, PeticionVideo, type EstadoVideo, type GeneradorVideo, type PerfilDeVideo, type TrabajoVideo,
 } from '../../puertos/GeneradorVideo.js';
-import type { RegistroDePilotoVideo } from '../../puertos/RegistroDePilotoVideo.js';
-import { RechazoHttpHiggsfield, type ClienteHiggsfield } from './ClienteHiggsfield.js';
+import type { EntradaDePiloto, RegistroDePilotoVideo } from '../../puertos/RegistroDePilotoVideo.js';
+import { cuentaDeHiggsfield, RechazoHttpHiggsfield, type ClienteHiggsfield } from './ClienteHiggsfield.js';
 
 export { MODELO_HAPPY_WAN };
 /** Tope acumulado del piloto SOCI-53 entre las fases A y B (decisión de Víctor: 4,50 USD). */
@@ -49,25 +49,28 @@ export interface OpcionesHappyWan {
   topeUsd?: number;
   /** Duración del clip de control, si el Productor pide uno (por defecto 3 s). */
   duracionControlS?: number;
+  /** El piloto de chat requiere evidencia de cargo antes de liberar estados terminales. */
+  conservarCargoEnFallo?: boolean;
 }
 
 export class GeneradorVideoHappyWan implements GeneradorVideo {
   readonly cuentaId: string;
   readonly perfil: PerfilDeVideo;
   private readonly topeUsd: number;
+  private readonly conservarCargoEnFallo: boolean;
 
   /** `credencial` identifica la cuenta para la cola sin guardar el secreto: solo su KEY_ID con huella. */
   constructor(
     private readonly cliente: ClienteHiggsfield, credencial: string, private readonly registro: RegistroDePilotoVideo,
     opciones: OpcionesHappyWan = {},
   ) {
-    const keyId = credencial.split(':')[0] ?? '';
-    this.cuentaId = 'higgsfield:' + createHash('sha256').update(keyId).digest('hex').slice(0, 16);
+    this.cuentaId = cuentaDeHiggsfield(credencial);
     const tope = opciones.topeUsd ?? TOPE_PILOTO_HAPPY_WAN_USD;
     if (!Number.isFinite(tope) || tope < 0 || tope > TOPE_MAXIMO_HAPPY_WAN_USD) {
       throw new ErrorDeUsuario(`El tope del piloto Happy Wan no puede superar ${TOPE_MAXIMO_HAPPY_WAN_USD} USD (recibido ${tope}).`);
     }
     this.topeUsd = tope;
+    this.conservarCargoEnFallo = opciones.conservarCargoEnFallo ?? false;
     this.perfil = { modelo: 'happy-wan', resolucion: '720p', duracionControlS: opciones.duracionControlS ?? 3 };
   }
 
@@ -84,12 +87,30 @@ export class GeneradorVideoHappyWan implements GeneradorVideo {
   }
 
   async enviar(entrada: PeticionVideo, clave: string): Promise<TrabajoVideo> {
+    return this.enviarConReserva(entrada, clave);
+  }
+
+  /** Usa la reserva que el Productor ya validó y escribió; no crea ni renueva ninguna. */
+  async enviarReservado(entrada: PeticionVideo, reserva: EntradaDePiloto, antesDelPost: () => Promise<void>): Promise<TrabajoVideo> {
+    return this.enviarConReserva(entrada, reserva.clave, reserva, antesDelPost);
+  }
+
+  private async enviarConReserva(
+    entrada: PeticionVideo, clave: string, previa?: EntradaDePiloto, antesDelPost?: () => Promise<void>,
+  ): Promise<TrabajoVideo> {
     const peticion = this.peticion(entrada);
     const local = estimarHappyWan(peticion);
     // Falla en cerrado: sin importe aprobado, o con una estimación por encima de él, no se envía nada.
     if (peticion.estimadoMaximoUsd === undefined) throw new EnvioRechazado('Falta el importe aprobado: Happy Wan no cotiza en USD y no se envía sin él.');
     if (local > peticion.estimadoMaximoUsd + 1e-9) {
       throw new EnvioRechazado(`La estimación local es ${local} USD y se aprobaron ${peticion.estimadoMaximoUsd} USD.`);
+    }
+    const referencias = peticion.fotogramas.map(({ etiqueta, sha256 }) => ({ etiqueta, sha256 }));
+    if (previa && (previa.estado !== 'reservado' || previa.estimadoUsd !== peticion.estimadoMaximoUsd
+      || previa.prompt !== peticion.prompt || previa.referencias.length !== referencias.length
+      || !previa.referencias.every((ref, i) => ref.etiqueta === referencias[i]!.etiqueta && ref.sha256 === referencias[i]!.sha256))) {
+      // Si el registro cambió, no se puede afirmar que el intento anterior no cobró.
+      throw new Error('La reserva del piloto ya no coincide con el envío autorizado.');
     }
     const huellas: { etiqueta: string; sha256: string; bytes: Buffer }[] = [];
     try {
@@ -104,9 +125,8 @@ export class GeneradorVideoHappyWan implements GeneradorVideo {
       if (error instanceof EnvioRechazado) throw error;
       throw new EnvioRechazado(`No se pudo preparar el envío: ${(error as Error).message}`);
     }
-    // Tope acumulado del piloto: se reserva antes de cualquier subida o POST.
-    const reserva = await this.registro.reservar({
-      clave, estimadoUsd: local, prompt: peticion.prompt, referencias: huellas.map(({ etiqueta, sha256 }) => ({ etiqueta, sha256 })),
+    const reserva = previa ? { ok: true as const, entrada: previa, repetida: true } : await this.registro.reservar({
+      clave, estimadoUsd: local, prompt: peticion.prompt, referencias,
     }, this.topeUsd);
     if (!reserva.ok) {
       throw new EnvioRechazado(`El tope del piloto es ${reserva.topeUsd} USD y ya hay ${reserva.comprometidoUsd} USD comprometidos: no se envían ${local} USD más.`);
@@ -137,13 +157,15 @@ export class GeneradorVideoHappyWan implements GeneradorVideo {
       // Antes del POST de generación nada cobra: cualquier fallo aquí es un rechazo sin trabajo remoto.
       return sinCargo(`No se pudo preparar el envío: ${(error as Error).message}`);
     }
+    await antesDelPost?.();
     try {
       const trabajo = await this.cliente.enviar(MODELO_HAPPY_WAN, cuerpoHappyWan(peticion, urls), clave, { reintentar: false });
       await this.registro.marcarEnviado(clave, trabajo.requestId);
       return trabajo;
     } catch (error) {
       if (error instanceof ErrorDeUsuario) return sinCargo(error.message);
-      if (error instanceof RechazoHttpHiggsfield && error.estado >= 400 && error.estado < 500 && ![408, 409, 429].includes(error.estado)) {
+      if (error instanceof RechazoHttpHiggsfield
+        && (previa ? error.estado === 400 : error.estado >= 400 && error.estado < 500 && ![408, 409, 429].includes(error.estado))) {
         return sinCargo(error.message);
       }
       // Timeout, red, 5xx, 409 o respuesta ilegible: el trabajo puede existir y la reserva sigue contando.
@@ -153,6 +175,9 @@ export class GeneradorVideoHappyWan implements GeneradorVideo {
 
   async consultar(trabajo: TrabajoVideo): Promise<EstadoVideo> {
     const estado = Estado.parse(await this.cliente.consultar(trabajo.urlEstado));
+    if (this.conservarCargoEnFallo && ['failed', 'nsfw', 'canceled'].includes(estado.status)) {
+      return { estado: 'fallido', motivo: 'Estado terminal sin cargo conciliado.' };
+    }
     switch (estado.status) {
       case 'completed':
         if (!estado.video?.url) throw new Error('Happy Wan terminó sin video.url: se vuelve a consultar.');

@@ -26,6 +26,15 @@ export interface BloqueoPresupuesto {
   topeUsd?: number;
 }
 
+export interface Guia3DReel {
+  estado: 'preparando' | 'vigente' | 'ausente' | 'fallida' | 'obsoleta';
+  revisionPropuesta?: string;
+  revisionVideo?: string;
+  motivo?: string;
+  referencias?: Array<{ etiqueta: string; sha256: string }>;
+  restricciones?: { camara: string; posicion: string; continuidad: string; objetos: string };
+}
+
 export interface ReelChat {
   reelId: string;
   estado: 'propuesta' | 'por_autorizar' | 'generando' | 'entregado' | 'bloqueado';
@@ -36,7 +45,9 @@ export interface ReelChat {
   presupuesto?: { preparacion?: PresupuestoEtapa; video?: PresupuestoEtapa };
   reanudacion?: { permitida: boolean; motivo?: 'ya_enviado' | 'sin_intento' | 'requiere_conciliacion' };
   bloqueo?: { codigo: string; mensaje: string; reintentable: boolean; presupuesto?: BloqueoPresupuesto };
-  simulado: true;
+  simulado: boolean;
+  piloto?: 'happy-wan';
+  guia3D?: Guia3DReel;
 }
 
 export class ReelChatError extends Error {
@@ -47,15 +58,26 @@ export class ReelChatError extends Error {
   }
 }
 
-async function pedir(id: string, accion: string, init?: RequestInit): Promise<ReelChat | null> {
+interface VistaReelChat {
+  reel: ReelChat | null;
+  happyWanHttp: boolean;
+}
+
+async function pedirVista(id: string, accion: string, init?: RequestInit): Promise<VistaReelChat> {
   const respuesta = await fetch(`/api/chat/${encodeURIComponent(id)}/reel${accion}`, init);
   const cuerpo = await respuesta.json().catch(() => undefined);
-  const reel: ReelChat | null | undefined = cuerpo?.reel === null || cuerpo?.reel?.simulado === true ? cuerpo.reel : undefined;
+  const datos = cuerpo?.reel;
+  const reel: ReelChat | null | undefined = datos === null || datos?.simulado === true
+    || (datos?.simulado === false && datos?.piloto === 'happy-wan') ? datos : undefined;
   if (!respuesta.ok) {
     throw new ReelChatError(respuesta.status, cuerpo?.error?.code, cuerpo?.error?.message ?? `Error ${respuesta.status}`, reel);
   }
-  if (reel !== undefined) return reel;
+  if (reel !== undefined) return { reel, happyWanHttp: cuerpo.capacidades?.happyWanHttp === true };
   throw new Error('El estudio no pudo leer el estado del reel.');
+}
+
+async function pedir(id: string, accion: string, init?: RequestInit): Promise<ReelChat | null> {
+  return (await pedirVista(id, accion, init)).reel;
 }
 
 function json(body: object): RequestInit {
@@ -83,17 +105,31 @@ export function envioIncierto(reel?: ReelChat | null): boolean {
 }
 
 function esExpedienteAnterior(reel: ReelChat): boolean {
-  return reel.presupuesto === undefined && reel.reanudacion === undefined && reel.bloqueo?.presupuesto === undefined;
+  return reel.simulado && reel.presupuesto === undefined && reel.reanudacion === undefined && reel.bloqueo?.presupuesto === undefined;
+}
+
+export function requiereGuia3D(reel: ReelChat): boolean {
+  return !reel.simulado && reel.piloto === 'happy-wan';
+}
+
+export function guia3DVigente(reel: ReelChat, etapa: 'propuesta' | 'video'): boolean {
+  const guia = reel.guia3D;
+  if (guia?.estado !== 'vigente' || !guia.revisionPropuesta || guia.revisionPropuesta !== reel.propuesta.revision) return false;
+  return etapa === 'propuesta' || Boolean(guia.revisionVideo && guia.revisionVideo === reel.presupuesto?.video?.revision);
 }
 
 export function permiteAprobarIdea(reel?: ReelChat | null): boolean {
-  return reel?.estado === 'propuesta' && !reel.bloqueo?.presupuesto && !envioIncierto(reel) && !permiteReanudar(reel)
+  return reel?.estado === 'propuesta' && (!requiereGuia3D(reel) || guia3DVigente(reel, 'propuesta'))
+    && !reel.bloqueo?.presupuesto && !envioIncierto(reel) && !permiteReanudar(reel)
     && (esExpedienteAnterior(reel) || maximoAutorizable(reel.presupuesto?.preparacion) !== undefined);
 }
 
 export function permiteReanudar(reel?: ReelChat | null, vistaRecuperada = false): boolean {
   if (!reel || reel.estado === 'entregado' || envioIncierto(reel)) return false;
-  if (!esExpedienteAnterior(reel)) return reel.reanudacion?.permitida === true;
+  if (!esExpedienteAnterior(reel)) {
+    return reel.reanudacion?.permitida === true && (!requiereGuia3D(reel)
+      || reel.reanudacion.motivo === 'ya_enviado' || guia3DVigente(reel, reel.presupuesto?.video ? 'video' : 'propuesta'));
+  }
   return (reel.estado === 'generando' && vistaRecuperada)
     || (reel.estado === 'bloqueado' && Boolean(reel.autorizacion && reel.bloqueo?.reintentable));
 }
@@ -101,6 +137,7 @@ export function permiteReanudar(reel?: ReelChat | null, vistaRecuperada = false)
 export function autorizacionDeVideo(reel?: ReelChat | null): AutorizacionReelChat | undefined {
   if (reel?.estado !== 'por_autorizar' || reel.bloqueo?.presupuesto || envioIncierto(reel) || permiteReanudar(reel)) return;
   if (reel.presupuesto) {
+    if (requiereGuia3D(reel) && !guia3DVigente(reel, 'video')) return;
     const vigente = maximoAutorizable(reel.presupuesto.video);
     if (vigente && vigente.maximoUsd > 0) return { revision: vigente.revision, importeUsd: vigente.maximoUsd };
     return;
@@ -112,7 +149,9 @@ export function autorizacionDeVideo(reel?: ReelChat | null): AutorizacionReelCha
 
 export const reelEnChat = {
   leer: (id: string, signal?: AbortSignal) => pedir(id, '', { signal, cache: 'no-store' }),
-  referencia: (id: string, origen: string | File, permisoUso = false) => pedir(id, '/referencia?presupuesto=etapas', typeof origen === 'string'
+  leerVista: (id: string, signal?: AbortSignal) => pedirVista(id, '', { signal, cache: 'no-store' }),
+  referencia: (id: string, origen: string | File, permisoUso = false, happyWan = false) => pedir(
+    id, `/referencia?presupuesto=etapas${happyWan ? '&piloto=happy-wan' : ''}`, typeof origen === 'string'
     ? json(permisoUso && requierePermisoDeReferencia(origen) ? { url: origen, permisoUso: true } : { url: origen })
     : {
         method: 'POST',

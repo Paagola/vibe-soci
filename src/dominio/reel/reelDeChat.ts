@@ -33,6 +33,24 @@ export const AutorizacionDeReelChat = z.strictObject({
   importeUsd: z.number().positive(),
 });
 
+const RestriccionDeEscena = z.string().trim().min(1).max(1000);
+export const MaterialDeGuia3D = z.strictObject({
+  escena: z.string().trim().min(1).max(160),
+  restricciones: z.strictObject({
+    camara: RestriccionDeEscena, posicion: RestriccionDeEscena,
+    continuidad: RestriccionDeEscena, objetos: RestriccionDeEscena,
+  }),
+  fotogramas: z.array(z.strictObject({ ruta: z.string().min(1), etiqueta: z.string().min(1), sha256: Sha256 })).min(1).max(3),
+});
+export type MaterialDeGuia3D = z.infer<typeof MaterialDeGuia3D>;
+
+const Guia3DDeReelChat = z.discriminatedUnion('estado', [
+  MaterialDeGuia3D.extend({
+    estado: z.literal('vigente'), revision: Sha256, revisionPropuesta: Sha256, revisionVideo: Sha256.optional(),
+  }),
+  z.strictObject({ estado: z.enum(['ausente', 'fallida', 'obsoleta']), motivo: z.string() }),
+]);
+
 export const ExpedienteDeReelChat = z.strictObject({
   conversacionId: z.string(),
   reelId: z.uuid(),
@@ -47,6 +65,9 @@ export const ExpedienteDeReelChat = z.strictObject({
     }).optional(),
   }),
   fotogramaSha256: Sha256,
+  piloto: z.literal('happy-wan').optional(),
+  identidadPiloto: Sha256.optional(),
+  guia3D: Guia3DDeReelChat.optional(),
   propuesta: z.strictObject({ idea: z.string(), duracionS: z.int(), revision: Sha256 }),
   estado: z.enum(['propuesta', 'por_autorizar', 'generando', 'entregado', 'bloqueado']),
   autorizacion: AutorizacionDeReelChat.optional(),
@@ -64,7 +85,7 @@ export type ExpedienteDeReelChat = z.infer<typeof ExpedienteDeReelChat>;
 
 export class ErrorDePresupuestoReelChat extends Error {
   constructor(
-    readonly codigo: 'REVISION_OBSOLETA' | 'AUTORIZACION_INSUFICIENTE' | 'TOPE_INSUFICIENTE' | 'SALDO_INSUFICIENTE' | 'ENVIO_INCIERTO',
+    readonly codigo: 'REVISION_OBSOLETA' | 'AUTORIZACION_INSUFICIENTE' | 'TOPE_INSUFICIENTE' | 'SALDO_INSUFICIENTE' | 'ENVIO_INCIERTO' | 'GUIA_3D_NO_DISPONIBLE' | 'GUIA_3D_OBSOLETA' | 'HISTORIAL_NO_CONCILIADO',
     readonly reel: ExpedienteDeReelChat,
     mensaje: string,
   ) { super(mensaje); }
@@ -85,6 +106,7 @@ export function vistaDeReelChat(e: ExpedienteDeReelChat) {
       || (e.consentimientoPreparacion.maximoUsd === 0 && e.presupuesto?.preparacion.estado === 'en_curso')))
     || Boolean(e.consentimientoVideo && e.presupuesto?.video?.estado === 'por_autorizar');
   const activo = e.estado !== 'entregado' && (!e.bloqueo || e.bloqueo.reintentable);
+  const guia = e.guia3D;
   return {
     reelId: e.reelId,
     estado: e.estado,
@@ -101,6 +123,11 @@ export function vistaDeReelChat(e: ExpedienteDeReelChat) {
       nombre: e.entrega.nombre,
       url: `/api/chat/${encodeURIComponent(e.conversacionId)}/reel/entrega`,
     },
-    simulado: true as const,
+    piloto: e.piloto,
+    guia3D: guia?.estado === 'vigente'
+      ? { estado: guia.estado, revisionPropuesta: guia.revisionPropuesta, revisionVideo: guia.revisionVideo,
+          restricciones: guia.restricciones, referencias: guia.fotogramas.map(({ etiqueta, sha256 }) => ({ etiqueta, sha256 })) }
+      : guia,
+    simulado: e.piloto === undefined,
   };
 }

@@ -18,6 +18,7 @@ export interface OpcionesDelRegistro {
   caducidadDeCerraduraMs?: number;
   /** Tiempo máximo esperando la cerradura: pasado, falla en cerrado y no reserva nada. */
   esperaMaximaMs?: number;
+  validarHistorial?: (entradas: Readonly<Record<string, EntradaDePiloto>>) => void;
 }
 
 /**
@@ -29,12 +30,14 @@ export class RegistroDePilotoVideoFicheros implements RegistroDePilotoVideo {
   private cola: Promise<unknown> = Promise.resolve();
   private readonly caducidadMs: number;
   private readonly esperaMs: number;
+  private readonly validarHistorial?: OpcionesDelRegistro['validarHistorial'];
 
   constructor(
     private readonly ruta: string, private readonly ahora: () => Date = () => new Date(), opciones: OpcionesDelRegistro = {},
   ) {
     this.caducidadMs = opciones.caducidadDeCerraduraMs ?? 30_000;
     this.esperaMs = opciones.esperaMaximaMs ?? 15_000;
+    this.validarHistorial = opciones.validarHistorial;
   }
 
   private get rutaCerradura(): string { return `${this.ruta}.lock`; }
@@ -101,6 +104,7 @@ export class RegistroDePilotoVideoFicheros implements RegistroDePilotoVideo {
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
         // Un registro que existió y ya no está no se trata como vacío: el tope fallaría en abierto.
+        this.validarHistorial?.({});
         if (await this.existeMarca()) {
           throw new Error('El registro del piloto existía y ha desaparecido: no se puede comprobar el tope. Restáuralo antes de enviar.');
         }
@@ -109,7 +113,9 @@ export class RegistroDePilotoVideoFicheros implements RegistroDePilotoVideo {
       throw error;
     }
     // Un registro ilegible no se trata como vacío: el tope fallaría en abierto.
-    return Archivo.parse(JSON.parse(texto)).entradas;
+    const entradas = Archivo.parse(JSON.parse(texto)).entradas;
+    this.validarHistorial?.(entradas);
+    return entradas;
   }
 
   private async escribir(entradas: Record<string, EntradaDePiloto>): Promise<void> {
@@ -121,13 +127,13 @@ export class RegistroDePilotoVideoFicheros implements RegistroDePilotoVideo {
     return redondear(Object.values(entradas).filter(e => e.estado !== 'liberado' && e.clave !== salvo).reduce((s, e) => s + e.estimadoUsd, 0));
   }
 
-  reservar(entrada: Pick<EntradaDePiloto, 'clave' | 'estimadoUsd' | 'referencias' | 'prompt'>, topeUsd: number, validarNueva?: () => void): Promise<ResultadoDeReserva> {
+  reservar(entrada: Pick<EntradaDePiloto, 'clave' | 'estimadoUsd' | 'referencias' | 'prompt'>, topeUsd: number, validarNueva?: (comprometidoUsd: number) => void): Promise<ResultadoDeReserva> {
     return this.serializar(async () => {
       const entradas = await this.leer();
       const previa = entradas[entrada.clave];
       if (previa && previa.estado !== 'liberado') return { ok: true, entrada: previa, repetida: true } as const;
-      validarNueva?.();
       const comprometido = this.suma(entradas, entrada.clave);
+      validarNueva?.(comprometido);
       // Falla en cerrado: un tope no finito o negativo bloquea todo.
       if (!Number.isFinite(topeUsd) || topeUsd < 0 || redondear(comprometido + entrada.estimadoUsd) > topeUsd + 1e-9) {
         return { ok: false, comprometidoUsd: comprometido, topeUsd } as const;
@@ -174,6 +180,10 @@ export class RegistroDePilotoVideoFicheros implements RegistroDePilotoVideo {
       entradas[entrada.clave] = { ...entrada, estado: resultado, ...(motivo ? { motivo } : {}) };
       await this.escribir(entradas);
     });
+  }
+
+  obtener(clave: string): Promise<EntradaDePiloto | undefined> {
+    return this.serializar(async () => (await this.leer())[clave]);
   }
 
   comprometidoUsd(): Promise<number> {

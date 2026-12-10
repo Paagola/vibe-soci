@@ -8,7 +8,8 @@ import {
 } from '../../adaptadores/simulado/reel/reelDeChatSimulado.js';
 import { descargarMp4Directo, ReferenciaDemasiadoGrande } from '../../adaptadores/video/descargarReferencia.js';
 import type { ServicioChat } from '../../aplicacion/chat/servicioChat.js';
-import { ErrorDeFotogramaDeReferencia, type ProductorReelDeChat } from '../../aplicacion/productor/reelDeChat.js';
+import type { PilotoHappyWanDeReelChat } from '../../aplicacion/productor/presupuestoReelChat.js';
+import { ErrorDeFotogramaDeReferencia, PilotoDeReelChatNoDisponible, type ProductorReelDeChat } from '../../aplicacion/productor/reelDeChat.js';
 import { ErrorDeUsuario } from '../../dominio/errores.js';
 import { ErrorDeComanda } from '../../dominio/reel/comanda.js';
 import { AutorizacionDeReelChat, ErrorDePresupuestoReelChat, PropuestaDeReelChat, vistaDeReelChat } from '../../dominio/reel/reelDeChat.js';
@@ -38,11 +39,14 @@ function nombreDeAdjunto(req: Request): string {
 
 export function rutasDeReelDeChat(
   estudio: Estudio, chat: ServicioChat, descargar = descargarMp4Directo,
-  crear = (carpeta: string) => crearProductorReelDeChatSimulado(carpeta, { topeUsd: estudio.config.happyWanTopeUsd }),
+  crear?: (carpeta: string) => ProductorReelDeChat,
+  piloto?: PilotoHappyWanDeReelChat,
 ): express.Router {
   const rutas = express.Router();
   let simulado: ProductorReelDeChat | undefined;
-  const productor = () => simulado ??= crear(estudio.config.carpetaDatosSimulado);
+  const productor = () => simulado ??= (crear
+    ? crear(estudio.config.carpetaDatosSimulado)
+    : crearProductorReelDeChatSimulado(estudio.config.carpetaDatosSimulado, { topeUsd: estudio.config.happyWanTopeUsd, piloto }));
   rutas.use('/:id/reel', async (req, _res, next) => {
     if (!estudio.simulado()) throw noEncontrado();
     try { await chat.leer(req.params.id); } catch (error) {
@@ -54,10 +58,15 @@ export function rutasDeReelDeChat(
 
   rutas.get('/:id/reel', async (req, res) => {
     const e = await productor().leerParaVista(req.params.id);
-    res.set('Cache-Control', 'no-store').json({ reel: e ? vistaDeReelChat(e) : null });
+    res.set('Cache-Control', 'no-store').json({ reel: e ? vistaDeReelChat(e) : null, ...(piloto && { capacidades: { happyWanHttp: true } }) });
   });
 
   rutas.post('/:id/reel/referencia', async (req, res) => {
+    if (req.query.piloto !== undefined && (req.query.piloto !== 'happy-wan' || req.query.presupuesto !== 'etapas')) {
+      throw new ErrorHttp(400, 'DATOS_NO_VALIDOS', 'El piloto necesita el presupuesto por etapas.');
+    }
+    const solicitarPiloto = req.query.piloto === 'happy-wan';
+    if (solicitarPiloto && !piloto) throw new PilotoDeReelChatNoDisponible();
     const cancelacion = new AbortController();
     const cancelar = () => cancelacion.abort();
     res.once('close', cancelar);
@@ -91,7 +100,7 @@ export function rutasDeReelDeChat(
         const archivo = await guardarSubidaDeReel(carpeta, nombreDeAdjunto(req), req, longitud ? Number(longitud) : undefined);
         archivoAdquirido = archivo.ruta;
         return { tipo: 'adjunto', nombre: archivo.nombre, ruta: archivo.ruta, duracionS: archivo.duracionS! };
-      }, cancelacion.signal, req.query.presupuesto === 'etapas');
+      }, cancelacion.signal, req.query.presupuesto === 'etapas', solicitarPiloto);
       archivoAdquirido = undefined;
       if (!res.destroyed) res.status(201).json({ reel: vistaDeReelChat(e) });
     } catch (error) {
@@ -130,6 +139,7 @@ export function rutasDeReelDeChat(
       res.status(status).json({ error: cuerpo, reel: vistaDeReelChat(error.reel) });
       return;
     }
+    if (error instanceof PilotoDeReelChatNoDisponible) return next(new ErrorHttp(409, 'PILOTO_NO_DISPONIBLE', error.message));
     if (error instanceof ExpedienteOcupado) return next(new ErrorHttp(409, error.codigo, 'Hay otra operación sobre este reel. Consulta su estado.'));
     if (error instanceof ErrorDeFotogramaDeReferencia && error.tipoDeReferencia === 'enlace') return next(enlaceInaccesible());
     if (error instanceof ErrorDeComanda) return next(new ErrorHttp(error.codigo === 'DATOS_NO_VALIDOS' ? 400 : 409, error.codigo, error.message));
