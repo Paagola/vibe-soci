@@ -1221,3 +1221,101 @@ test('SOCI-57: con 1 plato y 2 rótulos, retirar el que no cabe deja la comanda 
   assert.match(vista.bloqueo.motivo, /duracion/);
   assert.equal((vista.bloqueo.rotulosSinAnclar ?? []).length, 0, 'ya no queda ningún bloqueo de rótulos');
 });
+
+async function hastaMasterPendiente(productor: ProductorDeReel) {
+  for (let i = 0; i < 12; i++) {
+    const vista = await productor.avanzarComanda(REEL);
+    if (vista.paradaPendiente?.parada === 'master') return vista.paradaPendiente.huella;
+    await aprobarPendiente(productor);
+  }
+  assert.fail('no llegó a la parada del máster');
+}
+
+test('SOCI-68: tras cambiar la mezcla con el máster listo, la capa de rótulo conservada (v1) también se aprueba y la comanda llega a entregado', async t => {
+  const tl = await taller(t);
+  await tl.productor.crearComanda(tl.entrada);
+  await hastaMasterPendiente(tl.productor);
+  await tl.productor.decidir(REEL, {
+    tipo: 'cambiar_mezcla', cambio: { tipo: 'rotulo', rotulo: { rotuloId: 'r2', texto: 'Clover Club' } }, persona: 'Ana', via: 'terminal',
+  });
+  const bloqueada = await tl.productor.avanzarComanda(REEL);
+  assert.match(bloqueada.bloqueo?.motivo ?? '', /sin anclar/);
+  await tl.productor.decidir(REEL, { tipo: 'cambiar_mezcla', cambio: { tipo: 'quitar_rotulo', rotuloId: 'r2' }, persona: 'Ana', via: 'terminal' });
+  let vista = await tl.productor.avanzarComanda(REEL);
+  assert.equal(vista.paradaPendiente?.parada, 'master', vista.bloqueo?.motivo);
+  await aprobarPendiente(tl.productor);
+  vista = await tl.productor.avanzarComanda(REEL);
+  assert.equal(vista.bloqueo, undefined, vista.bloqueo?.motivo);
+  assert.equal(vista.paso, 'entregado');
+});
+
+for (const historico of [false, true]) {
+  test(`SOCI-68: el máster v2 no aprueba su único rótulo retirado (${historico ? 'expediente anterior' : 'retirada nueva'})`, async t => {
+    const tl = await taller(t);
+    const { almacen, productor } = tl;
+    const activos = async () => (await almacen.leer(REEL)).comanda!.tablero.activos;
+    await productor.crearComanda(tl.entrada);
+    const revisionAnterior = await hastaMasterPendiente(productor);
+    const original = (await activos()).find(a => a.activoId === 'rotulo:r1:v1')!;
+    assert.equal(original.estado, 'recomendado');
+    await productor.decidir(REEL, {
+      tipo: 'cambiar_mezcla', cambio: { tipo: 'quitar_rotulo', rotuloId: 'r1' }, persona: 'Ana', via: 'web',
+    });
+    const retirada = (await activos()).find(a => a.activoId === original.activoId);
+    const vista = await productor.avanzarComanda(REEL);
+    assert.equal(vista.paradaPendiente?.parada, 'master', vista.bloqueo?.motivo);
+    assert.equal(vista.master?.version, 2);
+    assert.deepEqual(anclados(await paqueteVigente(almacen)), []);
+
+    if (historico) {
+      const expediente = await almacen.leer(REEL);
+      const tablero = expediente.comanda!.tablero;
+      tablero.activos = tablero.activos.map(a => a.activoId === original.activoId ? original : a);
+      await almacen.guardar(expediente);
+    }
+    const reanudado = tl.reiniciado();
+    const antes = await almacen.leer(REEL);
+    await assert.rejects(reanudado.decidir(REEL, {
+      tipo: 'aprobar', parada: 'master', revision: revisionAnterior, persona: 'Ana', via: 'web',
+    }), { codigo: 'REVISION_OBSOLETA' });
+    assert.deepEqual(await almacen.leer(REEL), antes);
+    await aprobarPendiente(reanudado);
+    const despues = await activos();
+    const ajenos = (lista: typeof despues) => lista.filter(a => a.activoId !== original.activoId);
+    assert.deepEqual(ajenos(despues), ajenos(antes.comanda!.tablero.activos));
+    const rotulo = despues.find(a => a.activoId === original.activoId)!;
+    assert.equal(rotulo.estado, original.estado);
+    assert.equal(rotulo.aprobacion, undefined);
+    assert.ok(rotulo.obsoleto);
+    if (!historico) assert.deepEqual(retirada, rotulo, 'la retirada marca el activo antes de remontar');
+    assert.equal((await reanudado.avanzarComanda(REEL)).paso, 'entregado');
+  });
+}
+
+test('SOCI-68: el máster v2 aprueba las capas vigentes de v1 y v2', async t => {
+  const { almacen, productor, entrada } = await taller(t);
+  await productor.crearComanda(entrada);
+  await hastaMasterPendiente(productor);
+  const rotulo = { rotuloId: 'r2', texto: 'Clover Club' };
+  await productor.decidir(REEL, {
+    tipo: 'cambiar_mezcla', cambio: { tipo: 'rotulo', rotulo }, persona: 'Ana', via: 'web',
+  });
+  const bloqueada = await productor.avanzarComanda(REEL);
+  const plano = planoDelBloqueo(bloqueada, false);
+  assert.ok(plano);
+  await productor.decidir(REEL, {
+    tipo: 'cambiar_mezcla', cambio: { tipo: 'rotulo', rotulo: { ...rotulo, planoId: plano.planoId } }, persona: 'Ana', via: 'web',
+  });
+  const vista = await productor.avanzarComanda(REEL);
+  assert.equal(vista.paradaPendiente?.parada, 'master', vista.bloqueo?.motivo);
+  assert.equal(vista.master?.version, 2);
+  assert.deepEqual(anclados(await paqueteVigente(almacen)).map(([id]) => id).sort(), ['rotulo-r1', 'rotulo-r2']);
+  await aprobarPendiente(productor);
+  const activos = (await almacen.leer(REEL)).comanda!.tablero.activos;
+  assert.deepEqual(activos.filter(a => a.procedencia.tipo === 'rotulo' && !a.obsoleto)
+    .map(a => [a.activoId, a.estado, a.aprobacion?.huella]).sort(), [
+    ['rotulo:r1:v1', 'aprobado', vista.paradaPendiente!.huella],
+    ['rotulo:r2:v2', 'aprobado', vista.paradaPendiente!.huella],
+  ]);
+  assert.equal((await productor.avanzarComanda(REEL)).paso, 'entregado');
+});

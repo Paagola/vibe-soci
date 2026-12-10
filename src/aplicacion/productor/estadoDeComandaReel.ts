@@ -105,6 +105,18 @@ export function obsoletarDescartados(e: Estado, fecha: string): boolean {
 export const vigentesDeTipo = (c: ComandaDeReel, tipo: ActivoDeReel['procedencia']['tipo']) =>
   c.tablero.activos.filter(a => a.procedencia.tipo === tipo && !a.obsoleto);
 
+export function obsoletarRotulosRetirados(e: Estado, fecha: string): void {
+  const retirados = new Set((e.comanda.mezcla.rotulosRetirados ?? []).map(id => `mezcla:${id}`));
+  if (!retirados.size) return;
+  const ids = vigentesDeTipo(e.comanda, 'rotulo')
+    .filter(a => a.procedencia.fuente !== undefined && retirados.has(a.procedencia.fuente))
+    .map(a => a.activoId);
+  if (!ids.length) return;
+  const r = invalidarActivos(e.comanda.tablero, ids, 'rótulo retirado de la mezcla', fecha);
+  e.comanda = { ...e.comanda, tablero: r.tablero };
+  e.eventos.push(...deTablero(r.eventos, 'productor'));
+}
+
 export function encolar(e: Estado, peticion: z.input<typeof PeticionEnCola>): PeticionEnCola {
   aplicar(e, encolarPeticion(e.comanda, peticion));
   return e.comanda.peticiones.find(p => p.id === peticion.id)!;

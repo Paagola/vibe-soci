@@ -42,7 +42,7 @@ import { estimarGastoDeComanda, exigirEncargoAdmisible, exigirRutasDeSonido } fr
 import {
   magiEnCursoDelPlato, comoJson, corta, redondear, leerEstado, huellasDe, aplicar, aprobarEnTablero, vigentesDeTipo, encolar,
   bloquear, desbloquearSiResuelta, loteDe, existe, type Estado, type Resultado,
-  enExclusiva, obsoletarDescartados, analisisDe, planDe,
+  enExclusiva, obsoletarDescartados, obsoletarRotulosRetirados, analisisDe, planDe,
 } from './estadoDeComandaReel.js';
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -416,8 +416,11 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
           } else if (decision.parada === 'control_tanda') {
             aprobarEnTablero(e, vigentesDeTipo(e.comanda, 'bruto_magi').filter(x => x.activoId.startsWith('bruto:control:')).map(x => x.activoId), a, h.control_tanda);
           } else if (decision.parada === 'master') {
-            const sufijo = `:v${e.comanda.versionMaster}`;
-            aprobarEnTablero(e, vigentesDeTipo(e.comanda, 'rotulo').filter(x => x.activoId.endsWith(sufijo)).map(x => x.activoId), a, h.master);
+            // Los expedientes anteriores pueden conservar capas retiradas aún vigentes en el tablero.
+            obsoletarRotulosRetirados(e, fecha);
+            // Todas las capas de rótulo vigentes: una capa idéntica a la del máster anterior se conserva con su versión antigua (`:v1`
+            // aunque el máster sea v2) y también debe quedar aprobada, o la entrega la rechaza («la capa del rótulo no está aprobada»).
+            aprobarEnTablero(e, vigentesDeTipo(e.comanda, 'rotulo').map(x => x.activoId), a, h.master);
           }
           break;
         }
@@ -476,6 +479,7 @@ export function crearProductorDeReel(deps: DependenciasProductorReel): Productor
           const delPlan = (e.prod.plan?.plan as PlanDeDireccionReel | undefined)?.rotulos.map(rotulo => rotulo.id) ?? [];
           const r = aplicarCambioDeMezcla(e.comanda, decision.cambio, fecha, undefined, delPlan);
           aplicar(e, r);
+          if (decision.cambio.tipo === 'quitar_rotulo') obsoletarRotulosRetirados(e, fecha);
           if (r.invalidado.paradas.length) {
             e.eventos.push({ tipo: 'decision_humana', quien: 'usuario', registro: 'DECISION', ...humana, motivo: `Cambio de mezcla (${decision.cambio.tipo}).` } as { tipo: string });
             e.prod = {
