@@ -4,6 +4,8 @@
 
 ## Desarrollo
 
+- **SOCI-78 · Acceso web a Nuevo reel.** La portada y el menú Crear abren un chat nuevo con el recorrido de tres acciones. El acceso conserva la intención al recargar. En real preselecciona Happy Wan y deja visible un aviso cuando el piloto está desactivado. [Ruta real](recursos/guia3d/reel-real.md) · [SOCI-78](https://pagola.atlassian.net/browse/SOCI-78).
+
 - **SOCI-34 y SOCI-78 · Reel real para un local registrado.** El chat recibe su idea y tres fotogramas 3D verticales y muestra una previsualización antes de aprobar. La guía queda vinculada al local, conversación y revisión. El modo real rechaza referencias de ensayo y vuelve a comprobar las huellas antes del envío a Happy Wan. Queda el primer envío con datos autorizados y el importe confirmado en el chat. [Ruta real](recursos/guia3d/reel-real.md) · [SOCI-34](https://pagola.atlassian.net/browse/SOCI-34) · [SOCI-78](https://pagola.atlassian.net/browse/SOCI-78).
 
 - **SOCI-34 · Integridad de la escena del laboratorio 3D.** La revisión vincula la huella SHA-256 de `escena.blend` a la guía. Sustituirla invalida la autorización aunque los PNG sigan intactos. Blender abre una copia privada cuya huella coincide con la aprobada. Los MP4 ya entregados se conservan. Para renderizar una guía previa sin huella hay que preparar otra. [Laboratorio 3D](recursos/guia3d/laboratorio/README.md) · [SOCI-34](https://pagola.atlassian.net/browse/SOCI-34).

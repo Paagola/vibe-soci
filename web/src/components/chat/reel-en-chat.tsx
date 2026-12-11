@@ -24,16 +24,17 @@ type Aviso = { texto: string; campo?: DestinoFoco };
 const avisoDePermiso = 'Confirma que tienes permiso para usar el vídeo de referencia.';
 const mensajeDe = (e: unknown) => e instanceof Error ? e.message : 'El estudio no pudo completar la operación.';
 
-export function ReelEnChat({ conversacionId, localInicial }: { conversacionId: string; localInicial?: string }) {
+export function ReelEnChat({ conversacionId, localInicial, entradaDeReel = false }: { conversacionId: string; localInicial?: string; entradaDeReel?: boolean }) {
   const simulado = useModoSimulado();
-  return <TarjetaReel key={conversacionId} id={conversacionId} simulado={simulado} localInicial={localInicial} />;
+  return <TarjetaReel key={conversacionId} id={conversacionId} simulado={simulado} localInicial={localInicial} entradaDeReel={entradaDeReel} />;
 }
 
-function TarjetaReel({ id, simulado, localInicial }: { id: string; simulado: boolean; localInicial?: string }) {
+function TarjetaReel({ id, simulado, localInicial, entradaDeReel }: { id: string; simulado: boolean; localInicial?: string; entradaDeReel: boolean }) {
   const identificador = useId();
   const [reel, setReel] = useState<ReelChat | null>();
   const [pilotoDisponible, setPilotoDisponible] = useState(false);
-  const [pilotoElegido, setPilotoElegido] = useState(false);
+  const [preferenciaDePiloto, setPilotoElegido] = useState<boolean>();
+  const pilotoElegido = preferenciaDePiloto ?? (entradaDeReel && !simulado);
   const [inaccesible, setInaccesible] = useState(false);
   const [url, setUrl] = useState('');
   const [permisoUso, setPermisoUso] = useState(false);
@@ -235,7 +236,14 @@ function TarjetaReel({ id, simulado, localInicial }: { id: string; simulado: boo
     }, datosGuia ? undefined : archivo ? 'archivo' : 'enlace');
   }
 
-  if (inaccesible || !(simulado || pilotoDisponible || piloto || pilotoElegido)) return null;
+  if (inaccesible) return entradaDeReel ? (
+    <section className="hoja space-y-3 rounded-2xl border border-border px-4 py-3 text-sm text-foreground" aria-label="Nuevo reel">
+      <h2 className="text-base font-semibold">Nuevo reel</h2>
+      <p role="status">Happy Wan no está disponible en este estudio. Comprueba la configuración del piloto y vuelve a consultar.</p>
+      <button type="button" className={boton} onClick={() => void leer()}>Consultar estado</button>
+    </section>
+  ) : null;
+  if (!(entradaDeReel || simulado || pilotoDisponible || piloto || pilotoElegido)) return null;
   const bloqueado = ocupado || lecturaPendiente;
   const idea = borrador && borrador.revision === reel?.propuesta.revision ? borrador.idea : reel?.propuesta.idea ?? '';
   const preparacion = reel?.presupuesto?.preparacion;

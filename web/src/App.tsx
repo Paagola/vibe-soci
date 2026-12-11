@@ -27,7 +27,6 @@ import { Historial, Recorrido } from '@/components/chat/lateral';
 import { AgenteTrabajando } from '@/components/chat/society';
 import { MascotaSociety } from '@/components/chat/mascota';
 import { MesaDeEdicion } from '@/components/chat/mesa';
-import { TarjetaNuevoReel } from '@/components/chat/nuevo-reel';
 import { ReelEnChat } from '@/components/chat/reel-en-chat';
 import { TarjetaHechos, TarjetaPlan, TarjetaProgreso, VisorPieza } from '@/components/chat/tarjetas';
 import { aBase64, api, type Bloque, type Conversacion, type Esfuerzo, type Formato, type Herramienta, type Local, type Mensaje, type ResumenConversacion } from '@/lib/api';
@@ -68,7 +67,6 @@ export default function App() {
     historialMovil.current?.close();
     setLocalChatCampana(local);
     setChatCampana(true);
-    setReelNuevo(false);
     verActividad(false);
     setConversacion(undefined);
     if (location.pathname !== rutaCampana) history.pushState(null, '', rutaCampana);
@@ -78,8 +76,7 @@ export default function App() {
   const [enviando, setEnviando] = useState(false);
   const [texto, setTexto] = useState('');
   const [portada, setPortada] = useState(!idDeLaRuta());
-  /** La tarjeta «Nuevo reel» abierta en el chat (fase 9, interfaz, tarea 3). */
-  const [reelNuevo, setReelNuevo] = useState(false);
+  const creandoConversacionDeReel = useRef(false);
   const historialMovil = useRef<HTMLDialogElement>(null);
   const fin = useRef<HTMLDivElement>(null);
   /** Los mensajes que ya estaban al abrir la conversación: solo los nuevos entran como una hoja que cae. */
@@ -102,7 +99,6 @@ export default function App() {
       historialMovil.current?.close();
       verActividad(false);
       setChatCampana(false);
-      setReelNuevo(false);
       if (!id) {
         setConversacion(undefined);
         setPortada(true);
@@ -126,7 +122,6 @@ export default function App() {
     const sincronizar = () => {
       if (location.pathname === '/panel' || location.pathname === rutaCampana) {
         plegarChat(false);
-        setReelNuevo(false);
         verActividad(location.pathname === '/panel');
         setChatCampana(location.pathname === rutaCampana);
       } else void abrir(idDeLaRuta());
@@ -163,13 +158,12 @@ export default function App() {
     return c;
   };
 
-  const mostrarChat = (c: Conversacion) => {
+  const mostrarChat = (c: Conversacion, iniciarReel = false) => {
     plegarChat(false);
     verActividad(false);
     setChatCampana(false);
-    setReelNuevo(false);
     setPortada(false);
-    if (idDeLaRuta() !== c.id) history.pushState(null, '', `/c/${c.id}`);
+    if (idDeLaRuta() !== c.id || iniciarReel) history.pushState(null, '', `/c/${c.id}${iniciarReel ? '?reel=1' : ''}`);
   };
 
   const enviar = async (valor: string, meta: { model: string; effort: string; attachments: File[] }) => {
@@ -228,14 +222,29 @@ export default function App() {
     if (!actividad) history.pushState(null, '', '/panel');
     verActividad(true);
     setChatCampana(false);
-    setReelNuevo(false);
   };
   const iniciarReel = async () => {
-    if (actividad || chatCampana) await abrir();
-    plegarChat(false);
-    setReelNuevo(true);
+    if (creandoConversacionDeReel.current) return;
+    creandoConversacionDeReel.current = true;
+    const origen = location.href;
+    setError(undefined);
+    try {
+      const nueva = await api.crear();
+      if (location.href !== origen) {
+        void refrescarLista();
+        return;
+      }
+      setConversacion(nueva);
+      mostrarChat(nueva, true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo abrir un chat para el reel.');
+    } finally {
+      creandoConversacionDeReel.current = false;
+    }
   };
-  const mostrarInicio = portada && !actividad && !chatCampana && !reelNuevo;
+  const entradaDeReel = !actividad && !chatCampana && !portada && idDeLaRuta() === conversacion?.id
+    && new URLSearchParams(location.search).get('reel') === '1';
+  const mostrarInicio = portada && !actividad && !chatCampana;
   const puedeCrearPieza = herramientas.some(h => h.id === 'pieza');
   const puedeAbrirEncargo = herramientas.some(h => h.id === 'encargo');
   const verConversaciones = () => { void refrescarLista(); historialMovil.current?.showModal(); };
@@ -253,9 +262,9 @@ export default function App() {
       </dialog>
       <NavegacionEstudio
         inicio={mostrarInicio}
-        viendoConversacion={!actividad && !chatCampana && !reelNuevo && !portada && Boolean(conversacion)}
+        viendoConversacion={!actividad && !chatCampana && !portada && Boolean(conversacion)}
         viendoPanel={actividad}
-        creandoReel={reelNuevo}
+        creandoReel={entradaDeReel}
         planeandoCampana={chatCampana}
         catalogoAbierto={panel}
         campanasAbiertas={agenciaAbierta}
@@ -286,11 +295,7 @@ export default function App() {
 
         <input ref={foto} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => void subirFotos(e.target.files)} />
 
-        {actividad ? <Suspense fallback={<p role="status" className="p-6">Cargando panel…</p>}><PanelEstudio gestionar={gestionar} revision={revision} /></Suspense> : chatCampana ? <ChatCampana key={localChatCampana ?? 'chat-campana'} localInicial={localChatCampana} alCrear={() => refrescarPanel(n => n + 1)} /> : reelNuevo ? (
-          <main className="min-h-0 flex-1 overflow-y-auto">
-            <div className="movimiento-vista mx-auto max-w-3xl px-4 pb-10 pt-6" data-entrada="formulario"><TarjetaNuevoReel locales={locales} cerrar={() => setReelNuevo(false)} /></div>
-          </main>
-        ) : portada ? (
+        {actividad ? <Suspense fallback={<p role="status" className="p-6">Cargando panel…</p>}><PanelEstudio gestionar={gestionar} revision={revision} /></Suspense> : chatCampana ? <ChatCampana key={localChatCampana ?? 'chat-campana'} localInicial={localChatCampana} alCrear={() => refrescarPanel(n => n + 1)} /> : portada ? (
           <InicioEstudio conversaciones={conversaciones} reels={reels} accesoReels={accesoReels} error={error} preguntar={preguntarDesdeElOrbe}
             revision={revision} gestionar={gestionar}
             errorConversaciones={errorConversaciones} errorReels={errorReels} repetirLectura={() => void refrescarLista()}
@@ -314,7 +319,7 @@ export default function App() {
                   .map((p) => (
                     <MesaDeEdicion key={`edicion-${p.id}`} conversacion={conversacion} pieza={p} />
                   ))}
-                {conversacion && <ReelEnChat conversacionId={conversacion.id} localInicial={conversacion.hechos?.local} />}
+                {conversacion && <ReelEnChat conversacionId={conversacion.id} localInicial={conversacion.hechos?.local} entradaDeReel={entradaDeReel} />}
                 <div ref={fin} />
               </div>
             </main>
