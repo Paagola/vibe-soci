@@ -262,8 +262,8 @@ function TarjetaReel({ id, simulado, localInicial }: { id: string; simulado: boo
         <h2 id={tituloId} ref={titulo} tabIndex={-1} aria-describedby={limite && limite.motivo !== 'incertidumbre' ? motivoId : undefined} className="text-base font-semibold">
           {tituloActual}
         </h2>
-        <EtiquetaSimulado activa={reel?.simulado ?? (simulado && !pilotoElegido)} />
-        {piloto && <span className="font-semibold">Piloto Happy Wan</span>}
+        <EtiquetaSimulado activa={simulado} />
+        {piloto && <span className="font-semibold">{simulado ? 'Laboratorio 3D' : 'Piloto Happy Wan'}</span>}
       </div>
       {reel && <p className="wrap-anywhere text-muted-foreground">Referencia · {reel.referencia.nombre}</p>}
       <p role="status" className={estadoVisible ? 'text-muted-foreground' : 'sr-only'}>{estadoVisible}</p>
@@ -321,10 +321,12 @@ function TarjetaReel({ id, simulado, localInicial }: { id: string; simulado: boo
                   setPilotoElegido(e.target.checked);
                   setAviso(undefined);
                 }} />
-              Usar piloto Happy Wan
+              {simulado ? 'Usar laboratorio 3D' : 'Usar piloto Happy Wan'}
             </label>
             <p id={pilotoAyudaId} className="text-muted-foreground">
-              Si autorizas el importe, Happy Wan recibirá las imágenes aprobadas y las restricciones de la guía 3D. El MP4 de inspiración queda en el estudio.
+              {simulado
+                ? 'El estudio prepara la guía y renderiza una prueba local. Gasto real · 0 USD.'
+                : 'Si autorizas el importe, Happy Wan recibirá las imágenes aprobadas y las restricciones de la guía 3D. El MP4 de inspiración queda en el estudio.'}
             </p>
           </div>}
           <button type="submit" className={boton} aria-disabled={bloqueado || !puedeEnviar}>Enviar referencia</button>
@@ -341,15 +343,16 @@ function TarjetaReel({ id, simulado, localInicial }: { id: string; simulado: boo
             href={reel.entrega.url} download={reel.entrega.nombre}>Descargar MP4</a>
         </div>
       )}
-      {reel?.simulado && reel.presupuesto && <p className="text-muted-foreground">Gasto real · 0 USD.</p>}
+      {simulado && reel?.presupuesto && <p className="text-muted-foreground">Gasto real · 0 USD.</p>}
       {preparacion && !video && <PresupuestoDeEtapa etapa="Preparación" presupuesto={preparacion} />}
       {video && (
         <>
-          <p>Happy Wan (HTTP) · {reel?.propuesta.duracionS} s{piloto ? ' · 720p · Sin audio' : ''}</p>
+          <p>{simulado && piloto ? 'Render local 3D' : 'Happy Wan (HTTP)'} · {reel?.propuesta.duracionS} s{piloto && !simulado ? ' · 720p · Sin audio' : ''}</p>
           <PresupuestoDeEtapa etapa="Vídeo" presupuesto={video} />
         </>
       )}
-      {piloto && reel && <Guia3DDelReel reel={reel} etapa={etapaGuia} titulo={guiaRef} />}
+      {piloto && reel && <Guia3DDelReel reel={reel} etapa={etapaGuia} titulo={guiaRef}
+        vistaPrevia={simulado ? `/api/chat/${encodeURIComponent(id)}/reel/guia` : undefined} />}
       {limite && <LimiteDeEtapa bloqueo={limite} motivoId={motivoId} />}
       {faltaCotizacion && !limite && !incierto && (
         <p className="text-muted-foreground">El estudio todavía no ha facilitado un presupuesto para este paso.</p>
@@ -384,7 +387,7 @@ function TarjetaReel({ id, simulado, localInicial }: { id: string; simulado: boo
       )}
       {autorizar && (
         <>
-          {!video && (
+          {(!video || (simulado && piloto)) && (
             <>
               <p>Importe simulado · <strong>{importeReelChat(autorizar.importeUsd)}</strong>. Gasto real · 0 USD.</p>
               <p className="wrap-anywhere text-muted-foreground">Revisión · {autorizar.revision}</p>
@@ -392,7 +395,7 @@ function TarjetaReel({ id, simulado, localInicial }: { id: string; simulado: boo
           )}
           <button type="button" className={boton} aria-disabled={lecturaPendiente} aria-busy={ocupado}
             onClick={() => void actuar(() => reelEnChat.autorizar(id, autorizar))}>
-            {video ? `Autorizar ${piloto ? 'vídeo de Happy Wan' : 'vídeo'} hasta ${importeReelChat(autorizar.importeUsd)}` : 'Autorizar generación simulada'}
+            {simulado && piloto ? 'Autorizar render de prueba' : video ? `Autorizar ${piloto ? 'vídeo de Happy Wan' : 'vídeo'} hasta ${importeReelChat(autorizar.importeUsd)}` : 'Autorizar generación simulada'}
           </button>
         </>
       )}

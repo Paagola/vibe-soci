@@ -1,7 +1,9 @@
 import { useId, type Ref } from 'react';
 import { guia3DVigente, type ReelChat } from '@/lib/reelEnChat';
 
-export function Guia3DDelReel({ reel, etapa, titulo }: { reel: ReelChat; etapa: 'propuesta' | 'video'; titulo: Ref<HTMLHeadingElement> }) {
+export function Guia3DDelReel({ reel, etapa, titulo, vistaPrevia }: {
+  reel: ReelChat; etapa: 'propuesta' | 'video'; titulo: Ref<HTMLHeadingElement>; vistaPrevia?: string;
+}) {
   const estadoId = useId();
   const guia = reel.guia3D;
   const vigente = guia3DVigente(reel, etapa);
@@ -13,8 +15,11 @@ export function Guia3DDelReel({ reel, etapa, titulo }: { reel: ReelChat; etapa: 
   return <div className="space-y-2 rounded-xl border border-border p-3">
     <h3 ref={titulo} tabIndex={-1} aria-describedby={estadoId} className="font-semibold">Guía 3D de la escena</h3>
     <p id={estadoId} className={vigente ? 'text-muted-foreground' : 'wrap-anywhere'}>{estado}</p>
-    {vigente && guia?.referencias?.length ? <ul aria-label="Referencias visuales aprobadas" className="space-y-1">
-      {guia.referencias.map(({ etiqueta, sha256 }) => <li key={sha256} className="wrap-anywhere">{etiqueta}</li>)}
+    {vigente && guia?.referencias?.length ? <ul aria-label="Fotogramas de la guía 3D" className={vistaPrevia ? 'grid grid-cols-3 gap-2' : 'space-y-1'}>
+      {guia.referencias.map(({ etiqueta, sha256 }) => <li key={sha256} className="wrap-anywhere">
+        {vistaPrevia && <img src={`${vistaPrevia}/${encodeURIComponent(sha256)}`} alt="" width={270} height={480} className="mb-1 h-auto w-full rounded-md" />}
+        {etiqueta}
+      </li>)}
     </ul> : null}
     {vigente && guia?.restricciones && <dl className="space-y-1 wrap-anywhere">
       <div><dt className="font-semibold">Cámara</dt><dd>{guia.restricciones.camara}</dd></div>

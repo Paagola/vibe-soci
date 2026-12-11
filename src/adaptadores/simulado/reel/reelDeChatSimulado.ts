@@ -4,11 +4,35 @@ import sharp from 'sharp';
 import { ProductorReelDeChat, type ReferenciaParaReelChat } from '../../../aplicacion/productor/reelDeChat.js';
 import type { EtapasDeReelChat, PilotoHappyWanDeReelChat } from '../../../aplicacion/productor/presupuestoReelChat.js';
 import { RegistroDePilotoVideoFicheros } from '../../ficheros/RegistroDePilotoVideoFicheros.js';
+import { guiaDelLaboratorio, videoDelLaboratorio, type HerramientasGuiaLocal } from '../../guia3d/laboratorio.js';
 import { estimarHappyWan, TOPE_PILOTO_HAPPY_WAN_USD } from '../../higgsfield/GeneradorVideoHappyWan.js';
 import { GeneradorVideoMagiSimulado, type OpcionesMagiSimulado } from './GeneradorVideoMagiSimulado.js';
 import { crearMediosDeDemostracion } from './mediosDeDemostracion.js';
 
 export const ENLACE_DE_REEL_CHAT = 'https://referencias.society.test/bruma.mp4';
+
+export function pilotoDelLaboratorio(carpetaDatos: string, herramientas: HerramientasGuiaLocal): PilotoHappyWanDeReelChat {
+  const raiz = join(carpetaDatos, 'reel-chat', 'laboratorio-3d');
+  const video = new GeneradorVideoMagiSimulado({
+    cuentaId: 'happy-wan:laboratorio-3d',
+    carpetaTrabajos: join(raiz, 'trabajos'),
+    tarifa: estimarHappyWan,
+    bruto: ({ fotogramas: [primero] }) => videoDelLaboratorio(primero!.ruta, herramientas.blender),
+  });
+  return {
+    video,
+    registro: new RegistroDePilotoVideoFicheros(join(raiz, 'gasto-simulado.json')),
+    saldo: () => TOPE_PILOTO_HAPPY_WAN_USD,
+    topeUsd: TOPE_PILOTO_HAPPY_WAN_USD,
+    estimarPreparacion: () => 0,
+    preparar: async () => 0,
+    enviarReservado: async (peticion, clave, antesDelPost) => {
+      await antesDelPost();
+      return video.enviar(peticion, clave);
+    },
+    ...guiaDelLaboratorio(join(raiz, 'guias'), herramientas),
+  };
+}
 
 /** Un vídeo sintético de prueba que se puede usar como adjunto o resolver por el enlace conocido. */
 export async function referenciaDeReelChatSimulada(carpeta: string): Promise<ReferenciaParaReelChat> {

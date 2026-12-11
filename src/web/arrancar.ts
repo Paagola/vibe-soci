@@ -3,6 +3,7 @@
  * Solo escucha en la máquina local.
  */
 import { join } from 'node:path';
+import { pilotoDelLaboratorio } from '../adaptadores/simulado/reel/reelDeChatSimulado.js';
 import { RAIZ, leerConfig } from '../config.js';
 import { ErrorDeUsuario } from '../dominio/errores.js';
 import { crearEstudio } from './estudio.js';
@@ -23,7 +24,11 @@ async function principal(): Promise<void> {
   const agencia = crearAgenciaWeb(estudio, chat);
   const piloto = await prepararPilotoHappyWanPublicado(config, simulado);
   if (piloto.motivo) console.warn(`  Piloto Happy Wan de chat desactivado: ${piloto.motivo}`);
-  const servidor = crearApp(estudio, chat, herramientas, agencia, { real: piloto.real }).listen(puerto, HOST, () => {
+  const { ESTUDIO_REEL_SCULTA_CLI: sculta, ESTUDIO_REEL_BLENDER: blender } = process.env;
+  const laboratorio = simulado && sculta && blender
+    ? pilotoDelLaboratorio(config.carpetaDatosSimulado, { sculta, blender })
+    : undefined;
+  const servidor = crearApp(estudio, chat, herramientas, agencia, { real: piloto.real, simulado: laboratorio }).listen(puerto, HOST, () => {
     servidor.once('close', arrancarRenovaciones(agencia));
     console.log(`Estudio de contenido en http://localhost:${puerto}${simulado ? '  (modo simulado: no gasta)' : ''}`);
     if (!config.geminiApiKey) console.log('  Sin GEMINI_API_KEY: usa el modo simulado o añade la clave en .env.');

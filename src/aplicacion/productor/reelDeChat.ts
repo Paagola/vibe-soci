@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { lstat, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { z } from 'zod';
@@ -670,6 +670,22 @@ ${instruccionesDeGuia3D(guia)}` : e.propuesta.idea,
       if (!(error instanceof ExpedienteOcupado)) console.error(error);
     }).finally(() => this.tareas.delete(id));
     this.tareas.set(id, tarea);
+  }
+
+  async fotogramaDeGuia(id: string, sha256: string): Promise<Buffer | undefined> {
+    const e = await this.leer(id);
+    if (!e) return;
+    const piloto = this.pilotoVigente(e);
+    if (!piloto) return;
+    const guia = vigenciaDeGuia3D(e, piloto);
+    if (guia.estado !== 'vigente') return;
+    const fotograma = guia.fotogramas.find(f => f.sha256 === sha256);
+    if (!fotograma) return;
+    const bytes = await readFile(fotograma.ruta).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return undefined;
+      throw error;
+    });
+    if (bytes && createHash('sha256').update(bytes).digest('hex') === sha256) return bytes;
   }
 
   async entrega(id: string): Promise<string | undefined> {

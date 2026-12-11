@@ -148,6 +148,13 @@ export function rutasDeReelDeChat(
     res.status(e.estado === 'generando' ? 202 : 200).json({ reel: vistaDeReelChat(e) });
   });
 
+  rutas.get('/:id/reel/guia/:sha256', async (req, res) => {
+    if (res.locals.modoReelChat !== 'simulado' || !pilotos.simulado) throw noEncontrado();
+    const bytes = await productor(res).fotogramaDeGuia(req.params.id, req.params.sha256);
+    if (!bytes) throw noEncontrado();
+    res.set({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' }).type('png').send(bytes);
+  });
+
   rutas.get('/:id/reel/entrega', async (req, res) => {
     const ruta = await productor(res).entrega(req.params.id);
     if (!ruta) throw noEncontrado();

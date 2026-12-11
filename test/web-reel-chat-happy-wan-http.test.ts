@@ -148,6 +148,7 @@ async function taller(t: TestContext, o: { saldo?: number; tope?: number; perder
       cerrar: api.cerrar, pedir, cambiarModo: estudio.cambiarModo, motivo: publicado.motivo,
       abrir: () => pedir('/referencia?presupuesto=etapas&piloto=happy-wan', { url: ENLACE_DE_REEL_CHAT }),
       descarga: () => fetch(api.url + ruta + '/entrega'),
+      previsualizar: (sha256: string) => fetch(api.url + ruta + '/guia/' + sha256),
     };
   };
   const api = await iniciar();
@@ -179,6 +180,13 @@ test('entrega tras tres acciones y recarga mientras consulta el mismo trabajo HT
   assert.equal(apertura.cuerpo.reel.presupuesto.preparacion.maximoUsd, 0);
   assert.equal(apertura.cuerpo.reel.guia3D.estado, 'vigente');
   assert.equal(apertura.cuerpo.reel.guia3D.revisionPropuesta, apertura.cuerpo.reel.propuesta.revision);
+  const vista = await x.api.previsualizar(apertura.cuerpo.reel.guia3D.referencias[0].sha256);
+  assert.equal(vista.status, 200);
+  assert.equal(vista.headers.get('content-type'), 'image/png');
+  assert.deepEqual(Buffer.from(await vista.arrayBuffer()), x.bytes);
+  const otra = await x.api.previsualizar('0'.repeat(64));
+  assert.equal(otra.status, 404);
+  await otra.arrayBuffer();
   assert.equal(x.llamadas.length, 0);
   const propuesta = await x.aprobar(apertura.cuerpo.reel);
   assert.equal(propuesta.status, 200);
