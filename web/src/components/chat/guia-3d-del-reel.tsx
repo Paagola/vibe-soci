@@ -16,7 +16,7 @@ export function Guia3DDelReel({ reel, etapa, titulo, vistaPrevia }: {
     <h3 ref={titulo} tabIndex={-1} aria-describedby={estadoId} className="font-semibold">Guía 3D de la escena</h3>
     <p id={estadoId} className={vigente ? 'text-muted-foreground' : 'wrap-anywhere'}>{estado}</p>
     {vigente && guia?.referencias?.length ? <ul aria-label="Fotogramas de la guía 3D" className={vistaPrevia ? 'grid grid-cols-3 gap-2' : 'space-y-1'}>
-      {guia.referencias.map(({ etiqueta, sha256 }) => <li key={sha256} className="wrap-anywhere">
+      {guia.referencias.map(({ etiqueta, sha256 }) => <li key={`${etiqueta}-${sha256}`} className="wrap-anywhere">
         {vistaPrevia && <img src={`${vistaPrevia}/${encodeURIComponent(sha256)}`} alt="" width={270} height={480} className="mb-1 h-auto w-full rounded-md" />}
         {etiqueta}
       </li>)}

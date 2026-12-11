@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
+import { dirigirToma3D } from '../../aplicacion/productor/direccionDeCamara3D.js';
 import type { PilotoHappyWanDeReelChat } from '../../aplicacion/productor/presupuestoReelChat.js';
 import { identidadDeArchivo } from '../../aplicacion/reel/prepararGeneracion.js';
 import { RAIZ } from '../../config.js';
@@ -48,10 +49,25 @@ const detalle = {
   },
 };
 
-function planDeGuia(e: ExpedienteDeReelChat) {
+function planAnterior(e: ExpedienteDeReelChat) {
+  // Mantiene vigentes las guías aprobadas antes de introducir la dirección por idea.
   const accion = /\b(plato|emplat\p{L}*|bandeja)\b/iu.test(e.propuesta.idea) ? colocacion : detalle;
   return { ...accion, duracionS: e.propuesta.duracionS };
 }
+
+function planDeGuia(e: ExpedienteDeReelChat) {
+  const direccion = dirigirToma3D(e.propuesta.idea);
+  const geometria = direccion.motivo === 'plato' ? colocacion : detalle;
+  return {
+    ...direccion,
+    codigo: geometria.codigo,
+    duracionS: e.propuesta.duracionS,
+    restricciones: { ...direccion.restricciones, objetos: geometria.restricciones.objetos },
+  };
+}
+
+const huellaEscena = (e: ExpedienteDeReelChat, plan: ReturnType<typeof planDeGuia>) =>
+  huella(['laboratorio-3d-v2', e.propuesta.revision, plan]);
 
 export interface HerramientasGuiaLocal {
   sculta: string;
@@ -59,9 +75,14 @@ export interface HerramientasGuiaLocal {
 }
 
 export function guiaDelLaboratorio(raiz: string, herramientas: HerramientasGuiaLocal): Pick<PilotoHappyWanDeReelChat, 'revisionEscena' | 'prepararGuia'> {
-  const revisionEscena = (e: ExpedienteDeReelChat) => huella(['laboratorio-3d-v1', e.propuesta.revision, planDeGuia(e)]);
   return {
-    revisionEscena,
+    revisionEscena: e => {
+      if (e.guia3D?.estado === 'vigente') {
+        const anterior = huella(['laboratorio-3d-v1', e.propuesta.revision, planAnterior(e)]);
+        if (e.guia3D.escena === anterior) return anterior;
+      }
+      return huellaEscena(e, planDeGuia(e));
+    },
     prepararGuia: async e => {
       const plan = planDeGuia(e);
       await mkdir(raiz, { recursive: true });
@@ -77,9 +98,9 @@ export function guiaDelLaboratorio(raiz: string, herramientas: HerramientasGuiaL
         });
         const fotogramas = await Promise.all(['inicio', 'movimiento', 'cierre'].map(async (momento, indice) => {
           const ruta = join(carpeta, `guia-${indice + 1}.png`);
-          return { ruta, etiqueta: `Laboratorio 3D · ${plan.motivo} · ${momento}`, sha256: (await identidadDeArchivo(ruta)).sha256 };
+          return { ruta, etiqueta: `${plan.motivo} · ${plan.movimiento} · ${momento}`, sha256: (await identidadDeArchivo(ruta)).sha256 };
         }));
-        return { escena: revisionEscena(e), restricciones: plan.restricciones, fotogramas };
+        return { escena: huellaEscena(e, plan), restricciones: plan.restricciones, fotogramas };
       } catch (error) {
         await rm(carpeta, { recursive: true, force: true });
         throw error;

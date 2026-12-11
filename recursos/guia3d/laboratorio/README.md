@@ -8,8 +8,17 @@ Instala Sculta 0.4.6 en una carpeta independiente con `npm install --prefix /rut
 
 Configura `ESTUDIO_REEL_SCULTA_CLI` con la ruta absoluta de `node_modules/sculta-3d/bin/sculta.mjs` y `ESTUDIO_REEL_BLENDER` con la del ejecutable de Blender. Arranca `npm run estudio:simulado`. Para aislar la prueba, usa carpetas de datos y biblioteca independientes según `.env.ejemplo`.
 
-Abre un chat nuevo, marca **Usar laboratorio 3D** y comparte un MP4 o el enlace de ensayo `https://referencias.society.test/bruma.mp4`. La idea inicial genera un detalle de vaso. Escribe una idea que incluya *plato*, *emplatar* o *bandeja* para comprobar el desplazamiento de un plato. Tras un cambio de idea, el chat actualiza la guía y pide confirmar la nueva revisión. Termina con **Aprobar idea** y **Autorizar render de prueba**.
+Abre un chat nuevo, marca **Usar laboratorio 3D** y comparte un MP4 o el enlace de ensayo `https://referencias.society.test/bruma.mp4`. El laboratorio interpreta la idea y elige una toma. Tras un cambio de idea, el chat actualiza la guía y pide confirmar la nueva revisión. Termina con **Aprobar idea** y **Autorizar render de prueba**.
+
+## Dirección de cámara
+
+- **Revelar el espacio:** empieza cerca y retrocede para mostrar la barra. Ejemplo: «Revela la barra desde arriba con un vaso, a ritmo lento».
+- **Mostrar volumen:** usa un arco corto a distancia similar. Ejemplo: «Órbita rápida a ras de barra para mostrar el vaso».
+- **Acompañar una acción:** sigue al plato sin cruzar el eje y respeta su sentido de entrada. Ejemplo: «Sigue el plato que entra por la derecha».
+- **Comparar encuadres:** pide una vista cenital, picada, baja o en tres cuartos. Un plano lateral aporta paralaje y uno fijo deja que se lea la acción del objeto.
+
+El ritmo ágil alcanza antes el encuadre final. El pausado dedica más tiempo al recorrido. Los dos sostienen el cierre. Si la idea se centra en el objeto y omite la instrucción de cámara, el laboratorio elige un acercamiento suave.
 
 Los archivos editables `escena.blend`, `escena.glb` y `secuencia.json` quedan en la carpeta de datos simulados bajo `reel-chat/laboratorio-3d/guias`.
 
-Este primer corte elige entre dos acciones acotadas por la idea del chat. El plan de escena, posiciones y cámara se genera localmente. Quedan por incorporar la planificación abierta del agente, más acciones y la carga de entornos persistentes de SOCI-80.
+El agente del laboratorio decide por reglas locales sobre dos objetos de prueba. Quedan la planificación abierta de escenas y la carga de entornos persistentes de SOCI-80.
