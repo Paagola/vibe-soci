@@ -1,0 +1,221 @@
+{
+  "nombre": "coctelero-estandar",
+  "descripcion": "Esqueleto jerárquico articulado reutilizable (1.75 m) con cinemática directa y accesorios en mano.",
+  "raiz": {
+    "geometria": [
+      {
+        "tipo": "elipsoide",
+        "centro": [0, 0, 0.92],
+        "medidas": [0.16, 0.11, 0.09],
+        "material": "grafito"
+      },
+      {
+        "tipo": "tubo",
+        "inicio": [-0.09, 0, 0.90],
+        "fin": [-0.09, 0, 0.48],
+        "radio": 0.068,
+        "material": "grafito"
+      },
+      {
+        "tipo": "tubo",
+        "inicio": [-0.09, 0, 0.48],
+        "fin": [-0.09, 0, 0.04],
+        "radio": 0.055,
+        "material": "grafito"
+      },
+      {
+        "tipo": "tubo",
+        "inicio": [0.09, 0, 0.90],
+        "fin": [0.09, 0, 0.48],
+        "radio": 0.068,
+        "material": "grafito"
+      },
+      {
+        "tipo": "tubo",
+        "inicio": [0.09, 0, 0.48],
+        "fin": [0.09, 0, 0.04],
+        "radio": 0.055,
+        "material": "grafito"
+      }
+    ],
+    "hijos": {
+      "torso": {
+        "pivote": [0, 0, 0.96],
+        "rotacion": [0, 0, 0],
+        "geometria": [
+          {
+            "tipo": "caja",
+            "centro": [0, 0, 0.22],
+            "medidas": [0.36, 0.20, 0.44],
+            "material": "exterior"
+          },
+          {
+            "tipo": "caja",
+            "centro": [0, -0.105, 0.12],
+            "medidas": [0.28, 0.02, 0.46],
+            "material": "acento"
+          }
+        ],
+        "hijos": {
+          "cabeza": {
+            "pivote": [0, 0, 0.46],
+            "rotacion": [0, 0, 0],
+            "geometria": [
+              {
+                "tipo": "tubo",
+                "inicio": [0, 0, 0],
+                "fin": [0, 0, 0.09],
+                "radio": 0.05,
+                "material": "crema"
+              },
+              {
+                "tipo": "elipsoide",
+                "centro": [0, -0.01, 0.18],
+                "medidas": [0.095, 0.11, 0.12],
+                "material": "crema"
+              }
+            ]
+          },
+          "hombro_izq": {
+            "pivote": [-0.21, 0, 0.40],
+            "rotacion": [0, 0, 0],
+            "geometria": [
+              {
+                "tipo": "elipsoide",
+                "centro": [0, 0, 0],
+                "medidas": [0.055, 0.055, 0.055],
+                "material": "exterior"
+              },
+              {
+                "tipo": "tubo",
+                "inicio": [0, 0, 0],
+                "fin": [0, 0, -0.28],
+                "radio": 0.046,
+                "material": "exterior"
+              }
+            ],
+            "hijos": {
+              "codo_izq": {
+                "pivote": [0, 0, -0.28],
+                "rotacion": [0, 0, 0],
+                "geometria": [
+                  {
+                    "tipo": "elipsoide",
+                    "centro": [0, 0, 0],
+                    "medidas": [0.044, 0.044, 0.044],
+                    "material": "crema"
+                  },
+                  {
+                    "tipo": "tubo",
+                    "inicio": [0, 0, 0],
+                    "fin": [0, 0, -0.25],
+                    "radio": 0.038,
+                    "material": "crema"
+                  }
+                ],
+                "hijos": {
+                  "mano_izq": {
+                    "pivote": [0, 0, -0.25],
+                    "rotacion": [0, 0, 0],
+                    "geometria": [
+                      {
+                        "tipo": "elipsoide",
+                        "centro": [0, -0.01, -0.04],
+                        "medidas": [0.038, 0.045, 0.055],
+                        "material": "crema"
+                      },
+                      {
+                        "solo_accesorio": "jigger_izq",
+                        "tipo": "torno",
+                        "centro": [0, -0.03, -0.08],
+                        "material": "metal",
+                        "perfil": [
+                          [0.022, 0.0],
+                          [0.014, 0.035],
+                          [0.024, 0.085]
+                        ]
+                      },
+                      {
+                        "solo_accesorio": "lima_izq",
+                        "tipo": "elipsoide",
+                        "centro": [0, -0.045, -0.075],
+                        "medidas": [0.022, 0.008, 0.022],
+                        "material": "pistacho"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "hombro_der": {
+            "pivote": [0.21, 0, 0.40],
+            "rotacion": [0, 0, 0],
+            "geometria": [
+              {
+                "tipo": "elipsoide",
+                "centro": [0, 0, 0],
+                "medidas": [0.055, 0.055, 0.055],
+                "material": "exterior"
+              },
+              {
+                "tipo": "tubo",
+                "inicio": [0, 0, 0],
+                "fin": [0, 0, -0.28],
+                "radio": 0.046,
+                "material": "exterior"
+              }
+            ],
+            "hijos": {
+              "codo_der": {
+                "pivote": [0, 0, -0.28],
+                "rotacion": [0, 0, 0],
+                "geometria": [
+                  {
+                    "tipo": "elipsoide",
+                    "centro": [0, 0, 0],
+                    "medidas": [0.044, 0.044, 0.044],
+                    "material": "crema"
+                  },
+                  {
+                    "tipo": "tubo",
+                    "inicio": [0, 0, 0],
+                    "fin": [0, 0, -0.25],
+                    "radio": 0.038,
+                    "material": "crema"
+                  }
+                ],
+                "hijos": {
+                  "mano_der": {
+                    "pivote": [0, 0, -0.25],
+                    "rotacion": [0, 0, 0],
+                    "geometria": [
+                      {
+                        "tipo": "elipsoide",
+                        "centro": [0, -0.01, -0.04],
+                        "medidas": [0.038, 0.045, 0.055],
+                        "material": "crema"
+                      },
+                      {
+                        "solo_accesorio": "coctelera_der",
+                        "tipo": "torno",
+                        "centro": [0, -0.04, -0.11],
+                        "material": "metal",
+                        "perfil": [
+                          [0.030, 0.0],
+                          [0.045, 0.16],
+                          [0.032, 0.19],
+                          [0.018, 0.22]
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

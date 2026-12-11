@@ -1,0 +1,122 @@
+{
+  "casa-classic": {
+    "objetivos": {
+      "salon": [-0.2, 0.25, 1.35],
+      "coctelero": [0.0, 0.28, 1.42],
+      "estacion": [0.0, -0.05, 1.24],
+      "copa": [0.18, -0.14, 1.18]
+    },
+    "componentes": {
+      "taburete": {
+        "base": { "tipo": "torno", "centro": [0, 0, 0], "material": "grafito", "perfil": [[0.20, 0.0], [0.20, 0.02], [0.04, 0.05], [0.035, 0.72]] },
+        "reposapies": { "tipo": "torno", "centro": [0, 0, 0.26], "material": "metal", "perfil": [[0.14, 0.0], [0.14, 0.02]] },
+        "asiento": { "tipo": "torno", "centro": [0, 0, 0.72], "material": "acento", "perfil": [[0.18, 0.0], [0.19, 0.05], [0.17, 0.08], [0.01, 0.085]] }
+      },
+      "panel_barra": {
+        "marco": { "tipo": "caja", "centro": [0, 0, 0], "medidas": [0.76, 0.04, 0.78], "material": "marfil" },
+        "fondo": { "tipo": "caja", "centro": [0, 0.015, 0], "medidas": [0.64, 0.03, 0.66], "material": "porcelana" }
+      },
+      "botella_alta": {
+        "cuerpo": { "tipo": "torno", "centro": [0, 0, 0], "material": "pistacho", "perfil": [[0.04, 0], [0.042, 0.20], [0.016, 0.25], [0.015, 0.31]] }
+      },
+      "botella_ambar": {
+        "cuerpo": { "tipo": "torno", "centro": [0, 0, 0], "material": "acento", "perfil": [[0.045, 0], [0.045, 0.17], [0.018, 0.22], [0.016, 0.28]] }
+      },
+      "botella_clara": {
+        "cuerpo": { "tipo": "torno", "centro": [0, 0, 0], "material": "vidrio", "perfil": [[0.038, 0], [0.042, 0.19], [0.015, 0.24], [0.014, 0.30]] }
+      },
+      "vaso_copa": {
+        "cristal": { "tipo": "torno", "centro": [0, 0, 0], "material": "vidrio", "opacidad": 0.28, "perfil": [[0.040, 0.0], [0.044, 0.02], [0.048, 0.105], [0.045, 0.108]] }
+      }
+    },
+    "base": {
+      "suelo": { "tipo": "caja", "centro": [0.2, 0.0, -0.02], "medidas": [6.4, 4.4, 0.04], "material": "grafito" },
+      "pared_fondo": { "tipo": "caja", "centro": [0.2, 1.48, 1.65], "medidas": [6.4, 0.12, 3.3], "material": "grafito" },
+      "barra_cuerpo": { "tipo": "caja", "centro": [-0.3, -0.12, 0.51], "medidas": [4.2, 0.66, 1.02], "material": "porcelana" },
+      "barra_encimera": { "tipo": "caja", "centro": [-0.3, -0.15, 1.05], "medidas": [4.32, 0.76, 0.06], "material": "bizcocho" },
+      "barra_ala_cuerpo": { "tipo": "caja", "centro": [1.55, 0.45, 0.51], "medidas": [0.58, 0.90, 1.02], "material": "porcelana" },
+      "barra_ala_encimera": { "tipo": "caja", "centro": [1.55, 0.45, 1.05], "medidas": [0.68, 0.96, 0.06], "material": "bizcocho" },
+
+      "panel_1": { "tipo": "instancia", "componente": "panel_barra", "centro": [-1.95, -0.46, 0.52] },
+      "panel_2": { "tipo": "instancia", "componente": "panel_barra", "centro": [-1.13, -0.46, 0.52] },
+      "panel_3": { "tipo": "instancia", "componente": "panel_barra", "centro": [-0.31, -0.46, 0.52] },
+      "panel_4": { "tipo": "instancia", "componente": "panel_barra", "centro": [0.51, -0.46, 0.52] },
+      "panel_5": { "tipo": "instancia", "componente": "panel_barra", "centro": [1.33, -0.46, 0.52] },
+
+      "tab_1": { "tipo": "instancia", "componente": "taburete", "centro": [-2.05, -0.82, 0] },
+      "tab_2": { "tipo": "instancia", "componente": "taburete", "centro": [-1.38, -0.82, 0] },
+      "tab_3": { "tipo": "instancia", "componente": "taburete", "centro": [-0.71, -0.82, 0] },
+      "tab_4": { "tipo": "instancia", "componente": "taburete", "centro": [-0.04, -0.82, 0] },
+      "tab_5": { "tipo": "instancia", "componente": "taburete", "centro": [0.63, -0.82, 0] },
+      "tab_6": { "tipo": "instancia", "componente": "taburete", "centro": [1.30, -0.82, 0] },
+      "tab_7": { "tipo": "instancia", "componente": "taburete", "centro": [2.16, 0.45, 0] },
+
+      "marquesina_izq": { "tipo": "caja", "centro": [-1.75, -0.05, 2.72], "medidas": [1.1, 0.88, 0.64], "material": "grafito" },
+      "marquesina_puente": { "tipo": "caja", "centro": [-0.30, -0.05, 2.92], "medidas": [1.9, 0.88, 0.24], "material": "grafito" },
+      "marquesina_der": { "tipo": "caja", "centro": [1.22, -0.05, 2.72], "medidas": [1.25, 0.88, 0.64], "material": "grafito" },
+      "marquesina_luz_izq": { "tipo": "caja", "centro": [-1.75, -0.05, 2.38], "medidas": [1.02, 0.78, 0.04], "material": "crema" },
+      "marquesina_luz_der": { "tipo": "caja", "centro": [1.22, -0.05, 2.38], "medidas": [1.18, 0.78, 0.04], "material": "crema" },
+
+      "contrabarra_base": { "tipo": "caja", "centro": [-0.2, 1.24, 0.50], "medidas": [3.8, 0.42, 1.00], "material": "marfil" },
+      "vitrina_izq_marco": { "tipo": "caja", "centro": [-1.25, 1.32, 1.55], "medidas": [1.15, 0.22, 0.72], "material": "grafito" },
+      "vitrina_izq_luz": { "tipo": "caja", "centro": [-1.25, 1.38, 1.55], "medidas": [1.05, 0.06, 0.62], "material": "crema" },
+      "vitrina_centro_marco": { "tipo": "caja", "centro": [-0.05, 1.32, 1.92], "medidas": [0.95, 0.22, 0.62], "material": "grafito" },
+      "vitrina_centro_luz": { "tipo": "caja", "centro": [-0.05, 1.38, 1.92], "medidas": [0.85, 0.06, 0.52], "material": "crema" },
+      "vitrina_der_marco": { "tipo": "caja", "centro": [1.08, 1.32, 1.58], "medidas": [1.18, 0.22, 0.74], "material": "grafito" },
+      "vitrina_der_luz": { "tipo": "caja", "centro": [1.08, 1.38, 1.58], "medidas": [1.08, 0.06, 0.64], "material": "crema" },
+
+      "bot_1": { "tipo": "instancia", "componente": "botella_alta", "centro": [-1.55, 1.28, 1.24] },
+      "bot_2": { "tipo": "instancia", "componente": "botella_ambar", "centro": [-1.35, 1.28, 1.24] },
+      "bot_3": { "tipo": "instancia", "componente": "botella_clara", "centro": [-1.15, 1.28, 1.24] },
+      "bot_4": { "tipo": "instancia", "componente": "botella_alta", "centro": [-0.95, 1.28, 1.24] },
+      "bot_5": { "tipo": "instancia", "componente": "botella_ambar", "centro": [-0.30, 1.28, 1.66] },
+      "bot_6": { "tipo": "instancia", "componente": "botella_clara", "centro": [-0.08, 1.28, 1.66] },
+      "bot_7": { "tipo": "instancia", "componente": "botella_alta", "centro": [0.14, 1.28, 1.66] },
+      "bot_8": { "tipo": "instancia", "componente": "botella_clara", "centro": [0.75, 1.28, 1.26] },
+      "bot_9": { "tipo": "instancia", "componente": "botella_ambar", "centro": [0.98, 1.28, 1.26] },
+      "bot_10": { "tipo": "instancia", "componente": "botella_alta", "centro": [1.20, 1.28, 1.26] },
+      "bot_11": { "tipo": "instancia", "componente": "botella_clara", "centro": [1.42, 1.28, 1.26] },
+
+      "pizarra_marco": { "tipo": "caja", "centro": [1.05, 1.40, 2.18], "medidas": [0.84, 0.05, 0.50], "material": "crema" },
+      "pizarra_fondo": { "tipo": "caja", "centro": [1.05, 1.38, 2.18], "medidas": [0.76, 0.04, 0.42], "material": "grafito" },
+
+      "columna_vinos": { "tipo": "caja", "centro": [2.25, 1.22, 1.50], "medidas": [0.68, 0.42, 3.00], "material": "bizcocho" },
+      "columna_luz": { "tipo": "caja", "centro": [2.25, 1.02, 1.50], "medidas": [0.54, 0.04, 2.75], "material": "crema" },
+
+      "esterilla": { "tipo": "caja", "centro": [0.05, -0.10, 1.085], "medidas": [0.52, 0.30, 0.012], "material": "grafito" },
+      "cubitera": { "tipo": "torno", "centro": [-0.32, -0.05, 1.08], "material": "metal", "perfil": [[0.065, 0], [0.078, 0.16], [0.072, 0.165]] },
+      "botella_barra": { "tipo": "instancia", "componente": "botella_ambar", "centro": [-0.14, -0.10, 1.09] },
+      "platillo_lima": { "tipo": "torno", "centro": [0.32, -0.10, 1.088], "material": "porcelana", "perfil": [[0.04, 0], [0.055, 0.012], [0.05, 0.014]] },
+      "copa": { "tipo": "instancia", "componente": "vaso_copa", "centro": [0.18, -0.14, 1.09] }
+    },
+    "estados": {
+      "preparando": {
+        "hielo": { "tipo": "caja", "centro": [0.18, -0.14, 1.12], "medidas": [0.038, 0.038, 0.038], "material": "vidrio" },
+        "lima_platillo": { "tipo": "elipsoide", "centro": [0.32, -0.10, 1.11], "medidas": [0.022, 0.008, 0.022], "material": "pistacho" }
+      },
+      "agitando": {
+        "hielo": { "tipo": "caja", "centro": [0.18, -0.14, 1.12], "medidas": [0.038, 0.038, 0.038], "material": "vidrio" },
+        "lima_platillo": { "tipo": "elipsoide", "centro": [0.32, -0.10, 1.11], "medidas": [0.022, 0.008, 0.022], "material": "pistacho" },
+        "jigger_barra": { "tipo": "torno", "centro": [-0.04, -0.15, 1.092], "material": "metal", "perfil": [[0.022, 0.0], [0.014, 0.035], [0.024, 0.085]] }
+      },
+      "vertiendo_fluido": {
+        "lima_platillo": { "tipo": "elipsoide", "centro": [0.32, -0.10, 1.11], "medidas": [0.022, 0.008, 0.022], "material": "pistacho" },
+        "jigger_barra": { "tipo": "torno", "centro": [-0.04, -0.15, 1.092], "material": "metal", "perfil": [[0.022, 0.0], [0.014, 0.035], [0.024, 0.085]] }
+      },
+      "decorando_mano": {
+        "lima_platillo": { "tipo": "elipsoide", "centro": [0.32, -0.10, 1.11], "medidas": [0.022, 0.008, 0.022], "material": "pistacho", "sin_accesorio": "lima_izq" },
+        "hielo": { "tipo": "caja", "centro": [0.18, -0.14, 1.15575], "medidas": [0.038, 0.038, 0.038], "rotacion": [-1.676492989, 1.418310927, 12], "material": "vidrio" },
+        "liquido": { "tipo": "torno", "centro": [0.18, -0.14, 1.095], "material": "acento", "perfil": [[0.036, 0.0], [0.042, 0.075]] },
+        "jigger_barra": { "tipo": "torno", "centro": [-0.04, -0.15, 1.092], "material": "metal", "perfil": [[0.022, 0.0], [0.014, 0.035], [0.024, 0.085]] },
+        "coctelera_barra": { "tipo": "torno", "sin_accesorio": "coctelera_der", "centro": [0.02, -0.05, 1.092], "material": "metal", "perfil": [[0.030, 0.0], [0.045, 0.16], [0.032, 0.19], [0.018, 0.22]] }
+      },
+      "servido": {
+        "hielo": { "tipo": "caja", "centro": [0.18, -0.14, 1.15575], "medidas": [0.038, 0.038, 0.038], "rotacion": [-1.676492989, 1.418310927, 12], "material": "vidrio" },
+        "liquido": { "tipo": "torno", "centro": [0.18, -0.14, 1.095], "material": "acento", "perfil": [[0.036, 0.0], [0.042, 0.075]] },
+        "lima": { "tipo": "elipsoide", "centro": [0.21, -0.12, 1.195], "medidas": [0.022, 0.008, 0.022], "material": "pistacho" },
+        "jigger_barra": { "tipo": "torno", "centro": [-0.04, -0.15, 1.092], "material": "metal", "perfil": [[0.022, 0.0], [0.014, 0.035], [0.024, 0.085]] },
+        "coctelera_barra": { "tipo": "torno", "sin_accesorio": "coctelera_der", "centro": [0.02, -0.05, 1.092], "material": "metal", "perfil": [[0.030, 0.0], [0.045, 0.16], [0.032, 0.19], [0.018, 0.22]] }
+      }
+    }
+  }
+}

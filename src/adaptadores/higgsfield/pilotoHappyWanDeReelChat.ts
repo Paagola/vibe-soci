@@ -6,7 +6,7 @@ import { cuentaDeHiggsfield, type ClienteHiggsfield } from './ClienteHiggsfield.
 import { presupuestoReelChatSoci23, type ConciliacionSoci23 } from './presupuestoReelChatSoci23.js';
 import { GeneradorVideoHappyWan } from './GeneradorVideoHappyWan.js';
 
-/** Composición explícita. El arranque del estudio no aporta credenciales, saldo ni imágenes a este piloto. */
+/** Composición compartida del piloto de chat y su único registro de vídeo. */
 export function crearPilotoHappyWanDeReelChat(config: Config, opciones: {
   cliente: ClienteHiggsfield;
   credencial: string;

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import express, { type Request } from 'express';
+import express, { type Response, type Request } from 'express';
 import { z } from 'zod';
 import {
   crearProductorReelDeChatSimulado, ENLACE_DE_REEL_CHAT, referenciaDeReelChatSimulada,
@@ -37,27 +37,47 @@ function nombreDeAdjunto(req: Request): string {
   return nombre;
 }
 
+export interface PilotosDeReelDeChat {
+  real?: PilotoHappyWanDeReelChat;
+  simulado?: PilotoHappyWanDeReelChat;
+}
+
 export function rutasDeReelDeChat(
   estudio: Estudio, chat: ServicioChat, descargar = descargarMp4Directo,
   crear?: (carpeta: string) => ProductorReelDeChat,
-  piloto?: PilotoHappyWanDeReelChat,
+  pilotos: PilotosDeReelDeChat = {},
 ): express.Router {
   const rutas = express.Router();
-  let simulado: ProductorReelDeChat | undefined;
-  const productor = () => simulado ??= (crear
-    ? crear(estudio.config.carpetaDatosSimulado)
-    : crearProductorReelDeChatSimulado(estudio.config.carpetaDatosSimulado, { topeUsd: estudio.config.happyWanTopeUsd, piloto }));
-  rutas.use('/:id/reel', async (req, _res, next) => {
-    if (!estudio.simulado()) throw noEncontrado();
-    try { await chat.leer(req.params.id); } catch (error) {
+  const existente = new Map<'simulado' | 'real', ProductorReelDeChat>();
+  const productor = (res: Response) => {
+    const modo: 'simulado' | 'real' = res.locals.modoReelChat;
+    let instancia = existente.get(modo);
+    if (!instancia) {
+      const carpeta = modo === 'simulado' ? estudio.config.carpetaDatosSimulado : estudio.config.carpetaDatos;
+      instancia = crear?.(carpeta) ?? crearProductorReelDeChatSimulado(carpeta, {
+        topeUsd: estudio.config.happyWanTopeUsd, piloto: pilotos[modo],
+      });
+      existente.set(modo, instancia);
+    }
+    return instancia;
+  };
+  rutas.use('/:id/reel', async (req, res, next) => {
+    const modo = estudio.simulado() ? 'simulado' : 'real';
+    if (modo === 'real' && !pilotos.real) throw noEncontrado();
+    try {
+      const conversacion = await chat.leer(req.params.id);
+      if (modo === 'real' && conversacion.hechos && conversacion.hechos.local !== 'casa-classic') throw noEncontrado();
+    } catch (error) {
       if (error instanceof ErrorDeUsuario) throw noEncontrado();
       throw error;
     }
+    res.locals.modoReelChat = modo;
     next();
   }, express.json({ limit: '8kb' }));
 
   rutas.get('/:id/reel', async (req, res) => {
-    const e = await productor().leerParaVista(req.params.id);
+    const e = await productor(res).leerParaVista(req.params.id);
+    const piloto = res.locals.modoReelChat === 'real' ? pilotos.real : pilotos.simulado;
     res.set('Cache-Control', 'no-store').json({ reel: e ? vistaDeReelChat(e) : null, ...(piloto && { capacidades: { happyWanHttp: true } }) });
   });
 
@@ -66,14 +86,15 @@ export function rutasDeReelDeChat(
       throw new ErrorHttp(400, 'DATOS_NO_VALIDOS', 'El piloto necesita el presupuesto por etapas.');
     }
     const solicitarPiloto = req.query.piloto === 'happy-wan';
-    if (solicitarPiloto && !piloto) throw new PilotoDeReelChatNoDisponible();
+    if (solicitarPiloto ? !(res.locals.modoReelChat === 'real' ? pilotos.real : pilotos.simulado)
+      : res.locals.modoReelChat === 'real') throw new PilotoDeReelChatNoDisponible();
     const cancelacion = new AbortController();
     const cancelar = () => cancelacion.abort();
     res.once('close', cancelar);
     if (res.destroyed) cancelar();
     let archivoAdquirido: string | undefined;
     try {
-      const e = await productor().abrir(req.params.id, async carpeta => {
+      const e = await productor(res).abrir(req.params.id, async carpeta => {
         if (req.is('application/json')) {
           const { url, permisoUso } = validar(EnlaceDeReferencia, req.body);
           if (url === ENLACE_DE_REEL_CHAT) return referenciaDeReelChatSimulada(carpeta);
@@ -112,23 +133,23 @@ export function rutasDeReelDeChat(
   });
 
   rutas.post('/:id/reel/propuesta', async (req, res) => {
-    const e = await productor().aprobar(req.params.id, validar(PropuestaDeReelChat, req.body));
+    const e = await productor(res).aprobar(req.params.id, validar(PropuestaDeReelChat, req.body));
     res.json({ reel: vistaDeReelChat(e) });
   });
 
   rutas.post('/:id/reel/autorizar', async (req, res) => {
-    const e = await productor().autorizar(req.params.id, validar(AutorizacionDeReelChat, req.body));
+    const e = await productor(res).autorizar(req.params.id, validar(AutorizacionDeReelChat, req.body));
     res.status(e.estado === 'generando' ? 202 : 200).json({ reel: vistaDeReelChat(e) });
   });
 
   rutas.post('/:id/reel/reanudar', async (req, res) => {
     validar(z.strictObject({}), req.body ?? {});
-    const e = await productor().reanudar(req.params.id);
+    const e = await productor(res).reanudar(req.params.id);
     res.status(e.estado === 'generando' ? 202 : 200).json({ reel: vistaDeReelChat(e) });
   });
 
   rutas.get('/:id/reel/entrega', async (req, res) => {
-    const ruta = await productor().entrega(req.params.id);
+    const ruta = await productor(res).entrega(req.params.id);
     if (!ruta) throw noEncontrado();
     res.sendFile(ruta, { dotfiles: 'allow', headers: { 'Cache-Control': 'private, no-store' } });
   });

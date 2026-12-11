@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer, type RequestListener } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -18,6 +18,7 @@ import { ServicioChat, type DepsChat } from '../src/aplicacion/chat/servicioChat
 import { leerConfig, RAIZ } from '../src/config.js';
 import { crearEstudio } from '../src/web/estudio.js';
 import { crearApp } from '../src/web/servidor.js';
+import { prepararPilotoHappyWanPublicado } from '../src/web/pilotoHappyWanPublicado.js';
 
 async function servir(t: TestContext, manejar: RequestListener) {
   const servidor = createServer(manejar).listen(0, '127.0.0.1');
@@ -31,7 +32,7 @@ async function servir(t: TestContext, manejar: RequestListener) {
   return { url: `http://127.0.0.1:${(servidor.address() as AddressInfo).port}`, cerrar };
 }
 
-async function taller(t: TestContext, o: { saldo?: number; tope?: number; perder?: boolean; cambiarAlSubir?: boolean; cambiarDuranteUltimaLectura?: boolean; presupuestoSoci23?: 'presente' | 'ausente'; guia?: 'ausente' | 'fallida' } = {}) {
+async function taller(t: TestContext, o: { saldo?: number; tope?: number; perder?: boolean; cambiarAlSubir?: boolean; cambiarDuranteUltimaLectura?: boolean; presupuestoSoci23?: 'presente' | 'ausente'; guia?: 'ausente' | 'fallida'; publicado?: true | 'cuenta-ajena' | 'sin-clave' | 'sin-manifiesto' } = {}) {
   const carpeta = await mkdtemp(join(tmpdir(), 'soci78-'));
   t.after(() => rm(carpeta, { recursive: true, force: true }));
   const png = join(carpeta, 'foto-aprobada.png');
@@ -82,14 +83,24 @@ async function taller(t: TestContext, o: { saldo?: number; tope?: number; perder
     assert.equal(url.origin, proveedor.url, 'todo el tráfico se queda en el servidor ficticio');
     return fetch(url, init);
   };
+  const credencial = 'ensayo:ficticia';
+  const manifiesto = join(carpeta, 'conciliacion.json');
   const config = leerConfig({
     ESTUDIO_DATOS: join(carpeta, 'datos'), ESTUDIO_DATOS_SIMULADO: join(carpeta, 'sim'),
     ...(o.tope !== undefined && { HAPPY_WAN_TOPE_USD: String(o.tope) }),
+    ...(o.publicado && {
+      ESTUDIO_HAPPY_WAN_CHAT: 'si', ESTUDIO_HAPPY_WAN_CHAT_TOPE_USD: '16.38',
+      ESTUDIO_HAPPY_WAN_CHAT_CONCILIACION: manifiesto,
+      ...(o.publicado !== 'sin-clave' && { HF_KEY: credencial }),
+    }),
   });
-  const credencial = 'ensayo:ficticia';
   const cuentaId = 'higgsfield:' + createHash('sha256').update('ensayo').digest('hex').slice(0, 16);
   const historico = [1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 2].map((importeUsd, i) => ({
     clave: `historia-${i}`, requestId: `anterior-${i}`, importeUsd,
+  }));
+  if (o.publicado && o.publicado !== 'sin-manifiesto') await writeFile(manifiesto, JSON.stringify({
+    cuentaId: o.publicado === 'cuenta-ajena' ? 'higgsfield:otra-cuenta' : cuentaId,
+    saldoTrasHistoricoUsd: o.saldo, historico,
   }));
   const archivoRegistro = join(carpeta, 'datos', 'gasto', 'happy-wan-piloto.json');
   const registroLocal = new RegistroDePilotoVideoFicheros(archivoRegistro);
@@ -103,9 +114,11 @@ async function taller(t: TestContext, o: { saldo?: number; tope?: number; perder
   const chat = new ServicioChat({ carpeta: join(carpeta, 'chat') } as DepsChat);
   const ruta = `/api/chat/${(await chat.crear()).id}/reel`;
   const iniciar = async (conPiloto = true, credencialHttp = credencial) => {
-    const estudio = crearEstudio(config, { simuladoAlArrancar: true, carpetaPlantillas: join(RAIZ, 'plantillas') });
-    const piloto = conPiloto ? crearPilotoHappyWanDeReelChat(config, {
-      cliente: new ClienteHiggsfield(credencialHttp, { fetch: transporte, dormir: async () => {} }),
+    const simulado = !o.publicado;
+    const cliente = (clave: string) => new ClienteHiggsfield(clave, { fetch: transporte, dormir: async () => {} });
+    const estudio = crearEstudio(config, { simuladoAlArrancar: simulado, carpetaPlantillas: join(RAIZ, 'plantillas') });
+    const piloto = conPiloto && simulado ? crearPilotoHappyWanDeReelChat(config, {
+      cliente: cliente(credencialHttp),
       credencial, saldo: cuenta => {
         assert.equal(cuenta, cuentaId, 'el saldo se consulta para la cuenta del cliente HTTP');
         return o.saldo;
@@ -123,7 +136,8 @@ async function taller(t: TestContext, o: { saldo?: number; tope?: number; perder
         return { escena, restricciones, fotogramas };
       },
     }) : undefined;
-    const api = await servir(t, crearApp(estudio, chat, undefined, undefined, piloto));
+    const publicado = conPiloto && !simulado ? await prepararPilotoHappyWanPublicado(config, false, cliente) : {};
+    const api = await servir(t, crearApp(estudio, chat, undefined, undefined, { simulado: piloto, real: publicado.real }));
     const pedir = async (sufijo = '', datos?: unknown) => {
       const r = await fetch(api.url + ruta + sufijo, datos === undefined ? undefined : {
         method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(datos),
@@ -131,7 +145,7 @@ async function taller(t: TestContext, o: { saldo?: number; tope?: number; perder
       return { status: r.status, cuerpo: await r.json() };
     };
     return {
-      cerrar: api.cerrar, pedir,
+      cerrar: api.cerrar, pedir, cambiarModo: estudio.cambiarModo, motivo: publicado.motivo,
       abrir: () => pedir('/referencia?presupuesto=etapas&piloto=happy-wan', { url: ENLACE_DE_REEL_CHAT }),
       descarga: () => fetch(api.url + ruta + '/entrega'),
     };
@@ -142,7 +156,7 @@ async function taller(t: TestContext, o: { saldo?: number; tope?: number; perder
       revision: vista.presupuesto.preparacion.revision, maximoUsd: vista.presupuesto.preparacion.maximoUsd,
     },
   });
-  const expediente = join(carpeta, 'sim', 'reel-chat', 'conversaciones', ruta.split('/')[3]!, 'expediente.json');
+  const expediente = join(carpeta, o.publicado ? 'datos' : 'sim', 'reel-chat', 'conversaciones', ruta.split('/')[3]!, 'expediente.json');
   const esperar = async (condicion: () => Promise<boolean> | boolean) => {
     for (let intento = 0; intento < 250; intento++) {
       if (await condicion()) return;
@@ -196,6 +210,56 @@ test('entrega tras tres acciones y recarga mientras consulta el mismo trabajo HT
   const registro = JSON.parse(await readFile(x.registro, 'utf8')).entradas;
   assert.deepEqual(Object.keys(registro), [envios[0]!.clave]);
   assert.equal(registro[envios[0]!.clave!].estado, 'completado');
+});
+
+test('el arranque publicado de Casa Classic entrega el MP4 con los tres PNG y un único cargo simulado', { timeout: 45_000 }, async t => {
+  const x = await taller(t, { publicado: true, saldo: 7.18, presupuestoSoci23: 'presente' });
+  assert.equal((await x.api.pedir()).cuerpo.capacidades.happyWanHttp, true);
+  assert.equal((await x.api.pedir('/referencia?presupuesto=etapas', { url: ENLACE_DE_REEL_CHAT })).cuerpo.error.code, 'PILOTO_NO_DISPONIBLE');
+  x.api.cambiarModo(true);
+  assert.equal((await x.api.pedir()).cuerpo.capacidades, undefined);
+  assert.equal((await x.api.abrir()).cuerpo.error.code, 'PILOTO_NO_DISPONIBLE');
+  x.api.cambiarModo(false);
+
+  const apertura = await x.api.abrir();
+  assert.equal(apertura.status, 201);
+  const propuesta = await x.aprobar(apertura.cuerpo.reel);
+  assert.equal(propuesta.status, 200);
+  assert.equal(propuesta.cuerpo.reel.guia3D.referencias.length, 3);
+  assert.equal(propuesta.cuerpo.reel.autorizacion.importeUsd, 0.6);
+  assert.equal(x.llamadas.length, 0);
+  assert.equal((await x.api.pedir('/autorizar', propuesta.cuerpo.reel.autorizacion)).status, 202);
+  await x.esperar(() => x.llamadas.some(l => l.ruta.endsWith('/status')));
+  await x.api.cerrar();
+  const recarga = await x.iniciar();
+  x.completar();
+  await x.esperar(async () => (await recarga.pedir()).cuerpo.reel.estado === 'entregado');
+
+  const entrega = await recarga.descarga();
+  assert.equal(entrega.status, 200);
+  assert.equal(Buffer.from(await entrega.arrayBuffer()).subarray(4, 8).toString(), 'ftyp');
+  const envios = x.llamadas.filter(l => l.ruta === '/alibaba/happy-wan/reference-to-video');
+  assert.equal(envios.length, 1);
+  const cuerpo = JSON.parse(envios[0]!.cuerpo.toString());
+  assert.equal(cuerpo.image_urls.length, 3);
+  assert.ok(!('video_urls' in cuerpo) && !('audio_urls' in cuerpo));
+  for (const texto of ['Cámara:', 'Posición:', 'Continuidad:', 'Objetos:', '0 a 75 mm']) assert.ok(cuerpo.prompt.includes(texto));
+  const huellasSubidas = x.llamadas.filter(l => l.ruta === '/subida')
+    .map(l => createHash('sha256').update(l.cuerpo).digest('hex'));
+  assert.deepEqual(huellasSubidas, propuesta.cuerpo.reel.guia3D.referencias.map((f: { sha256: string }) => f.sha256));
+  assert.equal(await x.registroLocal.comprometidoUsd(), 9.8);
+});
+
+test('el arranque publicado bloquea clave, manifiesto, cuenta ajena y registro ausentes', { timeout: 45_000 }, async t => {
+  for (const [publicado, presupuestoSoci23] of [
+    ['sin-clave', 'presente'], ['sin-manifiesto', 'presente'], ['cuenta-ajena', 'presente'], [true, 'ausente'],
+  ] as const) {
+    const x = await taller(t, { publicado, presupuestoSoci23, saldo: 7.18 });
+    assert.ok(x.api.motivo);
+    assert.equal((await x.api.pedir()).status, 404);
+    assert.equal((await x.api.abrir()).status, 404);
+    assert.equal(x.llamadas.length, 0);
+  }
 });
 
 test('bloquea saldo desconocido, saldo cero y tope acumulado antes de cualquier HTTP', { timeout: 45_000 }, async t => {

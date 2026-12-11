@@ -9,6 +9,7 @@ import { crearEstudio } from './estudio.js';
 import { crearServicioChat } from './chat.js';
 import { crearAgenciaWeb, arrancarRenovaciones } from './agencia.js';
 import { crearApp } from './servidor.js';
+import { prepararPilotoHappyWanPublicado } from './pilotoHappyWanPublicado.js';
 
 const HOST = '127.0.0.1';
 
@@ -20,7 +21,9 @@ async function principal(): Promise<void> {
   const estudio = crearEstudio(config, { simuladoAlArrancar: simulado, carpetaPlantillas: join(RAIZ, 'plantillas'), mediosDeDemostracion: true });
   const { chat, herramientas } = await crearServicioChat(config, estudio);
   const agencia = crearAgenciaWeb(estudio, chat);
-  const servidor = crearApp(estudio, chat, herramientas, agencia).listen(puerto, HOST, () => {
+  const piloto = await prepararPilotoHappyWanPublicado(config, simulado);
+  if (piloto.motivo) console.warn(`  Piloto Happy Wan de chat desactivado: ${piloto.motivo}`);
+  const servidor = crearApp(estudio, chat, herramientas, agencia, { real: piloto.real }).listen(puerto, HOST, () => {
     servidor.once('close', arrancarRenovaciones(agencia));
     console.log(`Estudio de contenido en http://localhost:${puerto}${simulado ? '  (modo simulado: no gasta)' : ''}`);
     if (!config.geminiApiKey) console.log('  Sin GEMINI_API_KEY: usa el modo simulado o añade la clave en .env.');

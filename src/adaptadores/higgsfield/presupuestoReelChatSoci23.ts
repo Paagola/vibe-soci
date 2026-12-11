@@ -12,6 +12,9 @@ const ConciliacionSoci23 = z.strictObject({
   cuentaId: z.string(),
   historico: z.array(EntradaConciliada).min(1),
 });
+export const SaldoConciliadoSoci23 = ConciliacionSoci23.extend({
+  saldoTrasHistoricoUsd: z.number().nonnegative(),
+});
 export type ConciliacionSoci23 = z.input<typeof ConciliacionSoci23>;
 
 /** Política exclusiva para la cuenta conciliada. El manifiesto de SOCI-23 se compara con el registro durante la reserva. */

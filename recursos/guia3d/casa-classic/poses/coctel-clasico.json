@@ -1,0 +1,227 @@
+{
+  "saludo": {
+    "ubicacion": [-0.04, 0.56, 0.0],
+    "orientacion": [0, 0, 4],
+    "accesorios": ["coctelera_der", "jigger_izq"],
+    "articulaciones": {
+      "torso": [3, 0, -4],
+      "cabeza": [-5, 0, 4],
+      "hombro_izq": [-22, -6, 0],
+      "codo_izq": [-38, -8, 0],
+      "mano_izq": [0, 0, 0],
+      "hombro_der": [-26, 8, 0],
+      "codo_der": [-50, 8, 0],
+      "mano_der": [-8, 0, 0]
+    }
+  },
+  "medir_preparar": {
+    "ubicacion": [0.0, 0.52, 0.0],
+    "orientacion": [0, 0, -4],
+    "accesorios": ["coctelera_der", "jigger_izq"],
+    "articulaciones": {
+      "torso": [-9, 0, 4],
+      "cabeza": [-15, 0, -4],
+      "hombro_izq": [-44, -14, 0],
+      "codo_izq": [-62, -12, 0],
+      "mano_izq": [10, 0, 0],
+      "hombro_der": [-42, 16, 0],
+      "codo_der": [-65, 12, 0],
+      "mano_der": [8, 0, 0]
+    }
+  },
+  "medir_verter": {
+    "ubicacion": [0.02, 0.50, 0.0],
+    "orientacion": [0, 0, -6],
+    "accesorios": ["coctelera_der", "jigger_izq"],
+    "articulaciones": {
+      "torso": [-12, 0, 6],
+      "cabeza": [-18, 0, -4],
+      "hombro_izq": [-58, -22, 0],
+      "codo_izq": [-54, -18, 0],
+      "mano_izq": [-28, -32, 0],
+      "hombro_der": [-46, 20, 0],
+      "codo_der": [-68, 12, 0],
+      "mano_der": [6, 0, 0]
+    }
+  },
+  "dejar_jigger": {
+    "ubicacion": [0.0, 0.52, 0.0],
+    "orientacion": [0, 0, 0],
+    "accesorios": ["coctelera_der", "jigger_izq"],
+    "articulaciones": {
+      "torso": [-10, 0, 0],
+      "cabeza": [-14, 0, 0],
+      "hombro_izq": [-52, -10, 0],
+      "codo_izq": [-30, -8, 0],
+      "mano_izq": [12, 0, 0],
+      "hombro_der": [-50, 20, 0],
+      "codo_der": [-70, 16, 0],
+      "mano_der": [-10, 8, 0]
+    }
+  },
+  "agitar_pre": {
+    "ubicacion": [0.0, 0.55, 0.0],
+    "orientacion": [0, 0, 4],
+    "accesorios": ["coctelera_der"],
+    "articulaciones": {
+      "torso": [-6, 0, 0],
+      "cabeza": [-12, 0, -4],
+      "hombro_izq": [-64, -22, 0],
+      "codo_izq": [-72, -16, 0],
+      "mano_izq": [0, 0, 0],
+      "hombro_der": [-68, 22, 0],
+      "codo_der": [-74, 16, 0],
+      "mano_der": [-22, 14, 0]
+    }
+  },
+  "agitar_alto": {
+    "ubicacion": [0.02, 0.56, 0.0],
+    "orientacion": [0, 0, 10],
+    "accesorios": ["coctelera_der"],
+    "articulaciones": {
+      "torso": [6, 0, 6],
+      "cabeza": [-8, 0, -8],
+      "hombro_izq": [-86, -24, 0],
+      "codo_izq": [-74, -18, 0],
+      "mano_izq": [0, 0, 0],
+      "hombro_der": [-94, 24, 0],
+      "codo_der": [-78, 14, 0],
+      "mano_der": [-28, 20, 0]
+    }
+  },
+  "agitar_bajo": {
+    "ubicacion": [-0.02, 0.54, 0.0],
+    "orientacion": [0, 0, -8],
+    "accesorios": ["coctelera_der"],
+    "articulaciones": {
+      "torso": [-12, 0, -6],
+      "cabeza": [-14, 0, 6],
+      "hombro_izq": [-44, -20, 0],
+      "codo_izq": [-60, -16, 0],
+      "mano_izq": [0, 0, 0],
+      "hombro_der": [-48, 20, 0],
+      "codo_der": [-64, 14, 0],
+      "mano_der": [-40, 8, 0]
+    }
+  },
+  "verter_aproximar": {
+    "ubicacion": [0.04, 0.50, 0.0],
+    "orientacion": [0, 0, -8],
+    "accesorios": ["coctelera_der"],
+    "articulaciones": {
+      "torso": [-8, 0, 4],
+      "cabeza": [-16, 0, 4],
+      "hombro_izq": [-34, -12, 0],
+      "codo_izq": [-50, -10, 0],
+      "mano_izq": [0, 0, 0],
+      "hombro_der": [-58, 18, 0],
+      "codo_der": [-58, 12, 0],
+      "mano_der": [-25, 16, 0]
+    }
+  },
+  "verter_inicio": {
+    "ubicacion": [0.05, 0.48, 0.0],
+    "orientacion": [0, 0, -10],
+    "accesorios": ["coctelera_der"],
+    "articulaciones": {
+      "torso": [-12, 0, 6],
+      "cabeza": [-18, 0, 6],
+      "hombro_izq": [-28, -10, 0],
+      "codo_izq": [-46, -8, 0],
+      "mano_izq": [0, 0, 0],
+      "hombro_der": [-64, 16, 0],
+      "codo_der": [-52, 10, 0],
+      "mano_der": [-52, 24, 0]
+    }
+  },
+  "verter_fin": {
+    "ubicacion": [0.06, 0.47, 0.0],
+    "orientacion": [0, 0, -12],
+    "accesorios": ["coctelera_der"],
+    "articulaciones": {
+      "torso": [-14, 0, 8],
+      "cabeza": [-20, 0, 6],
+      "hombro_izq": [-26, -8, 0],
+      "codo_izq": [-44, -8, 0],
+      "mano_izq": [0, 0, 0],
+      "hombro_der": [-68, 18, 0],
+      "codo_der": [-48, 10, 0],
+      "mano_der": [-68, 28, 0]
+    }
+  },
+  "dejar_coctelera": {
+    "ubicacion": [0.02, 0.51, 0.0],
+    "orientacion": [0, 0, -4],
+    "accesorios": ["coctelera_der"],
+    "articulaciones": {
+      "torso": [-10, 0, 2],
+      "cabeza": [-16, 0, 2],
+      "hombro_izq": [-30, -10, 0],
+      "codo_izq": [-44, -8, 0],
+      "mano_izq": [0, 0, 0],
+      "hombro_der": [-50, 14, 0],
+      "codo_der": [-30, 8, 0],
+      "mano_der": [10, 0, 0]
+    }
+  },
+  "decorar_recoger": {
+    "ubicacion": [0.18, 0.295, 0],
+    "orientacion": [0, 0, 4],
+    "accesorios": ["lima_izq"],
+    "articulaciones": {
+      "torso": [-10, 0, -4],
+      "cabeza": [-16, 0, -4],
+      "hombro_izq": [-52.625, -37.5, 15.0],
+      "codo_izq": [2.75, 0.25, 34.125],
+      "mano_izq": [32.625, -0.125, 3.875],
+      "hombro_der": [-45.875, 56.0, -10.625],
+      "codo_der": [-3.5, -9.125, -32.375],
+      "mano_der": [74.0, 2.875, -21.625]
+    }
+  },
+  "decorar_colocar": {
+    "ubicacion": [0.12, 0.34, 0],
+    "orientacion": [0, 0, 2],
+    "accesorios": [],
+    "articulaciones": {
+      "torso": [-10, 0, -4],
+      "cabeza": [-16, 0, -2],
+      "hombro_izq": [-62.875, -35.5, 16],
+      "codo_izq": [1.75, 0.5, 15.0],
+      "mano_izq": [32.375, 0.125, 0.5],
+      "hombro_der": [-24, 10, 0],
+      "codo_der": [-42, 8, 0],
+      "mano_der": [0, 0, 0]
+    }
+  },
+  "decorar_soltar": {
+    "ubicacion": [-0.06, 0.53, 0.0],
+    "orientacion": [0, 0, 6],
+    "accesorios": [],
+    "articulaciones": {
+      "torso": [-4, 0, -2],
+      "cabeza": [-12, 0, -4],
+      "hombro_izq": [-38, -14, 0],
+      "codo_izq": [-40, -10, 0],
+      "mano_izq": [0, 0, 0],
+      "hombro_der": [-24, 10, 0],
+      "codo_der": [-40, 8, 0],
+      "mano_der": [0, 0, 0]
+    }
+  },
+  "entregar": {
+    "ubicacion": [-0.20, 0.58, 0.0],
+    "orientacion": [0, 0, 14],
+    "accesorios": [],
+    "articulaciones": {
+      "torso": [2, 0, -4],
+      "cabeza": [-6, 0, -10],
+      "hombro_izq": [-16, -6, 0],
+      "codo_izq": [-30, -6, 0],
+      "mano_izq": [0, 0, 0],
+      "hombro_der": [-44, 18, 0],
+      "codo_der": [-28, 12, 0],
+      "mano_der": [12, 0, 0]
+    }
+  }
+}

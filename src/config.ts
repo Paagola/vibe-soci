@@ -43,6 +43,9 @@ const Entorno = z.object({
   VIDEO_PROVEEDOR: opcional(z.enum(['magi-2', 'happy-wan'])),
   HAPPY_WAN_FASE: opcional(z.enum(['A'])),
   HAPPY_WAN_TOPE_USD: opcional(z.coerce.number().nonnegative().max(4.5)),
+  ESTUDIO_HAPPY_WAN_CHAT: opcional(z.enum(['si', 'no'])),
+  ESTUDIO_HAPPY_WAN_CHAT_TOPE_USD: opcional(z.coerce.number().pipe(z.literal(16.38))),
+  ESTUDIO_HAPPY_WAN_CHAT_CONCILIACION: opcional(z.string().trim()),
   GEMINI_REEL_PASADAS_DETALLE: opcional(z.coerce.number().int().min(0).max(1)),
   GEMINI_REEL_TOPE_DETALLE_USD: opcional(z.coerce.number().nonnegative()),
   GEMINI_MODELO_IMAGEN: opcional(z.string().trim()),
@@ -100,6 +103,7 @@ export interface Config {
   /** `A`: el piloto genera solo 1 plano de vídeo de 75 fotogramas a 25 fps, sin multitoma. */
   happyWanFase?: 'A';
   happyWanTopeUsd?: number;
+  happyWanChat?: { topeUsd?: number; conciliacion?: string };
   hfModelo: string;
   hfResolucion: Resolucion;
   limiteImagenesDia: number;
@@ -139,6 +143,10 @@ export function leerConfig(entorno: NodeJS.ProcessEnv = process.env): Config {
     videoProveedor: e.VIDEO_PROVEEDOR ?? 'magi-2',
     ...(e.HAPPY_WAN_FASE ? { happyWanFase: e.HAPPY_WAN_FASE } : {}),
     happyWanTopeUsd: e.HAPPY_WAN_TOPE_USD ?? 4.5,
+    ...(e.ESTUDIO_HAPPY_WAN_CHAT === 'si' && { happyWanChat: {
+      topeUsd: e.ESTUDIO_HAPPY_WAN_CHAT_TOPE_USD,
+      conciliacion: e.ESTUDIO_HAPPY_WAN_CHAT_CONCILIACION ? ruta(e.ESTUDIO_HAPPY_WAN_CHAT_CONCILIACION) : undefined,
+    } }),
     hfModelo: e.HF_MODELO ?? MODELO_POR_DEFECTO,
     hfResolucion: e.HF_RESOLUCION ?? '4k',
     limiteImagenesDia: e.LIMITE_IMAGENES_DIA ?? 40,

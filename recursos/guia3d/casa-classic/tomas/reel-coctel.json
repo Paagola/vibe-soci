@@ -1,0 +1,86 @@
+[
+  {
+    "id": "t01-medir",
+    "titulo": "Dosificar en coctelera",
+    "segundos": 3,
+    "set": "casa-classic",
+    "estado": "preparando",
+    "proyeccion": "perspectiva",
+    "fov": 40,
+    "camara": [-36, 15, 2.75, "salon"],
+    "encuadre": "Plano general a plano medio sobre barra",
+    "movimiento": "Travelling de entrada hacia las manos",
+    "keyframes": [
+      { "t": 0.0, "pose": "saludo", "camara": [-36, 15, 2.75, "salon"], "estado": "preparando" },
+      { "t": 0.35, "pose": "medir_preparar", "camara": [-28, 16, 2.15, "coctelero"], "estado": "preparando" },
+      { "t": 0.65, "pose": "medir_verter", "camara": [-22, 17, 1.55, "estacion"], "estado": "preparando" },
+      { "t": 0.85, "pose": "dejar_jigger", "camara": [-20, 16, 1.48, "estacion"], "estado": "preparando" },
+      { "t": 1.0, "pose": "agitar_pre", "camara": [-22, 16, 1.44, "coctelero"], "estado": "agitando" }
+    ]
+  },
+  {
+    "id": "t02-agitar",
+    "titulo": "Agitado rítmico en barra",
+    "segundos": 3,
+    "set": "casa-classic",
+    "estado": "agitando",
+    "proyeccion": "perspectiva",
+    "fov": 38,
+    "camara": [-22, 16, 1.44, "coctelero"],
+    "encuadre": "Plano medio siguiendo el ritmo del agitado",
+    "movimiento": "Órbita fluida izquierda → frente → derecha",
+    "keyframes": [
+      { "t": 0.0, "pose": "agitar_pre", "camara": [-22, 16, 1.44, "coctelero"], "estado": "agitando" },
+      { "t": 0.14, "pose": "agitar_alto", "camara": [-15, 15, 1.40, "coctelero"], "estado": "agitando" },
+      { "t": 0.30, "pose": "agitar_bajo", "camara": [-7, 14, 1.35, "coctelero"], "estado": "agitando" },
+      { "t": 0.46, "pose": "agitar_alto", "camara": [1, 14, 1.32, "coctelero"], "estado": "agitando" },
+      { "t": 0.62, "pose": "agitar_bajo", "camara": [9, 15, 1.34, "coctelero"], "estado": "agitando" },
+      { "t": 0.78, "pose": "agitar_alto", "camara": [16, 16, 1.38, "coctelero"], "estado": "agitando" },
+      { "t": 1.0, "pose": "verter_aproximar", "camara": [22, 17, 1.12, "estacion"], "estado": "agitando" }
+    ]
+  },
+  {
+    "id": "t03-verter",
+    "titulo": "Colado físico sobre hielo",
+    "segundos": 3,
+    "set": "casa-classic",
+    "estado": "vertiendo_fluido",
+    "proyeccion": "perspectiva",
+    "fov": 36,
+    "camara": [22, 17, 1.12, "estacion"],
+    "encuadre": "Seguimiento de boquilla al vaso con fluido simulado",
+    "movimiento": "Descenso y acercamiento al chorro parabólico",
+    "fluido": {
+      "copa_centro": [0.18, -0.14, 1.095],
+      "nivel_max": 0.075,
+      "t_inicio": 0.14,
+      "t_fin": 0.85
+    },
+    "keyframes": [
+      { "t": 0.0, "pose": "verter_aproximar", "camara": [22, 17, 1.12, "estacion"], "estado": "vertiendo_fluido" },
+      { "t": 0.22, "pose": "verter_inicio", "camara": [18, 16, 0.94, "estacion"], "estado": "vertiendo_fluido" },
+      { "t": 0.78, "pose": "verter_fin", "camara": [14, 14, 0.82, "copa"], "estado": "vertiendo_fluido" },
+      { "t": 1.0, "pose": "dejar_coctelera", "camara": [12, 13, 0.78, "copa"], "estado": "vertiendo_fluido" }
+    ]
+  },
+  {
+    "id": "t04-servido",
+    "titulo": "Decorar y presentar",
+    "segundos": 3,
+    "set": "casa-classic",
+    "estado": "servido",
+    "accesorios_en_keyframe": true,
+    "proyeccion": "perspectiva",
+    "fov": 36,
+    "camara": [12, 13, 0.78, "copa"],
+    "encuadre": "Detalle de decoración y apertura al coctelero",
+    "movimiento": "Retroceso suave revelando barra y persona",
+    "keyframes": [
+      { "t": 0.0, "pose": "dejar_coctelera", "camara": [12, 13, 0.78, "copa"], "estado": "decorando_mano" },
+      { "t": 0.28, "pose": "decorar_recoger", "camara": [8, 13, 0.80, "copa"], "estado": "decorando_mano" },
+      { "t": 0.58, "pose": "decorar_colocar", "camara": [4, 13, 0.84, "copa"], "estado": "servido" },
+      { "t": 0.74, "pose": "decorar_soltar", "camara": [-4, 14, 0.96, "estacion"], "estado": "servido" },
+      { "t": 1.0, "pose": "entregar", "camara": [-14, 14, 1.18, "estacion"], "estado": "servido" }
+    ]
+  }
+]
