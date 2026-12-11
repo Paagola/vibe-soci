@@ -19,6 +19,7 @@ import { leerConfig, RAIZ } from '../src/config.js';
 import { crearEstudio } from '../src/web/estudio.js';
 import { crearApp } from '../src/web/servidor.js';
 import { prepararPilotoHappyWanPublicado } from '../src/web/pilotoHappyWanPublicado.js';
+import { crearPreparacionAutomaticaReel } from '../src/adaptadores/guia3d/preparacionAutomaticaReel.js';
 
 async function servir(t: TestContext, manejar: RequestListener) {
   const servidor = createServer(manejar).listen(0, '127.0.0.1');
@@ -32,7 +33,7 @@ async function servir(t: TestContext, manejar: RequestListener) {
   return { url: `http://127.0.0.1:${(servidor.address() as AddressInfo).port}`, cerrar };
 }
 
-async function taller(t: TestContext, o: { saldo?: number; tope?: number; perder?: boolean; cambiarAlSubir?: boolean; cambiarLocalAlSubir?: boolean; cambiarDuranteUltimaLectura?: boolean; presupuestoSoci23?: 'presente' | 'ausente'; guia?: 'ausente' | 'fallida'; publicado?: true | 'cuenta-ajena' | 'sin-clave' | 'sin-manifiesto' } = {}) {
+async function taller(t: TestContext, o: { automatico?: true; saldo?: number; tope?: number; perder?: boolean; cambiarAlSubir?: boolean; cambiarLocalAlSubir?: boolean; cambiarDuranteUltimaLectura?: boolean; presupuestoSoci23?: 'presente' | 'ausente'; guia?: 'ausente' | 'fallida'; publicado?: true | 'cuenta-ajena' | 'sin-clave' | 'sin-manifiesto' } = {}) {
   const carpeta = await mkdtemp(join(tmpdir(), 'soci78-'));
   t.after(() => rm(carpeta, { recursive: true, force: true }));
   const png = join(carpeta, 'foto-aprobada.png');
@@ -86,8 +87,26 @@ async function taller(t: TestContext, o: { saldo?: number; tope?: number; perder
   };
   const credencial = 'ensayo:ficticia';
   const manifiesto = join(carpeta, 'conciliacion.json');
+  const llamadasGemini: string[] = [];
+  const gemini: typeof fetch = async (entrada) => {
+    const url = new URL(String(entrada));
+    assert.equal(url.origin, 'https://generativelanguage.googleapis.com');
+    llamadasGemini.push(url.pathname);
+    if (url.pathname.endsWith(':countTokens')) return Response.json({ totalTokens: 1400 });
+    const imagen = url.pathname.includes('/gemini-nano-banana-3:');
+    const salida = { foto: 2, movimiento: 'arco', angulo: 'picado', ritmo: 'suave',
+      idea: 'Abrir cerca del plato y recorrer un arco corto.', momentos: ['Presentación', 'Arco corto', 'Detalle final'] };
+    const parte = imagen ? { inlineData: { mimeType: 'image/png', data: bytes.toString('base64') } }
+      : { text: JSON.stringify({ status: 'completed', artifactRefs: [], evidence: [], issues: [], confidence: 1, salida }) };
+    return Response.json({
+      candidates: [{ content: { parts: [parte] }, finishReason: 'STOP' }],
+      usageMetadata: { promptTokenCount: 1400, candidatesTokenCount: imagen ? 1120 : 210,
+        ...(imagen && { candidatesTokensDetails: [{ modality: 'IMAGE', tokenCount: 1120 }] }) },
+    });
+  };
   const config = leerConfig({
     ESTUDIO_DATOS: join(carpeta, 'datos'), ESTUDIO_DATOS_SIMULADO: join(carpeta, 'sim'),
+    ...(o.automatico && { GEMINI_API_KEY: 'ficticia', GEMINI_FACTURACION: 'si', GEMINI_TOPE_USD_REEL: '1', GEMINI_TOPE_USD: '1' }),
     ...(o.tope !== undefined && { HAPPY_WAN_TOPE_USD: String(o.tope) }),
     ...(o.publicado && {
       ESTUDIO_HAPPY_WAN_CHAT: 'si', ESTUDIO_HAPPY_WAN_CHAT_TOPE_USD: '16.38',
@@ -157,7 +176,8 @@ async function taller(t: TestContext, o: { saldo?: number; tope?: number; perder
       },
     }) : undefined;
     const publicado = conPiloto && !simulado ? await prepararPilotoHappyWanPublicado(config, false, cliente) : {};
-    const api = await servir(t, crearApp(estudio, chat, undefined, undefined, { simulado: piloto, real: publicado.real, motivoReal: publicado.motivo }));
+    const api = await servir(t, crearApp(estudio, chat, undefined, undefined, { simulado: piloto, real: publicado.real, motivoReal: publicado.motivo,
+      automatico: o.automatico ? crearPreparacionAutomaticaReel(config, gemini) : undefined }));
     const pedir = async (sufijo = '', datos?: unknown) => {
       const r = await fetch(api.url + ruta + sufijo, datos === undefined ? undefined : {
         method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(datos),
@@ -168,8 +188,8 @@ async function taller(t: TestContext, o: { saldo?: number; tope?: number; perder
       cerrar: api.cerrar, pedir, cambiarModo: estudio.cambiarModo, motivo: publicado.motivo,
       abrir: () => pedir('/referencia?presupuesto=etapas&piloto=happy-wan', { url: ENLACE_DE_REEL_CHAT }),
       guiaReal,
-      abrirReal: async (guia: { local: string; revision: string }) => {
-        const consulta = new URLSearchParams({ presupuesto: 'etapas', piloto: 'happy-wan', local: guia.local, guia: guia.revision });
+      abrirReal: async (guia: { local: string; revision: string }, modoGuia?: 'automatica') => {
+        const consulta = new URLSearchParams({ presupuesto: 'etapas', piloto: 'happy-wan', local: guia.local, guia: guia.revision, ...(modoGuia && { modoGuia }) });
         const mp4 = await crearMediosDeDemostracion(join(carpeta, 'cache')).clip(png, 6);
         const r = await fetch(api.url + ruta + '/referencia?' + consulta, {
           method: 'POST', headers: { 'content-type': 'video/mp4', 'x-nombre-archivo': 'referencia.mp4' }, body: new Uint8Array(mp4),
@@ -194,7 +214,7 @@ async function taller(t: TestContext, o: { saldo?: number; tope?: number; perder
     }
     assert.fail('no se alcanzó el estado esperado');
   };
-  return { api, iniciar, aprobar, llamadas, esperar, expediente, bytes, confirmarLocal, completar: () => { completar = true; },
+  return { api, iniciar, aprobar, llamadas, llamadasGemini, esperar, expediente, bytes, confirmarLocal, completar: () => { completar = true; },
     cambiarEscena: () => { escena = 'escena-v2'; }, restricciones,
     cuentaId, historico, config, credencial, registroLocal, registro: archivoRegistro };
 }
@@ -301,6 +321,37 @@ test('el arranque real entrega el MP4 de un nuevo local con sus tres PNG y un ú
     .map(l => createHash('sha256').update(l.cuerpo).digest('hex'));
   assert.deepEqual(huellasSubidas, propuesta.cuerpo.reel.guia3D.referencias.map((f: { sha256: string }) => f.sha256));
   assert.equal(await x.registroLocal.comprometidoUsd(), 9.8);
+});
+
+test('el modo automático analiza la referencia y prepara tres imágenes solo tras aprobar el presupuesto', { timeout: 45_000 }, async t => {
+  const x = await taller(t, { publicado: true, automatico: true, saldo: 7.18, presupuestoSoci23: 'presente' });
+  assert.equal((await x.api.pedir()).cuerpo.capacidades.guiaAutomatica, true);
+  const local = x.api.guiaReal.local;
+  const fotos = x.api.guiaReal.png.slice(0, 2);
+  assert.equal((await x.api.pedir('/guia-automatica', { local, permisoUso: false, fotos })).status, 400);
+  const alta = await x.api.pedir('/guia-automatica', { local, permisoUso: true, fotos });
+  assert.equal(alta.status, 201);
+  const apertura = await x.api.abrirReal(alta.cuerpo.guia, 'automatica');
+  assert.equal(apertura.status, 201);
+  assert.equal(apertura.cuerpo.reel.automatica, true);
+  assert.equal(apertura.cuerpo.reel.presupuesto.preparacion.maximoUsd, 0.32);
+  assert.equal(x.llamadasGemini.length, 0);
+  assert.equal(x.llamadas.length, 0);
+  assert.equal((await x.api.pedir('/autorizar', { revision: 'a'.repeat(64), importeUsd: 1 })).status, 409);
+  const aprobada = await x.aprobar(apertura.cuerpo.reel);
+  assert.equal(aprobada.status, 200, JSON.stringify(aprobada.cuerpo));
+  assert.equal(aprobada.cuerpo.reel.propuesta.idea, 'Abrir cerca del plato y recorrer un arco corto.');
+  assert.equal(aprobada.cuerpo.reel.guia3D.referencias.length, 3);
+  assert.equal(x.llamadasGemini.filter(ruta => ruta.endsWith(':generateContent')).length, 4);
+  assert.equal(x.llamadasGemini.filter(ruta => ruta.includes('/gemini-nano-banana-3:generateContent')).length, 3);
+  assert.equal(x.llamadas.length, 0);
+  const vista = await x.api.previsualizar(aprobada.cuerpo.reel.guia3D.referencias[0].sha256);
+  assert.equal(vista.status, 200);
+  await vista.arrayBuffer();
+  assert.equal((await x.api.pedir('/autorizar', aprobada.cuerpo.reel.autorizacion)).status, 202);
+  x.completar();
+  await x.esperar(async () => (await x.api.pedir()).cuerpo.reel.estado === 'entregado');
+  assert.equal(x.llamadas.filter(l => l.ruta === '/alibaba/happy-wan/reference-to-video').length, 1);
 });
 
 test('al confirmar otro local, el chat deja de servir el reel y bloquea sus acciones', { timeout: 45_000 }, async t => {

@@ -74,6 +74,7 @@ export const ExpedienteDeReelChat = z.strictObject({
   identidadPiloto: Sha256.optional(),
   guia3D: Guia3DDeReelChat.optional(),
   guiaLocal: GuiaLocalDeReelChat.optional(),
+  automatica: z.literal(true).optional(),
   propuesta: z.strictObject({ idea: z.string(), duracionS: z.int(), revision: Sha256 }),
   estado: z.enum(['propuesta', 'por_autorizar', 'generando', 'entregado', 'bloqueado']),
   autorizacion: AutorizacionDeReelChat.optional(),
@@ -131,6 +132,7 @@ export function vistaDeReelChat(e: ExpedienteDeReelChat) {
     },
     piloto: e.piloto,
     local: e.guiaLocal?.local,
+    ...(e.automatica && { automatica: true }),
     guia3D: guia?.estado === 'vigente'
       ? { estado: guia.estado, revisionPropuesta: guia.revisionPropuesta, revisionVideo: guia.revisionVideo,
           restricciones: guia.restricciones, referencias: guia.fotogramas.map(({ etiqueta, sha256 }) => ({ etiqueta, sha256 })) }

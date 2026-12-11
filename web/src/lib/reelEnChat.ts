@@ -50,6 +50,7 @@ export interface ReelChat {
   bloqueo?: { codigo: string; mensaje: string; reintentable: boolean; presupuesto?: BloqueoPresupuesto };
   simulado: boolean;
   piloto?: 'happy-wan';
+  automatica?: boolean;
   guia3D?: Guia3DReel;
 }
 
@@ -64,6 +65,7 @@ export class ReelChatError extends Error {
 interface VistaReelChat {
   reel: ReelChat | null;
   happyWanHttp: boolean;
+  guiaAutomatica?: true;
   motivoHappyWan?: string;
 }
 
@@ -80,6 +82,7 @@ async function pedirVista(id: string, accion: string, init?: RequestInit): Promi
     const motivoHappyWan = cuerpo.capacidades?.motivoHappyWan;
     return {
       reel, happyWanHttp: cuerpo.capacidades?.happyWanHttp === true,
+      ...(cuerpo.capacidades?.guiaAutomatica === true && { guiaAutomatica: true }),
       ...(typeof motivoHappyWan === 'string' && { motivoHappyWan }),
     };
   }
@@ -129,7 +132,7 @@ export function guia3DVigente(reel: ReelChat, etapa: 'propuesta' | 'video'): boo
 }
 
 export function permiteAprobarIdea(reel?: ReelChat | null): boolean {
-  return reel?.estado === 'propuesta' && (!requiereGuia3D(reel) || guia3DVigente(reel, 'propuesta'))
+  return reel?.estado === 'propuesta' && (!requiereGuia3D(reel) || reel.automatica || guia3DVigente(reel, 'propuesta'))
     && !reel.bloqueo?.presupuesto && !envioIncierto(reel) && !permiteReanudar(reel)
     && (esExpedienteAnterior(reel) || maximoAutorizable(reel.presupuesto?.preparacion) !== undefined);
 }
@@ -138,7 +141,9 @@ export function permiteReanudar(reel?: ReelChat | null, vistaRecuperada = false)
   if (!reel || reel.estado === 'entregado' || envioIncierto(reel)) return false;
   if (!esExpedienteAnterior(reel)) {
     return reel.reanudacion?.permitida === true && (!requiereGuia3D(reel)
-      || reel.reanudacion.motivo === 'ya_enviado' || guia3DVigente(reel, reel.presupuesto?.video ? 'video' : 'propuesta'));
+      || reel.reanudacion.motivo === 'ya_enviado'
+      || (reel.automatica && !reel.presupuesto?.video)
+      || guia3DVigente(reel, reel.presupuesto?.video ? 'video' : 'propuesta'));
   }
   return (reel.estado === 'generando' && vistaRecuperada)
     || (reel.estado === 'bloqueado' && Boolean(reel.autorizacion && reel.bloqueo?.reintentable));
@@ -148,6 +153,7 @@ export function autorizacionDeVideo(reel?: ReelChat | null): AutorizacionReelCha
   if (reel?.estado !== 'por_autorizar' || reel.bloqueo?.presupuesto || envioIncierto(reel) || permiteReanudar(reel)) return;
   if (reel.presupuesto) {
     if (requiereGuia3D(reel) && !guia3DVigente(reel, 'video')) return;
+    if (reel.automatica && reel.guia3D?.referencias?.length !== 3) return;
     const vigente = maximoAutorizable(reel.presupuesto.video);
     if (vigente && vigente.maximoUsd > 0) return { revision: vigente.revision, importeUsd: vigente.maximoUsd };
     return;
@@ -158,6 +164,7 @@ export function autorizacionDeVideo(reel?: ReelChat | null): AutorizacionReelCha
 }
 
 type GuiaDelLocal = { local: string; revision: string };
+export type ModoGuiaReel = 'automatica' | 'manual';
 
 async function pngDeGuia(datos: FormData, indice: number): Promise<string> {
   const png = datos.get(`guia-png-${indice}`);
@@ -172,6 +179,35 @@ async function pngDeGuia(datos: FormData, indice: number): Promise<string> {
 }
 
 export const reelEnChat = {
+  async guardarGuiaAutomatica(id: string, datos: FormData, signal?: AbortSignal): Promise<GuiaDelLocal> {
+    const local = String(datos.get('guia-local') ?? '').trim();
+    if (!local || !datos.has('guia-permiso')) {
+      throw new ReelChatError(422, 'MATERIAL_INCOMPLETO', 'Elige el local y confirma el permiso para enviar el material.');
+    }
+    const fotos = datos.getAll('guia-fotos');
+    const fotosValidas = fotos.filter((foto): foto is File => foto instanceof File && foto.size > 0
+      && foto.size <= 3 * 1024 * 1024 && ['image/jpeg', 'image/png'].includes(foto.type));
+    if (fotos.length < 1 || fotos.length > 3 || fotosValidas.length !== fotos.length) {
+      throw new ReelChatError(422, 'FOTOS_INVALIDAS', 'Elige de una a tres fotos JPG o PNG de hasta 3 MiB cada una.');
+    }
+    const base64 = await Promise.all(fotosValidas.map(async foto => {
+      try {
+        return (await aBase64(foto)).split(',')[1]!;
+      } catch {
+        throw new ReelChatError(422, 'FOTOS_INVALIDAS', 'No se pudo leer una de las fotos del local.');
+      }
+    }));
+    const respuesta = await fetch(`/api/chat/${encodeURIComponent(id)}/reel/guia-automatica`, {
+      ...json({ local, permisoUso: true, fotos: base64 }), signal,
+    });
+    const salida = await respuesta.json().catch(() => undefined);
+    const guia = salida?.guia;
+    if (!respuesta.ok || typeof guia?.local !== 'string' || !guia.local || typeof guia.revision !== 'string' || !guia.revision) {
+      throw new ReelChatError(respuesta.status, salida?.error?.code, salida?.error?.message
+        ?? 'No se pudo registrar el material para preparar los encuadres.');
+    }
+    return guia;
+  },
   async guardarGuiaLocal(id: string, datos: FormData): Promise<GuiaDelLocal> {
     const campo = (nombre: string) => String(datos.get(`guia-${nombre}`) ?? '').trim();
     const restricciones = Object.fromEntries(['camara', 'posicion', 'continuidad', 'objetos'].map(nombre => [nombre, campo(nombre)]));
@@ -185,8 +221,10 @@ export const reelEnChat = {
   },
   leer: (id: string, signal?: AbortSignal) => pedir(id, '', { signal, cache: 'no-store' }),
   leerVista: (id: string, signal?: AbortSignal) => pedirVista(id, '', { signal, cache: 'no-store' }),
-  referencia: (id: string, origen: string | File, permisoUso = false, happyWan = false, guia?: GuiaDelLocal) => pedir(
-    id, `/referencia?presupuesto=etapas${happyWan ? '&piloto=happy-wan' : ''}${guia ? '&' + new URLSearchParams({ local: guia.local, guia: guia.revision }) : ''}`, typeof origen === 'string'
+  referencia: (id: string, origen: string | File, permisoUso = false, happyWan = false, guia?: GuiaDelLocal, modoGuia?: ModoGuiaReel) => pedir(
+    id, `/referencia?presupuesto=etapas${happyWan ? '&piloto=happy-wan' : ''}${guia ? '&' + new URLSearchParams({
+      local: guia.local, guia: guia.revision, ...(modoGuia === 'automatica' && { modoGuia }),
+    }) : ''}`, typeof origen === 'string'
     ? json(permisoUso && requierePermisoDeReferencia(origen) ? { url: origen, permisoUso: true } : { url: origen })
     : {
         method: 'POST',

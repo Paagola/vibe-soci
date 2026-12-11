@@ -4,6 +4,8 @@
 
 ## Desarrollo
 
+- **SOCI-82 · Analizar reel y Avanzado.** El flujo automático recibe vídeo, local y fotos de platos. Tras aprobar el máximo de preparación, Gemini dirige el plano, el estudio proyecta su geometría de cámara y Nano Banana 3 prepara tres fotogramas. Avanzado conserva la guía manual. Ambos muestran las referencias antes de autorizar Happy Wan. [Ruta real](recursos/guia3d/reel-real.md) · [SOCI-82](https://pagola.atlassian.net/browse/SOCI-82).
+
 - **SOCI-81 · Nano Banana 3 para fotogramas de reel.** El modelo se selecciona con `GEMINI_MODELO_IMAGEN_REEL`. Se aplica la tarifa oficial al estimar y registrar gasto. La calidad y latencia quedan pendientes de una comparación real autorizada. [Tarifas de Google](https://aistudio.google.com/docs/pricing#gemini-nano-banana-3) · [SOCI-81](https://pagola.atlassian.net/browse/SOCI-81).
 
 - **SOCI-78 · Diagnóstico de Happy Wan en el chat.** Consultar el estado de un chat existente informa si el piloto real está deshabilitado y muestra un motivo de arranque sin devolver 404. Las operaciones de escritura siguen bloqueadas hasta habilitar el piloto en el servidor. [Ruta real](recursos/guia3d/reel-real.md) · [SOCI-78](https://pagola.atlassian.net/browse/SOCI-78).

@@ -19,6 +19,15 @@ import { identidadDeArchivo } from '../reel/prepararGeneracion.js';
 import { claveDeVideo, cotizacionVideo, marcarIncierto, nuevoConsentimiento, presupuestoPreparacion, revisarConsentimiento,
   type EtapasDeReelChat, type PilotoHappyWanDeReelChat } from './presupuestoReelChat.js';
 
+export interface PreparadorAutomaticoDeReel {
+  maximoUsd: number;
+  preparar(e: ExpedienteDeReelChat, carpeta: string, maximoUsd: number, comprobarLocal: () => Promise<void>): Promise<{
+    guia: NonNullable<ExpedienteDeReelChat['guiaLocal']>;
+    idea: string;
+    cargoUsd: number;
+  }>;
+}
+
 export interface ReferenciaParaReelChat {
   tipo: 'adjunto' | 'enlace';
   nombre: string;
@@ -81,6 +90,7 @@ export class ProductorReelDeChat {
     private readonly etapas?: EtapasDeReelChat,
     private readonly piloto?: PilotoHappyWanDeReelChat,
     private readonly localVigente?: (id: string, local: string) => Promise<boolean>,
+    private readonly automatico?: PreparadorAutomaticoDeReel,
   ) {}
 
   private carpeta(id: string): string {
@@ -196,7 +206,7 @@ export class ProductorReelDeChat {
 
   async abrir(
     id: string, traer: (carpeta: string) => Promise<ReferenciaParaReelChat>, signal?: AbortSignal, porEtapas = false, solicitarPiloto = false,
-    guia?: { origen: NonNullable<ExpedienteDeReelChat['guiaLocal']>; idea: string },
+    guia?: { origen: NonNullable<ExpedienteDeReelChat['guiaLocal']>; idea: string; automatica?: true },
   ): Promise<ExpedienteDeReelChat> {
     return this.conCerrojo(id, async carpeta => {
       signal?.throwIfAborted();
@@ -218,6 +228,7 @@ export class ProductorReelDeChat {
           },
           fotogramaSha256: (await identidadDeArchivo(temporal)).sha256,
           ...(guia && { guiaLocal: guia.origen }),
+          ...(guia?.automatica && { automatica: true as const }),
         };
         const duracionS = Math.max(4, Math.min(8, Math.round(entrada.duracionS)));
         const idea = guia?.idea ?? IDEA;
@@ -225,12 +236,12 @@ export class ProductorReelDeChat {
           ...base, ...(piloto && { piloto: 'happy-wan' as const, identidadPiloto: this.identidadPiloto(piloto) }), estado: 'propuesta',
           propuesta: { idea, duracionS, revision: revisionDePropuesta(base, idea, duracionS) },
         };
-        if (piloto) {
+        if (piloto && !e.automatica) {
           e.guia3D = await prepararGuia3D(e, piloto);
           e.guia3D = vigenciaDeGuia3D(e, piloto);
         }
         const etapas = piloto ?? this.etapas;
-        if ((porEtapas || piloto) && etapas) e.presupuesto = { preparacion: presupuestoPreparacion(e, etapas.estimarPreparacion(e)) };
+        if ((porEtapas || piloto) && etapas) e.presupuesto = { preparacion: presupuestoPreparacion(e, this.estimarPreparacion(e, etapas)) };
         signal?.throwIfAborted();
         await rename(temporal, fotograma);
         movido = true;
@@ -274,6 +285,21 @@ ${instruccionesDeGuia3D(guia)}` : e.propuesta.idea,
     return new ErrorDePresupuestoReelChat('ENVIO_INCIERTO', e, 'El envío puede haberse cobrado. Pendiente de conciliación.');
   }
 
+  private estimarPreparacion(e: ExpedienteDeReelChat, etapas: EtapasDeReelChat) {
+    return e.automatica ? this.automatico?.maximoUsd : etapas.estimarPreparacion(e);
+  }
+
+  private async prepararGuiaAutomatica(e: ExpedienteDeReelChat, maximoUsd: number): Promise<number> {
+    const piloto = this.pilotoVigente(e);
+    if (!piloto || !this.automatico) throw new PilotoDeReelChatNoDisponible();
+    const resultado = await this.automatico.preparar(e, this.carpeta(e.conversacionId), maximoUsd, () => this.exigirLocalVigente(e));
+    const { duracionS } = e.propuesta;
+    e.guiaLocal = resultado.guia;
+    e.propuesta = { idea: resultado.idea, duracionS, revision: revisionDePropuesta(e, resultado.idea, duracionS) };
+    e.guia3D = await prepararGuia3D(e, piloto);
+    return resultado.cargoUsd;
+  }
+
   private async terminarPreparacion(e: ExpedienteDeReelChat): Promise<ExpedienteDeReelChat> {
     const prep = e.presupuesto!.preparacion;
     const maximoUsd = e.consentimientoPreparacion!.maximoUsd;
@@ -291,7 +317,8 @@ ${instruccionesDeGuia3D(guia)}` : e.propuesta.idea,
       try {
         prep.estado = 'en_curso';
         await this.guardar(e);
-        const cargo = redondearUsd(await etapas.preparar(e, maximoUsd));
+        const cargo = redondearUsd(e.automatica
+          ? await this.prepararGuiaAutomatica(e, maximoUsd) : await etapas.preparar(e, maximoUsd));
         if (!Number.isFinite(cargo) || cargo < 0 || cargo > maximoUsd) throw new Error('Cargo fuera del máximo aprobado.');
         prep.cargoUsd = cargo;
         prep.reservadoUsd = 0;
@@ -303,6 +330,8 @@ ${instruccionesDeGuia3D(guia)}` : e.propuesta.idea,
         throw this.errorIncierto(e);
       }
     }
+    const piloto = this.pilotoVigente(e);
+    if (e.automatica && piloto) await this.comprobarGuia(e, piloto);
     const peticion = this.peticion(e);
     cotizacionVideo(e, peticion, await etapas.video.estimar(peticion));
     e.estado = 'por_autorizar';
@@ -319,7 +348,7 @@ ${instruccionesDeGuia3D(guia)}` : e.propuesta.idea,
       throw new ErrorDePresupuestoReelChat('REVISION_OBSOLETA', e, 'Revisa la propuesta vigente.');
     }
     if (e.estado !== 'propuesta' && etapa.estado !== 'incierto') return e;
-    if (piloto && (d.idea === undefined || d.idea === e.propuesta.idea)) await this.comprobarGuia(e, piloto);
+    if (piloto && !e.automatica && (d.idea === undefined || d.idea === e.propuesta.idea)) await this.comprobarGuia(e, piloto);
     if (e.consentimientoPreparacion) {
       revisarConsentimiento(e, d.autorizacionPreparacion?.revision, d.autorizacionPreparacion?.maximoUsd);
       return this.terminarPreparacion(e);
@@ -332,10 +361,10 @@ ${instruccionesDeGuia3D(guia)}` : e.propuesta.idea,
     const cambioDeIdea = revision !== e.propuesta.revision;
     e.propuesta = { ...e.propuesta, idea, revision };
     if (piloto && cambioDeIdea) e.guia3D = await prepararGuia3D(e, piloto);
-    const vigente = presupuestoPreparacion(e, this.exigirEtapas(e).estimarPreparacion(e));
+    const vigente = presupuestoPreparacion(e, this.estimarPreparacion(e, this.exigirEtapas(e)));
     if (vigente.revision !== etapa.revision) {
       e.presupuesto!.preparacion = vigente;
-      if (piloto) await this.comprobarGuia(e, piloto);
+      if (piloto && !e.automatica) await this.comprobarGuia(e, piloto);
       delete e.bloqueo;
       await this.guardar(e);
       throw new ErrorDePresupuestoReelChat('REVISION_OBSOLETA', e, 'La idea se guardó. Revisa el presupuesto actualizado.');

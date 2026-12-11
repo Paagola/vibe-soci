@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type 
 import { EtiquetaSimulado, useModoSimulado } from '@/components/reel/modo';
 import {
   ReelChatError, autorizacionDeVideo, envioIncierto, guia3DVigente, maximoAutorizable, permiteAprobarIdea, permiteReanudar,
-  reelEnChat, requiereGuia3D, requierePermisoDeReferencia, type ReelChat,
+  reelEnChat, requiereGuia3D, requierePermisoDeReferencia, type ModoGuiaReel, type ReelChat,
 } from '@/lib/reelEnChat';
 import { Guia3DDelReel } from './guia-3d-del-reel';
 import { GuiaDelLocal } from './guia-del-local';
@@ -19,7 +19,7 @@ const titulos: Record<ReelChat['estado'], string> = {
   bloqueado: 'Reel bloqueado',
 };
 
-type DestinoFoco = 'titulo' | 'aviso' | 'enlace' | 'permiso' | 'archivo' | 'idea' | 'guia';
+type DestinoFoco = 'titulo' | 'aviso' | 'enlace' | 'permiso' | 'archivo' | 'idea' | 'guia' | 'fotos';
 type Aviso = { texto: string; campo?: DestinoFoco };
 const avisoDePermiso = 'Confirma que tienes permiso para usar el vídeo de referencia.';
 const mensajeDe = (e: unknown) => e instanceof Error ? e.message : 'El estudio no pudo completar la operación.';
@@ -33,8 +33,12 @@ function TarjetaReel({ id, simulado, localInicial, entradaDeReel }: { id: string
   const identificador = useId();
   const [reel, setReel] = useState<ReelChat | null>();
   const [pilotoDisponible, setPilotoDisponible] = useState(false);
+  const [guiaAutomaticaDisponible, setGuiaAutomaticaDisponible] = useState(false);
+  const [modoGuia, setModoGuia] = useState<ModoGuiaReel>('automatica');
+  const elegirModoGuia = entradaDeReel && !simulado;
+  const entradaAutomatica = elegirModoGuia && modoGuia === 'automatica';
   const [preferenciaDePiloto, setPilotoElegido] = useState<boolean>();
-  const pilotoElegido = preferenciaDePiloto ?? (entradaDeReel && !simulado);
+  const pilotoElegido = entradaAutomatica || (preferenciaDePiloto ?? elegirModoGuia);
   const [inaccesible, setInaccesible] = useState<{ texto: string; local?: boolean }>();
   const [url, setUrl] = useState('');
   const [permisoUso, setPermisoUso] = useState(false);
@@ -55,12 +59,14 @@ function TarjetaReel({ id, simulado, localInicial, entradaDeReel }: { id: string
   const archivoRef = useRef<HTMLInputElement>(null);
   const ideaRef = useRef<HTMLTextAreaElement>(null);
   const guiaRef = useRef<HTMLHeadingElement>(null);
+  const fotosRef = useRef<HTMLInputElement>(null);
   const destino = useRef<DestinoFoco>(null);
   const focoDentro = useRef<HTMLElement | null>(null);
   const focoSiRetirado = useRef<HTMLElement | null>(null);
   const tituloId = `${identificador}-titulo`;
   const avisoId = `${identificador}-aviso`;
   const pilotoAyudaId = `${identificador}-piloto`;
+  const modoAyudaId = `${identificador}-modo`;
   const motivoId = `${identificador}-motivo-presupuesto`;
 
   useLayoutEffect(() => {
@@ -72,7 +78,7 @@ function TarjetaReel({ id, simulado, localInicial, entradaDeReel }: { id: string
       const origen = focoDentro.current;
       focoDentro.current = null;
       if (origen && (document.activeElement === document.body || document.activeElement === origen)) {
-        ({ titulo, aviso: avisoRef, enlace: enlaceRef, permiso: permisoRef, archivo: archivoRef, idea: ideaRef, guia: guiaRef })[objetivo].current?.focus();
+        ({ titulo, aviso: avisoRef, enlace: enlaceRef, permiso: permisoRef, archivo: archivoRef, idea: ideaRef, guia: guiaRef, fotos: fotosRef })[objetivo].current?.focus();
       }
     } else if (anterior && !anterior.isConnected && document.activeElement === document.body) {
       titulo.current?.focus();
@@ -84,12 +90,13 @@ function TarjetaReel({ id, simulado, localInicial, entradaDeReel }: { id: string
     const consulta = new AbortController();
     lectura.current = consulta;
     try {
-      const { reel: actual, happyWanHttp, motivoHappyWan } = await reelEnChat.leerVista(id, consulta.signal);
+      const { reel: actual, happyWanHttp, motivoHappyWan, guiaAutomatica } = await reelEnChat.leerVista(id, consulta.signal);
       if (consulta.signal.aborted) return;
       const enfocado = document.activeElement;
       if (enfocado instanceof HTMLElement && tarjeta.current?.contains(enfocado)) focoSiRetirado.current = enfocado;
       setReel(actual);
       setPilotoDisponible(happyWanHttp);
+      setGuiaAutomaticaDisponible(guiaAutomatica === true);
       setInaccesible(motivoHappyWan ? { texto: motivoHappyWan } : undefined);
       if (recuperar) {
         if (actual?.estado === 'generando') setExpedienteRecuperado(actual.reelId);
@@ -130,10 +137,11 @@ function TarjetaReel({ id, simulado, localInicial, entradaDeReel }: { id: string
   const preparandoGuia = piloto && reel?.guia3D?.estado === 'preparando';
   const etapaGuia = reel?.presupuesto?.video ? 'video' : 'propuesta';
   const faltaGuia = Boolean(piloto && reel && reel.estado !== 'entregado'
-    && reel.reanudacion?.motivo !== 'ya_enviado' && !guia3DVigente(reel, etapaGuia));
+    && reel.reanudacion?.motivo !== 'ya_enviado' && !(reel.automatica && reel.estado === 'propuesta')
+    && !guia3DVigente(reel, etapaGuia));
   const pilotoInterrumpido = piloto && !pilotoDisponible;
   const pilotoNoDisponible = 'El piloto Happy Wan no está disponible. Consulta el estado para comprobar si vuelve a estar habilitado.';
-  const puedeEnviar = pilotoElegido ? pilotoDisponible : simulado;
+  const puedeEnviar = (pilotoElegido ? pilotoDisponible : simulado) && (!entradaAutomatica || guiaAutomaticaDisponible);
   const incierto = envioIncierto(reel);
   const estadoPreparacion = reel?.presupuesto?.preparacion?.estado;
   const estadoVideo = reel?.presupuesto?.video?.estado;
@@ -177,6 +185,7 @@ function TarjetaReel({ id, simulado, localInicial, entradaDeReel }: { id: string
           if (turno?.signal.aborted) return;
           actual = vista.reel;
           setPilotoDisponible(vista.happyWanHttp);
+          setGuiaAutomaticaDisponible(vista.guiaAutomatica === true);
           if (actual?.estado === 'generando') setExpedienteRecuperado(actual.reelId);
         } catch {
           if (turno?.signal.aborted) return;
@@ -190,7 +199,8 @@ function TarjetaReel({ id, simulado, localInicial, entradaDeReel }: { id: string
       }
       if (e instanceof ReelChatError && e.code === 'ENVIO_INCIERTO') setLecturaPendiente(true);
       const faltaPermiso = campoError === 'enlace' && e instanceof ReelChatError && e.code === 'PERMISO_REFERENCIA_REQUERIDO';
-      const campo = faltaPermiso ? 'permiso' : e instanceof ReelChatError && [400, 413, 422].includes(e.status) ? campoError : undefined;
+      const campo = faltaPermiso ? 'permiso' : e instanceof ReelChatError && [400, 413, 422].includes(e.status)
+        ? e.code === 'FOTOS_INVALIDAS' ? 'fotos' : campoError : undefined;
       destino.current = campo ?? 'aviso';
       if (e instanceof ReelChatError && e.code === 'PILOTO_NO_DISPONIBLE') {
         setPilotoDisponible(false);
@@ -238,9 +248,13 @@ function TarjetaReel({ id, simulado, localInicial, entradaDeReel }: { id: string
     }
     const datosGuia = simulado ? undefined : new FormData(e.currentTarget);
     void actuar(async () => {
-      const guia = datosGuia ? await reelEnChat.guardarGuiaLocal(id, datosGuia) : undefined;
-      return reelEnChat.referencia(id, origen, permisoUso, pilotoElegido, guia);
-    }, datosGuia ? undefined : archivo ? 'archivo' : 'enlace');
+      const signal = vida.current?.signal;
+      const guia = datosGuia && (entradaAutomatica
+        ? await reelEnChat.guardarGuiaAutomatica(id, datosGuia, signal)
+        : await reelEnChat.guardarGuiaLocal(id, datosGuia));
+      signal?.throwIfAborted();
+      return reelEnChat.referencia(id, origen, permisoUso, pilotoElegido, guia, entradaAutomatica ? 'automatica' : undefined);
+    }, !datosGuia || entradaAutomatica ? archivo ? 'archivo' : 'enlace' : undefined);
   }
 
   if (inaccesible) return entradaDeReel || inaccesible.local ? (
@@ -260,13 +274,14 @@ function TarjetaReel({ id, simulado, localInicial, entradaDeReel }: { id: string
   const puedeReanudar = !pilotoInterrumpido && permiteReanudar(reel, expedienteRecuperado === reel?.reelId);
   const puedeAprobar = !pilotoInterrumpido && permiteAprobarIdea(reel);
   const autorizar = pilotoInterrumpido ? undefined : autorizacionDeVideo(reel);
-  const tituloActual = preparando ? 'Preparando el reel' : reel ? titulos[reel.estado] : 'Referencia para reel';
+  const tituloActual = preparando ? 'Preparando el reel' : reel?.automatica && reel.estado === 'propuesta'
+    ? 'Preparar encuadres con IA' : reel ? titulos[reel.estado] : elegirModoGuia ? 'Nuevo reel real' : 'Referencia para reel';
   const estadoVisible = incierto ? 'El envío puede haberse cobrado. Pendiente de conciliación.'
     : pilotoInterrumpido && !aviso && reel?.estado !== 'entregado' ? pilotoNoDisponible
     : ocupado ? 'Enviando al estudio…'
     : reel === undefined && !lecturaPendiente ? 'Consultando el estado del reel…'
     : puedeReanudar && reel?.reanudacion?.motivo === 'sin_intento' ? 'Hay una operación autorizada que se puede reanudar.'
-    : preparando ? 'El estudio está preparando los insumos.'
+    : preparando ? reel?.automatica ? 'El estudio está preparando los encuadres con IA.' : 'El estudio está preparando los insumos.'
     : estadoPreparacion === 'cotizando' || estadoVideo === 'cotizando' ? 'Calculando presupuesto…'
     : reel?.estado === 'generando' ? 'El estudio está preparando el MP4.'
     : reel?.estado === 'entregado' ? 'El MP4 está listo.' : '';
@@ -292,6 +307,25 @@ function TarjetaReel({ id, simulado, localInicial, entradaDeReel }: { id: string
 
       {reel === null && (
         <form className="space-y-3" onSubmit={enviarReferencia}>
+          {elegirModoGuia && <fieldset disabled={bloqueado} aria-describedby={modoAyudaId}
+            className="rounded-xl border border-border px-3 pb-3">
+            <legend className="px-1 font-semibold">Modo del reel</legend>
+            <div className="flex flex-wrap gap-x-5">
+              {([['automatica', 'Analizar reel'], ['manual', 'Avanzado']] as const).map(([valor, etiqueta]) =>
+                <label key={valor} className="flex min-h-11 items-center gap-2">
+                  <input type="radio" name="modo-guia" value={valor} checked={modoGuia === valor}
+                    className="size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    onChange={() => { setModoGuia(valor); setAviso(undefined); }} />
+                  {etiqueta}
+                </label>)}
+            </div>
+            <p id={modoAyudaId} role="status" className="text-muted-foreground">
+              {entradaAutomatica ? guiaAutomaticaDisponible
+                ? 'Añade fotos de platos del local y un vídeo de referencia. El estudio registrará el material y calculará el presupuesto para preparar los encuadres con IA.'
+                : 'Analizar reel requiere Gemini con facturación y topes positivos de imagen y análisis. Puedes usar Avanzado con una guía propia.'
+                : 'Usa una guía 3D propia con tres PNG y sus indicaciones de cámara, posición, continuidad y objetos.'}
+            </p>
+          </fieldset>}
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="min-w-0 space-y-2">
               <label className="grid gap-1">
@@ -333,7 +367,7 @@ function TarjetaReel({ id, simulado, localInicial, entradaDeReel }: { id: string
                 }} />
             </label>
           </div>
-          {(pilotoDisponible || pilotoElegido) && <div className="space-y-1">
+          {!entradaAutomatica && (pilotoDisponible || pilotoElegido) && <div className="space-y-1">
             <label className="flex min-h-11 items-center gap-2 font-semibold">
               <input type="checkbox" checked={pilotoElegido} aria-disabled={bloqueado} aria-describedby={pilotoAyudaId}
                 className="size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -350,8 +384,13 @@ function TarjetaReel({ id, simulado, localInicial, entradaDeReel }: { id: string
                 : 'Si autorizas el importe, Happy Wan recibirá las imágenes aprobadas y las restricciones de la guía 3D. El MP4 de inspiración queda en el estudio.'}
             </p>
           </div>}
-          {!simulado && pilotoElegido && <GuiaDelLocal localInicial={localInicial} bloqueado={bloqueado} campo={campo} />}
-          <button type="submit" className={boton} aria-disabled={bloqueado || !puedeEnviar}>Enviar referencia</button>
+          {!simulado && pilotoElegido && (!entradaAutomatica || guiaAutomaticaDisponible) &&
+            <GuiaDelLocal localInicial={localInicial} bloqueado={bloqueado} campo={campo}
+              modo={entradaAutomatica ? 'automatica' : 'manual'} fotosRef={fotosRef} avisoFotos={descrito('fotos')}
+              alCambiarFotos={() => { if (aviso?.campo === 'fotos') setAviso(undefined); }} />}
+          <button type="submit" className={boton} aria-disabled={bloqueado || !puedeEnviar}>
+            {entradaAutomatica ? 'Enviar material y calcular presupuesto' : 'Enviar referencia'}
+          </button>
         </form>
       )}
 
@@ -374,7 +413,7 @@ function TarjetaReel({ id, simulado, localInicial, entradaDeReel }: { id: string
         </>
       )}
       {piloto && reel && <Guia3DDelReel reel={reel} etapa={etapaGuia} titulo={guiaRef}
-        vistaPrevia={simulado || reel.local ? `/api/chat/${encodeURIComponent(id)}/reel/guia` : undefined} />}
+        vistaPrevia={simulado || reel.local || reel.automatica ? `/api/chat/${encodeURIComponent(id)}/reel/guia` : undefined} />}
       {limite && <LimiteDeEtapa bloqueo={limite} motivoId={motivoId} />}
       {faltaCotizacion && !limite && !incierto && (
         <p className="text-muted-foreground">El estudio todavía no ha facilitado un presupuesto para este paso.</p>
@@ -384,27 +423,30 @@ function TarjetaReel({ id, simulado, localInicial, entradaDeReel }: { id: string
         <form className="space-y-3" onSubmit={(e) => {
           e.preventDefault();
           if (!puedeAprobar) return;
-          void actuar(() => reelEnChat.propuesta(id, reel.propuesta.revision, idea === reel.propuesta.idea ? undefined : idea, consentimiento), 'idea');
+          const ideaEditada = !reel.automatica && idea !== reel.propuesta.idea ? idea : undefined;
+          void actuar(() => reelEnChat.propuesta(id, reel.propuesta.revision, ideaEditada, consentimiento), reel.automatica ? undefined : 'idea');
         }}>
           <p>Duración prevista · {reel.propuesta.duracionS} s</p>
-          <label className="grid gap-1">
+          {reel.automatica ? <p>Revisa el presupuesto y autoriza la preparación. Podrás revisar los tres fotogramas antes de autorizar el vídeo.</p> : <label className="grid gap-1">
             Idea del reel
             <textarea ref={ideaRef} className={campo} rows={3} value={idea} required readOnly={Boolean(reel.local) || bloqueado || incierto || puedeReanudar || pilotoInterrumpido}
               aria-invalid={Boolean(descrito('idea'))} aria-describedby={descrito('idea')} onChange={(e) => {
                 setBorrador({ revision: reel.propuesta.revision, idea: e.target.value });
                 setAviso(undefined);
               }} />
-          </label>
+          </label>}
           {puedeAprobar && (
             <button type="submit" className={boton} aria-disabled={lecturaPendiente} aria-busy={ocupado}>
-              {!consentimiento ? 'Aprobar propuesta' : consentimiento.maximoUsd === 0 ? 'Aprobar idea'
+              {reel.automatica && consentimiento
+                ? `Autorizar preparación hasta ${importeReelChat(consentimiento.maximoUsd)}`
+                : !consentimiento ? 'Aprobar propuesta' : consentimiento.maximoUsd === 0 ? 'Aprobar idea'
                 : `Aprobar idea y autorizar preparación hasta ${importeReelChat(consentimiento.maximoUsd)}`}
             </button>
           )}
         </form>
       )}
 
-      {reel?.estado === 'por_autorizar' && (
+      {reel?.estado === 'por_autorizar' && !reel.automatica && (
         <p className="whitespace-pre-wrap wrap-anywhere">{reel.propuesta.idea}</p>
       )}
       {autorizar && (

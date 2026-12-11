@@ -25,7 +25,8 @@ export interface PilotoHappyWanDeReelChat extends EtapasDeReelChat {
 export function presupuestoPreparacion(e: ExpedienteDeReelChat, importe?: number): PresupuestoEtapa {
   const usd = importe === undefined ? undefined : redondearUsd(importe);
   return {
-    revision: huella(['preparacion-reel-chat', e.propuesta.revision, e.fotogramaSha256, e.guia3D?.estado === 'vigente' ? e.guia3D.revision : (e.identidadPiloto ?? 'preparacion-simulada-v1'), usd ?? null]),
+    revision: huella(['preparacion-reel-chat', e.propuesta.revision, e.fotogramaSha256, e.guia3D?.estado === 'vigente' ? e.guia3D.revision : (e.identidadPiloto ?? 'preparacion-simulada-v1'), usd ?? null,
+      ...(e.automatica ? [e.guiaLocal?.local, e.guiaLocal?.revision] : [])]),
     estimadoUsd: usd, maximoUsd: usd, reservadoUsd: 0,
     estado: usd === undefined ? 'cotizando' : 'por_autorizar',
     partidas: usd === undefined ? [] : [{ id: 'preparacion', concepto: 'Preparación de la toma', estimadoUsd: usd }],

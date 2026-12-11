@@ -7,6 +7,7 @@ import {
   crearProductorReelDeChatSimulado, ENLACE_DE_REEL_CHAT, referenciaDeReelChatSimulada,
 } from '../../adaptadores/simulado/reel/reelDeChatSimulado.js';
 import { AlmacenLocalesFicheros } from '../../adaptadores/ficheros/AlmacenLocalesFicheros.js';
+import { AltaDeGuiaAutomatica, crearPreparacionAutomaticaReel, MAXIMO_PREPARACION_AUTOMATICA_USD, type PreparacionAutomaticaReel } from '../../adaptadores/guia3d/preparacionAutomaticaReel.js';
 import { AltaDeGuiaDelLocal, FotogramaDelLocalInvalido, guiasDelLocal } from '../../adaptadores/guia3d/guiaDelLocal.js';
 import { descargarMp4Directo, ReferenciaDemasiadoGrande } from '../../adaptadores/video/descargarReferencia.js';
 import type { ServicioChat } from '../../aplicacion/chat/servicioChat.js';
@@ -42,6 +43,7 @@ function nombreDeAdjunto(req: Request): string {
 export interface PilotosDeReelDeChat {
   real?: PilotoHappyWanDeReelChat;
   motivoReal?: string;
+  automatico?: PreparacionAutomaticaReel;
   simulado?: PilotoHappyWanDeReelChat;
 }
 
@@ -51,6 +53,7 @@ export function rutasDeReelDeChat(
   pilotos: PilotosDeReelDeChat = {},
 ): express.Router {
   const rutas = express.Router();
+  const automatico = pilotos.real && (pilotos.automatico ?? crearPreparacionAutomaticaReel(estudio.config));
   const guias = guiasDelLocal(estudio.config.carpetaDatos);
   const localesReales = new AlmacenLocalesFicheros(join(estudio.config.carpetaDatos, 'locales'));
   const localVigente = async (id: string, local: string) => {
@@ -73,7 +76,8 @@ export function rutasDeReelDeChat(
       const carpeta = modo === 'simulado' ? estudio.config.carpetaDatosSimulado : estudio.config.carpetaDatos;
       const real = modo === 'real' ? pilotos.real : undefined;
       instancia = crear?.(carpeta) ?? (real
-        ? new ProductorReelDeChat(join(carpeta, 'reel-chat'), real.video, real, real, localVigente)
+        ? new ProductorReelDeChat(join(carpeta, 'reel-chat'), real.video, real, real, localVigente,
+          automatico && { maximoUsd: MAXIMO_PREPARACION_AUTOMATICA_USD, preparar: automatico.preparar })
         : crearProductorReelDeChatSimulado(carpeta, { topeUsd: estudio.config.happyWanTopeUsd, piloto: pilotos.simulado }));
       existente.set(modo, instancia);
     }
@@ -124,12 +128,25 @@ export function rutasDeReelDeChat(
     }
   });
 
+  rutas.post('/:id/reel/guia-automatica', express.json({ limit: '13mb' }), async (req, res) => {
+    if (res.locals.modoReelChat !== 'real' || !automatico) throw noEncontrado();
+    const alta = validar(AltaDeGuiaAutomatica, req.body);
+    if (!(await localVigente(req.params.id, alta.local))) throw errorLocal();
+    if (await productor(res).leer(req.params.id)) throw new ErrorHttp(409, 'YA_HAY_REEL', 'Abre otro chat para preparar un nuevo reel.');
+    try {
+      res.status(201).json({ guia: await automatico.guardar(req.params.id, alta) });
+    } catch (error) {
+      if (error instanceof FotogramaDelLocalInvalido) throw new ErrorHttp(422, 'FOTOGRAMA_INVALIDO', error.message);
+      throw error;
+    }
+  });
+
   rutas.use('/:id/reel', express.json({ limit: '8kb' }));
 
   rutas.get('/:id/reel', async (req, res) => {
     const e = await productor(res).leerParaVista(req.params.id);
     const piloto = res.locals.modoReelChat === 'real' ? pilotos.real : pilotos.simulado;
-    res.set('Cache-Control', 'no-store').json({ reel: e ? vistaDeReelChat(e) : null, ...(piloto && { capacidades: { happyWanHttp: true } }) });
+    res.set('Cache-Control', 'no-store').json({ reel: e ? vistaDeReelChat(e) : null, ...(piloto && { capacidades: { happyWanHttp: true, ...(res.locals.modoReelChat === 'real' && automatico && { guiaAutomatica: true }) } }) });
   });
 
   rutas.post('/:id/reel/referencia', async (req, res) => {
@@ -145,9 +162,16 @@ export function rutasDeReelDeChat(
       const origen = GuiaLocalDeReelChat.safeParse({ local: req.query.local, revision: req.query.guia });
       if (!origen.success) throw new ErrorHttp(400, 'GUIA_LOCAL_REQUERIDA', 'Elige el local y carga su guía 3D antes de compartir la referencia.');
       if (!(await localVigente(req.params.id, origen.data.local))) throw errorLocal();
-      const preparada = await guias.leer(req.params.id, origen.data);
-      if (!preparada) throw new ErrorHttp(409, 'GUIA_LOCAL_NO_DISPONIBLE', 'Carga la guía 3D de este local en esta conversación.');
-      guia = { origen: origen.data, idea: preparada.m.idea };
+      if (req.query.modoGuia === 'automatica') {
+        if (!(await automatico?.leer(req.params.id, origen.data))) {
+          throw new ErrorHttp(409, 'FOTOS_LOCAL_NO_DISPONIBLES', 'Carga las fotos de los platos de este local en esta conversación.');
+        }
+        guia = { origen: origen.data, automatica: true as const, idea: 'Analizar la referencia y preparar tres encuadres con las fotos del local.' };
+      } else {
+        const preparada = await guias.leer(req.params.id, origen.data);
+        if (!preparada) throw new ErrorHttp(409, 'GUIA_LOCAL_NO_DISPONIBLE', 'Carga la guía 3D de este local en esta conversación.');
+        guia = { origen: origen.data, idea: preparada.m.idea };
+      }
     }
     const cancelacion = new AbortController();
     const cancelar = () => cancelacion.abort();

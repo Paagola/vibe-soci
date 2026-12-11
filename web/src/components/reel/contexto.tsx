@@ -50,7 +50,11 @@ export function useReel(): ReelActivo {
   return c;
 }
 
-const idDeLaUrl = () => new URLSearchParams(location.search).get('reel') ?? undefined;
+function idDeLaUrl() {
+  const id = new URLSearchParams(location.search).get('reel');
+  if (id === '1' && /^\/c\/[a-z0-9-]+/.test(location.pathname)) return undefined;
+  return id ?? undefined;
+}
 const CLAVE_PERSONA = 'estudio.persona';
 
 function ponerEnLaUrl(id?: string) {
