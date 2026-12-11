@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { constants } from 'node:fs';
+import { copyFile, lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { basename, dirname, join } from 'node:path';
 import { promisify } from 'node:util';
 import { dirigirToma3D } from '../../aplicacion/productor/direccionDeCamara3D.js';
 import type { PilotoHappyWanDeReelChat } from '../../aplicacion/productor/presupuestoReelChat.js';
@@ -50,7 +51,7 @@ const detalle = {
 };
 
 function planAnterior(e: ExpedienteDeReelChat) {
-  // Mantiene vigentes las guías aprobadas antes de introducir la dirección por idea.
+  // Identifica las primeras guías de entregas que ya existen.
   const accion = /\b(plato|emplat\p{L}*|bandeja)\b/iu.test(e.propuesta.idea) ? colocacion : detalle;
   return { ...accion, duracionS: e.propuesta.duracionS };
 }
@@ -66,27 +67,50 @@ function planDeGuia(e: ExpedienteDeReelChat) {
   };
 }
 
-const huellaEscena = (e: ExpedienteDeReelChat, plan: ReturnType<typeof planDeGuia>) =>
-  huella(['laboratorio-3d-v2', e.propuesta.revision, plan]);
+const huellaEscena = (e: ExpedienteDeReelChat, plan: ReturnType<typeof planDeGuia>, sha256: string) =>
+  huella(['laboratorio-3d-v3', e.propuesta.revision, plan, sha256]);
+
+// El nombre de la carpeta viaja con los fotogramas aprobados hasta el render simulado.
+function escenaDeFotograma(fotograma: string) {
+  const carpeta = dirname(fotograma);
+  const sha256 = /-([a-f0-9]{64})$/.exec(basename(carpeta))?.[1];
+  return sha256 ? { carpeta, ruta: join(carpeta, 'escena.blend'), sha256 } : undefined;
+}
+
+async function coincideEscena(ruta: string, sha256: string): Promise<boolean> {
+  try {
+    return (await lstat(ruta)).isFile() && (await identidadDeArchivo(ruta)).sha256 === sha256;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
+    throw error;
+  }
+}
 
 export interface HerramientasGuiaLocal {
   sculta: string;
   blender: string;
 }
 
-export function guiaDelLaboratorio(raiz: string, herramientas: HerramientasGuiaLocal): Pick<PilotoHappyWanDeReelChat, 'revisionEscena' | 'prepararGuia'> {
+export function guiaDelLaboratorio(raiz: string, herramientas: HerramientasGuiaLocal): Pick<PilotoHappyWanDeReelChat, 'revisionEscena' | 'prepararGuia' | 'verificarEscena'> {
   return {
     revisionEscena: e => {
-      if (e.guia3D?.estado === 'vigente') {
-        const anterior = huella(['laboratorio-3d-v1', e.propuesta.revision, planAnterior(e)]);
-        if (e.guia3D.escena === anterior) return anterior;
-      }
-      return huellaEscena(e, planDeGuia(e));
+      if (e.guia3D?.estado !== 'vigente') return;
+      const escena = escenaDeFotograma(e.guia3D.fotogramas[0]!.ruta);
+      if (escena) return huellaEscena(e, planDeGuia(e), escena.sha256);
+      // Solo las entregas existentes conservan la guía anterior como registro histórico.
+      if (e.estado !== 'entregado') return;
+      const anterior = huella(['laboratorio-3d-v1', e.propuesta.revision, planAnterior(e)]);
+      return e.guia3D.escena === anterior ? anterior : huella(['laboratorio-3d-v2', e.propuesta.revision, planDeGuia(e)]);
+    },
+    verificarEscena: async guia => {
+      const escena = escenaDeFotograma(guia.fotogramas[0]!.ruta);
+      if (!escena || guia.fotogramas.some(f => dirname(f.ruta) !== escena.carpeta)) return false;
+      return coincideEscena(escena.ruta, escena.sha256);
     },
     prepararGuia: async e => {
       const plan = planDeGuia(e);
       await mkdir(raiz, { recursive: true });
-      const carpeta = await mkdtemp(join(raiz, `${e.reelId}-`));
+      let carpeta = await mkdtemp(join(raiz, `${e.reelId}-`));
       try {
         await writeFile(join(carpeta, 'escena.sculta'), plan.codigo + '\n');
         await writeFile(join(carpeta, 'secuencia.json'), JSON.stringify(plan));
@@ -96,11 +120,15 @@ export function guiaDelLaboratorio(raiz: string, herramientas: HerramientasGuiaL
         await ejecutar(herramientas.blender, ['--background', '--factory-startup', '--disable-autoexec', '--threads', '2', '--python-exit-code', '1', '--python', render, '--', carpeta], {
           cwd: carpeta, env: { PATH: process.env.PATH }, timeout: 90_000,
         });
+        const { sha256 } = await identidadDeArchivo(join(carpeta, 'escena.blend'));
+        const preparada = `${carpeta}-${sha256}`;
+        await rename(carpeta, preparada);
+        carpeta = preparada;
         const fotogramas = await Promise.all(['inicio', 'movimiento', 'cierre'].map(async (momento, indice) => {
           const ruta = join(carpeta, `guia-${indice + 1}.png`);
           return { ruta, etiqueta: `${plan.motivo} · ${plan.movimiento} · ${momento}`, sha256: (await identidadDeArchivo(ruta)).sha256 };
         }));
-        return { escena: huellaEscena(e, plan), restricciones: plan.restricciones, fotogramas };
+        return { escena: huellaEscena(e, plan, sha256), restricciones: plan.restricciones, fotogramas };
       } catch (error) {
         await rm(carpeta, { recursive: true, force: true });
         throw error;
@@ -110,11 +138,15 @@ export function guiaDelLaboratorio(raiz: string, herramientas: HerramientasGuiaL
 }
 
 export async function videoDelLaboratorio(fotograma: string, blender: string): Promise<Buffer> {
-  const carpeta = dirname(fotograma);
-  const salida = await mkdtemp(join(carpeta, 'animacion-'));
+  const escena = escenaDeFotograma(fotograma);
+  if (!escena) throw new Error('El render requiere una escena vinculada a la guía.');
+  const salida = await mkdtemp(join(escena.carpeta, 'animacion-'));
   try {
-    await ejecutar(blender, ['--background', '--disable-autoexec', '--threads', '2', join(carpeta, 'escena.blend'), '--render-output', join(salida, 'toma-'), '--render-format', 'PNG', '--render-anim'], {
-      cwd: carpeta, env: { PATH: process.env.PATH }, timeout: 180_000,
+    const copia = join(salida, 'aprobada.blend');
+    await copyFile(escena.ruta, copia, constants.COPYFILE_EXCL);
+    if (!(await coincideEscena(copia, escena.sha256))) throw new Error('La escena del render no coincide con la guía aprobada.');
+    await ejecutar(blender, ['--background', '--disable-autoexec', '--threads', '2', copia, '--render-output', join(salida, 'toma-'), '--render-format', 'PNG', '--render-anim'], {
+      cwd: salida, env: { PATH: process.env.PATH }, timeout: 180_000,
     });
     const video = join(salida, 'reel.mp4');
     await ffmpeg([{ ruta: join(salida, 'toma-%04d.png'), tipo: 'imagen', opciones: ['-framerate', '8', '-start_number', '1'] }], [

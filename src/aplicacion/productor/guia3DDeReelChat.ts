@@ -22,7 +22,7 @@ export async function prepararGuia3D(e: ExpedienteDeReelChat, piloto: PilotoHapp
       ...material, estado: 'vigente', revisionPropuesta: e.propuesta.revision,
       revision: huella(['guia-3d-reel-chat', e.propuesta.revision, material.escena, material.restricciones, referencias]),
     };
-    return await imagenesVigentes(guia) ? guia : fallida();
+    return await archivosVigentes(guia, piloto) ? guia : fallida();
   } catch {
     return fallida();
   }
@@ -40,18 +40,18 @@ export function vigenciaDeGuia3D(e: ExpedienteDeReelChat, piloto: PilotoHappyWan
   return guia;
 }
 
-async function imagenesVigentes(guia: GuiaVigente): Promise<boolean> {
+async function archivosVigentes(guia: GuiaVigente, piloto: PilotoHappyWanDeReelChat): Promise<boolean> {
   for (const { ruta, sha256 } of guia.fotogramas) {
     if (!isAbsolute(ruta) || !(await lstat(ruta)).isFile() || (await identidadDeArchivo(ruta)).sha256 !== sha256) return false;
   }
-  return true;
+  return piloto.verificarEscena ? piloto.verificarEscena(guia) : true;
 }
 
 export async function exigirGuia3D(e: ExpedienteDeReelChat, piloto: PilotoHappyWanDeReelChat, video = false): Promise<GuiaVigente> {
   let guia = vigenciaDeGuia3D(e, piloto, video);
   if (guia.estado === 'vigente') {
     try {
-      guia = await imagenesVigentes(guia) ? vigenciaDeGuia3D(e, piloto, video) : obsoleta();
+      guia = await archivosVigentes(guia, piloto) ? vigenciaDeGuia3D(e, piloto, video) : obsoleta();
     } catch {
       guia = fallida();
     }

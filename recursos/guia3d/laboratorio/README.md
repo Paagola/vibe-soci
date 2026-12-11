@@ -21,4 +21,6 @@ El ritmo ágil alcanza antes el encuadre final. El pausado dedica más tiempo al
 
 Los archivos editables `escena.blend`, `escena.glb` y `secuencia.json` quedan en la carpeta de datos simulados bajo `reel-chat/laboratorio-3d/guias`.
 
+El render usa una copia privada de la escena y comprueba su huella contra la guía. Si editas el archivo Blender, prepara una nueva guía desde otro chat antes de autorizar. Los MP4 ya entregados siguen disponibles. Las guías antiguas sin huella requieren una guía nueva para lanzar un render.
+
 El agente del laboratorio decide por reglas locales sobre dos objetos de prueba. Quedan la planificación abierta de escenas y la carga de entornos persistentes de SOCI-80.
