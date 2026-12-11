@@ -5,7 +5,6 @@ import {
   reelEnChat, requiereGuia3D, requierePermisoDeReferencia, type ReelChat,
 } from '@/lib/reelEnChat';
 import { Guia3DDelReel } from './guia-3d-del-reel';
-import type { Local } from '@/lib/api';
 import { BibliotecaDeElementos } from './biblioteca-de-elementos';
 import { LimiteDeEtapa, PresupuestoDeEtapa, importeReelChat } from './presupuesto-reel-chat';
 
@@ -24,12 +23,12 @@ type Aviso = { texto: string; campo?: DestinoFoco };
 const avisoDePermiso = 'Confirma que tienes permiso para usar el vídeo de referencia.';
 const mensajeDe = (e: unknown) => e instanceof Error ? e.message : 'El estudio no pudo completar la operación.';
 
-export function ReelEnChat({ conversacionId, locales, localInicial }: { conversacionId: string; locales: Local[]; localInicial?: string }) {
+export function ReelEnChat({ conversacionId, localInicial }: { conversacionId: string; localInicial?: string }) {
   const simulado = useModoSimulado();
-  return <TarjetaReel key={conversacionId} id={conversacionId} simulado={simulado} locales={locales} localInicial={localInicial} />;
+  return <TarjetaReel key={conversacionId} id={conversacionId} simulado={simulado} localInicial={localInicial} />;
 }
 
-function TarjetaReel({ id, simulado, locales, localInicial }: { id: string; simulado: boolean; locales: Local[]; localInicial?: string }) {
+function TarjetaReel({ id, simulado, localInicial }: { id: string; simulado: boolean; localInicial?: string }) {
   const identificador = useId();
   const [reel, setReel] = useState<ReelChat | null>();
   const [pilotoDisponible, setPilotoDisponible] = useState(false);
@@ -332,7 +331,7 @@ function TarjetaReel({ id, simulado, locales, localInicial }: { id: string; simu
         </form>
       )}
 
-      {(reel === null || reel?.estado === 'propuesta') && <BibliotecaDeElementos locales={locales} localInicial={localInicial} />}
+      {simulado && (reel === null || reel?.estado === 'propuesta') && <BibliotecaDeElementos localInicial={localInicial} />}
 
       {reel?.estado === 'entregado' && reel.entrega && (
         <div className="space-y-3">

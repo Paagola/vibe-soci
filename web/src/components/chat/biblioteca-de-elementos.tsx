@@ -6,26 +6,50 @@ const funciones = { PERSONAJE: 'Personaje', ENTORNO: 'Entorno', PLATO: 'Plato' }
 const control = 'min-h-11 rounded-xl border border-border px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 const accion = `${control} font-semibold aria-disabled:opacity-60`;
 
-export function BibliotecaDeElementos({ locales, localInicial }: { locales: Local[]; localInicial?: string }) {
+export function BibliotecaDeElementos({ localInicial }: { localInicial?: string }) {
   const [abiertaUnaVez, setAbiertaUnaVez] = useState(false);
-  const [localElegido, setLocalElegido] = useState<string>();
-  const local = localElegido ?? locales.find((opcion) => opcion.slug === localInicial)?.slug ?? (locales.length === 1 ? locales[0]?.slug : '');
 
   return <details className="rounded-xl border border-border px-3" onToggle={(e) => { if (e.currentTarget.open) setAbiertaUnaVez(true); }}>
     <summary className="min-h-11 cursor-pointer py-3 font-semibold focus-visible:outline-2 focus-visible:outline-ring">
       Biblioteca de elementos
     </summary>
-    {abiertaUnaVez && <div className="space-y-3 pb-3">
-      <label className="grid gap-1">
-        Local
-        <select className={`${control} w-full bg-background`} value={local} onChange={(e) => setLocalElegido(e.target.value)}>
-          <option value="">Elige un local</option>
-          {locales.map(({ slug, nombre }) => <option key={slug} value={slug}>{nombre}</option>)}
-        </select>
-      </label>
-      {local ? <Catalogo key={local} local={local} /> : <p className="text-muted-foreground">Elige un local para ver sus elementos aprobados.</p>}
-    </div>}
+    {abiertaUnaVez && <SelectorDeLocal localInicial={localInicial} />}
   </details>;
+}
+
+function SelectorDeLocal({ localInicial }: { localInicial?: string }) {
+  const [locales, setLocales] = useState<Local[]>();
+  const [localElegido, setLocalElegido] = useState<string>();
+  const [intento, setIntento] = useState(0);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    const peticion = new AbortController();
+    void bibliotecaDeElementos.locales(peticion.signal).then(
+      (datos) => { if (!peticion.signal.aborted) setLocales(datos); },
+      () => { if (!peticion.signal.aborted) setError(true); },
+    );
+    return () => peticion.abort();
+  }, [intento]);
+
+  if (error) return <div className="space-y-3 pb-3">
+    <p role="alert">No se pudieron cargar los locales de la biblioteca.</p>
+    <button type="button" className={accion} onClick={() => { setError(false); setIntento((i) => i + 1); }}>Volver a cargar locales</button>
+  </div>;
+  if (!locales) return <p role="status" className="pb-3 text-muted-foreground">Cargando locales…</p>;
+  if (!locales.length) return <p className="pb-3 text-muted-foreground">No hay locales disponibles para la biblioteca.</p>;
+
+  const local = localElegido ?? locales.find((opcion) => opcion.slug === localInicial)?.slug ?? (locales.length === 1 ? locales[0]?.slug : '');
+  return <div className="space-y-3 pb-3">
+    <label className="grid gap-1">
+      Local
+      <select className={`${control} w-full bg-background`} value={local} onChange={(e) => setLocalElegido(e.target.value)}>
+        <option value="">Elige un local</option>
+        {locales.map(({ slug, nombre }) => <option key={slug} value={slug}>{nombre}</option>)}
+      </select>
+    </label>
+    {local ? <Catalogo key={local} local={local} /> : <p className="text-muted-foreground">Elige un local para ver sus elementos aprobados.</p>}
+  </div>;
 }
 
 function Catalogo({ local }: { local: string }) {

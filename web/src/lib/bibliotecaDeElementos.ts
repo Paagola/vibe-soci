@@ -1,3 +1,5 @@
+import type { Local } from './api.js';
+
 export interface ReferenciaDeElemento {
   id: string;
   sha256: string;
@@ -21,18 +23,27 @@ export class ErrorDeBiblioteca extends Error {
   }
 }
 
-async function pedir<T>(local: string, sufijo: string, opciones: RequestInit): Promise<T> {
-  const respuesta = await fetch(`/api/locales/${encodeURIComponent(local)}/elementos${sufijo}`, opciones);
+async function pedir<T>(ruta: string, opciones: RequestInit): Promise<T> {
+  const respuesta = await fetch(ruta, opciones);
   if (!respuesta.ok) throw new ErrorDeBiblioteca(respuesta.status);
   return respuesta.json();
 }
 
+function rutaDelCatalogo(local: string) {
+  return `/api/locales/${encodeURIComponent(local)}/elementos`;
+}
+
 export const bibliotecaDeElementos = {
+  locales: async (signal: AbortSignal) => {
+    const { locales } = await pedir<{ locales: Array<Local & { soloLectura?: boolean }> }>('/api/locales', { signal, cache: 'no-store' });
+    return locales.filter(({ soloLectura }) => !soloLectura);
+  },
+
   leer: (local: string, signal: AbortSignal) =>
-    pedir<CatalogoDeElementos>(local, '', { signal, cache: 'no-store' }),
+    pedir<CatalogoDeElementos>(rutaDelCatalogo(local), { signal, cache: 'no-store' }),
 
   resolver: async (local: string, referencias: ReferenciaDeElemento[], signal: AbortSignal) => {
-    const { elementos } = await pedir<{ elementos: ElementoDeBiblioteca[] }>(local, '/resolver', {
+    const { elementos } = await pedir<{ elementos: ElementoDeBiblioteca[] }>(`${rutaDelCatalogo(local)}/resolver`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ referencias }),
