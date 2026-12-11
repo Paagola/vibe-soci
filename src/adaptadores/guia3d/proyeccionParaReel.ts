@@ -15,8 +15,8 @@ function poligono(puntos: Punto[], color: string, proyectar: (p: Punto) => strin
 }
 
 export async function renderizarGuiaDePlato(
-  paso: ReturnType<typeof dirigirToma3D>['pasos'][number], ruta: string,
-): Promise<void> {
+  paso: ReturnType<typeof dirigirToma3D>['pasos'][number],
+): Promise<Buffer> {
   const avance = unitario(resta(paso.mira, paso.camara));
   const derecha = unitario(cruz(avance, [0, 0, 1]));
   const arriba = cruz(derecha, avance);
@@ -43,5 +43,5 @@ export async function renderizarGuiaDePlato(
     poligono(contorno(0.108, 0.077), '#c3c4b8', proyectar),
   ];
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920"><rect width="100%" height="100%" fill="#303941"/>${piezas.join('')}</svg>`;
-  await sharp(Buffer.from(svg)).png().toFile(ruta);
+  return sharp(Buffer.from(svg)).png().toBuffer();
 }

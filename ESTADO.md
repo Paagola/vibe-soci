@@ -4,7 +4,7 @@
 
 ## Desarrollo
 
-- **SOCI-82 · Analizar reel y Avanzado.** El flujo automático recibe vídeo, local y fotos de platos. Tras aprobar el máximo de preparación, Gemini dirige el plano, el estudio proyecta su geometría de cámara y Nano Banana 3 prepara tres fotogramas. Avanzado conserva la guía manual. Ambos muestran las referencias antes de autorizar Happy Wan. [Ruta real](recursos/guia3d/reel-real.md) · [SOCI-82](https://pagola.atlassian.net/browse/SOCI-82).
+- **SOCI-82 · Analizar reel y Avanzado.** El flujo automático recibe vídeo, local y fotos de platos. Tras aprobar el máximo de preparación, Gemini dirige el plano, el estudio proyecta su geometría de cámara y Nano Banana 3 prepara tres fotogramas. Avanzado conserva la guía manual. Ambos muestran las referencias antes de autorizar Happy Wan. El modo automático usa los mismos bytes verificados de cada foto en el análisis y la generación, y analiza una copia privada verificada del vídeo. [Ruta real](recursos/guia3d/reel-real.md) · [SOCI-82](https://pagola.atlassian.net/browse/SOCI-82).
 
 - **SOCI-81 · Nano Banana 3 para fotogramas de reel.** El modelo se selecciona con `GEMINI_MODELO_IMAGEN_REEL`. Se aplica la tarifa oficial al estimar y registrar gasto. La calidad y latencia quedan pendientes de una comparación real autorizada. [Tarifas de Google](https://aistudio.google.com/docs/pricing#gemini-nano-banana-3) · [SOCI-81](https://pagola.atlassian.net/browse/SOCI-81).
 

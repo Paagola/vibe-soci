@@ -79,12 +79,19 @@ async function referencia(ruta: string, etiqueta: string): Promise<ReferenciaIma
   return { etiqueta, bytes, mime: 'image/jpeg' };
 }
 
-/** Las referencias en su orden, con el papel en la etiqueta; más de 14 se rechaza antes de contar o gastar. */
-function referencias(p: PeticionFoto): Promise<ReferenciaImagen[]> {
+type ReferenciaDeFotoGemini = Omit<PeticionFoto['referencias'][number], 'ruta'>
+  & ({ ruta: string } | { bytes: Buffer; mime: ReferenciaImagen['mime'] });
+type PeticionFotoGemini = Omit<PeticionFoto, 'referencias'> & { referencias: ReferenciaDeFotoGemini[] };
+
+/** Las referencias siguen su orden y se materializan una sola vez por envío. */
+function referencias(p: PeticionFotoGemini): Promise<ReferenciaImagen[]> {
   if (p.referencias.length > MAX_REFERENCIAS_NANO) {
     throw new ErrorDeUsuario(`Nano Banana Pro admite ${MAX_REFERENCIAS_NANO} referencias y la petición ${p.id} trae ${p.referencias.length}.`);
   }
-  return Promise.all(p.referencias.map((r, i) => referencia(r.ruta, etiquetaDeReferencia(i + 1, r.etiqueta, r.papel))));
+  return Promise.all(p.referencias.map((r, i) => {
+    const etiqueta = etiquetaDeReferencia(i + 1, r.etiqueta, r.papel);
+    return 'ruta' in r ? referencia(r.ruta, etiqueta) : { etiqueta, bytes: Buffer.from(r.bytes), mime: r.mime };
+  }));
 }
 
 export interface OpcionesGeneradorGemini {
@@ -121,21 +128,24 @@ export class GeneradorFotoGemini implements GeneradorFoto {
   }
 
   async estimarUsd(p: PeticionFoto): Promise<number> {
-    const refs = await referencias(p);
+    return this.estimarConReferencias(p, await referencias(p));
+  }
+
+  private async estimarConReferencias(p: Pick<PeticionFoto, 'prompt' | 'tamano'>, refs: ReferenciaImagen[]): Promise<number> {
     const conteo = await pedirGemini(this.o.apiKey ?? '', `${BASE}/${this.o.modelo}:countTokens`, { contents: construirContenido(p.prompt, refs) }, this.o.fetch);
     const tokens = z.object({ totalTokens: z.number() }).parse(conteo).totalTokens;
     // countTokens cuenta menos por imagen que lo que factura la tarifa (560 por imagen): se suman por si acaso.
     return estimarUsd(this.o.modelo, tokens + refs.length * 560, p.tamano);
   }
 
-  async generar(p: PeticionFoto): Promise<FotoGenerada> {
+  async generar(p: PeticionFotoGemini): Promise<FotoGenerada> {
     const disponible = this.disponible();
     if (!disponible.ok) throw new ErrorDeUsuario(`No se puede generar: ${disponible.motivo}.`);
-    const estimado = await this.estimarUsd(p);
+    const refs = await referencias(p);
+    const estimado = await this.estimarConReferencias(p, refs);
     if (p.estimadoMaximoUsd !== undefined && estimado > p.estimadoMaximoUsd) {
       throw new ErrorDeUsuario(`La nueva estimación de Gemini (${estimado.toFixed(4)} USD) supera el importe aprobado por foto (${p.estimadoMaximoUsd.toFixed(4)} USD).`);
     }
-    const refs = await referencias(p);
     const base = {
       receta: this.o.origen, activo: p.id, modelo: this.o.modelo, tier: 'PAGO' as const, estimadoUsd: estimado, ...(p.reel ?? {}),
     };

@@ -88,12 +88,28 @@ async function taller(t: TestContext, o: { automatico?: true; saldo?: number; to
   const credencial = 'ensayo:ficticia';
   const manifiesto = join(carpeta, 'conciliacion.json');
   const llamadasGemini: string[] = [];
-  const gemini: typeof fetch = async (entrada) => {
+  const fotosEnviadas: string[] = [];
+  let fotoDuranteAnalisis: string | undefined;
+  let fotoAnalizada: string | undefined;
+  const gemini: typeof fetch = async (entrada, init) => {
     const url = new URL(String(entrada));
     assert.equal(url.origin, 'https://generativelanguage.googleapis.com');
     llamadasGemini.push(url.pathname);
-    if (url.pathname.endsWith(':countTokens')) return Response.json({ totalTokens: 1400 });
     const imagen = url.pathname.includes('/gemini-nano-banana-3:');
+    const { contents } = JSON.parse(String(init?.body)) as {
+      contents: Array<{ parts: Array<{ inlineData?: { data: string }; inline_data?: { data: string } }> }>;
+    };
+    const medios = contents[0]!.parts.flatMap(parte => {
+      const dato = (parte.inlineData ?? parte.inline_data)?.data;
+      return dato ? [createHash('sha256').update(Buffer.from(dato, 'base64')).digest('hex')] : [];
+    });
+    if (imagen) fotosEnviadas.push(medios[0]!);
+    if (!imagen && fotoDuranteAnalisis) {
+      fotoAnalizada = medios.at(-1);
+      const sustituta = await sharp({ create: { width: 90, height: 160, channels: 3, background: '#ff00ff' } }).jpeg().toBuffer();
+      await writeFile(fotoDuranteAnalisis, sustituta);
+    }
+    if (url.pathname.endsWith(':countTokens')) return Response.json({ totalTokens: 1400 });
     const salida = { foto: 2, movimiento: 'arco', angulo: 'picado', ritmo: 'suave',
       idea: 'Abrir cerca del plato y recorrer un arco corto.', momentos: ['Presentación', 'Arco corto', 'Detalle final'] };
     const parte = imagen ? { inlineData: { mimeType: 'image/png', data: bytes.toString('base64') } }
@@ -214,7 +230,12 @@ async function taller(t: TestContext, o: { automatico?: true; saldo?: number; to
     }
     assert.fail('no se alcanzó el estado esperado');
   };
-  return { api, iniciar, aprobar, llamadas, llamadasGemini, esperar, expediente, bytes, confirmarLocal, completar: () => { completar = true; },
+  return {
+    api, iniciar, aprobar, llamadas, llamadasGemini, esperar, expediente, bytes, confirmarLocal, completar: () => { completar = true; },
+    sustituirDuranteElAnalisis(guia: { local: string; revision: string }) {
+      fotoDuranteAnalisis = join(config.carpetaDatos, 'reel-chat', 'material-automatico', id, guia.local, guia.revision, '1.jpg');
+    },
+    fotosEnviadas, fotoAnalizada: () => fotoAnalizada,
     cambiarEscena: () => { escena = 'escena-v2'; }, restricciones,
     cuentaId, historico, config, credencial, registroLocal, registro: archivoRegistro };
 }
@@ -323,7 +344,7 @@ test('el arranque real entrega el MP4 de un nuevo local con sus tres PNG y un ú
   assert.equal(await x.registroLocal.comprometidoUsd(), 9.8);
 });
 
-test('el modo automático analiza la referencia y prepara tres imágenes solo tras aprobar el presupuesto', { timeout: 45_000 }, async t => {
+test('el modo automático prepara tres imágenes tras aprobar y usa la foto original aunque cambie en disco', { timeout: 45_000 }, async t => {
   const x = await taller(t, { publicado: true, automatico: true, saldo: 7.18, presupuestoSoci23: 'presente' });
   assert.equal((await x.api.pedir()).cuerpo.capacidades.guiaAutomatica, true);
   const local = x.api.guiaReal.local;
@@ -338,8 +359,11 @@ test('el modo automático analiza la referencia y prepara tres imágenes solo tr
   assert.equal(x.llamadasGemini.length, 0);
   assert.equal(x.llamadas.length, 0);
   assert.equal((await x.api.pedir('/autorizar', { revision: 'a'.repeat(64), importeUsd: 1 })).status, 409);
+  x.sustituirDuranteElAnalisis(alta.cuerpo.guia);
   const aprobada = await x.aprobar(apertura.cuerpo.reel);
   assert.equal(aprobada.status, 200, JSON.stringify(aprobada.cuerpo));
+  assert.ok(x.fotoAnalizada(), 'el análisis recibió la foto seleccionada');
+  assert.deepEqual(x.fotosEnviadas, Array(6).fill(x.fotoAnalizada()), 'conteo y generación usan la foto analizada');
   assert.equal(aprobada.cuerpo.reel.propuesta.idea, 'Abrir cerca del plato y recorrer un arco corto.');
   assert.equal(aprobada.cuerpo.reel.guia3D.referencias.length, 3);
   assert.equal(x.llamadasGemini.filter(ruta => ruta.endsWith(':generateContent')).length, 4);
