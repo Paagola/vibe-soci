@@ -41,6 +41,7 @@ function nombreDeAdjunto(req: Request): string {
 
 export interface PilotosDeReelDeChat {
   real?: PilotoHappyWanDeReelChat;
+  motivoReal?: string;
   simulado?: PilotoHappyWanDeReelChat;
 }
 
@@ -80,12 +81,22 @@ export function rutasDeReelDeChat(
   };
   rutas.use('/:id/reel', async (req, res, next) => {
     const modo = estudio.simulado() ? 'simulado' : 'real';
-    if (modo === 'real' && !pilotos.real) throw noEncontrado();
     try {
       await chat.leer(req.params.id);
     } catch (error) {
       if (error instanceof ErrorDeUsuario) throw noEncontrado();
       throw error;
+    }
+    if (modo === 'real' && !pilotos.real) {
+      if ((req.method === 'GET' || req.method === 'HEAD') && req.path === '/') {
+        const motivo = pilotos.motivoReal ?? 'el servidor arrancó sin el piloto real habilitado.';
+        res.set('Cache-Control', 'no-store').json({
+          reel: null,
+          capacidades: { happyWanHttp: false, motivoHappyWan: `Happy Wan no está disponible: ${motivo} Revisa el .env del servidor y reinicia con npm run estudio.` },
+        });
+        return;
+      }
+      throw noEncontrado();
     }
     res.locals.modoReelChat = modo;
     if (modo === 'real') {

@@ -118,7 +118,7 @@ test('SOCI-69 API: referencia de ensayo, idea editable y un solo envío con entr
   assert.deepEqual(await envios(), [unico]);
 });
 
-test('SOCI-69 API: el MP4 adjunto abre la propuesta y las rutas quedan cerradas en modo real', async t => {
+test('SOCI-69 API: el MP4 abre la propuesta simulada y el modo real sin piloto solo informa del estado', async t => {
   const { api, arrancar, crearChat, rutaDe, envios, carpeta } = await taller(t);
   const ruta = rutaDe(await crearChat());
   const referencia = await referenciaDeReelChatSimulada(join(carpeta, 'fixture'));
@@ -138,7 +138,11 @@ test('SOCI-69 API: el MP4 adjunto abre la propuesta y las rutas quedan cerradas 
   assert.equal(enlazada.cuerpo.reel.propuesta.duracionS, reel.propuesta.duracionS);
   assert.notEqual(enlazada.cuerpo.reel.propuesta.revision, reel.propuesta.revision);
   const real = await arrancar(false);
-  assert.equal((await real.json(ruta)).status, 404);
+  const estado = await real.json(ruta);
+  assert.equal(estado.status, 200);
+  assert.equal(estado.cuerpo.reel, null);
+  assert.equal(estado.cuerpo.capacidades.happyWanHttp, false);
+  assert.equal((await real.json(ruta + '/referencia', { url: ENLACE })).status, 404);
   assert.equal((await envios()).length, 0);
 });
 

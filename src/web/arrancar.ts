@@ -28,7 +28,7 @@ async function principal(): Promise<void> {
   const laboratorio = simulado && sculta && blender
     ? pilotoDelLaboratorio(config.carpetaDatosSimulado, { sculta, blender })
     : undefined;
-  const servidor = crearApp(estudio, chat, herramientas, agencia, { real: piloto.real, simulado: laboratorio }).listen(puerto, HOST, () => {
+  const servidor = crearApp(estudio, chat, herramientas, agencia, { real: piloto.real, motivoReal: piloto.motivo, simulado: laboratorio }).listen(puerto, HOST, () => {
     servidor.once('close', arrancarRenovaciones(agencia));
     console.log(`Estudio de contenido en http://localhost:${puerto}${simulado ? '  (modo simulado: no gasta)' : ''}`);
     if (!config.geminiApiKey) console.log('  Sin GEMINI_API_KEY: usa el modo simulado o añade la clave en .env.');

@@ -157,7 +157,7 @@ async function taller(t: TestContext, o: { saldo?: number; tope?: number; perder
       },
     }) : undefined;
     const publicado = conPiloto && !simulado ? await prepararPilotoHappyWanPublicado(config, false, cliente) : {};
-    const api = await servir(t, crearApp(estudio, chat, undefined, undefined, { simulado: piloto, real: publicado.real }));
+    const api = await servir(t, crearApp(estudio, chat, undefined, undefined, { simulado: piloto, real: publicado.real, motivoReal: publicado.motivo }));
     const pedir = async (sufijo = '', datos?: unknown) => {
       const r = await fetch(api.url + ruta + sufijo, datos === undefined ? undefined : {
         method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(datos),
@@ -366,7 +366,11 @@ test('el arranque publicado bloquea clave, manifiesto, cuenta ajena y registro a
   ] as const) {
     const x = await taller(t, { publicado, presupuestoSoci23, saldo: 7.18 });
     assert.ok(x.api.motivo);
-    assert.equal((await x.api.pedir()).status, 404);
+    const consulta = await x.api.pedir();
+    assert.equal(consulta.status, 200);
+    assert.equal(consulta.cuerpo.reel, null);
+    assert.equal(consulta.cuerpo.capacidades.happyWanHttp, false);
+    assert.ok(consulta.cuerpo.capacidades.motivoHappyWan.includes(x.api.motivo));
     assert.equal((await x.api.abrir()).status, 404);
     assert.equal(x.llamadas.length, 0);
   }

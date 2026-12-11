@@ -84,13 +84,13 @@ function TarjetaReel({ id, simulado, localInicial, entradaDeReel }: { id: string
     const consulta = new AbortController();
     lectura.current = consulta;
     try {
-      const { reel: actual, happyWanHttp } = await reelEnChat.leerVista(id, consulta.signal);
+      const { reel: actual, happyWanHttp, motivoHappyWan } = await reelEnChat.leerVista(id, consulta.signal);
       if (consulta.signal.aborted) return;
       const enfocado = document.activeElement;
       if (enfocado instanceof HTMLElement && tarjeta.current?.contains(enfocado)) focoSiRetirado.current = enfocado;
       setReel(actual);
       setPilotoDisponible(happyWanHttp);
-      setInaccesible(undefined);
+      setInaccesible(motivoHappyWan ? { texto: motivoHappyWan } : undefined);
       if (recuperar) {
         if (actual?.estado === 'generando') setExpedienteRecuperado(actual.reelId);
         setAviso(undefined);
@@ -101,9 +101,8 @@ function TarjetaReel({ id, simulado, localInicial, entradaDeReel }: { id: string
       if (e instanceof ReelChatError && e.code === 'LOCAL_REEL_NO_DISPONIBLE') {
         setInaccesible({ texto: e.message, local: true });
       } else if (e instanceof ReelChatError && e.status === 404) {
-        setInaccesible({ texto: 'Happy Wan no está disponible en este estudio. Comprueba la configuración del piloto y vuelve a consultar.' });
-      }
-      else {
+        setInaccesible({ texto: 'Este estudio no encuentra el reel de este chat. Abre otro desde Crear → Nuevo reel.' });
+      } else {
         setAviso({ texto: 'No se pudo consultar el estado del reel. Vuelve a cargar su estado.' });
         setLecturaPendiente(true);
       }

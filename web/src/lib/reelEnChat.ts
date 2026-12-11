@@ -64,6 +64,7 @@ export class ReelChatError extends Error {
 interface VistaReelChat {
   reel: ReelChat | null;
   happyWanHttp: boolean;
+  motivoHappyWan?: string;
 }
 
 async function pedirVista(id: string, accion: string, init?: RequestInit): Promise<VistaReelChat> {
@@ -75,7 +76,13 @@ async function pedirVista(id: string, accion: string, init?: RequestInit): Promi
   if (!respuesta.ok) {
     throw new ReelChatError(respuesta.status, cuerpo?.error?.code, cuerpo?.error?.message ?? `Error ${respuesta.status}`, reel);
   }
-  if (reel !== undefined) return { reel, happyWanHttp: cuerpo.capacidades?.happyWanHttp === true };
+  if (reel !== undefined) {
+    const motivoHappyWan = cuerpo.capacidades?.motivoHappyWan;
+    return {
+      reel, happyWanHttp: cuerpo.capacidades?.happyWanHttp === true,
+      ...(typeof motivoHappyWan === 'string' && { motivoHappyWan }),
+    };
+  }
   throw new Error('El estudio no pudo leer el estado del reel.');
 }
 
