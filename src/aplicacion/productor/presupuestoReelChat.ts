@@ -16,7 +16,7 @@ export interface EtapasDeReelChat {
 export interface PilotoHappyWanDeReelChat extends EtapasDeReelChat {
   historicoConciliadoUsd?: number;
   identidadPresupuesto?: string;
-  enviarReservado(peticion: PeticionVideo, clave: string, antesDelPost: () => Promise<void>): ReturnType<GeneradorVideo['enviar']>;
+  enviarReservado(peticion: PeticionVideo, clave: string, antesDelPost: () => Promise<void>, comprobarVigencia?: () => Promise<void>): ReturnType<GeneradorVideo['enviar']>;
   revisionEscena(e: ExpedienteDeReelChat): string | undefined;
   prepararGuia(e: ExpedienteDeReelChat): Promise<MaterialDeGuia3D | undefined> | MaterialDeGuia3D | undefined;
   verificarEscena?(guia: MaterialDeGuia3D): Promise<boolean>;

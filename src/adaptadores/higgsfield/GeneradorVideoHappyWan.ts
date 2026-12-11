@@ -91,12 +91,12 @@ export class GeneradorVideoHappyWan implements GeneradorVideo {
   }
 
   /** Usa la reserva que el Productor ya validó y escribió; no crea ni renueva ninguna. */
-  async enviarReservado(entrada: PeticionVideo, reserva: EntradaDePiloto, antesDelPost: () => Promise<void>): Promise<TrabajoVideo> {
-    return this.enviarConReserva(entrada, reserva.clave, reserva, antesDelPost);
+  async enviarReservado(entrada: PeticionVideo, reserva: EntradaDePiloto, antesDelPost: () => Promise<void>, comprobarVigencia?: () => Promise<void>): Promise<TrabajoVideo> {
+    return this.enviarConReserva(entrada, reserva.clave, reserva, antesDelPost, comprobarVigencia);
   }
 
   private async enviarConReserva(
-    entrada: PeticionVideo, clave: string, previa?: EntradaDePiloto, antesDelPost?: () => Promise<void>,
+    entrada: PeticionVideo, clave: string, previa?: EntradaDePiloto, antesDelPost?: () => Promise<void>, comprobarVigencia?: () => Promise<void>,
   ): Promise<TrabajoVideo> {
     const peticion = this.peticion(entrada);
     const local = estimarHappyWan(peticion);
@@ -139,23 +139,25 @@ export class GeneradorVideoHappyWan implements GeneradorVideo {
     if (reserva.repetida && (reserva.entrada.estado === 'enviado' || reserva.entrada.estado === 'completado')) {
       throw new EnvioRechazado(`La clave ${clave} ya se envió (${reserva.entrada.requestId ?? 'sin requestId'}): no se vuelve a enviar.`);
     }
-    let urls = reserva.entrada.urls;
-    try {
-      if (urls.length !== huellas.length) {
-        urls = [];
-        for (const h of huellas) urls.push(await this.cliente.subirArchivo(h.bytes, 'image/png'));
-        // Las URL quedan guardadas antes del POST: una repetición con la misma clave lleva el mismo cuerpo.
-        await this.registro.guardarUrls(clave, urls);
-      }
-      const cuerpo = cuerpoHappyWan(peticion, urls);
-      const cotizacion = await this.cliente.estimar(MODELO_HAPPY_WAN, cuerpo);
-      if (cotizacion.usd !== undefined && cotizacion.usd > peticion.estimadoMaximoUsd + 1e-9) {
-        return await sinCargo(`Higgsfield cotiza ${cotizacion.usd} USD y se aprobaron ${peticion.estimadoMaximoUsd} USD.`);
-      }
-    } catch (error) {
+    const prepararSinCargo = (error: unknown): Promise<never> => {
       if (error instanceof EnvioRechazado) throw error;
-      // Antes del POST de generación nada cobra: cualquier fallo aquí es un rechazo sin trabajo remoto.
       return sinCargo(`No se pudo preparar el envío: ${(error as Error).message}`);
+    };
+    let urls = reserva.entrada.urls;
+    if (urls.length !== huellas.length) {
+      urls = [];
+      for (const h of huellas) {
+        await comprobarVigencia?.();
+        urls.push(await this.cliente.subirArchivo(h.bytes, 'image/png').catch(prepararSinCargo));
+      }
+      // Las URL quedan guardadas antes del POST: una repetición con la misma clave lleva el mismo cuerpo.
+      await this.registro.guardarUrls(clave, urls).catch(prepararSinCargo);
+    }
+    const cuerpo = cuerpoHappyWan(peticion, urls);
+    await comprobarVigencia?.();
+    const cotizacion = await this.cliente.estimar(MODELO_HAPPY_WAN, cuerpo).catch(prepararSinCargo);
+    if (cotizacion.usd !== undefined && cotizacion.usd > peticion.estimadoMaximoUsd + 1e-9) {
+      return sinCargo(`Higgsfield cotiza ${cotizacion.usd} USD y se aprobaron ${peticion.estimadoMaximoUsd} USD.`);
     }
     await antesDelPost?.();
     try {

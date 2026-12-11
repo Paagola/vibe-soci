@@ -35,7 +35,7 @@ function TarjetaReel({ id, simulado, localInicial, entradaDeReel }: { id: string
   const [pilotoDisponible, setPilotoDisponible] = useState(false);
   const [preferenciaDePiloto, setPilotoElegido] = useState<boolean>();
   const pilotoElegido = preferenciaDePiloto ?? (entradaDeReel && !simulado);
-  const [inaccesible, setInaccesible] = useState(false);
+  const [inaccesible, setInaccesible] = useState<{ texto: string; local?: boolean }>();
   const [url, setUrl] = useState('');
   const [permisoUso, setPermisoUso] = useState(false);
   const [archivo, setArchivo] = useState<File>();
@@ -90,7 +90,7 @@ function TarjetaReel({ id, simulado, localInicial, entradaDeReel }: { id: string
       if (enfocado instanceof HTMLElement && tarjeta.current?.contains(enfocado)) focoSiRetirado.current = enfocado;
       setReel(actual);
       setPilotoDisponible(happyWanHttp);
-      setInaccesible(false);
+      setInaccesible(undefined);
       if (recuperar) {
         if (actual?.estado === 'generando') setExpedienteRecuperado(actual.reelId);
         setAviso(undefined);
@@ -98,7 +98,11 @@ function TarjetaReel({ id, simulado, localInicial, entradaDeReel }: { id: string
       setLecturaPendiente(false);
     } catch (e) {
       if (consulta.signal.aborted) return;
-      if (e instanceof ReelChatError && e.status === 404) setInaccesible(true);
+      if (e instanceof ReelChatError && e.code === 'LOCAL_REEL_NO_DISPONIBLE') {
+        setInaccesible({ texto: e.message, local: true });
+      } else if (e instanceof ReelChatError && e.status === 404) {
+        setInaccesible({ texto: 'Happy Wan no está disponible en este estudio. Comprueba la configuración del piloto y vuelve a consultar.' });
+      }
       else {
         setAviso({ texto: 'No se pudo consultar el estado del reel. Vuelve a cargar su estado.' });
         setLecturaPendiente(true);
@@ -161,6 +165,10 @@ function TarjetaReel({ id, simulado, localInicial, entradaDeReel }: { id: string
       setReel(actual);
     } catch (e) {
       if (turno?.signal.aborted) return;
+      if (reel && e instanceof ReelChatError && e.code === 'LOCAL_REEL_NO_DISPONIBLE') {
+        setInaccesible({ texto: e.message, local: true });
+        return;
+      }
       const conflicto = e instanceof ReelChatError && e.status === 409;
       const resultadoIncierto = !(e instanceof ReelChatError) || e.status >= 500;
       let actual = e instanceof ReelChatError ? e.reel : undefined;
@@ -236,10 +244,10 @@ function TarjetaReel({ id, simulado, localInicial, entradaDeReel }: { id: string
     }, datosGuia ? undefined : archivo ? 'archivo' : 'enlace');
   }
 
-  if (inaccesible) return entradaDeReel ? (
+  if (inaccesible) return entradaDeReel || inaccesible.local ? (
     <section className="hoja space-y-3 rounded-2xl border border-border px-4 py-3 text-sm text-foreground" aria-label="Nuevo reel">
       <h2 className="text-base font-semibold">Nuevo reel</h2>
-      <p role="status">Happy Wan no está disponible en este estudio. Comprueba la configuración del piloto y vuelve a consultar.</p>
+      <p role="status">{inaccesible.texto}</p>
       <button type="button" className={boton} onClick={() => void leer()}>Consultar estado</button>
     </section>
   ) : null;

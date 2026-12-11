@@ -27,6 +27,8 @@ export interface ReferenciaParaReelChat {
   permisoEnlace?: ExpedienteDeReelChat['referencia']['permisoEnlace'];
 }
 
+export class LocalDeReelObsoleto extends ErrorDePresupuestoReelChat {}
+
 export class ErrorDeFotogramaDeReferencia extends ErrorDeComanda {
   constructor(readonly tipoDeReferencia: ReferenciaParaReelChat['tipo']) {
     super('DATOS_NO_VALIDOS', 'No se pudo leer un fotograma del vídeo de referencia.');
@@ -78,6 +80,7 @@ export class ProductorReelDeChat {
     private readonly video: GeneradorVideo,
     private readonly etapas?: EtapasDeReelChat,
     private readonly piloto?: PilotoHappyWanDeReelChat,
+    private readonly localVigente?: (id: string, local: string) => Promise<boolean>,
   ) {}
 
   private carpeta(id: string): string {
@@ -349,6 +352,7 @@ ${instruccionesDeGuia3D(guia)}` : e.propuesta.idea,
   async aprobar(id: string, d: z.infer<typeof PropuestaDeReelChat>): Promise<ExpedienteDeReelChat> {
     return this.conCerrojo(id, async () => {
       const e = await this.exigirExpediente(id);
+      await this.exigirLocalVigente(e);
       if (e.presupuesto) return this.aprobarPorEtapas(e, d);
       exigirRevisionDeReelChat(d.revision, e.propuesta.revision);
       if (e.estado !== 'propuesta') throw new ErrorDeComanda('FUERA_DE_PASO', 'La propuesta ya se aprobó.');
@@ -360,6 +364,13 @@ ${instruccionesDeGuia3D(guia)}` : e.propuesta.idea,
       await this.guardar(e);
       return e;
     });
+  }
+
+  private async exigirLocalVigente(e: ExpedienteDeReelChat): Promise<void> {
+    if (!e.guiaLocal || !this.localVigente || await this.localVigente(e.conversacionId, e.guiaLocal.local)) return;
+    const mensaje = 'El local de este reel ya no coincide con el chat o no está registrado. Abre otro chat para el local correcto.';
+    e.bloqueo = { codigo: 'GUIA_3D_OBSOLETA', mensaje, reintentable: false };
+    throw new LocalDeReelObsoleto('GUIA_3D_OBSOLETA', e, mensaje);
   }
 
   private async comprobarGuia(e: ExpedienteDeReelChat, piloto: PilotoHappyWanDeReelChat, video = false): Promise<void> {
@@ -374,6 +385,7 @@ ${instruccionesDeGuia3D(guia)}` : e.propuesta.idea,
   private async autorizarPorEtapas(id: string, d: z.infer<typeof AutorizacionDeReelChat>): Promise<ExpedienteDeReelChat> {
     const autorizada = await this.conCerrojo(id, async () => {
       const e = await this.exigirExpediente(id);
+      await this.exigirLocalVigente(e);
       let etapa = e.presupuesto!.video;
       if (!etapa) throw new ErrorDeComanda('FUERA_DE_PASO', 'Aprueba primero la preparación del reel.');
       if (etapa.estado === 'incierto') throw this.errorIncierto(e);
@@ -475,6 +487,7 @@ ${instruccionesDeGuia3D(guia)}` : e.propuesta.idea,
 
   async reanudar(id: string): Promise<ExpedienteDeReelChat> {
     let e = await this.exigirExpediente(id);
+    await this.exigirLocalVigente(e);
     if (e.estado === 'entregado') return e;
     if (e.presupuesto) {
       if (!e.presupuesto.video && e.consentimientoPreparacion) {
@@ -531,6 +544,7 @@ ${instruccionesDeGuia3D(guia)}` : e.propuesta.idea,
     e: ExpedienteDeReelChat, piloto: PilotoHappyWanDeReelChat, error: ErrorDePresupuestoReelChat,
   ): Promise<void> {
     await piloto.registro.liberar(claveDeVideo(e), error.message);
+    if (e.guia3D?.estado === 'vigente') e.guia3D = { estado: 'obsoleta', motivo: error.message };
     Object.assign(e.presupuesto!.video!, { estado: 'liberado', reservadoUsd: 0, cargoUsd: 0 });
     e.estado = 'bloqueado';
     await this.guardar(e);
@@ -564,9 +578,11 @@ ${instruccionesDeGuia3D(guia)}` : e.propuesta.idea,
     const piloto = this.pilotoVigente(e);
     let trabajo: TrabajoVideo;
     try {
+      await this.exigirLocalVigente(e);
       trabajo = piloto ? await piloto.enviarReservado(peticion, clave, async () => {
         await exigirGuia3D(e, piloto, true);
-      }) : await etapas.video.enviar(peticion, clave);
+        await this.exigirLocalVigente(e);
+      }, this.localVigente ? () => this.exigirLocalVigente(e) : undefined) : await etapas.video.enviar(peticion, clave);
     } catch (error) {
       if (piloto && error instanceof ErrorDePresupuestoReelChat) {
         await this.cancelarPorGuia(e, piloto, error);

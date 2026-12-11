@@ -4,6 +4,8 @@
 
 ## Desarrollo
 
+- **SOCI-34 y SOCI-78 · Cambio de local en el chat.** Si el chat confirma otro local, bloquea el acceso al reel anterior y pide abrir otro chat. Vuelve a verificar el local antes de cada subida y antes de generar. Si la comprobación invalida un envío pendiente, se libera su reserva. [SOCI-78](https://pagola.atlassian.net/browse/SOCI-78).
+
 - **SOCI-78 · Acceso web a Nuevo reel.** La portada y el menú Crear abren un chat nuevo con el recorrido de tres acciones. El acceso conserva la intención al recargar. En real preselecciona Happy Wan y deja visible un aviso cuando el piloto está desactivado. [Ruta real](recursos/guia3d/reel-real.md) · [SOCI-78](https://pagola.atlassian.net/browse/SOCI-78).
 
 - **SOCI-34 y SOCI-78 · Reel real para un local registrado.** El chat recibe su idea y tres fotogramas 3D verticales y muestra una previsualización antes de aprobar. La guía queda vinculada al local, conversación y revisión. El modo real rechaza referencias de ensayo y vuelve a comprobar las huellas antes del envío a Happy Wan. Queda el primer envío con datos autorizados y el importe confirmado en el chat. [Ruta real](recursos/guia3d/reel-real.md) · [SOCI-34](https://pagola.atlassian.net/browse/SOCI-34) · [SOCI-78](https://pagola.atlassian.net/browse/SOCI-78).

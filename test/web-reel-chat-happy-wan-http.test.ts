@@ -32,7 +32,7 @@ async function servir(t: TestContext, manejar: RequestListener) {
   return { url: `http://127.0.0.1:${(servidor.address() as AddressInfo).port}`, cerrar };
 }
 
-async function taller(t: TestContext, o: { saldo?: number; tope?: number; perder?: boolean; cambiarAlSubir?: boolean; cambiarDuranteUltimaLectura?: boolean; presupuestoSoci23?: 'presente' | 'ausente'; guia?: 'ausente' | 'fallida'; publicado?: true | 'cuenta-ajena' | 'sin-clave' | 'sin-manifiesto' } = {}) {
+async function taller(t: TestContext, o: { saldo?: number; tope?: number; perder?: boolean; cambiarAlSubir?: boolean; cambiarLocalAlSubir?: boolean; cambiarDuranteUltimaLectura?: boolean; presupuestoSoci23?: 'presente' | 'ausente'; guia?: 'ausente' | 'fallida'; publicado?: true | 'cuenta-ajena' | 'sin-clave' | 'sin-manifiesto' } = {}) {
   const carpeta = await mkdtemp(join(tmpdir(), 'soci78-'));
   t.after(() => rm(carpeta, { recursive: true, force: true }));
   const png = join(carpeta, 'foto-aprobada.png');
@@ -57,6 +57,7 @@ async function taller(t: TestContext, o: { saldo?: number; tope?: number; perder
     if (ruta === '/files/generate-upload-url') return json({ upload_url: proveedor.url + '/subida', public_url: proveedor.url + '/imagen' });
     if (ruta === '/subida') {
       if (o.cambiarAlSubir) escena = 'escena-v2';
+      if (o.cambiarLocalAlSubir) await confirmarLocal('otro-local');
       return res.end();
     }
     if (ruta.startsWith('/estimate/')) {
@@ -119,6 +120,14 @@ async function taller(t: TestContext, o: { saldo?: number; tope?: number; perder
   const chat = new ServicioChat({ carpeta: join(carpeta, 'chat') } as DepsChat);
   const id = (await chat.crear()).id;
   const ruta = `/api/chat/${id}/reel`;
+  const confirmarLocal = async (local: string) => {
+    const conversacion = await chat.leer(id);
+    conversacion.hechos = {
+      local, plato: 'Plato de ensayo', elementos: [{ nombre: 'Plato', estado: '', recuento: 1 }],
+      mensaje: 'Escena de ensayo', foto: 'foto-de-ensayo', activoReal: 'ensayo',
+    };
+    await writeFile(join(carpeta, 'chat', id, 'conversacion.json'), JSON.stringify(conversacion));
+  };
   const iniciar = async (conPiloto = true, credencialHttp = credencial) => {
     const simulado = !o.publicado;
     const cliente = (clave: string) => new ClienteHiggsfield(clave, { fetch: transporte, dormir: async () => {} });
@@ -185,7 +194,7 @@ async function taller(t: TestContext, o: { saldo?: number; tope?: number; perder
     }
     assert.fail('no se alcanzó el estado esperado');
   };
-  return { api, iniciar, aprobar, llamadas, esperar, expediente, bytes, completar: () => { completar = true; },
+  return { api, iniciar, aprobar, llamadas, esperar, expediente, bytes, confirmarLocal, completar: () => { completar = true; },
     cambiarEscena: () => { escena = 'escena-v2'; }, restricciones,
     cuentaId, historico, config, credencial, registroLocal, registro: archivoRegistro };
 }
@@ -292,6 +301,47 @@ test('el arranque real entrega el MP4 de un nuevo local con sus tres PNG y un ú
     .map(l => createHash('sha256').update(l.cuerpo).digest('hex'));
   assert.deepEqual(huellasSubidas, propuesta.cuerpo.reel.guia3D.referencias.map((f: { sha256: string }) => f.sha256));
   assert.equal(await x.registroLocal.comprometidoUsd(), 9.8);
+});
+
+test('al confirmar otro local, el chat deja de servir el reel y bloquea sus acciones', { timeout: 45_000 }, async t => {
+  const x = await taller(t, { publicado: true, saldo: 7.18, presupuestoSoci23: 'presente' });
+  await x.confirmarLocal(x.api.guiaReal.local);
+  const alta = await x.api.pedir('/guia-local', x.api.guiaReal);
+  const apertura = await x.api.abrirReal(alta.cuerpo.guia);
+  assert.equal(apertura.status, 201);
+  const reel = apertura.cuerpo.reel;
+  const sha256 = reel.guia3D.referencias[0].sha256;
+
+  await x.confirmarLocal('otro-local');
+  const vista = await x.api.pedir();
+  assert.equal(vista.status, 409);
+  assert.equal(vista.cuerpo.error?.code, 'LOCAL_REEL_NO_DISPONIBLE');
+  assert.equal(vista.cuerpo.reel, undefined);
+  assert.equal((await x.api.previsualizar(sha256)).status, 404);
+  assert.equal((await x.aprobar(reel)).cuerpo.error?.code, 'LOCAL_REEL_NO_DISPONIBLE');
+  await x.confirmarLocal(x.api.guiaReal.local);
+  const propuesta = await x.aprobar(reel);
+  assert.equal(propuesta.status, 200);
+
+  await x.confirmarLocal('otro-local');
+  const autorizacion = await x.api.pedir('/autorizar', propuesta.cuerpo.reel.autorizacion);
+  assert.equal(autorizacion.status, 409);
+  assert.equal(autorizacion.cuerpo.error?.code, 'LOCAL_REEL_NO_DISPONIBLE');
+  assert.equal(autorizacion.cuerpo.reel, undefined);
+  assert.equal((await x.api.pedir('/reanudar', {})).cuerpo.error?.code, 'LOCAL_REEL_NO_DISPONIBLE');
+  assert.deepEqual(x.llamadas, []);
+  assert.equal(await x.registroLocal.comprometidoUsd(), 9.2);
+});
+
+test('un cambio de local durante la primera subida detiene las siguientes y libera la reserva', { timeout: 45_000 }, async t => {
+  const x = await taller(t, { publicado: true, saldo: 7.18, presupuestoSoci23: 'presente', cambiarLocalAlSubir: true });
+  const alta = await x.api.pedir('/guia-local', x.api.guiaReal);
+  const apertura = await x.api.abrirReal(alta.cuerpo.guia);
+  const propuesta = await x.aprobar(apertura.cuerpo.reel);
+  assert.equal((await x.api.pedir('/autorizar', propuesta.cuerpo.reel.autorizacion)).status, 202);
+  await x.esperar(async () => JSON.parse(await readFile(x.expediente, 'utf8')).estado === 'bloqueado');
+  assert.deepEqual(x.llamadas.map(l => l.ruta), ['/files/generate-upload-url', '/subida']);
+  assert.equal(await x.registroLocal.comprometidoUsd(), 9.2);
 });
 
 test('una guía real manipulada tras aprobar queda obsoleta antes de contactar al proveedor', { timeout: 45_000 }, async t => {

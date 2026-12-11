@@ -6,15 +6,15 @@ import { z } from 'zod';
 import {
   crearProductorReelDeChatSimulado, ENLACE_DE_REEL_CHAT, referenciaDeReelChatSimulada,
 } from '../../adaptadores/simulado/reel/reelDeChatSimulado.js';
+import { AlmacenLocalesFicheros } from '../../adaptadores/ficheros/AlmacenLocalesFicheros.js';
 import { AltaDeGuiaDelLocal, FotogramaDelLocalInvalido, guiasDelLocal } from '../../adaptadores/guia3d/guiaDelLocal.js';
 import { descargarMp4Directo, ReferenciaDemasiadoGrande } from '../../adaptadores/video/descargarReferencia.js';
 import type { ServicioChat } from '../../aplicacion/chat/servicioChat.js';
 import type { PilotoHappyWanDeReelChat } from '../../aplicacion/productor/presupuestoReelChat.js';
-import { ErrorDeFotogramaDeReferencia, PilotoDeReelChatNoDisponible, ProductorReelDeChat } from '../../aplicacion/productor/reelDeChat.js';
+import { ErrorDeFotogramaDeReferencia, LocalDeReelObsoleto, PilotoDeReelChatNoDisponible, ProductorReelDeChat } from '../../aplicacion/productor/reelDeChat.js';
 import { ErrorDeUsuario } from '../../dominio/errores.js';
 import { ErrorDeComanda } from '../../dominio/reel/comanda.js';
 import { AutorizacionDeReelChat, ErrorDePresupuestoReelChat, GuiaLocalDeReelChat, PropuestaDeReelChat, vistaDeReelChat } from '../../dominio/reel/reelDeChat.js';
-import type { AlmacenLocales } from '../../puertos/Almacenes.js';
 import { ExpedienteOcupado } from '../../puertos/AlmacenExpedientesReel.js';
 import { describirError, ErrorHttp } from '../errores.js';
 import type { Estudio } from '../estudio.js';
@@ -51,6 +51,19 @@ export function rutasDeReelDeChat(
 ): express.Router {
   const rutas = express.Router();
   const guias = guiasDelLocal(estudio.config.carpetaDatos);
+  const localesReales = new AlmacenLocalesFicheros(join(estudio.config.carpetaDatos, 'locales'));
+  const localVigente = async (id: string, local: string) => {
+    if (!(await localesReales.existe(local))) return false;
+    const conversacion = await chat.leer(id).catch(error => {
+      if (error instanceof ErrorDeUsuario) return undefined;
+      throw error;
+    });
+    if (!conversacion) return false;
+    const confirmado = conversacion.hechos?.local ?? conversacion.encargoCampana?.local;
+    return !confirmado || confirmado === local;
+  };
+  const errorLocal = () => new ErrorHttp(409, 'LOCAL_REEL_NO_DISPONIBLE',
+    'El local de este reel ya no coincide con el chat o no está registrado. Abre otro chat para el local correcto.');
   const existente = new Map<'simulado' | 'real', ProductorReelDeChat>();
   const productor = (res: Response) => {
     const modo: 'simulado' | 'real' = res.locals.modoReelChat;
@@ -59,7 +72,7 @@ export function rutasDeReelDeChat(
       const carpeta = modo === 'simulado' ? estudio.config.carpetaDatosSimulado : estudio.config.carpetaDatos;
       const real = modo === 'real' ? pilotos.real : undefined;
       instancia = crear?.(carpeta) ?? (real
-        ? new ProductorReelDeChat(join(carpeta, 'reel-chat'), real.video, real, real)
+        ? new ProductorReelDeChat(join(carpeta, 'reel-chat'), real.video, real, real, localVigente)
         : crearProductorReelDeChatSimulado(carpeta, { topeUsd: estudio.config.happyWanTopeUsd, piloto: pilotos.simulado }));
       existente.set(modo, instancia);
     }
@@ -68,31 +81,29 @@ export function rutasDeReelDeChat(
   rutas.use('/:id/reel', async (req, res, next) => {
     const modo = estudio.simulado() ? 'simulado' : 'real';
     if (modo === 'real' && !pilotos.real) throw noEncontrado();
-    if (modo === 'real') res.locals.localesReel = estudio.deps().locales;
     try {
-      const conversacion = await chat.leer(req.params.id);
-      res.locals.localDelChat = conversacion.hechos?.local ?? conversacion.encargoCampana?.local;
+      await chat.leer(req.params.id);
     } catch (error) {
       if (error instanceof ErrorDeUsuario) throw noEncontrado();
       throw error;
     }
     res.locals.modoReelChat = modo;
+    if (modo === 'real') {
+      const reel = await productor(res).leer(req.params.id);
+      if (reel?.guiaLocal && !(await localVigente(req.params.id, reel.guiaLocal.local))) {
+        if ((req.method === 'GET' || req.method === 'HEAD') && req.path !== '/') throw noEncontrado();
+        throw errorLocal();
+      }
+    }
     next();
   });
-
-  async function exigirLocal(res: Response, local: string) {
-    const locales: AlmacenLocales = res.locals.localesReel;
-    if ((res.locals.localDelChat && res.locals.localDelChat !== local) || !(await locales.existe(local))) {
-      throw new ErrorHttp(409, 'LOCAL_REEL_NO_DISPONIBLE', 'Elige un local registrado que coincida con esta conversación.');
-    }
-  }
 
   rutas.post('/:id/reel/guia-local', (req, res, next) => {
     if (res.locals.modoReelChat !== 'real') throw noEncontrado();
     next();
   }, express.json({ limit: '13mb' }), async (req, res) => {
     const alta = validar(AltaDeGuiaDelLocal, req.body);
-    await exigirLocal(res, alta.local);
+    if (!(await localVigente(req.params.id, alta.local))) throw errorLocal();
     if (await productor(res).leer(req.params.id)) throw new ErrorHttp(409, 'YA_HAY_REEL', 'Abre otro chat para preparar una nueva guía.');
     try {
       res.status(201).json({ guia: await guias.guardar(req.params.id, alta) });
@@ -122,7 +133,7 @@ export function rutasDeReelDeChat(
     if (real) {
       const origen = GuiaLocalDeReelChat.safeParse({ local: req.query.local, revision: req.query.guia });
       if (!origen.success) throw new ErrorHttp(400, 'GUIA_LOCAL_REQUERIDA', 'Elige el local y carga su guía 3D antes de compartir la referencia.');
-      await exigirLocal(res, origen.data.local);
+      if (!(await localVigente(req.params.id, origen.data.local))) throw errorLocal();
       const preparada = await guias.leer(req.params.id, origen.data);
       if (!preparada) throw new ErrorHttp(409, 'GUIA_LOCAL_NO_DISPONIBLE', 'Carga la guía 3D de este local en esta conversación.');
       guia = { origen: origen.data, idea: preparada.m.idea };
@@ -205,6 +216,7 @@ export function rutasDeReelDeChat(
   });
 
   const errores: express.ErrorRequestHandler = (error, _req, res, next) => {
+    if (error instanceof LocalDeReelObsoleto) return next(errorLocal());
     if (error instanceof ErrorDePresupuestoReelChat) {
       const { status, error: cuerpo } = describirError(new ErrorHttp(error.codigo === 'AUTORIZACION_INSUFICIENTE' ? 400 : 409, error.codigo, error.message));
       res.status(status).json({ error: cuerpo, reel: vistaDeReelChat(error.reel) });

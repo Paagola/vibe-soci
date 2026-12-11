@@ -31,10 +31,10 @@ export function crearPilotoHappyWanDeReelChat(config: Config, opciones: {
   const generador = new GeneradorVideoHappyWan(opciones.cliente, opciones.credencial, registro, {
     topeUsd: topeAnterior, conservarCargoEnFallo: true,
   });
-  const enviarReservado: PilotoHappyWanDeReelChat['enviarReservado'] = async (peticion, clave, antesDelPost) => {
+  const enviarReservado: PilotoHappyWanDeReelChat['enviarReservado'] = async (peticion, clave, antesDelPost, comprobarVigencia) => {
     const reserva = await registro.obtener(clave);
     if (!reserva) throw new Error('No hay evidencia de reserva para enviar al piloto.');
-    return generador.enviarReservado(peticion, reserva, antesDelPost);
+    return generador.enviarReservado(peticion, reserva, antesDelPost, comprobarVigencia);
   };
   return {
     enviarReservado, revisionEscena: opciones.revisionEscena, prepararGuia: opciones.prepararGuia, registro,
