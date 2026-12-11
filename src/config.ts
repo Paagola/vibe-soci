@@ -49,6 +49,7 @@ const Entorno = z.object({
   GEMINI_REEL_PASADAS_DETALLE: opcional(z.coerce.number().int().min(0).max(1)),
   GEMINI_REEL_TOPE_DETALLE_USD: opcional(z.coerce.number().nonnegative()),
   GEMINI_MODELO_IMAGEN: opcional(z.string().trim()),
+  GEMINI_MODELO_IMAGEN_REEL: opcional(z.string().trim()),
   HF_KEY: opcional(z.string().trim().regex(/^[^:\s]+:\S+$/, 'tiene que ser KEY_ID:KEY_SECRET')),
   HF_MODELO: opcional(
     z.string().refine((id) => id in MODELOS_HIGGSFIELD, `tiene que ser uno de: ${Object.keys(MODELOS_HIGGSFIELD).join(', ')}`),
@@ -96,6 +97,7 @@ export interface Config {
   geminiReelTopeDetalleUsd?: number;
   /** Modelo de imagen de la vía de producción. */
   geminiModeloImagen: string;
+  geminiModeloImagenReel?: string;
   hfKey?: string;
   /** Modelo de vídeo del Productor: `magi-2` (por defecto) o `happy-wan` (piloto SOCI-53). */
   videoProveedor?: 'magi-2' | 'happy-wan';
@@ -139,6 +141,7 @@ export function leerConfig(entorno: NodeJS.ProcessEnv = process.env): Config {
     geminiReelPasadasDetalle: e.GEMINI_REEL_PASADAS_DETALLE ?? 1,
     geminiReelTopeDetalleUsd: e.GEMINI_REEL_TOPE_DETALLE_USD ?? 0.05,
     geminiModeloImagen: e.GEMINI_MODELO_IMAGEN ?? 'gemini-3-pro-image',
+    geminiModeloImagenReel: e.GEMINI_MODELO_IMAGEN_REEL,
     hfKey: e.HF_KEY,
     videoProveedor: e.VIDEO_PROVEEDOR ?? 'magi-2',
     ...(e.HAPPY_WAN_FASE ? { happyWanFase: e.HAPPY_WAN_FASE } : {}),

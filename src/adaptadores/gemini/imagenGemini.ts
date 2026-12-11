@@ -31,6 +31,13 @@ export const TARIFAS: Readonly<Record<string, Tarifa>> = {
     tokensImagen: { '1K': 1120, '2K': 1120, '4K': 2000 },
     fuente: 'aistudio.google.com/docs/pricing, consultado el 07/11/2026 (sin capa gratuita)',
   },
+  'gemini-nano-banana-3': {
+    entrada: 1.5,
+    salidaTexto: 7.5,
+    salidaImagen: 30,
+    tokensImagen: { '1K': 1120, '2K': 1680, '4K': 3780 },
+    fuente: 'https://aistudio.google.com/docs/pricing#gemini-nano-banana-3',
+  },
   /** Nano Banana 2: el modelo de los recursos gráficos del estudio de arte (elementos y escenas), no de la foto del plato. */
   'gemini-3.1-flash-image': {
     entrada: 0.5,

@@ -4,6 +4,8 @@
 
 ## Desarrollo
 
+- **SOCI-81 · Nano Banana 3 para fotogramas de reel.** El modelo se selecciona con `GEMINI_MODELO_IMAGEN_REEL`. Se aplica la tarifa oficial al estimar y registrar gasto. La calidad y latencia quedan pendientes de una comparación real autorizada. [Tarifas de Google](https://aistudio.google.com/docs/pricing#gemini-nano-banana-3) · [SOCI-81](https://pagola.atlassian.net/browse/SOCI-81).
+
 - **SOCI-78 · Diagnóstico de Happy Wan en el chat.** Consultar el estado de un chat existente informa si el piloto real está deshabilitado y muestra un motivo de arranque sin devolver 404. Las operaciones de escritura siguen bloqueadas hasta habilitar el piloto en el servidor. [Ruta real](recursos/guia3d/reel-real.md) · [SOCI-78](https://pagola.atlassian.net/browse/SOCI-78).
 
 - **SOCI-34 y SOCI-78 · Cambio de local en el chat.** Si el chat confirma otro local, bloquea el acceso al reel anterior y pide abrir otro chat. Vuelve a verificar el local antes de cada subida y antes de generar. Si la comprobación invalida un envío pendiente, se libera su reserva. [SOCI-78](https://pagola.atlassian.net/browse/SOCI-78).

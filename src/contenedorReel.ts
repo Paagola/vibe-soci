@@ -64,7 +64,7 @@ export function crearGeneradorDeVideo(config: Config, cliente = new ClienteHiggs
   });
 }
 
-/** El Productor de la generación (fase 6) con Nano Banana Pro por la API de Gemini y Magi 2 por la API de Higgsfield. */
+/** El Productor de la generación (fase 6) con Gemini para las fotos y el proveedor de vídeo configurado. */
 export function crearGeneracionReelReal(config: Config): ProductorGeneracionReel {
   if (!config.geminiApiKey) throw new ErrorDeUsuario('Falta GEMINI_API_KEY en .env');
   if (!config.hfKey) throw new ErrorDeUsuario('Falta HF_KEY en .env (KEY_ID:KEY_SECRET)');
@@ -75,7 +75,7 @@ export function crearGeneracionReelReal(config: Config): ProductorGeneracionReel
   return new ProductorGeneracionReel({
     almacen: new AlmacenExpedientesReelFicheros(config.carpetaDatos),
     foto: new GeneradorFotoGemini({
-      apiKey: config.geminiApiKey, modelo: config.geminiModeloImagen, facturacion: config.geminiFacturacion,
+      apiKey: config.geminiApiKey, modelo: config.geminiModeloImagenReel ?? config.geminiModeloImagen, facturacion: config.geminiFacturacion,
       topeUsd: config.geminiTopeUsd, carpetaDatos: config.carpetaDatos, origen: 'reel:generacion',
     }),
     revisor: new RevisorVisualGemini(clienteRevisor, modelos),

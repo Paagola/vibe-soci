@@ -9,12 +9,12 @@ import { test } from 'node:test';
 import sharp from 'sharp';
 import { GeneradorFotoGemini } from '../src/adaptadores/gemini/GeneradorFotoGemini.js';
 import { MAX_REFERENCIAS_NANO } from '../src/adaptadores/gemini/imagenGemini.js';
-import { RAIZ } from '../src/config.js';
+import { leerConfig, RAIZ } from '../src/config.js';
 import type { PeticionFoto } from '../src/puertos/Foto.js';
 
 const FOTO = join(RAIZ, 'plantillas', 'fotos', 'gamba-roja-de-palamos.png');
 
-async function preparar() {
+async function preparar(modelo = 'gemini-3-pro-image') {
   const carpeta = await mkdtemp(join(tmpdir(), 'reel-nano-'));
   const png = (await sharp({ create: { width: 18, height: 32, channels: 3, background: '#335' } }).png().toBuffer()).toString('base64');
   const cuerpos: Array<{ url: string; cuerpo: Record<string, unknown> }> = [];
@@ -22,13 +22,13 @@ async function preparar() {
     cuerpos.push({ url: String(url), cuerpo: JSON.parse(String(init?.body)) as Record<string, unknown> });
     if (String(url).endsWith(':countTokens')) return Response.json({ totalTokens: 1500 });
     return Response.json({
-      modelVersion: 'gemini-3-pro-image',
+      modelVersion: modelo,
       candidates: [{ finishReason: 'STOP', content: { parts: [{ inlineData: { mimeType: 'image/png', data: png } }] } }],
       usageMetadata: { promptTokenCount: 2060, candidatesTokenCount: 1120, candidatesTokensDetails: [{ modality: 'IMAGE', tokenCount: 1120 }] },
     });
   }) as typeof fetch;
   const generador = new GeneradorFotoGemini({
-    apiKey: 'k', modelo: 'gemini-3-pro-image', facturacion: true, topeUsd: 5, carpetaDatos: carpeta, origen: 'reel:prueba', fetch: fetchFalso,
+    apiKey: 'k', modelo, facturacion: true, topeUsd: 5, carpetaDatos: carpeta, origen: 'reel:prueba', fetch: fetchFalso,
   });
   return { carpeta, cuerpos, generador };
 }
@@ -52,6 +52,20 @@ test('Nano Banana Pro recibe hasta 14 referencias ordenadas con su papel, 9:16 y
   assert.equal(etiquetas[13], '@image14 (sujeto): Referencia 14:');
   const lineas = (await readFile(join(carpeta, 'gasto', 'gemini.jsonl'), 'utf8')).trim().split('\n').map(l => JSON.parse(l));
   assert.deepEqual(lineas.map(l => [l.estado, l.reelId, l.planoId]), [['ENVIADO', 'reel-a', 'p1'], ['COMPLETADO', 'reel-a', 'p1']]);
+});
+
+test('Nano Banana 3 se configura para las tomas de reel y calcula su coste con la tarifa publicada', async t => {
+  const modelo = 'gemini-nano-banana-3';
+  const config = leerConfig({ GEMINI_MODELO_IMAGEN_REEL: modelo });
+  assert.equal(config.geminiModeloImagen, 'gemini-3-pro-image');
+  assert.equal(config.geminiModeloImagenReel, modelo);
+  const { carpeta, cuerpos, generador } = await preparar(config.geminiModeloImagenReel);
+  t.after(() => rm(carpeta, { recursive: true, force: true }));
+  assert.equal(await generador.estimarUsd(peticion(1)), (2060 * 1.5 + 2000 * 7.5 + 1680 * 30) / 1e6);
+  const foto = await generador.generar(peticion(1));
+  assert.equal(foto.modelo, modelo);
+  assert.match(cuerpos.at(-1)!.url, /\/gemini-nano-banana-3:generateContent$/);
+  assert.equal(foto.costeUsd, (2060 * 1.5 + 1120 * 30) / 1e6);
 });
 
 test('con 15 referencias se rechaza antes de contar tokens o gastar', async t => {
