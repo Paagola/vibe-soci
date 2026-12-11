@@ -111,12 +111,23 @@ async function taller(t: TestContext, o: { saldo?: number; tope?: number; perder
       await registroLocal.resolverTrabajo(anterior.requestId, 'completado');
     }
   }
+  const guiaReal = {
+    local: 'local-del-reel', idea: 'Abrir en la mesa del local y seguir su plato', permisoUso: true, restricciones,
+    png: await Promise.all(['#98554e', '#488959', '#4a5a91'].map(async background =>
+      (await sharp({ create: { width: 90, height: 160, channels: 3, background } }).png().toBuffer()).toString('base64'))),
+  };
   const chat = new ServicioChat({ carpeta: join(carpeta, 'chat') } as DepsChat);
-  const ruta = `/api/chat/${(await chat.crear()).id}/reel`;
+  const id = (await chat.crear()).id;
+  const ruta = `/api/chat/${id}/reel`;
   const iniciar = async (conPiloto = true, credencialHttp = credencial) => {
     const simulado = !o.publicado;
     const cliente = (clave: string) => new ClienteHiggsfield(clave, { fetch: transporte, dormir: async () => {} });
     const estudio = crearEstudio(config, { simuladoAlArrancar: simulado, carpetaPlantillas: join(RAIZ, 'plantillas') });
+    if (!simulado) {
+      const marca = { slug: guiaReal.local, nombre: 'Local del reel', ciudad: 'Ensayo', descripcion: '', tonos: ['natural'], colores: [], tipografias: [] };
+      await estudio.deps().locales.guardar(marca);
+      await estudio.deps().locales.guardar({ ...marca, slug: 'otro-local', nombre: 'Otro local' });
+    }
     const piloto = conPiloto && simulado ? crearPilotoHappyWanDeReelChat(config, {
       cliente: cliente(credencialHttp),
       credencial, saldo: cuenta => {
@@ -147,6 +158,15 @@ async function taller(t: TestContext, o: { saldo?: number; tope?: number; perder
     return {
       cerrar: api.cerrar, pedir, cambiarModo: estudio.cambiarModo, motivo: publicado.motivo,
       abrir: () => pedir('/referencia?presupuesto=etapas&piloto=happy-wan', { url: ENLACE_DE_REEL_CHAT }),
+      guiaReal,
+      abrirReal: async (guia: { local: string; revision: string }) => {
+        const consulta = new URLSearchParams({ presupuesto: 'etapas', piloto: 'happy-wan', local: guia.local, guia: guia.revision });
+        const mp4 = await crearMediosDeDemostracion(join(carpeta, 'cache')).clip(png, 6);
+        const r = await fetch(api.url + ruta + '/referencia?' + consulta, {
+          method: 'POST', headers: { 'content-type': 'video/mp4', 'x-nombre-archivo': 'referencia.mp4' }, body: new Uint8Array(mp4),
+        });
+        return { status: r.status, cuerpo: await r.json() };
+      },
       descarga: () => fetch(api.url + ruta + '/entrega'),
       previsualizar: (sha256: string) => fetch(api.url + ruta + '/guia/' + sha256),
     };
@@ -157,7 +177,7 @@ async function taller(t: TestContext, o: { saldo?: number; tope?: number; perder
       revision: vista.presupuesto.preparacion.revision, maximoUsd: vista.presupuesto.preparacion.maximoUsd,
     },
   });
-  const expediente = join(carpeta, o.publicado ? 'datos' : 'sim', 'reel-chat', 'conversaciones', ruta.split('/')[3]!, 'expediente.json');
+  const expediente = join(carpeta, o.publicado ? 'datos' : 'sim', 'reel-chat', 'conversaciones', id, 'expediente.json');
   const esperar = async (condicion: () => Promise<boolean> | boolean) => {
     for (let intento = 0; intento < 250; intento++) {
       if (await condicion()) return;
@@ -220,7 +240,7 @@ test('entrega tras tres acciones y recarga mientras consulta el mismo trabajo HT
   assert.equal(registro[envios[0]!.clave!].estado, 'completado');
 });
 
-test('el arranque publicado de Casa Classic entrega el MP4 con los tres PNG y un único cargo simulado', { timeout: 45_000 }, async t => {
+test('el arranque real entrega el MP4 de un nuevo local con sus tres PNG y un único envío', { timeout: 45_000 }, async t => {
   const x = await taller(t, { publicado: true, saldo: 7.18, presupuestoSoci23: 'presente' });
   assert.equal((await x.api.pedir()).cuerpo.capacidades.happyWanHttp, true);
   assert.equal((await x.api.pedir('/referencia?presupuesto=etapas', { url: ENLACE_DE_REEL_CHAT })).cuerpo.error.code, 'PILOTO_NO_DISPONIBLE');
@@ -229,8 +249,24 @@ test('el arranque publicado de Casa Classic entrega el MP4 con los tres PNG y un
   assert.equal((await x.api.abrir()).cuerpo.error.code, 'PILOTO_NO_DISPONIBLE');
   x.api.cambiarModo(false);
 
-  const apertura = await x.api.abrir();
+  assert.equal((await x.api.abrir()).cuerpo.error.code, 'GUIA_LOCAL_REQUERIDA');
+  assert.equal((await x.api.pedir('/guia-local', { ...x.api.guiaReal, local: 'sin-alta' })).status, 409);
+  assert.equal((await x.api.pedir('/guia-local', { ...x.api.guiaReal, png: ['AAAA', 'AAAA', 'AAAA'] })).status, 422);
+  const alta = await x.api.pedir('/guia-local', x.api.guiaReal);
+  assert.equal(alta.status, 201);
+  const guia = alta.cuerpo.guia;
+  assert.equal((await x.api.abrirReal({ ...guia, local: 'otro-local' })).cuerpo.error.code, 'GUIA_LOCAL_NO_DISPONIBLE');
+  const query = new URLSearchParams({ presupuesto: 'etapas', piloto: 'happy-wan', local: guia.local, guia: guia.revision });
+  assert.equal((await x.api.pedir('/referencia?' + query, { url: ENLACE_DE_REEL_CHAT })).cuerpo.error.code, 'REFERENCIA_DE_PRUEBA');
+  const apertura = await x.api.abrirReal(guia);
   assert.equal(apertura.status, 201);
+  assert.equal(apertura.cuerpo.reel.local, x.api.guiaReal.local);
+  assert.equal(apertura.cuerpo.reel.propuesta.idea, x.api.guiaReal.idea);
+  const vista = await x.api.previsualizar(apertura.cuerpo.reel.guia3D.referencias[0].sha256);
+  assert.equal(vista.status, 200);
+  assert.equal(vista.headers.get('content-type'), 'image/png');
+  await vista.arrayBuffer();
+  assert.equal((await x.api.pedir('/propuesta', { revision: apertura.cuerpo.reel.propuesta.revision, idea: 'otra escena' })).status, 400);
   const propuesta = await x.aprobar(apertura.cuerpo.reel);
   assert.equal(propuesta.status, 200);
   assert.equal(propuesta.cuerpo.reel.guia3D.referencias.length, 3);
@@ -251,11 +287,27 @@ test('el arranque publicado de Casa Classic entrega el MP4 con los tres PNG y un
   const cuerpo = JSON.parse(envios[0]!.cuerpo.toString());
   assert.equal(cuerpo.image_urls.length, 3);
   assert.ok(!('video_urls' in cuerpo) && !('audio_urls' in cuerpo));
-  for (const texto of ['Cámara:', 'Posición:', 'Continuidad:', 'Objetos:', '0 a 75 mm']) assert.ok(cuerpo.prompt.includes(texto));
+  for (const texto of ['Cámara:', 'Posición:', 'Continuidad:', 'Objetos:', x.api.guiaReal.idea, ...Object.values(x.restricciones)]) assert.ok(cuerpo.prompt.includes(texto));
   const huellasSubidas = x.llamadas.filter(l => l.ruta === '/subida')
     .map(l => createHash('sha256').update(l.cuerpo).digest('hex'));
   assert.deepEqual(huellasSubidas, propuesta.cuerpo.reel.guia3D.referencias.map((f: { sha256: string }) => f.sha256));
   assert.equal(await x.registroLocal.comprometidoUsd(), 9.8);
+});
+
+test('una guía real manipulada tras aprobar queda obsoleta antes de contactar al proveedor', { timeout: 45_000 }, async t => {
+  const x = await taller(t, { publicado: true, saldo: 7.18, presupuestoSoci23: 'presente' });
+  assert.equal((await x.api.pedir('/guia-local', { ...x.api.guiaReal, permisoUso: false })).status, 400);
+  const alta = await x.api.pedir('/guia-local', x.api.guiaReal);
+  const apertura = await x.api.abrirReal(alta.cuerpo.guia);
+  const propuesta = await x.aprobar(apertura.cuerpo.reel);
+  const expediente = JSON.parse(await readFile(x.expediente, 'utf8'));
+  await writeFile(expediente.guia3D.fotogramas[0].ruta, 'fotograma alterado');
+  assert.equal((await x.api.previsualizar(expediente.guia3D.fotogramas[0].sha256)).status, 404);
+  const intento = await x.api.pedir('/autorizar', propuesta.cuerpo.reel.autorizacion);
+  assert.equal(intento.status, 409);
+  assert.equal(intento.cuerpo.error.code, 'GUIA_3D_OBSOLETA');
+  assert.deepEqual(x.llamadas, []);
+  assert.equal(await x.registroLocal.comprometidoUsd(), 9.2);
 });
 
 test('el arranque publicado bloquea clave, manifiesto, cuenta ajena y registro ausentes', { timeout: 45_000 }, async t => {

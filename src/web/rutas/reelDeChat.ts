@@ -6,13 +6,15 @@ import { z } from 'zod';
 import {
   crearProductorReelDeChatSimulado, ENLACE_DE_REEL_CHAT, referenciaDeReelChatSimulada,
 } from '../../adaptadores/simulado/reel/reelDeChatSimulado.js';
+import { AltaDeGuiaDelLocal, FotogramaDelLocalInvalido, guiasDelLocal } from '../../adaptadores/guia3d/guiaDelLocal.js';
 import { descargarMp4Directo, ReferenciaDemasiadoGrande } from '../../adaptadores/video/descargarReferencia.js';
 import type { ServicioChat } from '../../aplicacion/chat/servicioChat.js';
 import type { PilotoHappyWanDeReelChat } from '../../aplicacion/productor/presupuestoReelChat.js';
-import { ErrorDeFotogramaDeReferencia, PilotoDeReelChatNoDisponible, type ProductorReelDeChat } from '../../aplicacion/productor/reelDeChat.js';
+import { ErrorDeFotogramaDeReferencia, PilotoDeReelChatNoDisponible, ProductorReelDeChat } from '../../aplicacion/productor/reelDeChat.js';
 import { ErrorDeUsuario } from '../../dominio/errores.js';
 import { ErrorDeComanda } from '../../dominio/reel/comanda.js';
-import { AutorizacionDeReelChat, ErrorDePresupuestoReelChat, PropuestaDeReelChat, vistaDeReelChat } from '../../dominio/reel/reelDeChat.js';
+import { AutorizacionDeReelChat, ErrorDePresupuestoReelChat, GuiaLocalDeReelChat, PropuestaDeReelChat, vistaDeReelChat } from '../../dominio/reel/reelDeChat.js';
+import type { AlmacenLocales } from '../../puertos/Almacenes.js';
 import { ExpedienteOcupado } from '../../puertos/AlmacenExpedientesReel.js';
 import { describirError, ErrorHttp } from '../errores.js';
 import type { Estudio } from '../estudio.js';
@@ -48,15 +50,17 @@ export function rutasDeReelDeChat(
   pilotos: PilotosDeReelDeChat = {},
 ): express.Router {
   const rutas = express.Router();
+  const guias = guiasDelLocal(estudio.config.carpetaDatos);
   const existente = new Map<'simulado' | 'real', ProductorReelDeChat>();
   const productor = (res: Response) => {
     const modo: 'simulado' | 'real' = res.locals.modoReelChat;
     let instancia = existente.get(modo);
     if (!instancia) {
       const carpeta = modo === 'simulado' ? estudio.config.carpetaDatosSimulado : estudio.config.carpetaDatos;
-      instancia = crear?.(carpeta) ?? crearProductorReelDeChatSimulado(carpeta, {
-        topeUsd: estudio.config.happyWanTopeUsd, piloto: pilotos[modo],
-      });
+      const real = modo === 'real' ? pilotos.real : undefined;
+      instancia = crear?.(carpeta) ?? (real
+        ? new ProductorReelDeChat(join(carpeta, 'reel-chat'), real.video, real, real)
+        : crearProductorReelDeChatSimulado(carpeta, { topeUsd: estudio.config.happyWanTopeUsd, piloto: pilotos.simulado }));
       existente.set(modo, instancia);
     }
     return instancia;
@@ -64,16 +68,41 @@ export function rutasDeReelDeChat(
   rutas.use('/:id/reel', async (req, res, next) => {
     const modo = estudio.simulado() ? 'simulado' : 'real';
     if (modo === 'real' && !pilotos.real) throw noEncontrado();
+    if (modo === 'real') res.locals.localesReel = estudio.deps().locales;
     try {
       const conversacion = await chat.leer(req.params.id);
-      if (modo === 'real' && conversacion.hechos && conversacion.hechos.local !== 'casa-classic') throw noEncontrado();
+      res.locals.localDelChat = conversacion.hechos?.local ?? conversacion.encargoCampana?.local;
     } catch (error) {
       if (error instanceof ErrorDeUsuario) throw noEncontrado();
       throw error;
     }
     res.locals.modoReelChat = modo;
     next();
-  }, express.json({ limit: '8kb' }));
+  });
+
+  async function exigirLocal(res: Response, local: string) {
+    const locales: AlmacenLocales = res.locals.localesReel;
+    if ((res.locals.localDelChat && res.locals.localDelChat !== local) || !(await locales.existe(local))) {
+      throw new ErrorHttp(409, 'LOCAL_REEL_NO_DISPONIBLE', 'Elige un local registrado que coincida con esta conversación.');
+    }
+  }
+
+  rutas.post('/:id/reel/guia-local', (req, res, next) => {
+    if (res.locals.modoReelChat !== 'real') throw noEncontrado();
+    next();
+  }, express.json({ limit: '13mb' }), async (req, res) => {
+    const alta = validar(AltaDeGuiaDelLocal, req.body);
+    await exigirLocal(res, alta.local);
+    if (await productor(res).leer(req.params.id)) throw new ErrorHttp(409, 'YA_HAY_REEL', 'Abre otro chat para preparar una nueva guía.');
+    try {
+      res.status(201).json({ guia: await guias.guardar(req.params.id, alta) });
+    } catch (error) {
+      if (error instanceof FotogramaDelLocalInvalido) throw new ErrorHttp(422, 'FOTOGRAMA_INVALIDO', error.message);
+      throw error;
+    }
+  });
+
+  rutas.use('/:id/reel', express.json({ limit: '8kb' }));
 
   rutas.get('/:id/reel', async (req, res) => {
     const e = await productor(res).leerParaVista(req.params.id);
@@ -88,6 +117,16 @@ export function rutasDeReelDeChat(
     const solicitarPiloto = req.query.piloto === 'happy-wan';
     if (solicitarPiloto ? !(res.locals.modoReelChat === 'real' ? pilotos.real : pilotos.simulado)
       : res.locals.modoReelChat === 'real') throw new PilotoDeReelChatNoDisponible();
+    const real = res.locals.modoReelChat === 'real';
+    let guia;
+    if (real) {
+      const origen = GuiaLocalDeReelChat.safeParse({ local: req.query.local, revision: req.query.guia });
+      if (!origen.success) throw new ErrorHttp(400, 'GUIA_LOCAL_REQUERIDA', 'Elige el local y carga su guía 3D antes de compartir la referencia.');
+      await exigirLocal(res, origen.data.local);
+      const preparada = await guias.leer(req.params.id, origen.data);
+      if (!preparada) throw new ErrorHttp(409, 'GUIA_LOCAL_NO_DISPONIBLE', 'Carga la guía 3D de este local en esta conversación.');
+      guia = { origen: origen.data, idea: preparada.m.idea };
+    }
     const cancelacion = new AbortController();
     const cancelar = () => cancelacion.abort();
     res.once('close', cancelar);
@@ -97,7 +136,10 @@ export function rutasDeReelDeChat(
       const e = await productor(res).abrir(req.params.id, async carpeta => {
         if (req.is('application/json')) {
           const { url, permisoUso } = validar(EnlaceDeReferencia, req.body);
-          if (url === ENLACE_DE_REEL_CHAT) return referenciaDeReelChatSimulada(carpeta);
+          if (url === ENLACE_DE_REEL_CHAT) {
+            if (real) throw new ErrorHttp(422, 'REFERENCIA_DE_PRUEBA', 'Adjunta tu MP4 o comparte un enlace autorizado al material real.');
+            return referenciaDeReelChatSimulada(carpeta);
+          }
           if (permisoUso !== true) {
             throw new ErrorHttp(400, 'PERMISO_REFERENCIA_REQUERIDO', 'Confirma que tienes permiso para usar el vídeo de referencia.');
           }
@@ -121,7 +163,7 @@ export function rutasDeReelDeChat(
         const archivo = await guardarSubidaDeReel(carpeta, nombreDeAdjunto(req), req, longitud ? Number(longitud) : undefined);
         archivoAdquirido = archivo.ruta;
         return { tipo: 'adjunto', nombre: archivo.nombre, ruta: archivo.ruta, duracionS: archivo.duracionS! };
-      }, cancelacion.signal, req.query.presupuesto === 'etapas', solicitarPiloto);
+      }, cancelacion.signal, req.query.presupuesto === 'etapas', solicitarPiloto, guia);
       archivoAdquirido = undefined;
       if (!res.destroyed) res.status(201).json({ reel: vistaDeReelChat(e) });
     } catch (error) {
@@ -149,8 +191,9 @@ export function rutasDeReelDeChat(
   });
 
   rutas.get('/:id/reel/guia/:sha256', async (req, res) => {
-    if (res.locals.modoReelChat !== 'simulado' || !pilotos.simulado) throw noEncontrado();
-    const bytes = await productor(res).fotogramaDeGuia(req.params.id, req.params.sha256);
+    const real = res.locals.modoReelChat === 'real';
+    if (!(real ? pilotos.real : pilotos.simulado)) throw noEncontrado();
+    const bytes = await productor(res).fotogramaDeGuia(req.params.id, req.params.sha256, real);
     if (!bytes) throw noEncontrado();
     res.set({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' }).type('png').send(bytes);
   });

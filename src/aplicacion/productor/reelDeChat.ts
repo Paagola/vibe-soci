@@ -69,13 +69,13 @@ const DATOS = 'expediente.json';
 const FOTOGRAMA = 'fotograma.png';
 const VIDEO = 'reel.mp4';
 
-/** Un Productor de un solo plano, cableado exclusivamente a un generador recuperable del modo simulado. */
+/** Un Productor de un solo plano, con autorización de gasto y reanudación. */
 export class ProductorReelDeChat {
   private readonly tareas = new Map<string, Promise<void>>();
 
   constructor(
     private readonly raiz: string,
-    private readonly video: GeneradorVideo & Required<Pick<GeneradorVideo, 'recuperar'>>,
+    private readonly video: GeneradorVideo,
     private readonly etapas?: EtapasDeReelChat,
     private readonly piloto?: PilotoHappyWanDeReelChat,
   ) {}
@@ -193,6 +193,7 @@ export class ProductorReelDeChat {
 
   async abrir(
     id: string, traer: (carpeta: string) => Promise<ReferenciaParaReelChat>, signal?: AbortSignal, porEtapas = false, solicitarPiloto = false,
+    guia?: { origen: NonNullable<ExpedienteDeReelChat['guiaLocal']>; idea: string },
   ): Promise<ExpedienteDeReelChat> {
     return this.conCerrojo(id, async carpeta => {
       signal?.throwIfAborted();
@@ -213,11 +214,13 @@ export class ProductorReelDeChat {
             ...(entrada.permisoEnlace && { permisoEnlace: entrada.permisoEnlace }),
           },
           fotogramaSha256: (await identidadDeArchivo(temporal)).sha256,
+          ...(guia && { guiaLocal: guia.origen }),
         };
         const duracionS = Math.max(4, Math.min(8, Math.round(entrada.duracionS)));
+        const idea = guia?.idea ?? IDEA;
         const e: ExpedienteDeReelChat = {
           ...base, ...(piloto && { piloto: 'happy-wan' as const, identidadPiloto: this.identidadPiloto(piloto) }), estado: 'propuesta',
-          propuesta: { idea: IDEA, duracionS, revision: revisionDePropuesta(base, IDEA, duracionS) },
+          propuesta: { idea, duracionS, revision: revisionDePropuesta(base, idea, duracionS) },
         };
         if (piloto) {
           e.guia3D = await prepararGuia3D(e, piloto);
@@ -319,6 +322,9 @@ ${instruccionesDeGuia3D(guia)}` : e.propuesta.idea,
       return this.terminarPreparacion(e);
     }
     const idea = d.idea ?? e.propuesta.idea;
+    if (e.guiaLocal && idea !== e.propuesta.idea) {
+      throw new ErrorDeComanda('DATOS_NO_VALIDOS', 'Para cambiar la idea, abre otro reel con su guía 3D actualizada.');
+    }
     const revision = revisionDePropuesta(e, idea, e.propuesta.duracionS);
     const cambioDeIdea = revision !== e.propuesta.revision;
     e.propuesta = { ...e.propuesta, idea, revision };
@@ -611,7 +617,7 @@ ${instruccionesDeGuia3D(guia)}` : e.propuesta.idea,
           if (!trabajo) return;
         } else {
           const clave = huella(['envio-reel-chat', e.autorizacion.revision, e.importeAutorizadoUsd]);
-          trabajo = await this.video.recuperar(clave);
+          trabajo = await this.video.recuperar?.(clave);
           if (!trabajo) {
             if (await this.video.estimar(peticion) > e.importeAutorizadoUsd) {
               e.estado = 'bloqueado';
@@ -672,9 +678,9 @@ ${instruccionesDeGuia3D(guia)}` : e.propuesta.idea,
     this.tareas.set(id, tarea);
   }
 
-  async fotogramaDeGuia(id: string, sha256: string): Promise<Buffer | undefined> {
+  async fotogramaDeGuia(id: string, sha256: string, soloGuiaLocal = false): Promise<Buffer | undefined> {
     const e = await this.leer(id);
-    if (!e) return;
+    if (!e || (soloGuiaLocal && !e.guiaLocal)) return;
     const piloto = this.pilotoVigente(e);
     if (!piloto) return;
     const guia = vigenciaDeGuia3D(e, piloto);

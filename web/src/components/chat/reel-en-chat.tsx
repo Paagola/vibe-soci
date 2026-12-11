@@ -5,6 +5,7 @@ import {
   reelEnChat, requiereGuia3D, requierePermisoDeReferencia, type ReelChat,
 } from '@/lib/reelEnChat';
 import { Guia3DDelReel } from './guia-3d-del-reel';
+import { GuiaDelLocal } from './guia-del-local';
 import { BibliotecaDeElementos } from './biblioteca-de-elementos';
 import { LimiteDeEtapa, PresupuestoDeEtapa, importeReelChat } from './presupuesto-reel-chat';
 
@@ -212,7 +213,7 @@ function TarjetaReel({ id, simulado, localInicial }: { id: string; simulado: boo
     }
   }
 
-  function enviarReferencia(e: FormEvent) {
+  function enviarReferencia(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const origen = archivo ?? url.trim();
     if (escritura.current || lecturaPendiente || !puedeEnviar) return;
@@ -227,7 +228,11 @@ function TarjetaReel({ id, simulado, localInicial }: { id: string; simulado: boo
       setAviso({ texto: avisoDePermiso, campo: 'permiso' });
       return;
     }
-    void actuar(() => reelEnChat.referencia(id, origen, permisoUso, pilotoElegido), archivo ? 'archivo' : 'enlace');
+    const datosGuia = simulado ? undefined : new FormData(e.currentTarget);
+    void actuar(async () => {
+      const guia = datosGuia ? await reelEnChat.guardarGuiaLocal(id, datosGuia) : undefined;
+      return reelEnChat.referencia(id, origen, permisoUso, pilotoElegido, guia);
+    }, datosGuia ? undefined : archivo ? 'archivo' : 'enlace');
   }
 
   if (inaccesible || !(simulado || pilotoDisponible || piloto || pilotoElegido)) return null;
@@ -265,6 +270,7 @@ function TarjetaReel({ id, simulado, localInicial }: { id: string; simulado: boo
         <EtiquetaSimulado activa={simulado} />
         {piloto && <span className="font-semibold">{simulado ? 'Laboratorio 3D' : 'Piloto Happy Wan'}</span>}
       </div>
+      {reel?.local && <p className="wrap-anywhere text-muted-foreground">Local · {reel.local}</p>}
       {reel && <p className="wrap-anywhere text-muted-foreground">Referencia · {reel.referencia.nombre}</p>}
       <p role="status" className={estadoVisible ? 'text-muted-foreground' : 'sr-only'}>{estadoVisible}</p>
       {aviso && <p id={avisoId} ref={avisoRef} tabIndex={-1} role={aviso.campo ? undefined : 'alert'} className="wrap-anywhere text-destructive">{aviso.texto}</p>}
@@ -329,6 +335,7 @@ function TarjetaReel({ id, simulado, localInicial }: { id: string; simulado: boo
                 : 'Si autorizas el importe, Happy Wan recibirá las imágenes aprobadas y las restricciones de la guía 3D. El MP4 de inspiración queda en el estudio.'}
             </p>
           </div>}
+          {!simulado && pilotoElegido && <GuiaDelLocal localInicial={localInicial} bloqueado={bloqueado} campo={campo} />}
           <button type="submit" className={boton} aria-disabled={bloqueado || !puedeEnviar}>Enviar referencia</button>
         </form>
       )}
@@ -352,7 +359,7 @@ function TarjetaReel({ id, simulado, localInicial }: { id: string; simulado: boo
         </>
       )}
       {piloto && reel && <Guia3DDelReel reel={reel} etapa={etapaGuia} titulo={guiaRef}
-        vistaPrevia={simulado ? `/api/chat/${encodeURIComponent(id)}/reel/guia` : undefined} />}
+        vistaPrevia={simulado || reel.local ? `/api/chat/${encodeURIComponent(id)}/reel/guia` : undefined} />}
       {limite && <LimiteDeEtapa bloqueo={limite} motivoId={motivoId} />}
       {faltaCotizacion && !limite && !incierto && (
         <p className="text-muted-foreground">El estudio todavía no ha facilitado un presupuesto para este paso.</p>
@@ -367,7 +374,7 @@ function TarjetaReel({ id, simulado, localInicial }: { id: string; simulado: boo
           <p>Duración prevista · {reel.propuesta.duracionS} s</p>
           <label className="grid gap-1">
             Idea del reel
-            <textarea ref={ideaRef} className={campo} rows={3} value={idea} required readOnly={bloqueado || incierto || puedeReanudar || pilotoInterrumpido}
+            <textarea ref={ideaRef} className={campo} rows={3} value={idea} required readOnly={Boolean(reel.local) || bloqueado || incierto || puedeReanudar || pilotoInterrumpido}
               aria-invalid={Boolean(descrito('idea'))} aria-describedby={descrito('idea')} onChange={(e) => {
                 setBorrador({ revision: reel.propuesta.revision, idea: e.target.value });
                 setAviso(undefined);

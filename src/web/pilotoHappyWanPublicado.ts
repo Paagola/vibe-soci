@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { guiaDeVertidoCasaClassic } from '../adaptadores/guia3d/casaClassic.js';
+import { guiasDelLocal } from '../adaptadores/guia3d/guiaDelLocal.js';
 import { ClienteHiggsfield } from '../adaptadores/higgsfield/ClienteHiggsfield.js';
 import { crearPilotoHappyWanDeReelChat } from '../adaptadores/higgsfield/pilotoHappyWanDeReelChat.js';
 import { SaldoConciliadoSoci23 } from '../adaptadores/higgsfield/presupuestoReelChatSoci23.js';
@@ -24,7 +24,7 @@ export async function prepararPilotoHappyWanPublicado(
     const real = crearPilotoHappyWanDeReelChat(config, {
       cliente, credencial, presupuestoSoci23,
       saldo: cuenta => cuenta === presupuestoSoci23.cuentaId ? saldoTrasHistoricoUsd : undefined,
-      ...guiaDeVertidoCasaClassic(),
+      ...guiasDelLocal(config.carpetaDatos),
     });
     if (real.topeUsd !== activacion.topeUsd) return { motivo: 'el tope discrepa de la conciliación de SOCI-23.' };
     await real.registro.comprometidoUsd();

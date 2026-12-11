@@ -51,6 +51,11 @@ const Guia3DDeReelChat = z.discriminatedUnion('estado', [
   z.strictObject({ estado: z.enum(['ausente', 'fallida', 'obsoleta']), motivo: z.string() }),
 ]);
 
+export const GuiaLocalDeReelChat = z.strictObject({
+  local: z.string().max(120).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
+  revision: Sha256,
+});
+
 export const ExpedienteDeReelChat = z.strictObject({
   conversacionId: z.string(),
   reelId: z.uuid(),
@@ -68,6 +73,7 @@ export const ExpedienteDeReelChat = z.strictObject({
   piloto: z.literal('happy-wan').optional(),
   identidadPiloto: Sha256.optional(),
   guia3D: Guia3DDeReelChat.optional(),
+  guiaLocal: GuiaLocalDeReelChat.optional(),
   propuesta: z.strictObject({ idea: z.string(), duracionS: z.int(), revision: Sha256 }),
   estado: z.enum(['propuesta', 'por_autorizar', 'generando', 'entregado', 'bloqueado']),
   autorizacion: AutorizacionDeReelChat.optional(),
@@ -91,8 +97,8 @@ export class ErrorDePresupuestoReelChat extends Error {
   ) { super(mensaje); }
 }
 
-export function revisionDePropuesta(reel: Pick<ExpedienteDeReelChat, 'reelId' | 'conversacionId' | 'referencia'>, idea: string, segundos: number): string {
-  return huella(['propuesta-reel-chat', reel.conversacionId, reel.reelId, reel.referencia.sha256, idea, segundos]);
+export function revisionDePropuesta(reel: Pick<ExpedienteDeReelChat, 'reelId' | 'conversacionId' | 'referencia' | 'guiaLocal'>, idea: string, segundos: number): string {
+  return huella(['propuesta-reel-chat', reel.conversacionId, reel.reelId, reel.referencia.sha256, idea, segundos, ...(reel.guiaLocal ? [reel.guiaLocal] : [])]);
 }
 
 export function exigirRevisionDeReelChat(revision: string, vigente: string): void {
@@ -124,6 +130,7 @@ export function vistaDeReelChat(e: ExpedienteDeReelChat) {
       url: `/api/chat/${encodeURIComponent(e.conversacionId)}/reel/entrega`,
     },
     piloto: e.piloto,
+    local: e.guiaLocal?.local,
     guia3D: guia?.estado === 'vigente'
       ? { estado: guia.estado, revisionPropuesta: guia.revisionPropuesta, revisionVideo: guia.revisionVideo,
           restricciones: guia.restricciones, referencias: guia.fotogramas.map(({ etiqueta, sha256 }) => ({ etiqueta, sha256 })) }

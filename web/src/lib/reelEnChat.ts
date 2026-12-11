@@ -1,3 +1,5 @@
+import { aBase64 } from './api.js';
+
 export interface AutorizacionReelChat {
   revision: string;
   importeUsd: number;
@@ -37,6 +39,7 @@ export interface Guia3DReel {
 
 export interface ReelChat {
   reelId: string;
+  local?: string;
   estado: 'propuesta' | 'por_autorizar' | 'generando' | 'entregado' | 'bloqueado';
   referencia: { tipo: 'adjunto' | 'enlace'; nombre: string };
   propuesta: { idea: string; duracionS: number; revision: string };
@@ -147,11 +150,36 @@ export function autorizacionDeVideo(reel?: ReelChat | null): AutorizacionReelCha
   if (anterior?.revision && Number.isFinite(anterior.importeUsd) && anterior.importeUsd > 0) return anterior;
 }
 
+type GuiaDelLocal = { local: string; revision: string };
+
+async function pngDeGuia(datos: FormData, indice: number): Promise<string> {
+  const png = datos.get(`guia-png-${indice}`);
+  if (!(png instanceof File) || !png.size || png.size > 3 * 1024 * 1024) {
+    throw new ReelChatError(422, 'FOTOGRAMA_INVALIDO', 'Adjunta los tres PNG de la guía. Cada uno admite hasta 3 MiB.');
+  }
+  try {
+    return (await aBase64(png)).split(',')[1]!;
+  } catch {
+    throw new ReelChatError(422, 'FOTOGRAMA_INVALIDO', 'No se pudo leer uno de los fotogramas.');
+  }
+}
+
 export const reelEnChat = {
+  async guardarGuiaLocal(id: string, datos: FormData): Promise<GuiaDelLocal> {
+    const campo = (nombre: string) => String(datos.get(`guia-${nombre}`) ?? '').trim();
+    const restricciones = Object.fromEntries(['camara', 'posicion', 'continuidad', 'objetos'].map(nombre => [nombre, campo(nombre)]));
+    const respuesta = await fetch(`/api/chat/${encodeURIComponent(id)}/reel/guia-local`, json({
+      local: campo('local'), idea: campo('idea'), restricciones, permisoUso: datos.has('guia-permiso'),
+      png: await Promise.all([0, 1, 2].map(indice => pngDeGuia(datos, indice))),
+    }));
+    const salida = await respuesta.json().catch(() => undefined);
+    if (!respuesta.ok || !salida?.guia) throw new ReelChatError(respuesta.status, salida?.error?.code, salida?.error?.message ?? 'No se pudo guardar la guía del local.');
+    return salida.guia;
+  },
   leer: (id: string, signal?: AbortSignal) => pedir(id, '', { signal, cache: 'no-store' }),
   leerVista: (id: string, signal?: AbortSignal) => pedirVista(id, '', { signal, cache: 'no-store' }),
-  referencia: (id: string, origen: string | File, permisoUso = false, happyWan = false) => pedir(
-    id, `/referencia?presupuesto=etapas${happyWan ? '&piloto=happy-wan' : ''}`, typeof origen === 'string'
+  referencia: (id: string, origen: string | File, permisoUso = false, happyWan = false, guia?: GuiaDelLocal) => pedir(
+    id, `/referencia?presupuesto=etapas${happyWan ? '&piloto=happy-wan' : ''}${guia ? '&' + new URLSearchParams({ local: guia.local, guia: guia.revision }) : ''}`, typeof origen === 'string'
     ? json(permisoUso && requierePermisoDeReferencia(origen) ? { url: origen, permisoUso: true } : { url: origen })
     : {
         method: 'POST',
