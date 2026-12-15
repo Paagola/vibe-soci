@@ -22,3 +22,11 @@ Biblioteca de reconstrucciones en Python. Cada ficha describe la escena de refer
 | --- | --- | --- |
 | [Cartela de subtítulos con marcas diagonales](DdSNI2nADat/rotulo-con-cartela.py) | En una presentación a cámara con iluminación cálida, el rótulo enfatiza una palabra mientras se incorporan líneas de subtítulo. Prototipo con texto y tipografía de muestra. | La cartela blanca queda centrada a la altura del pecho y delante del presentador. La palabra naranja va sobre la cartela, con marcas en extremos diagonales. El texto auxiliar queda arriba y debajo. |
 | [Fila inferior de tarjetas bajo el rótulo](DdSNI2nADat/fila-de-tarjetas.py) | En una presentación a cámara junto a un escritorio, una fila de tarjetas acompaña la mención de varias herramientas. Prototipo con símbolos propios y tipografía de muestra. | El rótulo en tres líneas queda delante del torso y encima de las tres tarjetas, en la zona inferior. La tarjeta izquierda sube y se estabiliza. El rótulo desaparece mientras la fila sigue visible. |
+
+## Piezas creadas por Astra en los reels de Society
+
+Piezas de montaje que Astra inventó al componer un reel y que los siguientes pueden reutilizar. Son código de HyperFrames (HTML, CSS y GSAP) con tiempos marcadores.
+
+| Pieza | Escena y uso | Alineación y capas |
+| --- | --- | --- |
+| [Subrayado oliva de trayectoria ligeramente irregular que despierta brevemente el halo blanco de una palabra.](subrayado-oliva-brasa/pieza.html) | Conviene para destacar una palabra concreta sobre un fondo oscuro y no para señalar texturas de comida ni decorar una tarjeta de marca. Creada en torre-de-vega-t18-edicion. | La copia desenfocada queda detrás de la palabra nítida y el trazo se dibuja inmediatamente debajo de su línea de base, sin invadir el alimento. |
