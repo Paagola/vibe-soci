@@ -1,0 +1,13 @@
+<!-- Pieza «subrayado-oliva-brasa» (Society · reels). Subrayado oliva de trayectoria ligeramente irregular que despierta brevemente el halo blanco de una palabra.
+     Uso: Conviene para destacar una palabra concreta sobre un fondo oscuro y no para señalar texturas de comida ni decorar una tarjeta de marca.
+     Parámetros: Palabra, posición, longitud y curvatura del trazo, grosor, color, intensidad del halo y segundo T.
+     Capas: La copia desenfocada queda detrás de la palabra nítida y el trazo se dibuja inmediatamente debajo de su línea de base, sin invadir el alimento.
+     Creada por Astra en torre-de-vega-t18-edicion (2026-12-15). Los marcadores T, S, D, F, C… son tiempos a sustituir. -->
+<style>
+#id{position:absolute;width:540px;height:230px;color:white;font:300 200px/1 'jost'}#id-halo,#id-palabra{position:absolute;inset:0}#id-halo{filter:blur(14px);opacity:.08}#id-linea{position:absolute;left:0;bottom:0;overflow:visible}#id-trazo{stroke-dasharray:520;stroke-dashoffset:520}
+</style>
+<div id="id"><div id="id-halo">PALABRA</div><div id="id-palabra">PALABRA</div><svg id="id-linea" width="520" height="28" viewBox="0 0 520 28"><path id="id-trazo" d="M6 19 C114 12 180 16 252 12 S422 9 510 13" fill="none" stroke="#B6AD49" stroke-width="7" stroke-linecap="round"/></svg></div>
+<script>
+// const tl = gsap.timeline({ paused: true });
+tl.fromTo('#id-trazo',{strokeDashoffset:520},{strokeDashoffset:0,duration:0.28,ease:'power2.inOut'},T);tl.fromTo('#id-halo',{opacity:0.08},{opacity:0.22,duration:0.14,ease:'sine.inOut'},T);tl.to('#id-halo',{opacity:0.08,duration:0.22,ease:'sine.out'},T+0.14);
+</script>
